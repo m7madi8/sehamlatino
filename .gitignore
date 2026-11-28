@@ -11,3 +11,7 @@ seham-studio/Untitled
 # Legacy copies (not deployed)
 /archive/
 
+# Internal audit / QA reports (local only, not for GitHub)
+/SEHAM_*.md
+/docs/reports/
+
