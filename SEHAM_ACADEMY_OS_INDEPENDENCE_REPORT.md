@@ -43,10 +43,12 @@ Phase 09.5 turns **`/os`** into the **primary daily operations environment**. Co
 |------|--------|
 | typecheck | Pass |
 | lint | Pass (0 errors) |
-| test:int | Run locally after pull |
-| build | Run locally |
-| test:e2e | Includes `academy-os-independence.e2e.spec.ts` |
-| test:e2e:fullstack | Public site regression unchanged |
+| test:int | **49/49** |
+| build | Pass |
+| test:e2e | **20/20** (independence journey + screenshots) |
+| test:e2e:fullstack | Recommended before deploy (public site unchanged) |
+
+Checkpoints: `e124185` (Academy OS foundation), `7f44940` (09.5 editorial independence).
 
 ## Screenshots
 
