@@ -1,0 +1,43 @@
+import type { Payload } from 'payload'
+
+import { SECURITY_AUDIT_COLLECTION } from '@/lib/constants'
+
+export type AuditEvent =
+  | 'admin_created'
+  | 'admin_role_changed'
+  | 'student_registered'
+  | 'student_suspended'
+  | 'student_reactivated'
+  | 'student_password_changed'
+  | 'student_login'
+  | 'student_logout'
+  | 'oauth_login'
+
+export async function recordSecurityAudit(
+  payload: Payload,
+  event: AuditEvent,
+  details: {
+    actorType?: 'system' | 'admin' | 'student'
+    actorId?: number | string
+    subjectType?: 'user' | 'student'
+    subjectId?: number | string
+    metadata?: Record<string, string | number | boolean | null>
+  },
+): Promise<void> {
+  try {
+    await payload.create({
+      collection: SECURITY_AUDIT_COLLECTION,
+      data: {
+        event,
+        actorType: details.actorType ?? 'system',
+        actorId: details.actorId != null ? String(details.actorId) : undefined,
+        subjectType: details.subjectType,
+        subjectId: details.subjectId != null ? String(details.subjectId) : undefined,
+        metadata: details.metadata,
+      },
+      overrideAccess: true,
+    })
+  } catch (err) {
+    payload.logger.error({ err, msg: 'Failed to write security audit log' })
+  }
+}

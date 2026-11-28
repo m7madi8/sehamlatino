@@ -1,0 +1,1 @@
+External adapters (Bunny, payments, email) will live here when credentials are approved.

@@ -11,10 +11,12 @@ describe('API', () => {
     payload = await getPayload({ config: payloadConfig })
   })
 
-  it('fetches users', async () => {
-    const users = await payload.find({
-      collection: 'users',
+  it('initializes Payload with PostgreSQL', async () => {
+    const migrations = await payload.find({
+      collection: 'payload-migrations',
+      limit: 1,
+      overrideAccess: true,
     })
-    expect(users).toBeDefined()
+    expect(migrations).toBeDefined()
   })
 })

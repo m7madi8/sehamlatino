@@ -1,4 +1,4 @@
-// Any setup scripts you might need go here
+import { config as loadEnv } from 'dotenv'
 
-// Load .env files
-import 'dotenv/config'
+// Integration tests use test.env (never committed secrets).
+loadEnv({ path: 'test.env' })

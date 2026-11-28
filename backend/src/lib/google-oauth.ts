@@ -1,0 +1,143 @@
+import { createHash, randomBytes } from 'crypto'
+
+import { getEnv } from '@/lib/env'
+
+const GOOGLE_AUTH = 'https://accounts.google.com/o/oauth2/v2/auth'
+const GOOGLE_TOKEN = 'https://oauth2.googleapis.com/token'
+const GOOGLE_JWKS = 'https://www.googleapis.com/oauth2/v3/certs'
+
+export type GoogleOAuthConfig = {
+  clientId: string
+  clientSecret: string
+  redirectUri: string
+}
+
+export function getGoogleOAuthConfig(): GoogleOAuthConfig | null {
+  const env = getEnv()
+  if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) return null
+
+  return {
+    clientId: env.GOOGLE_CLIENT_ID,
+    clientSecret: env.GOOGLE_CLIENT_SECRET,
+    redirectUri: `${env.SERVER_URL}/api/academy/v1/auth/google/callback`,
+  }
+}
+
+export function createPkcePair(): { verifier: string; challenge: string } {
+  const verifier = randomBytes(32).toString('base64url')
+  const challenge = createHash('sha256').update(verifier).digest('base64url')
+  return { verifier, challenge }
+}
+
+export function createOAuthState(): string {
+  return randomBytes(24).toString('base64url')
+}
+
+export function buildGoogleAuthorizeUrl(state: string, challenge: string, config: GoogleOAuthConfig): string {
+  const params = new URLSearchParams({
+    client_id: config.clientId,
+    redirect_uri: config.redirectUri,
+    response_type: 'code',
+    scope: 'openid email profile',
+    state,
+    code_challenge: challenge,
+    code_challenge_method: 'S256',
+    access_type: 'online',
+    prompt: 'select_account',
+  })
+  return `${GOOGLE_AUTH}?${params.toString()}`
+}
+
+type GoogleIdTokenPayload = {
+  iss: string
+  aud: string
+  sub: string
+  email?: string
+  email_verified?: boolean
+  exp: number
+  nonce?: string
+}
+
+let jwksCache: { keys: JsonWebKey[]; fetchedAt: number } | null = null
+
+async function getGoogleJwks(): Promise<JsonWebKey[]> {
+  const now = Date.now()
+  if (jwksCache && now - jwksCache.fetchedAt < 60 * 60 * 1000) {
+    return jwksCache.keys
+  }
+  const res = await fetch(GOOGLE_JWKS, { cache: 'no-store' })
+  if (!res.ok) throw new Error('Failed to load Google JWKS')
+  const body = (await res.json()) as { keys: JsonWebKey[] }
+  jwksCache = { keys: body.keys, fetchedAt: now }
+  return body.keys
+}
+
+function decodeJwtPart(part: string): Record<string, unknown> {
+  const json = Buffer.from(part, 'base64url').toString('utf8')
+  return JSON.parse(json) as Record<string, unknown>
+}
+
+async function verifyGoogleIdToken(idToken: string, config: GoogleOAuthConfig): Promise<GoogleIdTokenPayload> {
+  const [headerB64, payloadB64, signatureB64] = idToken.split('.')
+  if (!headerB64 || !payloadB64 || !signatureB64) throw new Error('Invalid ID token format')
+
+  const header = decodeJwtPart(headerB64) as { kid?: string; alg?: string }
+  if (header.alg !== 'RS256' || !header.kid) throw new Error('Unsupported JWT header')
+
+  const keys = await getGoogleJwks()
+  const jwk = keys.find((k) => (k as { kid?: string }).kid === header.kid)
+  if (!jwk) throw new Error('Signing key not found')
+
+  const key = await crypto.subtle.importKey(
+    'jwk',
+    jwk,
+    { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
+    false,
+    ['verify'],
+  )
+
+  const data = Buffer.from(`${headerB64}.${payloadB64}`)
+  const signature = Buffer.from(signatureB64, 'base64url')
+  const valid = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, signature, data)
+  if (!valid) throw new Error('Invalid ID token signature')
+
+  const payload = decodeJwtPart(payloadB64) as GoogleIdTokenPayload
+  if (payload.iss !== 'https://accounts.google.com' && payload.iss !== 'accounts.google.com') {
+    throw new Error('Invalid token issuer')
+  }
+  if (payload.aud !== config.clientId) throw new Error('Invalid token audience')
+  if (payload.exp * 1000 < Date.now()) throw new Error('Token expired')
+  if (!payload.sub) throw new Error('Missing subject')
+  if (!payload.email_verified) throw new Error('Email not verified by Google')
+
+  return payload
+}
+
+export async function exchangeGoogleCode(
+  code: string,
+  verifier: string,
+  config: GoogleOAuthConfig,
+): Promise<GoogleIdTokenPayload> {
+  const body = new URLSearchParams({
+    code,
+    client_id: config.clientId,
+    client_secret: config.clientSecret,
+    redirect_uri: config.redirectUri,
+    grant_type: 'authorization_code',
+    code_verifier: verifier,
+  })
+
+  const res = await fetch(GOOGLE_TOKEN, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body,
+    cache: 'no-store',
+  })
+
+  if (!res.ok) throw new Error('OAuth token exchange failed')
+
+  const json = (await res.json()) as { id_token?: string }
+  if (!json.id_token) throw new Error('Missing id_token')
+
+  return verifyGoogleIdToken(json.id_token, config)
+}

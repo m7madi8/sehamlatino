@@ -1,0 +1,56 @@
+import type { PayloadRequest } from 'payload'
+
+import { jsonError } from '@/lib/api-response'
+import { getPayloadInstance } from '@/lib/payload-proxy'
+
+import { isOwner } from './admin-roles'
+import { isPrivilegedStaff } from './access-helpers'
+import { resolveStudent } from './student-session'
+
+export async function requireStudent(): Promise<
+  { student: NonNullable<Awaited<ReturnType<typeof resolveStudent>>>; payload: Awaited<ReturnType<typeof getPayloadInstance>> } | Response
+> {
+  const payload = await getPayloadInstance()
+  const student = await resolveStudent(payload)
+
+  if (!student) {
+    return jsonError('Authentication required.', 401, 'auth_required')
+  }
+
+  return { student, payload }
+}
+
+export function requireAdmin(req: PayloadRequest): Response | null {
+  if (!isPrivilegedStaff(req)) {
+    return jsonError('Administrator access required.', 403, 'admin_required')
+  }
+  return null
+}
+
+export function requireOwner(req: PayloadRequest): Response | null {
+  if (!isOwner(req.user)) {
+    return jsonError('Owner access required.', 403, 'owner_required')
+  }
+  return null
+}
+
+export async function requireActiveStudent(): Promise<
+  | { student: NonNullable<Awaited<ReturnType<typeof resolveStudent>>>; payload: Awaited<ReturnType<typeof getPayloadInstance>> }
+  | Response
+> {
+  const result = await requireStudent()
+  if (result instanceof Response) return result
+  if (result.student.accountStatus !== 'active') {
+    return jsonError('Account is not active.', 403, 'account_suspended')
+  }
+  return result
+}
+
+export function assertSameStudent(requestedId: number, studentId: number): Response | null {
+  if (requestedId !== studentId) {
+    return jsonError('Forbidden.', 403, 'forbidden')
+  }
+  return null
+}
+
+export { isPrivilegedStaff, studentMatchesRequest } from './access-helpers'

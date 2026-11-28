@@ -1,0 +1,36 @@
+:root {
+  --seham-cream: #f0e8d8;
+  --seham-satin: #dcc9be;
+  --seham-champagne: #c9a46c;
+  --seham-burgundy: #5a1428;
+  --seham-midnight: #2c000e;
+  --seham-ink: #14100f;
+}
+
+[data-theme='light'] {
+  --theme-bg: var(--seham-cream);
+  --theme-text: var(--seham-ink);
+  --theme-elevation-0: var(--seham-cream);
+  --theme-elevation-50: #faf6f0;
+  --theme-elevation-100: #f5efe6;
+  --theme-elevation-150: #ebe3d6;
+  --theme-elevation-200: #e3d8c8;
+  --theme-elevation-250: #d9cbb8;
+  --theme-elevation-300: #cdbca8;
+  --theme-elevation-350: #c0ad97;
+  --theme-elevation-400: #b39e86;
+  --theme-elevation-450: #a69076;
+  --theme-elevation-500: #998265;
+  --theme-elevation-550: #8c7455;
+  --theme-elevation-600: #7f6644;
+  --theme-elevation-650: #725834;
+  --theme-elevation-700: #654a23;
+  --theme-elevation-750: #583c13;
+  --theme-elevation-800: #4b2e03;
+  --theme-elevation-850: #3e2000;
+  --theme-elevation-900: #311200;
+  --theme-elevation-950: #240400;
+  --theme-success-500: var(--seham-champagne);
+  --theme-error-500: var(--seham-burgundy);
+  --theme-warning-500: var(--seham-satin);
+}

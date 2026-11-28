@@ -1,0 +1,60 @@
+import type { CollectionConfig } from 'payload'
+
+import { auditCreate, auditDelete, auditRead, auditUpdate } from '../access/security-audit'
+
+export const SecurityAuditLogs: CollectionConfig = {
+  slug: 'security-audit-logs',
+  labels: {
+    singular: 'Security audit log',
+    plural: 'Security audit logs',
+  },
+  admin: {
+    useAsTitle: 'event',
+    defaultColumns: ['event', 'actorType', 'actorId', 'createdAt'],
+    description: 'Immutable security and administration events.',
+  },
+  access: {
+    read: auditRead,
+    create: auditCreate,
+    update: auditUpdate,
+    delete: auditDelete,
+  },
+  timestamps: true,
+  fields: [
+    {
+      name: 'event',
+      type: 'text',
+      required: true,
+      index: true,
+    },
+    {
+      name: 'actorType',
+      type: 'select',
+      options: [
+        { label: 'System', value: 'system' },
+        { label: 'Administrator', value: 'admin' },
+        { label: 'Student', value: 'student' },
+      ],
+    },
+    {
+      name: 'actorId',
+      type: 'text',
+    },
+    {
+      name: 'subjectType',
+      type: 'select',
+      options: [
+        { label: 'Administrator', value: 'user' },
+        { label: 'Student', value: 'student' },
+      ],
+    },
+    {
+      name: 'subjectId',
+      type: 'text',
+    },
+    {
+      name: 'metadata',
+      type: 'json',
+    },
+  ],
+}

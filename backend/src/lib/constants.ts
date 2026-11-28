@@ -1,0 +1,15 @@
+export const STUDENTS_COLLECTION = 'students' as const
+export const USERS_COLLECTION = 'users' as const
+export const SECURITY_AUDIT_COLLECTION = 'security-audit-logs' as const
+
+export const ADMIN_ROLES = ['owner', 'admin'] as const
+export type AdminRole = (typeof ADMIN_ROLES)[number]
+
+export const STUDENT_ACCOUNT_STATUSES = ['active', 'suspended'] as const
+export type StudentAccountStatus = (typeof STUDENT_ACCOUNT_STATUSES)[number]
+
+/** Payload cookie prefix → `{prefix}-token` HttpOnly cookie */
+export const STUDENT_COOKIE_PREFIX = 'seham-student'
+export const ADMIN_COOKIE_PREFIX = 'seham-admin'
+
+export const ACADEMY_API_BASE = '/api/academy/v1'

@@ -1,0 +1,111 @@
+import type { CollectionConfig } from 'payload'
+
+import { studentsCreate, studentsDelete, studentsRead, studentsUpdate } from '../access/students'
+import { isPrivilegedStaff } from '../auth/access-helpers'
+import { normalizeStudentEmail, protectStudentProtectedFields, trackStudentLogin } from '../hooks/students'
+
+const isProduction = process.env.APP_ENV === 'production'
+
+export const Students: CollectionConfig = {
+  slug: 'students',
+  labels: {
+    singular: 'Student',
+    plural: 'Students',
+  },
+  admin: {
+    useAsTitle: 'email',
+    defaultColumns: ['email', 'firstName', 'lastName', 'accountStatus', 'createdAt'],
+    listSearchableFields: ['email', 'firstName', 'lastName'],
+    description: 'Academy student accounts — not CMS administrators.',
+  },
+  auth: {
+    cookies: {
+      secure: isProduction,
+      sameSite: 'Lax',
+    },
+    tokenExpiration: 60 * 60 * 24 * 14,
+    maxLoginAttempts: 5,
+    lockTime: 600 * 1000,
+    verify: process.env.APP_ENV === 'test' ? false : {},
+    forgotPassword: {},
+  },
+  access: {
+    admin: ({ req }) => isPrivilegedStaff(req),
+    create: studentsCreate,
+    read: studentsRead,
+    update: studentsUpdate,
+    delete: studentsDelete,
+  },
+  hooks: {
+    beforeChange: [normalizeStudentEmail, protectStudentProtectedFields],
+    afterLogin: [trackStudentLogin],
+  },
+  graphQL: {
+    disableMutations: true,
+  },
+  fields: [
+    {
+      name: 'firstName',
+      type: 'text',
+      required: true,
+    },
+    {
+      name: 'lastName',
+      type: 'text',
+      required: true,
+    },
+    {
+      name: 'phone',
+      type: 'text',
+    },
+    {
+      name: 'preferredLanguage',
+      type: 'select',
+      defaultValue: 'ar',
+      options: [
+        { label: 'Arabic', value: 'ar' },
+        { label: 'English', value: 'en' },
+      ],
+    },
+    {
+      name: 'accountStatus',
+      type: 'select',
+      required: true,
+      defaultValue: 'active',
+      options: [
+        { label: 'Active', value: 'active' },
+        { label: 'Suspended', value: 'suspended' },
+      ],
+      access: {
+        create: ({ req }) => isPrivilegedStaff(req),
+        update: ({ req }) => isPrivilegedStaff(req),
+      },
+    },
+    {
+      name: 'lastLoginAt',
+      type: 'date',
+      admin: {
+        readOnly: true,
+      },
+      access: {
+        update: () => false,
+      },
+    },
+    {
+      name: 'googleSubject',
+      type: 'text',
+      unique: true,
+      index: true,
+      admin: {
+        position: 'sidebar',
+        readOnly: true,
+        description: 'Stable Google `sub` identifier — not an email address.',
+      },
+      access: {
+        read: ({ req }) => isPrivilegedStaff(req),
+        create: () => false,
+        update: () => false,
+      },
+    },
+  ],
+}
