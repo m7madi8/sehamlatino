@@ -33,6 +33,14 @@ export type AuditEvent =
   | 'refund_requested'
   | 'refund_confirmed'
   | 'academy_settings_updated'
+  | 'gift_product_created'
+  | 'gift_product_updated'
+  | 'gift_voucher_issued'
+  | 'gift_voucher_redeemed'
+  | 'gift_voucher_revoked'
+  | 'gift_manual_fulfillment_started'
+  | 'gift_manual_fulfillment_completed'
+  | 'notification_retry_requested'
 
 export async function recordSecurityAudit(
   payload: Payload,
@@ -40,7 +48,16 @@ export async function recordSecurityAudit(
   details: {
     actorType?: 'system' | 'admin' | 'student'
     actorId?: number | string
-    subjectType?: 'user' | 'student' | 'course' | 'lesson' | 'enrollment' | 'order' | 'payment'
+    subjectType?:
+      | 'user'
+      | 'student'
+      | 'course'
+      | 'lesson'
+      | 'enrollment'
+      | 'order'
+      | 'payment'
+      | 'gift_voucher'
+      | 'gift_product'
     subjectId?: number | string
     metadata?: Record<string, string | number | boolean | null>
   },

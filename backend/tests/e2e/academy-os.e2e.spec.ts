@@ -62,6 +62,8 @@ test.describe('SEHAM Academy OS (E2E)', () => {
       '/os/settings?section=integrations',
       '/os/admins',
       '/os/activity',
+      '/os/gifts',
+      '/os/gifts/products',
     ]
 
     for (const route of routes) {

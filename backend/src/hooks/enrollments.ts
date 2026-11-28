@@ -8,12 +8,18 @@ import { COURSES_COLLECTION, ENROLLMENTS_COLLECTION } from '@/lib/constants'
 import { recordSecurityAudit } from '@/services/audit-log'
 import { findActiveEnrollmentForPair } from '@/services/enrollment-queries'
 
-const OPERATIONAL_SOURCES = new Set(['manual'])
+const OPERATIONAL_SOURCES = new Set(['manual', 'gift'])
 
 export const protectEnrollmentFields: CollectionBeforeChangeHook = ({ data, req, operation }) => {
   if (!data) return data
   if (operation === 'create') {
-    if (!isPrivilegedStaff(req)) throw new Error('Only administrators may create enrollments.')
+    const giftRedemption = req.context?.giftRedemption === true
+    if (!giftRedemption && !isPrivilegedStaff(req)) {
+      throw new Error('Only administrators may create enrollments.')
+    }
+    if (giftRedemption && data.source !== 'gift') {
+      throw new Error('Gift redemption may only create gift-sourced enrollments.')
+    }
     if (!OPERATIONAL_SOURCES.has(String(data.source))) {
       throw new Error('Only manual enrollment grants are enabled in this phase.')
     }

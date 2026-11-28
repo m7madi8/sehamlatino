@@ -19,6 +19,7 @@ export type AcademyEnv = {
   EMAIL_PROVIDER?: string
   EMAIL_API_KEY?: string
   EMAIL_FROM?: string
+  GIFT_CODE_PEPPER?: string
 }
 
 const MIN_PAYLOAD_SECRET_LENGTH = 32
@@ -100,6 +101,7 @@ export function getEnv(): AcademyEnv {
     EMAIL_PROVIDER: process.env.EMAIL_PROVIDER?.trim() || undefined,
     EMAIL_API_KEY: process.env.EMAIL_API_KEY?.trim() || undefined,
     EMAIL_FROM: process.env.EMAIL_FROM?.trim() || undefined,
+    GIFT_CODE_PEPPER: process.env.GIFT_CODE_PEPPER?.trim() || undefined,
   }
 
   return cached

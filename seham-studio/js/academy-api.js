@@ -147,6 +147,25 @@
         `/me/courses/${encodeURIComponent(slug)}/progress${qs({ locale: locale || pageLocale() })}`,
       );
     },
+    getGifts(locale) {
+      return request(`/gifts${qs({ locale: locale || pageLocale() })}`);
+    },
+    getGift(slug, locale) {
+      return request(`/gifts/${encodeURIComponent(slug)}${qs({ locale: locale || pageLocale() })}`);
+    },
+    giftCheckout(body, idempotencyKey) {
+      return request("/gifts/checkout", {
+        method: "POST",
+        headers: { "Idempotency-Key": idempotencyKey },
+        body: JSON.stringify(body),
+      });
+    },
+    redeemGift(code) {
+      return request("/me/gifts/redeem", {
+        method: "POST",
+        body: JSON.stringify({ code }),
+      });
+    },
     getOrders() {
       return request("/me/orders");
     },

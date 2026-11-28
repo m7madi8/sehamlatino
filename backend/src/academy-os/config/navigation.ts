@@ -39,6 +39,7 @@ export function academyNav(_locale: OsLocale): NavSection[] {
         { href: '/os/lessons', labelKey: 'navLessons', icon: Video },
         { href: '/os/enrollments', labelKey: 'navEnrollments', icon: ClipboardList },
         { href: '/os/learning-progress', labelKey: 'navLearningProgress', icon: BookOpen },
+        { href: '/os/gifts', labelKey: 'navGifts', icon: BookOpen },
       ],
     },
     {

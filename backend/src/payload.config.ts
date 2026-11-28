@@ -19,6 +19,9 @@ import { Payments } from './collections/Payments'
 import { Refunds } from './collections/Refunds'
 import { CheckoutIdempotency } from './collections/CheckoutIdempotency'
 import { LessonProgress } from './collections/LessonProgress'
+import { GiftProducts } from './collections/GiftProducts'
+import { GiftVouchers } from './collections/GiftVouchers'
+import { NotificationOutbox } from './collections/NotificationOutbox'
 import { AcademySettings } from './globals/AcademySettings'
 import { ADMIN_COOKIE_PREFIX } from './lib/constants'
 import { getAllowedOrigins, getEnv } from './lib/env'
@@ -73,6 +76,9 @@ export default buildConfig({
     Lessons,
     Enrollments,
     LessonProgress,
+    GiftProducts,
+    GiftVouchers,
+    NotificationOutbox,
     Orders,
     Payments,
     Refunds,

@@ -15,6 +15,7 @@ export default async function globalSetup(): Promise<void> {
     shell,
   })
   execSync('npm run seed:catalog', { cwd: backendRoot, stdio: 'inherit', env: e2eEnv, shell })
+  execSync('npm run seed:gifts', { cwd: backendRoot, stdio: 'inherit', env: e2eEnv, shell })
   execSync('npm run build', { cwd: backendRoot, stdio: 'inherit', env: e2eEnv, shell })
 }
 

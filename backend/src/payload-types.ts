@@ -74,6 +74,9 @@ export interface Config {
     lessons: Lesson;
     enrollments: Enrollment;
     'lesson-progress': LessonProgress;
+    'gift-products': GiftProduct;
+    'gift-vouchers': GiftVoucher;
+    'notification-outbox': NotificationOutbox;
     orders: Order;
     payments: Payment;
     refunds: Refund;
@@ -93,6 +96,9 @@ export interface Config {
     lessons: LessonsSelect<false> | LessonsSelect<true>;
     enrollments: EnrollmentsSelect<false> | EnrollmentsSelect<true>;
     'lesson-progress': LessonProgressSelect<false> | LessonProgressSelect<true>;
+    'gift-products': GiftProductsSelect<false> | GiftProductsSelect<true>;
+    'gift-vouchers': GiftVouchersSelect<false> | GiftVouchersSelect<true>;
+    'notification-outbox': NotificationOutboxSelect<false> | NotificationOutboxSelect<true>;
     orders: OrdersSelect<false> | OrdersSelect<true>;
     payments: PaymentsSelect<false> | PaymentsSelect<true>;
     refunds: RefundsSelect<false> | RefundsSelect<true>;
@@ -433,6 +439,123 @@ export interface LessonProgress {
   createdAt: string;
 }
 /**
+ * Catalog gifts — prices are authoritative; checkout remains disabled until payment verification.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "gift-products".
+ */
+export interface GiftProduct {
+  id: number;
+  /**
+   * Stable slug (matches gift modal mapping).
+   */
+  slug: string;
+  title: string;
+  description?: string | null;
+  giftType: 'private_lesson' | 'studio_course' | 'online_course';
+  /**
+   * Required for digital_course gifts (online course enrollment).
+   */
+  relatedCourse?: (number | null) | Course;
+  coverImage?: (number | null) | Media;
+  /**
+   * Minor units — authoritative server pricing only.
+   */
+  pricing?:
+    | {
+        currency: 'ILS' | 'USD' | 'EUR';
+        amountMinor: number;
+        /**
+         * Remains false until client enables verified gift checkout.
+         */
+        purchasable?: boolean | null;
+        id?: string | null;
+      }[]
+    | null;
+  availability?: {
+    commercialReady?: boolean | null;
+    publicListing?: boolean | null;
+  };
+  fulfillmentMode: 'digital_course' | 'manual_private' | 'manual_studio';
+  /**
+   * Business notes — not enforced until approved.
+   */
+  redemptionPolicy?: string | null;
+  /**
+   * Business notes — voucher expiry set at issuance when approved.
+   */
+  expirationPolicy?: string | null;
+  status: 'draft' | 'published' | 'archived';
+  sortOrder?: number | null;
+  /**
+   * Matches gift modal radio value when wired.
+   */
+  modalProgramValue?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Issued gifts — redemption secrets are hashed; never expose raw codes in lists.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "gift-vouchers".
+ */
+export interface GiftVoucher {
+  id: number;
+  giftProduct: number | GiftProduct;
+  relatedOrder?: (number | null) | Order;
+  purchaser?: (number | null) | Student;
+  recipientName?: string | null;
+  recipientEmail?: string | null;
+  giftMessage?: string | null;
+  codeHash: string;
+  /**
+   * Last segment for staff lookup — not sufficient to redeem.
+   */
+  codeSuffix: string;
+  status:
+    | 'pending_payment'
+    | 'issued'
+    | 'redeemed'
+    | 'awaiting_scheduling'
+    | 'fulfilled'
+    | 'expired'
+    | 'revoked'
+    | 'cancelled';
+  issuedAt?: string | null;
+  expiresAt?: string | null;
+  redeemedAt?: string | null;
+  redeemedBy?: (number | null) | Student;
+  fulfillmentMode: 'digital_course' | 'manual_private' | 'manual_studio';
+  fulfilledAt?: string | null;
+  revokedAt?: string | null;
+  revocationReason?: string | null;
+  /**
+   * Staff coordination notes for manual fulfillment.
+   */
+  schedulingNotes?: string | null;
+  /**
+   * Manual service coordination — not used for digital course gifts.
+   */
+  coordinationStatus?: ('pending' | 'coordinating' | 'scheduled') | null;
+  serviceScheduledAt?: string | null;
+  /**
+   * Enrollment created by digital gift redemption.
+   */
+  fulfillmentEnrollment?: (number | null) | Enrollment;
+  commercialSnapshot?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Immutable commercial orders — financial snapshots are preserved at purchase time.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -469,8 +592,9 @@ export interface Order {
     | boolean
     | null;
   items: {
-    course: number | Course;
-    productType: 'online_course';
+    course?: (number | null) | Course;
+    giftProduct?: (number | null) | GiftProduct;
+    productType: 'online_course' | 'gift_product';
     titleSnapshot: string;
     slugSnapshot: string;
     quantity: number;
@@ -493,6 +617,47 @@ export interface Order {
    * Pending checkout expiry (local policy).
    */
   expiresAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Transactional email outbox — durable delivery state.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "notification-outbox".
+ */
+export interface NotificationOutbox {
+  id: number;
+  eventReference: string;
+  notificationType:
+    | 'email_verify'
+    | 'password_reset'
+    | 'order_confirmation'
+    | 'course_access_granted'
+    | 'gift_purchase_confirmation'
+    | 'gift_delivery'
+    | 'gift_redemption_confirmation'
+    | 'admin_alert';
+  recipient: string;
+  locale: 'ar' | 'en';
+  status: 'queued' | 'sent' | 'failed' | 'not_configured';
+  attemptCount?: number | null;
+  nextAttemptAt?: string | null;
+  providerReference?: string | null;
+  sentAt?: string | null;
+  failureReason?: string | null;
+  /**
+   * Non-sensitive template context only — no secrets.
+   */
+  payloadSummary?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -557,7 +722,9 @@ export interface SecurityAuditLog {
   event: string;
   actorType?: ('system' | 'admin' | 'student') | null;
   actorId?: string | null;
-  subjectType?: ('user' | 'student' | 'course' | 'lesson' | 'enrollment' | 'order' | 'payment') | null;
+  subjectType?:
+    | ('user' | 'student' | 'course' | 'lesson' | 'enrollment' | 'order' | 'payment' | 'gift_voucher' | 'gift_product')
+    | null;
   subjectId?: string | null;
   metadata?:
     | {
@@ -618,6 +785,18 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'lesson-progress';
         value: number | LessonProgress;
+      } | null)
+    | ({
+        relationTo: 'gift-products';
+        value: number | GiftProduct;
+      } | null)
+    | ({
+        relationTo: 'gift-vouchers';
+        value: number | GiftVoucher;
+      } | null)
+    | ({
+        relationTo: 'notification-outbox';
+        value: number | NotificationOutbox;
       } | null)
     | ({
         relationTo: 'orders';
@@ -865,6 +1044,89 @@ export interface LessonProgressSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "gift-products_select".
+ */
+export interface GiftProductsSelect<T extends boolean = true> {
+  slug?: T;
+  title?: T;
+  description?: T;
+  giftType?: T;
+  relatedCourse?: T;
+  coverImage?: T;
+  pricing?:
+    | T
+    | {
+        currency?: T;
+        amountMinor?: T;
+        purchasable?: T;
+        id?: T;
+      };
+  availability?:
+    | T
+    | {
+        commercialReady?: T;
+        publicListing?: T;
+      };
+  fulfillmentMode?: T;
+  redemptionPolicy?: T;
+  expirationPolicy?: T;
+  status?: T;
+  sortOrder?: T;
+  modalProgramValue?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "gift-vouchers_select".
+ */
+export interface GiftVouchersSelect<T extends boolean = true> {
+  giftProduct?: T;
+  relatedOrder?: T;
+  purchaser?: T;
+  recipientName?: T;
+  recipientEmail?: T;
+  giftMessage?: T;
+  codeHash?: T;
+  codeSuffix?: T;
+  status?: T;
+  issuedAt?: T;
+  expiresAt?: T;
+  redeemedAt?: T;
+  redeemedBy?: T;
+  fulfillmentMode?: T;
+  fulfilledAt?: T;
+  revokedAt?: T;
+  revocationReason?: T;
+  schedulingNotes?: T;
+  coordinationStatus?: T;
+  serviceScheduledAt?: T;
+  fulfillmentEnrollment?: T;
+  commercialSnapshot?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "notification-outbox_select".
+ */
+export interface NotificationOutboxSelect<T extends boolean = true> {
+  eventReference?: T;
+  notificationType?: T;
+  recipient?: T;
+  locale?: T;
+  status?: T;
+  attemptCount?: T;
+  nextAttemptAt?: T;
+  providerReference?: T;
+  sentAt?: T;
+  failureReason?: T;
+  payloadSummary?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "orders_select".
  */
 export interface OrdersSelect<T extends boolean = true> {
@@ -884,6 +1146,7 @@ export interface OrdersSelect<T extends boolean = true> {
     | T
     | {
         course?: T;
+        giftProduct?: T;
         productType?: T;
         titleSnapshot?: T;
         slugSnapshot?: T;

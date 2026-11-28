@@ -4,6 +4,8 @@ import * as migration_20261128_165341_phase05_enrollments from './20261128_16534
 import * as migration_20261128_170500_phase06_bunny_lessons from './20261128_170500_phase06_bunny_lessons';
 import * as migration_20261128_171159_phase07_commerce from './20261128_171159_phase07_commerce';
 import * as migration_20261128_193928_phase10_learning_progress from './20261128_193928_phase10_learning_progress';
+import * as migration_20261128_195923_phase11_gift_commerce from './20261128_195923_phase11_gift_commerce';
+import * as migration_20261129_120000_phase115_transactional_hardening from './20261129_120000_phase115_transactional_hardening';
 
 export const migrations = [
   {
@@ -34,6 +36,16 @@ export const migrations = [
   {
     up: migration_20261128_193928_phase10_learning_progress.up,
     down: migration_20261128_193928_phase10_learning_progress.down,
-    name: '20261128_193928_phase10_learning_progress'
+    name: '20261128_193928_phase10_learning_progress',
+  },
+  {
+    up: migration_20261128_195923_phase11_gift_commerce.up,
+    down: migration_20261128_195923_phase11_gift_commerce.down,
+    name: '20261128_195923_phase11_gift_commerce',
+  },
+  {
+    up: migration_20261129_120000_phase115_transactional_hardening.up,
+    down: migration_20261129_120000_phase115_transactional_hardening.down,
+    name: '20261129_120000_phase115_transactional_hardening',
   },
 ];

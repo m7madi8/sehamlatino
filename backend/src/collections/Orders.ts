@@ -116,7 +116,11 @@ export const Orders: CollectionConfig = {
           name: 'course',
           type: 'relationship',
           relationTo: 'courses',
-          required: true,
+        },
+        {
+          name: 'giftProduct',
+          type: 'relationship',
+          relationTo: 'gift-products',
         },
         {
           name: 'productType',

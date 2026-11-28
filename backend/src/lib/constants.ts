@@ -18,6 +18,9 @@ export const COURSES_COLLECTION = 'courses' as const
 export const LESSONS_COLLECTION = 'lessons' as const
 export const ENROLLMENTS_COLLECTION = 'enrollments' as const
 export const LESSON_PROGRESS_COLLECTION = 'lesson-progress' as const
+export const GIFT_PRODUCTS_COLLECTION = 'gift-products' as const
+export const GIFT_VOUCHERS_COLLECTION = 'gift-vouchers' as const
+export const NOTIFICATION_OUTBOX_COLLECTION = 'notification-outbox' as const
 
 export const ORDERS_COLLECTION = 'orders' as const
 export const PAYMENTS_COLLECTION = 'payments' as const
