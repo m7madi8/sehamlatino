@@ -59,7 +59,6 @@
 
 .seham-gift-modal img {
   max-width: none;
-  object-fit: fill;
 }
 
 .seham-gift-modal .slg-layout {
@@ -101,13 +100,53 @@
   isolation: isolate;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
   min-width: 0;
-  padding: 42px 34px 32px;
+  min-height: 100%;
+  padding: 0;
   background: var(--slg-wine);
   color: #f8eee3;
   border-radius: 0;
   border-end-end-radius: 80px;
+}
+
+.seham-gift-modal .slg-gift-bg {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  display: block;
+  margin: 0;
+  pointer-events: none;
+  user-select: none;
+}
+
+.seham-gift-modal .slg-gift-bg img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 46%;
+  display: block;
+}
+
+.seham-gift-modal .slg-story::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(28, 6, 12, 0.58) 0%, rgba(28, 6, 12, 0.22) 28%, rgba(28, 6, 12, 0.06) 52%, rgba(28, 6, 12, 0.42) 100%);
+}
+
+.seham-gift-modal .slg-story-surface {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  flex: 1;
+  min-height: 100%;
+  min-width: 0;
+  padding: 42px 34px 30px;
 }
 
 .seham-gift-modal .slg-edition,
@@ -121,14 +160,17 @@
 .seham-gift-modal .slg-edition,
 .seham-gift-modal .slg-motto {
   position: relative;
-  z-index: 1;
+  z-index: 2;
   color: #e3cda9;
 }
 
 .seham-gift-modal .slg-story-copy {
   position: relative;
   z-index: 1;
-  padding-block: 48px 94px;
+  flex: 0 0 auto;
+  margin-top: clamp(10px, 2.2vw, 22px);
+  max-width: none;
+  padding: 0;
 }
 
 .seham-gift-modal .slg-story-copy > p {
@@ -138,11 +180,41 @@
 }
 
 .seham-gift-modal .slg-story h2 {
-  font: 400 clamp(35px, 3.5vw, 55px) / 1.4 var(--slg-display);
+  font: 400 clamp(30px, 2.65vw, 44px) / 1.28 var(--slg-display);
   margin: 0;
   letter-spacing: 0;
   text-transform: none;
   color: inherit;
+}
+
+.seham-gift-modal .slg-headline {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.28em;
+  max-width: 12.5em;
+  text-wrap: balance;
+}
+
+.seham-gift-modal .slg-headline__line {
+  display: block;
+  line-height: 1.24;
+}
+
+.seham-gift-modal .slg-headline__accent {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.14em;
+  margin: 0;
+  font-style: normal;
+  font-weight: 400;
+  color: #e6cda8;
+}
+
+.seham-gift-modal .slg-headline__accent .slg-headline__line:last-child {
+  line-height: 1.2;
+  letter-spacing: 0.01em;
 }
 
 .seham-gift-modal .slg-story h2 em {
@@ -151,21 +223,15 @@
   color: #e6cda8;
 }
 
-.seham-gift-modal .slg-silk {
-  position: absolute;
-  width: 170%;
-  max-width: none;
-  height: auto;
-  bottom: 3%;
-  inset-inline-end: -38%;
-  opacity: 0.78;
-  pointer-events: none;
-  transform: rotate(-13deg);
-  z-index: 0;
+.seham-gift-modal .slg-motto {
+  flex: 0 0 auto;
+  align-self: flex-start;
+  margin-top: auto;
+  padding-top: clamp(120px, 26vh, 220px);
 }
 
-.seham-gift-modal[dir="ltr"] .slg-silk {
-  transform: scaleX(-1) rotate(-13deg);
+.seham-gift-modal[dir="ltr"] .slg-headline {
+  max-width: 10.5em;
 }
 
 .seham-gift-modal .slg-form {
@@ -388,7 +454,8 @@
 }
 
 .seham-gift-modal[dir="ltr"] .slg-story h2 {
-  font-size: clamp(32px, 3.2vw, 48px);
+  font-size: clamp(28px, 2.5vw, 40px);
+  line-height: 1.22;
 }
 
 .seham-gift-modal[dir="ltr"] .slg-content strong {
@@ -412,32 +479,50 @@
     padding: 28px 28px 26px;
   }
 
-  .seham-gift-modal .slg-story {
-    padding: 36px 28px 28px;
+  .seham-gift-modal .slg-story-surface {
+    padding: 36px 28px 26px;
+  }
+
+  .seham-gift-modal .slg-gift-bg img {
+    object-position: 50% 44%;
   }
 }
 
 @media (max-width: 900px) {
   .seham-gift-modal {
-    width: calc(100% - 32px);
-    max-height: calc(100dvh - 32px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
-    border-radius: 28px;
+    width: calc(100% - 16px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+    height: calc(100dvh - 12px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    max-height: calc(100dvh - 12px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    overflow: hidden;
+    border-radius: 24px;
   }
 
   .seham-gift-modal .slg-layout {
-    grid-template-columns: 1fr;
+    display: flex;
+    flex-direction: column;
+    grid-template-columns: none;
+    height: 100%;
     min-height: 0;
   }
 
   .seham-gift-modal .slg-story {
-    border-radius: 0 0 42px 42px;
-    border-end-end-radius: 42px;
-    min-height: 220px;
-    padding: 22px 25px 20px;
+    flex: 1 1 22dvh;
+    height: auto;
+    min-height: 0;
+    max-height: none;
+    border-radius: 0 0 28px 28px;
+    border-end-end-radius: 28px;
+  }
+
+  .seham-gift-modal .slg-story-surface {
+    padding: 14px 16px 12px;
+    padding-inline-end: 60px;
+    min-height: 0;
   }
 
   .seham-gift-modal .slg-story-copy {
-    padding: 22px 0 12px;
+    margin-top: 4px;
+    padding: 0;
   }
 
   .seham-gift-modal .slg-story-copy > p {
@@ -446,149 +531,176 @@
 
   .seham-gift-modal .slg-story h2,
   .seham-gift-modal[dir="ltr"] .slg-story h2 {
-    font-size: 36px;
+    font-size: clamp(22px, 5.4vw, 28px);
+    line-height: 1.12;
+  }
+
+  .seham-gift-modal .slg-headline {
+    gap: 0.06em;
+    max-width: 9.2em;
+  }
+
+  .seham-gift-modal .slg-gift-bg img {
+    object-position: 50% 48%;
+  }
+
+  .seham-gift-modal .slg-motto {
+    font-size: 9px;
+    margin-top: auto;
+    padding-top: 0;
+    opacity: 0.88;
+  }
+
+  .seham-gift-modal .slg-close {
+    background: #faf5ef;
+    color: #3b0c18;
+    top: 10px;
+    inset-inline-end: 10px;
+    width: 40px;
+    height: 40px;
+  }
+
+  .seham-gift-modal .slg-form {
+    flex: 0 0 auto;
+    min-height: 0;
+    overflow: hidden;
+    justify-content: flex-start;
+    padding: 12px 16px 12px;
+  }
+
+  .seham-gift-modal .slg-heading {
+    flex-shrink: 0;
+    margin-bottom: 2px;
+    padding: 0;
+  }
+
+  .seham-gift-modal .slg-heading p,
+  .seham-gift-modal .slg-heading > span {
+    font-size: 12px;
+    line-height: 1.35;
+  }
+
+  .seham-gift-modal .slg-heading h3,
+  .seham-gift-modal[dir="ltr"] .slg-heading h3 {
+    font-size: clamp(26px, 6.2vw, 32px);
+    line-height: 1.12;
+    margin: 1px 0 2px;
+  }
+
+  .seham-gift-modal .slg-options {
+    flex: 0 0 auto;
+    min-height: 0;
+    align-content: start;
+    gap: 0;
+  }
+
+  .seham-gift-modal .slg-option {
+    padding: 7px 2px;
+    gap: 8px;
+    align-items: center;
+    grid-template-columns: 28px minmax(0, 1fr) 20px;
+    border-radius: 14px;
+  }
+
+  .seham-gift-modal .slg-number {
+    font-size: 22px;
+    padding-top: 0;
+  }
+
+  .seham-gift-modal .slg-content {
+    gap: 0;
+  }
+
+  .seham-gift-modal .slg-content strong {
+    font-size: 16px;
+    line-height: 1.25;
+  }
+
+  .seham-gift-modal[dir="ltr"] .slg-content strong {
+    font-size: 18px;
+    line-height: 1.15;
+  }
+
+  .seham-gift-modal .slg-quote {
+    font-size: 12.5px;
+    line-height: 1.35;
+  }
+
+  .seham-gift-modal .slg-desc {
+    font-size: 12px;
+    line-height: 1.35;
+  }
+
+  .seham-gift-modal .slg-radio {
+    width: 18px;
+    height: 18px;
+    margin-top: 0;
+  }
+
+  .seham-gift-modal .slg-bottom {
+    flex-shrink: 0;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    margin-top: 10px;
+  }
+
+  .seham-gift-modal .slg-status {
+    max-width: none;
+    text-align: center;
+    font-size: 11px;
     line-height: 1.3;
   }
 
-  .seham-gift-modal .slg-story h2 em br {
-    display: none;
+  .seham-gift-modal .slg-next {
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 18px;
+  }
+}
+
+@media (max-width: 480px) {
+  .seham-gift-modal .slg-edition {
+    font-size: 9px;
+    max-width: none;
   }
 
-  .seham-gift-modal .slg-silk {
-    width: 75%;
-    inset-inline-end: -16%;
-    bottom: -22%;
-    opacity: 0.55;
+  .seham-gift-modal .slg-form {
+    padding-inline: 14px;
+  }
+}
+
+@media (max-width: 900px) and (max-height: 740px) {
+  .seham-gift-modal .slg-story {
+    flex-basis: 16dvh;
+    height: auto;
+    max-height: none;
   }
 
   .seham-gift-modal .slg-motto {
     display: none;
   }
 
-  .seham-gift-modal .slg-close {
-    background: #faf5ef;
-    color: #3b0c18;
-    top: 12px;
-    inset-inline-end: 12px;
-  }
-
-  .seham-gift-modal .slg-form {
-    padding: 22px 24px max(25px, env(safe-area-inset-bottom, 0px));
-  }
-
-  .seham-gift-modal .slg-heading {
-    padding: 0;
-    padding-inline-end: 52px;
-  }
-
-  .seham-gift-modal .slg-heading h3,
-  .seham-gift-modal[dir="ltr"] .slg-heading h3 {
-    font-size: 36px;
+  .seham-gift-modal .slg-heading p {
+    display: none;
   }
 
   .seham-gift-modal .slg-option {
-    padding: 12px 8px;
-    gap: 10px;
-    grid-template-columns: 32px minmax(0, 1fr) 22px;
-  }
-
-  .seham-gift-modal .slg-number {
-    font-size: 27px;
-  }
-}
-
-@media (max-width: 480px) {
-  .seham-gift-modal {
-    width: calc(100% - 16px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
-    max-height: calc(100dvh - 16px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
-    border-radius: 24px;
-  }
-
-  .seham-gift-modal .slg-story {
-    min-height: 180px;
-    padding: 20px 20px 16px;
-  }
-
-  .seham-gift-modal .slg-story h2,
-  .seham-gift-modal[dir="ltr"] .slg-story h2 {
-    font-size: 30px;
-  }
-
-  .seham-gift-modal .slg-edition {
-    font-size: 9px;
-    max-width: 75%;
-  }
-
-  .seham-gift-modal .slg-story-copy {
-    padding: 18px 0 8px;
-  }
-
-  .seham-gift-modal .slg-form {
-    padding: 18px 14px max(20px, env(safe-area-inset-bottom, 0px));
-  }
-
-  .seham-gift-modal .slg-heading {
-    margin-bottom: 8px;
-  }
-
-  .seham-gift-modal .slg-heading h3,
-  .seham-gift-modal[dir="ltr"] .slg-heading h3 {
-    font-size: 31px;
-  }
-
-  .seham-gift-modal .slg-option {
-    grid-template-columns: 25px minmax(0, 1fr) 20px;
-    gap: 8px;
-    padding: 12px 5px;
-    border-radius: 16px;
-  }
-
-  .seham-gift-modal .slg-number {
-    font-size: 23px;
-  }
-
-  .seham-gift-modal .slg-content strong {
-    font-size: 17px;
-  }
-
-  .seham-gift-modal[dir="ltr"] .slg-content strong {
-    font-size: 20px;
-  }
-
-  .seham-gift-modal .slg-quote {
-    font-size: 13px;
+    padding-block: 5px;
   }
 
   .seham-gift-modal .slg-desc {
-    font-size: 12px;
-  }
-
-  .seham-gift-modal .slg-radio {
-    width: 20px;
-    height: 20px;
-  }
-
-  .seham-gift-modal .slg-bottom {
-    flex-direction: column;
-    align-items: stretch;
-    gap: 8px;
-    margin-top: 14px;
-  }
-
-  .seham-gift-modal .slg-status {
-    max-width: none;
-    text-align: center;
-  }
-
-  .seham-gift-modal .slg-next {
-    width: 100%;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
   }
 }
 
 @media (max-width: 360px) {
   .seham-gift-modal .slg-story h2,
   .seham-gift-modal[dir="ltr"] .slg-story h2 {
-    font-size: 26px;
+    font-size: 22px;
   }
 
   .seham-gift-modal .slg-heading h3,
@@ -602,18 +714,17 @@
   }
 }
 
-@media (max-height: 520px) {
+@media (max-height: 520px) and (min-width: 901px) {
   .seham-gift-modal .slg-layout {
     min-height: 0;
   }
 
-  .seham-gift-modal .slg-story {
-    min-height: 0;
+  .seham-gift-modal .slg-story-surface {
     padding-block: 16px;
   }
 
   .seham-gift-modal .slg-story-copy {
-    padding-block: 8px 10px;
+    margin-top: 0;
   }
 
   .seham-gift-modal .slg-story-copy > p,
