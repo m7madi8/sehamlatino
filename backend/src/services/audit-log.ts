@@ -32,6 +32,7 @@ export type AuditEvent =
   | 'fulfillment_completed'
   | 'refund_requested'
   | 'refund_confirmed'
+  | 'academy_settings_updated'
 
 export async function recordSecurityAudit(
   payload: Payload,
