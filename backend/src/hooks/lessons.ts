@@ -2,11 +2,19 @@ import type { CollectionBeforeChangeHook } from 'payload'
 
 import { recordSecurityAudit } from '@/services/audit-log'
 
-export const syncLessonVideoFlags: CollectionBeforeChangeHook = ({ data }) => {
+export const syncLessonVideoFlags: CollectionBeforeChangeHook = ({ data, originalDoc }) => {
   if (!data) return data
   const hasVideo = Boolean(data.bunnyVideoId && String(data.bunnyVideoId).trim())
   data.videoProvider = hasVideo ? 'bunny' : 'unconfigured'
   data.videoConfigured = hasVideo
+  data.videoConfigurationStatus = hasVideo ? 'configured' : 'unconfigured'
+  if (!hasVideo) {
+    data.videoVerificationStatus = 'unverified'
+    data.videoVerifiedAt = null
+  } else if (originalDoc && originalDoc.bunnyVideoId !== data.bunnyVideoId) {
+    data.videoVerificationStatus = 'unverified'
+    data.videoVerifiedAt = null
+  }
   return data
 }
 

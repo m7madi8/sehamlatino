@@ -44,6 +44,13 @@ function parseAppEnv(raw: string): AppEnv {
 
 let cached: AcademyEnv | null = null
 
+/** Test-only: reload env after `process.env` mutation (integration tests). */
+export function resetEnvCacheForTests(): void {
+  if (process.env.APP_ENV === 'test') {
+    cached = null
+  }
+}
+
 /** Validated server environment (never expose to client bundles). */
 export function getEnv(): AcademyEnv {
   if (cached) {

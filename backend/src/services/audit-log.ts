@@ -19,6 +19,7 @@ export type AuditEvent =
   | 'course_access_policy_changed'
   | 'lesson_published'
   | 'lesson_video_reference_changed'
+  | 'lesson_video_metadata_synced'
   | 'enrollment_granted'
   | 'enrollment_extended'
   | 'enrollment_revoked'

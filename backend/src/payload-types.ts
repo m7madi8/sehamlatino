@@ -344,6 +344,12 @@ export interface Lesson {
    */
   bunnyLibraryId?: string | null;
   videoConfigured?: boolean | null;
+  videoConfigurationStatus?: ('unconfigured' | 'configured') | null;
+  /**
+   * Populated when staff runs Bunny metadata sync (requires API key).
+   */
+  videoVerificationStatus?: ('unverified' | 'verified' | 'failed') | null;
+  videoVerifiedAt?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -631,6 +637,9 @@ export interface LessonsSelect<T extends boolean = true> {
   bunnyVideoId?: T;
   bunnyLibraryId?: T;
   videoConfigured?: T;
+  videoConfigurationStatus?: T;
+  videoVerificationStatus?: T;
+  videoVerifiedAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }

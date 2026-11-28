@@ -120,6 +120,34 @@ export const Lessons: CollectionConfig = {
           defaultValue: false,
           admin: { readOnly: true },
         },
+        {
+          name: 'videoConfigurationStatus',
+          type: 'select',
+          defaultValue: 'unconfigured',
+          options: [
+            { label: 'Unconfigured', value: 'unconfigured' },
+            { label: 'Configured', value: 'configured' },
+          ],
+          admin: { readOnly: true },
+        },
+        {
+          name: 'videoVerificationStatus',
+          type: 'select',
+          defaultValue: 'unverified',
+          options: [
+            { label: 'Unverified', value: 'unverified' },
+            { label: 'Verified', value: 'verified' },
+            { label: 'Failed', value: 'failed' },
+          ],
+          admin: {
+            description: 'Populated when staff runs Bunny metadata sync (requires API key).',
+          },
+        },
+        {
+          name: 'videoVerifiedAt',
+          type: 'date',
+          admin: { readOnly: true },
+        },
       ],
     },
   ],
