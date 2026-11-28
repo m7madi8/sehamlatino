@@ -1,0 +1,14 @@
+/* Shared SEHAM Academy OS brand tokens — admin (/admin) + console (/os) only. */
+:root {
+  --seham-oxblood: #3e181e;
+  --seham-burgundy: #672f2b;
+  --seham-wine: #7f423a;
+  --seham-rose: #a06253;
+  --seham-champagne: #bb9784;
+  --seham-bg: #faf8f5;
+  --seham-surface: #ffffff;
+  --seham-ink: #241c1e;
+  --seham-muted: #74686b;
+  --seham-border: #e9e1dd;
+  --seham-nav-deep: #1c040a;
+}
