@@ -14,7 +14,14 @@ export function IntegrationsPanel({ locale }: { locale: OsLocale }) {
       </p>
       <ul className="os-timeline" style={{ marginTop: 8 }}>
         {rows.map((row) => {
-          const tone = row.state === 'configured' || row.state === 'verified' ? 'ok' : row.state === 'unavailable' ? 'warn' : 'muted'
+          const tone =
+            row.state === 'configured' ||
+            row.state === 'externally_verified' ||
+            row.state === 'local_validated'
+              ? 'ok'
+              : row.state === 'unavailable' || row.state === 'failed'
+                ? 'warn'
+                : 'muted'
           return (
             <li key={row.id}>
               <span className="os-timeline__dot" aria-hidden />

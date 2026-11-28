@@ -9,7 +9,9 @@ import {
   protectUserRoleChanges,
 } from '../hooks/users'
 
-const isProduction = process.env.APP_ENV === 'production'
+import { isDeployedEnvironment } from '@/lib/app-env'
+
+const secureCookies = isDeployedEnvironment()
 
 export const Users: CollectionConfig = {
   slug: 'users',
@@ -19,7 +21,7 @@ export const Users: CollectionConfig = {
   },
   auth: {
     cookies: {
-      secure: isProduction,
+      secure: secureCookies,
       sameSite: 'Lax',
     },
     tokenExpiration: 60 * 60 * 24 * 7,

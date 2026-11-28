@@ -6,9 +6,13 @@ let pool: pg.Pool | null = null
 
 export function getPgPool(): pg.Pool {
   if (!pool) {
+    const env = getEnv()
     pool = new pg.Pool({
-      connectionString: getEnv().DATABASE_URL,
-      max: 12,
+      connectionString: env.DATABASE_URL,
+      max: env.DATABASE_POOL_MAX,
+      idleTimeoutMillis: 30_000,
+      connectionTimeoutMillis: 10_000,
+      ssl: env.DATABASE_URL.includes('sslmode=require') ? { rejectUnauthorized: true } : undefined,
     })
   }
   return pool

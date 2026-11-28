@@ -4,7 +4,9 @@ import { studentsCreate, studentsDelete, studentsRead, studentsUpdate } from '..
 import { isPrivilegedStaff } from '../auth/access-helpers'
 import { normalizeStudentEmail, protectStudentProtectedFields, trackStudentLogin } from '../hooks/students'
 
-const isProduction = process.env.APP_ENV === 'production'
+import { isDeployedEnvironment } from '@/lib/app-env'
+
+const secureCookies = isDeployedEnvironment()
 
 export const Students: CollectionConfig = {
   slug: 'students',
@@ -21,7 +23,7 @@ export const Students: CollectionConfig = {
   },
   auth: {
     cookies: {
-      secure: isProduction,
+      secure: secureCookies,
       sameSite: 'Lax',
     },
     tokenExpiration: 60 * 60 * 24 * 14,

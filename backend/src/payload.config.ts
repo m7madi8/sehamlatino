@@ -24,6 +24,7 @@ import { GiftVouchers } from './collections/GiftVouchers'
 import { NotificationOutbox } from './collections/NotificationOutbox'
 import { AcademySettings } from './globals/AcademySettings'
 import { ADMIN_COOKIE_PREFIX } from './lib/constants'
+import { buildPayloadStoragePlugins } from './lib/media-storage'
 import { getAllowedOrigins, getEnv } from './lib/env'
 
 const filename = fileURLToPath(import.meta.url)
@@ -97,9 +98,10 @@ export default buildConfig({
   db: postgresAdapter({
     pool: {
       connectionString: env.DATABASE_URL,
+      max: env.DATABASE_POOL_MAX,
     },
     migrationDir: path.resolve(dirname, 'migrations'),
   }),
   sharp,
-  plugins: [],
+  plugins: [...buildPayloadStoragePlugins(env)],
 })

@@ -6,6 +6,7 @@ import * as migration_20261128_171159_phase07_commerce from './20261128_171159_p
 import * as migration_20261128_193928_phase10_learning_progress from './20261128_193928_phase10_learning_progress';
 import * as migration_20261128_195923_phase11_gift_commerce from './20261128_195923_phase11_gift_commerce';
 import * as migration_20261129_120000_phase115_transactional_hardening from './20261129_120000_phase115_transactional_hardening';
+import * as migration_20261128_230000_phase12b_production_foundation from './20261128_230000_phase12b_production_foundation';
 
 export const migrations = [
   {
@@ -47,5 +48,10 @@ export const migrations = [
     up: migration_20261129_120000_phase115_transactional_hardening.up,
     down: migration_20261129_120000_phase115_transactional_hardening.down,
     name: '20261129_120000_phase115_transactional_hardening',
+  },
+  {
+    up: migration_20261128_230000_phase12b_production_foundation.up,
+    down: migration_20261128_230000_phase12b_production_foundation.down,
+    name: '20261128_230000_phase12b_production_foundation',
   },
 ];

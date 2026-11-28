@@ -55,7 +55,9 @@ function proxy(req: import('node:http').IncomingMessage, res: import('node:http'
       headers,
     },
     (pres) => {
-      res.writeHead(pres.statusCode || 502, pres.headers)
+      const headers = { ...pres.headers }
+      delete headers['transfer-encoding']
+      res.writeHead(pres.statusCode || 502, headers)
       pres.pipe(res)
     },
   )

@@ -1,11 +1,21 @@
 import { getEnv } from '@/lib/env'
+import { emailProviderConfigured } from '@/services/transactional-email'
+import { mediaIntegrationState } from '@/lib/media-storage'
 import { getConfiguredPaymentProvider } from '@/services/payment-provider'
+
+export type IntegrationState =
+  | 'not_configured'
+  | 'configured'
+  | 'local_validated'
+  | 'externally_verified'
+  | 'unavailable'
+  | 'failed'
 
 export type IntegrationRow = {
   id: string
   labelAr: string
   labelEn: string
-  state: 'unavailable' | 'configured' | 'not_configured' | 'verified'
+  state: IntegrationState
   detail: string
 }
 
@@ -17,7 +27,9 @@ export function buildIntegrationStatus(): IntegrationRow[] {
   const bunnyMgmt = Boolean(env.BUNNY_LIBRARY_ID && env.BUNNY_API_KEY)
   const bunnySign = Boolean(env.BUNNY_TOKEN_AUTH_KEY)
   const google = Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET)
-  const email = Boolean(env.EMAIL_PROVIDER && env.EMAIL_API_KEY)
+  const emailOk = emailProviderConfigured()
+  const media = mediaIntegrationState(env)
+  const worker = Boolean(env.NOTIFICATION_WORKER_SECRET)
 
   return [
     {
@@ -26,6 +38,23 @@ export function buildIntegrationStatus(): IntegrationRow[] {
       labelEn: 'PostgreSQL',
       state: postgresOk ? 'configured' : 'unavailable',
       detail: postgresOk ? 'اتصال قاعدة البيانات مُعرّف.' : 'DATABASE_URL مفقود.',
+    },
+    {
+      id: 'media',
+      labelAr: 'تخزين الوسائط',
+      labelEn: 'Media storage',
+      state:
+        media === 'configured'
+          ? 'configured'
+          : media === 'local_only'
+            ? 'local_validated'
+            : 'not_configured',
+      detail:
+        media === 'configured'
+          ? `وضع ${env.MEDIA_STORAGE_MODE} — لم يُتحقق خارجياً بعد.`
+          : media === 'local_only'
+            ? 'تخزين محلي للتطوير فقط — غير مناسب للإنتاج.'
+            : 'لم يُهيّأ تخزين كائنات S3-compatible.',
     },
     {
       id: 'bunny-mgmt',
@@ -56,8 +85,19 @@ export function buildIntegrationStatus(): IntegrationRow[] {
       id: 'email',
       labelAr: 'البريد المعاملاتي',
       labelEn: 'Transactional email',
-      state: email ? 'configured' : 'not_configured',
-      detail: email ? `المزوّد: ${env.EMAIL_PROVIDER}` : 'EMAIL_PROVIDER غير مُهيّأ.',
+      state: emailOk ? 'configured' : 'not_configured',
+      detail: emailOk
+        ? `المزوّد: ${env.EMAIL_PROVIDER ?? 'unknown'}`
+        : 'EMAIL_PROVIDER / EMAIL_FROM غير جاهز.',
+    },
+    {
+      id: 'notification-worker',
+      labelAr: 'عامل الإشعارات',
+      labelEn: 'Notification worker',
+      state: worker ? 'configured' : 'not_configured',
+      detail: worker
+        ? 'مُعرّف — يتطلب جدولة cron أو عملية worker.'
+        : 'NOTIFICATION_WORKER_SECRET غير مُهيّأ.',
     },
     {
       id: 'payment',

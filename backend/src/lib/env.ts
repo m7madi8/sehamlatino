@@ -1,6 +1,12 @@
 import 'dotenv/config'
 
-export type AppEnv = 'development' | 'test' | 'production'
+import { isDeployedEnvironment } from '@/lib/app-env'
+import { parseMediaStorageMode } from '@/lib/media-storage'
+import { assertProductionSafeEnv } from '@/lib/production-validation'
+
+export type AppEnv = 'development' | 'test' | 'staging' | 'production'
+
+export type EmailProviderName = 'resend' | 'console' | 'stub'
 
 export type AcademyEnv = {
   APP_ENV: AppEnv
@@ -8,6 +14,9 @@ export type AcademyEnv = {
   PAYLOAD_SECRET: string
   SERVER_URL: string
   FRONTEND_URL: string
+  TRUSTED_ORIGINS: string[]
+  COOKIE_DOMAIN?: string
+  DATABASE_POOL_MAX: number
   GOOGLE_CLIENT_ID?: string
   GOOGLE_CLIENT_SECRET?: string
   BUNNY_LIBRARY_ID?: string
@@ -16,10 +25,22 @@ export type AcademyEnv = {
   PAYMENT_PROVIDER?: string
   PAYMENT_API_KEY?: string
   PAYMENT_WEBHOOK_SECRET?: string
-  EMAIL_PROVIDER?: string
+  EMAIL_PROVIDER?: EmailProviderName
   EMAIL_API_KEY?: string
   EMAIL_FROM?: string
   GIFT_CODE_PEPPER?: string
+  MEDIA_STORAGE_MODE: 'local' | 's3'
+  S3_BUCKET?: string
+  S3_ACCESS_KEY_ID?: string
+  S3_SECRET_ACCESS_KEY?: string
+  S3_ENDPOINT?: string
+  S3_REGION?: string
+  S3_PUBLIC_BASE_URL?: string
+  S3_MEDIA_PREFIX?: string
+  NOTIFICATION_WORKER_SECRET?: string
+  NOTIFICATION_WORKER_BATCH_SIZE: number
+  NOTIFICATION_MAX_ATTEMPTS: number
+  ACADEMY_API_UPSTREAM?: string
 }
 
 const MIN_PAYLOAD_SECRET_LENGTH = 32
@@ -34,13 +55,51 @@ function requireString(name: string, value: string | undefined): string {
   return trimmed
 }
 
+function optionalString(value: string | undefined): string | undefined {
+  const trimmed = value?.trim()
+  return trimmed || undefined
+}
+
+function parsePositiveInt(name: string, raw: string | undefined, fallback: number): number {
+  if (!raw?.trim()) return fallback
+  const n = Number.parseInt(raw, 10)
+  if (!Number.isFinite(n) || n < 1) {
+    throw new Error(`[Seham Academy OS] ${name} must be a positive integer.`)
+  }
+  return n
+}
+
 function parseAppEnv(raw: string): AppEnv {
-  if (raw === 'development' || raw === 'test' || raw === 'production') {
+  if (raw === 'development' || raw === 'test' || raw === 'staging' || raw === 'production') {
     return raw
   }
   throw new Error(
-    `[Seham Academy OS] APP_ENV must be development, test, or production (received: ${raw})`,
+    `[Seham Academy OS] APP_ENV must be development, test, staging, or production (received: ${raw})`,
   )
+}
+
+function parseTrustedOrigins(raw: string | undefined, serverUrl: string, frontendUrl: string): string[] {
+  const origins = new Set<string>([serverUrl, frontendUrl])
+  if (raw?.trim()) {
+    for (const part of raw.split(',')) {
+      const o = part.trim().replace(/\/$/, '')
+      if (!o || o === 'undefined') continue
+      try {
+        new URL(o)
+        origins.add(o)
+      } catch {
+        throw new Error(`[Seham Academy OS] Invalid origin in TRUSTED_ORIGINS: ${part}`)
+      }
+    }
+  }
+  return Array.from(origins)
+}
+
+function parseEmailProvider(raw: string | undefined): EmailProviderName | undefined {
+  const value = raw?.trim().toLowerCase()
+  if (!value) return undefined
+  if (value === 'resend' || value === 'console' || value === 'stub') return value
+  throw new Error('[Seham Academy OS] EMAIL_PROVIDER must be resend, console, or stub.')
 }
 
 let cached: AcademyEnv | null = null
@@ -84,30 +143,66 @@ export function getEnv(): AcademyEnv {
     throw new Error('[Seham Academy OS] SERVER_URL and FRONTEND_URL must be valid absolute URLs.')
   }
 
-  cached = {
+  const TRUSTED_ORIGINS = parseTrustedOrigins(process.env.TRUSTED_ORIGINS, SERVER_URL, FRONTEND_URL)
+
+  const cookieDomain = optionalString(process.env.COOKIE_DOMAIN)
+  if (cookieDomain && cookieDomain.includes('/')) {
+    throw new Error('[Seham Academy OS] COOKIE_DOMAIN must not include path segments.')
+  }
+
+  const MEDIA_STORAGE_MODE = parseMediaStorageMode(process.env.MEDIA_STORAGE_MODE, APP_ENV)
+
+  const env: AcademyEnv = {
     APP_ENV,
     DATABASE_URL,
     PAYLOAD_SECRET,
     SERVER_URL,
     FRONTEND_URL,
-    GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID?.trim() || undefined,
-    GOOGLE_CLIENT_SECRET: process.env.GOOGLE_CLIENT_SECRET?.trim() || undefined,
-    BUNNY_LIBRARY_ID: process.env.BUNNY_LIBRARY_ID?.trim() || undefined,
-    BUNNY_API_KEY: process.env.BUNNY_API_KEY?.trim() || undefined,
-    BUNNY_TOKEN_AUTH_KEY: process.env.BUNNY_TOKEN_AUTH_KEY?.trim() || undefined,
-    PAYMENT_PROVIDER: process.env.PAYMENT_PROVIDER?.trim() || undefined,
-    PAYMENT_API_KEY: process.env.PAYMENT_API_KEY?.trim() || undefined,
-    PAYMENT_WEBHOOK_SECRET: process.env.PAYMENT_WEBHOOK_SECRET?.trim() || undefined,
-    EMAIL_PROVIDER: process.env.EMAIL_PROVIDER?.trim() || undefined,
-    EMAIL_API_KEY: process.env.EMAIL_API_KEY?.trim() || undefined,
-    EMAIL_FROM: process.env.EMAIL_FROM?.trim() || undefined,
-    GIFT_CODE_PEPPER: process.env.GIFT_CODE_PEPPER?.trim() || undefined,
+    TRUSTED_ORIGINS,
+    COOKIE_DOMAIN: cookieDomain,
+    DATABASE_POOL_MAX: parsePositiveInt('DATABASE_POOL_MAX', process.env.DATABASE_POOL_MAX, 12),
+    GOOGLE_CLIENT_ID: optionalString(process.env.GOOGLE_CLIENT_ID),
+    GOOGLE_CLIENT_SECRET: optionalString(process.env.GOOGLE_CLIENT_SECRET),
+    BUNNY_LIBRARY_ID: optionalString(process.env.BUNNY_LIBRARY_ID),
+    BUNNY_API_KEY: optionalString(process.env.BUNNY_API_KEY),
+    BUNNY_TOKEN_AUTH_KEY: optionalString(process.env.BUNNY_TOKEN_AUTH_KEY),
+    PAYMENT_PROVIDER: optionalString(process.env.PAYMENT_PROVIDER),
+    PAYMENT_API_KEY: optionalString(process.env.PAYMENT_API_KEY),
+    PAYMENT_WEBHOOK_SECRET: optionalString(process.env.PAYMENT_WEBHOOK_SECRET),
+    EMAIL_PROVIDER: parseEmailProvider(process.env.EMAIL_PROVIDER),
+    EMAIL_API_KEY: optionalString(process.env.EMAIL_API_KEY),
+    EMAIL_FROM: optionalString(process.env.EMAIL_FROM),
+    GIFT_CODE_PEPPER: optionalString(process.env.GIFT_CODE_PEPPER),
+    MEDIA_STORAGE_MODE,
+    S3_BUCKET: optionalString(process.env.S3_BUCKET),
+    S3_ACCESS_KEY_ID: optionalString(process.env.S3_ACCESS_KEY_ID),
+    S3_SECRET_ACCESS_KEY: optionalString(process.env.S3_SECRET_ACCESS_KEY),
+    S3_ENDPOINT: optionalString(process.env.S3_ENDPOINT),
+    S3_REGION: optionalString(process.env.S3_REGION) ?? 'auto',
+    S3_PUBLIC_BASE_URL: optionalString(process.env.S3_PUBLIC_BASE_URL),
+    S3_MEDIA_PREFIX: optionalString(process.env.S3_MEDIA_PREFIX),
+    NOTIFICATION_WORKER_SECRET: optionalString(process.env.NOTIFICATION_WORKER_SECRET),
+    NOTIFICATION_WORKER_BATCH_SIZE: parsePositiveInt(
+      'NOTIFICATION_WORKER_BATCH_SIZE',
+      process.env.NOTIFICATION_WORKER_BATCH_SIZE,
+      10,
+    ),
+    NOTIFICATION_MAX_ATTEMPTS: parsePositiveInt(
+      'NOTIFICATION_MAX_ATTEMPTS',
+      process.env.NOTIFICATION_MAX_ATTEMPTS,
+      8,
+    ),
+    ACADEMY_API_UPSTREAM: optionalString(process.env.ACADEMY_API_UPSTREAM)?.replace(/\/$/, ''),
   }
 
-  return cached
+  if (isDeployedEnvironment(APP_ENV)) {
+    assertProductionSafeEnv(env)
+  }
+
+  cached = env
+  return env
 }
 
 export function getAllowedOrigins(): string[] {
-  const { SERVER_URL, FRONTEND_URL } = getEnv()
-  return Array.from(new Set([SERVER_URL, FRONTEND_URL]))
+  return getEnv().TRUSTED_ORIGINS
 }

@@ -48,6 +48,12 @@ export const NOTIFICATION_TYPES = [
 ] as const
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number]
 
-export const NOTIFICATION_STATUSES = ['queued', 'sent', 'failed', 'not_configured'] as const
+export const NOTIFICATION_STATUSES = [
+  'queued',
+  'processing',
+  'sent',
+  'failed',
+  'not_configured',
+] as const
 
 export const ORDER_PRODUCT_TYPES_GIFT = ['gift_product'] as const

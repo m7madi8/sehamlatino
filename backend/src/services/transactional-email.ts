@@ -1,11 +1,13 @@
 import type { Payload } from 'payload'
 
-import { getEnv } from '@/lib/env'
 import { NOTIFICATION_OUTBOX_COLLECTION } from '@/lib/constants'
+import { getEnv } from '@/lib/env'
 import type { NotificationType } from '@/lib/gift-constants'
 import { escapeHtml } from '@/lib/escape-html'
 import { giftDeliveryTemplate } from '@/email/templates/gift-delivery'
 import { giftRedemptionTemplate } from '@/email/templates/gift-redemption'
+import { markNotificationFailed } from '@/lib/notification-outbox-state'
+import { sendViaResend } from '@/services/email-providers/resend'
 
 export type NotificationEnqueueInput = {
   eventReference: string
@@ -22,7 +24,14 @@ export type EmailSendResult =
 
 export function emailProviderConfigured(): boolean {
   const env = getEnv()
-  return Boolean(env.EMAIL_PROVIDER && env.EMAIL_FROM)
+  if (!env.EMAIL_FROM) return false
+  if (env.EMAIL_PROVIDER === 'resend') {
+    return Boolean(env.EMAIL_API_KEY)
+  }
+  if (env.EMAIL_PROVIDER === 'console' || env.EMAIL_PROVIDER === 'stub') {
+    return env.APP_ENV === 'development' || env.APP_ENV === 'test'
+  }
+  return false
 }
 
 export async function enqueueNotification(
@@ -88,25 +97,69 @@ export async function dispatchQueuedEmail(
   }
 
   const env = getEnv()
-  payload.logger.info({
-    msg: 'email_stub_accepted',
-    to: row.recipient,
-    from: env.EMAIL_FROM,
-    subject: rendered.subject,
-    notificationType: row.notificationType,
-  })
+  const attemptCount = (row.attemptCount ?? 0) + 1
+
+  if (env.EMAIL_PROVIDER === 'console' || env.EMAIL_PROVIDER === 'stub') {
+    payload.logger.info({
+      msg: 'email_console_accepted',
+      to: row.recipient,
+      from: env.EMAIL_FROM,
+      subject: rendered.subject,
+      notificationType: row.notificationType,
+    })
+
+    await payload.update({
+      collection: NOTIFICATION_OUTBOX_COLLECTION,
+      id: rowId,
+      data: {
+        status: 'sent',
+        sentAt: new Date().toISOString(),
+        providerReference: 'console-accepted',
+        attemptCount,
+        failureReason: null,
+      },
+      overrideAccess: true,
+    })
+
+    return { status: 'sent', providerReference: 'console-accepted' }
+  }
+
+  if (env.EMAIL_PROVIDER === 'resend' && env.EMAIL_API_KEY && env.EMAIL_FROM) {
+    const result = await sendViaResend({
+      apiKey: env.EMAIL_API_KEY,
+      from: env.EMAIL_FROM,
+      to: row.recipient,
+      subject: rendered.subject,
+      html: rendered.html,
+      text: rendered.text,
+    })
+
+    if (result.acceptance === 'accepted') {
+      await payload.update({
+        collection: NOTIFICATION_OUTBOX_COLLECTION,
+        id: rowId,
+        data: {
+          status: 'sent',
+          sentAt: new Date().toISOString(),
+          providerReference: result.id,
+          attemptCount,
+          failureReason: null,
+        },
+        overrideAccess: true,
+      })
+      return { status: 'sent', providerReference: result.id }
+    }
+
+    const reason = result.reason
+    await markNotificationFailed(payload, rowId, reason, row.attemptCount ?? 0)
+    return { status: 'failed', reason }
+  }
 
   await payload.update({
     collection: NOTIFICATION_OUTBOX_COLLECTION,
     id: rowId,
-    data: {
-      status: 'sent',
-      sentAt: new Date().toISOString(),
-      providerReference: 'console-stub',
-      attemptCount: (row.attemptCount ?? 0) + 1,
-    },
+    data: { status: 'not_configured' },
     overrideAccess: true,
   })
-
-  return { status: 'sent', providerReference: 'console-stub' }
+  return { status: 'not_configured' }
 }

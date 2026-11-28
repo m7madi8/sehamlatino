@@ -1,5 +1,6 @@
 import type { CollectionConfig } from 'payload'
 
+import { guardMediaUpload } from '../hooks/media-upload-guard'
 import { mediaCreate, mediaDelete, mediaRead, mediaUpdate } from '../access/media'
 
 export const Media: CollectionConfig = {
@@ -34,5 +35,11 @@ export const Media: CollectionConfig = {
       },
     },
   ],
-  upload: true,
+  hooks: {
+    beforeValidate: [guardMediaUpload],
+  },
+  upload: {
+    mimeTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/svg+xml'],
+    staticDir: 'media',
+  },
 }

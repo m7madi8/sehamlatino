@@ -1,0 +1,32 @@
+{
+  "_comment": "Do not deploy until ACADEMY_API_UPSTREAM is replaced with the verified backend host. Run scripts/prepare-vercel-production.mts instead of copying blindly.",
+  "rewrites": [
+    {
+      "source": "/api/academy/:path*",
+      "destination": "https://ACADEMY_API_UPSTREAM_PLACEHOLDER/api/academy/:path*"
+    },
+    {
+      "source": "/api/media/:path*",
+      "destination": "https://ACADEMY_API_UPSTREAM_PLACEHOLDER/api/media/:path*"
+    },
+    {
+      "source": "/api/health",
+      "destination": "https://ACADEMY_API_UPSTREAM_PLACEHOLDER/api/health"
+    },
+    {
+      "source": "/api/ready",
+      "destination": "https://ACADEMY_API_UPSTREAM_PLACEHOLDER/api/ready"
+    },
+    { "source": "/(.*)", "destination": "/seham-studio/$1" }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)\\.css",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }]
+    },
+    {
+      "source": "/(.*)\\.js",
+      "headers": [{ "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }]
+    }
+  ]
+}
