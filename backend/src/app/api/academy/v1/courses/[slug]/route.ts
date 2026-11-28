@@ -3,7 +3,7 @@ import { toPublicCourseDetail } from '@/lib/catalog-dto'
 import { parseCatalogLocale } from '@/lib/catalog-locale'
 import { COURSES_COLLECTION, PUBLIC_CATALOG_STATUSES } from '@/lib/constants'
 import { getPayloadInstance } from '@/lib/payload-proxy'
-import { getCourseLessonStats } from '@/services/catalog-stats'
+import { getCourseLessonStatsDetailed } from '@/services/catalog-stats'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -36,7 +36,7 @@ export async function GET(request: Request, { params }: Params) {
     return jsonError('Course not found.', 404, 'not_found')
   }
 
-  const stats = await getCourseLessonStats(payload, course.id)
+  const duration = await getCourseLessonStatsDetailed(payload, course.id)
 
   return jsonOk(
     {
@@ -44,8 +44,7 @@ export async function GET(request: Request, { params }: Params) {
       course: toPublicCourseDetail({
         course,
         locale,
-        lessonCount: stats.lessonCount,
-        totalDurationSeconds: stats.totalDurationSeconds,
+        duration,
       }),
     },
     200,

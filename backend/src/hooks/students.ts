@@ -46,11 +46,10 @@ export const protectStudentProtectedFields: CollectionBeforeChangeHook<Student> 
 }
 
 export const trackStudentLogin: CollectionAfterLoginHook<Student> = async ({ user, req }) => {
-  await req.payload.update({
+  await req.payload.db.updateOne({
     collection: 'students',
-    id: user.id,
+    where: { id: { equals: user.id } },
     data: { lastLoginAt: new Date().toISOString() },
-    overrideAccess: true,
     req,
   })
 }

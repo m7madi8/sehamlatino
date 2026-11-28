@@ -2,6 +2,7 @@ import type { Course, Lesson, Media } from '@/payload-types'
 
 import { serializeAccessDuration } from '@/lib/catalog-access-duration'
 import { serializePublicPrice, type CoursePriceRow } from '@/lib/catalog-currency'
+import type { CourseDurationSummary } from '@/lib/course-duration'
 import { PUBLIC_CATALOG_STATUSES } from '@/lib/constants'
 
 export type CatalogLocale = 'ar' | 'en'
@@ -38,10 +39,10 @@ export function isPublicCatalogCourse(course: Course): boolean {
 export function toPublicCourseListItem(args: {
   course: Course
   locale: CatalogLocale
-  lessonCount: number
-  totalDurationSeconds: number
+  duration: CourseDurationSummary
 }) {
-  const { course, locale, lessonCount, totalDurationSeconds } = args
+  const { course, locale, duration } = args
+  const { lessonCount, totalDurationSeconds, durationCompleteness } = duration
   const pricing = (course.pricing ?? []) as CoursePriceRow[]
   const displayPrices = pricing.filter((p) => p.enabled).map(serializePublicPrice)
 
@@ -60,6 +61,7 @@ export function toPublicCourseListItem(args: {
     coverImage: mediaPublicRef(course.coverImage),
     lessonCount,
     totalDurationSeconds,
+    durationCompleteness,
     accessDuration: serializeAccessDuration({
       kind: course.accessDuration?.kind ?? 'calendar_months',
       value: course.accessDuration?.value,
@@ -72,8 +74,7 @@ export function toPublicCourseListItem(args: {
 export function toPublicCourseDetail(args: {
   course: Course
   locale: CatalogLocale
-  lessonCount: number
-  totalDurationSeconds: number
+  duration: CourseDurationSummary
 }) {
   const base = toPublicCourseListItem(args)
   const { course, locale } = args

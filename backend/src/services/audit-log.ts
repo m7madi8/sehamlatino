@@ -19,6 +19,10 @@ export type AuditEvent =
   | 'course_access_policy_changed'
   | 'lesson_published'
   | 'lesson_video_reference_changed'
+  | 'enrollment_granted'
+  | 'enrollment_extended'
+  | 'enrollment_revoked'
+  | 'enrollment_reactivated'
 
 export async function recordSecurityAudit(
   payload: Payload,
@@ -26,7 +30,7 @@ export async function recordSecurityAudit(
   details: {
     actorType?: 'system' | 'admin' | 'student'
     actorId?: number | string
-    subjectType?: 'user' | 'student' | 'course' | 'lesson'
+    subjectType?: 'user' | 'student' | 'course' | 'lesson' | 'enrollment'
     subjectId?: number | string
     metadata?: Record<string, string | number | boolean | null>
   },

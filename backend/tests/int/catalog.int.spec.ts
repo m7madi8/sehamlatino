@@ -8,13 +8,22 @@ import { getPayload, type Payload } from 'payload'
 import { describe, it, beforeAll, expect } from 'vitest'
 
 let payload: Payload
-
-const staffUser = { id: 1, collection: 'users', role: 'owner' } as const
+let staffUser: { id: number; collection: 'users'; role: 'owner' }
 
 describe('Academy catalog (Phase 04)', () => {
   beforeAll(async () => {
     const payloadConfig = await config
     payload = await getPayload({ config: payloadConfig })
+    const admin = await payload.create({
+      collection: 'users',
+      data: {
+        email: `catalog-admin-${Date.now()}@test.seham`,
+        password: 'SehamAdminTest2026!',
+        role: 'owner',
+      },
+      overrideAccess: true,
+    })
+    staffUser = { id: admin.id, collection: 'users', role: 'owner' }
   })
 
   it('denies guest course creation via Local API', async () => {
@@ -123,9 +132,18 @@ describe('Academy catalog (Phase 04)', () => {
       { params: Promise.resolve({ slug }) },
     )
     expect(resEn.status).toBe(200)
-    const enBody = (await resEn.json()) as { course: { title: string; displayPrices: { amountMinor: number }[] } }
+    const enBody = (await resEn.json()) as {
+      course: {
+        title: string
+        displayPrices: { amountMinor: number }[]
+        durationCompleteness: string
+        totalDurationSeconds: number | null
+      }
+    }
     expect(enBody.course.title).toBe('English Title')
     expect(enBody.course.displayPrices.find((p) => p.amountMinor === 33500)).toBeTruthy()
+    expect(enBody.course.durationCompleteness).toBe('unknown')
+    expect(enBody.course.totalDurationSeconds).toBeNull()
 
     const resSyllabus = await syllabus(
       new Request(`http://localhost:3000/api/academy/v1/courses/${slug}/syllabus?locale=en`),

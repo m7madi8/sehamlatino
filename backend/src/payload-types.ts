@@ -72,6 +72,7 @@ export interface Config {
     students: Student;
     courses: Course;
     lessons: Lesson;
+    enrollments: Enrollment;
     'security-audit-logs': SecurityAuditLog;
     media: Media;
     'payload-kv': PayloadKv;
@@ -85,6 +86,7 @@ export interface Config {
     students: StudentsSelect<false> | StudentsSelect<true>;
     courses: CoursesSelect<false> | CoursesSelect<true>;
     lessons: LessonsSelect<false> | LessonsSelect<true>;
+    enrollments: EnrollmentsSelect<false> | EnrollmentsSelect<true>;
     'security-audit-logs': SecurityAuditLogsSelect<false> | SecurityAuditLogsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
@@ -346,6 +348,46 @@ export interface Lesson {
   createdAt: string;
 }
 /**
+ * Student course entitlements — grants are auditable and historically preserved.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "enrollments".
+ */
+export interface Enrollment {
+  id: number;
+  student: number | Student;
+  course: number | Course;
+  /**
+   * Persisted administrative state. `expired` is calculated from expiresAt at request time.
+   */
+  status: 'scheduled' | 'active' | 'revoked';
+  source: 'manual' | 'purchase' | 'gift' | 'migration';
+  /**
+   * Idempotency key for future payment/gift fulfillment.
+   */
+  sourceReference?: string | null;
+  startsAt: string;
+  /**
+   * Null when lifetime access was snapshotted.
+   */
+  expiresAt?: string | null;
+  grantedAt?: string | null;
+  grantedBy?: (number | null) | User;
+  revokedAt?: string | null;
+  revokedBy?: (number | null) | User;
+  revocationReason?: string | null;
+  accessPolicySnapshot?: {
+    kind?: ('calendar_months' | 'fixed_days' | 'lifetime') | null;
+    value?: number | null;
+    courseId?: number | null;
+    courseSlug?: string | null;
+    snapshottedAt?: string | null;
+  };
+  adminNotes?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Immutable security and administration events.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -356,7 +398,7 @@ export interface SecurityAuditLog {
   event: string;
   actorType?: ('system' | 'admin' | 'student') | null;
   actorId?: string | null;
-  subjectType?: ('user' | 'student' | 'course' | 'lesson') | null;
+  subjectType?: ('user' | 'student' | 'course' | 'lesson' | 'enrollment') | null;
   subjectId?: string | null;
   metadata?:
     | {
@@ -409,6 +451,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'lessons';
         value: number | Lesson;
+      } | null)
+    | ({
+        relationTo: 'enrollments';
+        value: number | Enrollment;
       } | null)
     | ({
         relationTo: 'security-audit-logs';
@@ -585,6 +631,36 @@ export interface LessonsSelect<T extends boolean = true> {
   bunnyVideoId?: T;
   bunnyLibraryId?: T;
   videoConfigured?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "enrollments_select".
+ */
+export interface EnrollmentsSelect<T extends boolean = true> {
+  student?: T;
+  course?: T;
+  status?: T;
+  source?: T;
+  sourceReference?: T;
+  startsAt?: T;
+  expiresAt?: T;
+  grantedAt?: T;
+  grantedBy?: T;
+  revokedAt?: T;
+  revokedBy?: T;
+  revocationReason?: T;
+  accessPolicySnapshot?:
+    | T
+    | {
+        kind?: T;
+        value?: T;
+        courseId?: T;
+        courseSlug?: T;
+        snapshottedAt?: T;
+      };
+  adminNotes?: T;
   updatedAt?: T;
   createdAt?: T;
 }

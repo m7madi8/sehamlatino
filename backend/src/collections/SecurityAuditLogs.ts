@@ -49,6 +49,7 @@ export const SecurityAuditLogs: CollectionConfig = {
         { label: 'Student', value: 'student' },
         { label: 'Course', value: 'course' },
         { label: 'Lesson', value: 'lesson' },
+        { label: 'Enrollment', value: 'enrollment' },
       ],
     },
     {

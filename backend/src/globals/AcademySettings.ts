@@ -7,7 +7,7 @@ export const AcademySettings: GlobalConfig = {
   slug: 'academy-settings',
   label: 'Academy settings',
   admin: {
-    group: 'SYSTEM',
+    group: 'ACADEMY',
     description: 'Public academy configuration — never store API secrets here.',
   },
   access: {
