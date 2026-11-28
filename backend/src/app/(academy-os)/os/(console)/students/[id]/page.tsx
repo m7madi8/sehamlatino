@@ -9,7 +9,13 @@ import { EnrollmentExtendForm } from '@/academy-os/components/EnrollmentExtendFo
 import { StudentAccountActions } from '@/academy-os/components/StudentAccountActions'
 import { formatDateTime } from '@/academy-os/lib/format'
 import { t } from '@/academy-os/i18n/messages'
-import { ENROLLMENTS_COLLECTION, ORDERS_COLLECTION, STUDENTS_COLLECTION } from '@/lib/constants'
+import {
+  ENROLLMENTS_COLLECTION,
+  LESSON_PROGRESS_COLLECTION,
+  ORDERS_COLLECTION,
+  STUDENTS_COLLECTION,
+} from '@/lib/constants'
+import { getCourseProgressSummary } from '@/services/learning-progress'
 
 type Params = Promise<{ id: string }>
 
@@ -29,6 +35,15 @@ export default async function StudentProfilePage({ params }: { params: Params })
   }).catch(() => null)
 
   if (!student) notFound()
+
+  const progressRows = await payload.find({
+    collection: LESSON_PROGRESS_COLLECTION,
+    where: { student: { equals: studentId } },
+    sort: '-lastWatchedAt',
+    limit: 12,
+    depth: 1,
+    overrideAccess: true,
+  })
 
   const [enrollments, orders] = await Promise.all([
     payload.find({
@@ -117,6 +132,61 @@ export default async function StudentProfilePage({ params }: { params: Params })
             </tbody>
           </table>
         </div>
+      </section>
+
+      <section className="aos-card">
+        <h2 className="aos-h1" style={{ fontSize: '1.05rem' }}>
+          {t(locale, 'navLearningProgress')}
+        </h2>
+        {!progressRows.docs.length ? (
+          <p>{locale === 'ar' ? 'لا يوجد نشاط تعلّم مسجّل بعد.' : 'No recorded learning activity yet.'}</p>
+        ) : (
+          <ul className="aos-list-plain">
+            {progressRows.docs.map((row) => {
+              const lesson = typeof row.lesson === 'object' ? row.lesson : null
+              const course = typeof row.course === 'object' ? row.course : null
+              return (
+                <li key={row.id}>
+                  {lesson?.title ?? String(row.lesson)} · {course?.slug ?? String(row.course)} ·{' '}
+                  {row.completionStatus}
+                  {row.lastWatchedAt
+                    ? ` — ${formatDateTime(row.lastWatchedAt, intlLocale)}`
+                    : ''}
+                </li>
+              )
+            })}
+          </ul>
+        )}
+        {enrollments.docs.length > 0 ? (
+          <div style={{ marginTop: '1rem' }}>
+            <h3 className="aos-h1" style={{ fontSize: '0.95rem' }}>
+              {locale === 'ar' ? 'تقدّم الدورات' : 'Course progress'}
+            </h3>
+            <ul className="aos-list-plain">
+              {(await Promise.all(
+                enrollments.docs.slice(0, 5).map(async (e) => {
+                  const course = typeof e.course === 'object' ? e.course : null
+                  if (!course?.slug) return null
+                  try {
+                    const summary = await getCourseProgressSummary(payload, studentId, course.slug, locale)
+                    return (
+                      <li key={e.id}>
+                        {course.title || course.slug}: {summary.completedLessonCount}/{summary.eligibleLessonCount}{' '}
+                        {summary.percentComplete != null ? `(${summary.percentComplete}%)` : ''}
+                      </li>
+                    )
+                  } catch {
+                    return (
+                      <li key={e.id}>
+                        {course.title || course.slug}: {locale === 'ar' ? 'لا وصول نشط' : 'No active access'}
+                      </li>
+                    )
+                  }
+                }),
+              )).filter(Boolean)}
+            </ul>
+          </div>
+        ) : null}
       </section>
 
       <section className="aos-card">

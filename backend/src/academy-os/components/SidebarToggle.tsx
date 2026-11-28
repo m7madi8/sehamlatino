@@ -4,16 +4,17 @@ import { useCallback, useEffect, useState } from 'react'
 
 const STORAGE_KEY = 'aos-sidebar-collapsed'
 
-export function SidebarToggle({ label }: { label: string }) {
-  const [collapsed, setCollapsed] = useState(false)
+function readCollapsedPref(): boolean {
+  if (typeof window === 'undefined') return false
+  try {
+    return window.localStorage.getItem(STORAGE_KEY) === '1'
+  } catch {
+    return false
+  }
+}
 
-  useEffect(() => {
-    try {
-      setCollapsed(window.localStorage.getItem(STORAGE_KEY) === '1')
-    } catch {
-      /* ignore */
-    }
-  }, [])
+export function SidebarToggle({ label }: { label: string }) {
+  const [collapsed, setCollapsed] = useState(readCollapsedPref)
 
   const onToggle = useCallback(() => {
     const el = document.getElementById('aos-sidebar')

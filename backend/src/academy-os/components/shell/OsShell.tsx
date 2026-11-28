@@ -4,13 +4,22 @@ import { PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useState } from 'react'
 
 import { academyNav, resolvePageTitle } from '@/academy-os/config/navigation'
 import { AccountMenu } from '@/academy-os/components/shell/AccountMenu'
 import { dir, t, type OsLocale } from '@/academy-os/i18n/messages'
 
 const COLLAPSE_KEY = 'aos-rail-collapsed'
+
+function readRailCollapsed(): boolean {
+  if (typeof window === 'undefined') return false
+  try {
+    return window.localStorage.getItem(COLLAPSE_KEY) === '1'
+  } catch {
+    return false
+  }
+}
 
 type Props = {
   locale: OsLocale
@@ -23,16 +32,12 @@ export function OsShell({ locale, displayName, email, children }: Props) {
   const pathname = usePathname() ?? '/os'
   const textDir = dir(locale)
   const sections = academyNav(locale)
-  const [collapsed, setCollapsed] = useState(false)
-  const [drawerOpen, setDrawerOpen] = useState(false)
-
-  useEffect(() => {
-    try {
-      setCollapsed(window.localStorage.getItem(COLLAPSE_KEY) === '1')
-    } catch {
-      /* ignore */
-    }
-  }, [])
+  const [collapsed, setCollapsed] = useState(readRailCollapsed)
+  const [drawerSession, setDrawerSession] = useState<{ open: boolean; path: string }>({
+    open: false,
+    path: pathname,
+  })
+  const drawerOpen = drawerSession.open && drawerSession.path === pathname
 
   const toggleCollapse = useCallback(() => {
     setCollapsed((prev) => {
@@ -46,15 +51,11 @@ export function OsShell({ locale, displayName, email, children }: Props) {
     })
   }, [])
 
-  useEffect(() => {
-    setDrawerOpen(false)
-  }, [pathname])
-
   return (
     <>
       <div
         className={`os-rail-backdrop${drawerOpen ? ' is-visible' : ''}`}
-        onClick={() => setDrawerOpen(false)}
+        onClick={() => setDrawerSession({ open: false, path: pathname })}
         aria-hidden={!drawerOpen}
       />
       <div className={`os-app${collapsed ? ' is-rail-collapsed' : ''}`}>
@@ -122,7 +123,7 @@ export function OsShell({ locale, displayName, email, children }: Props) {
             <button
               type="button"
               className="os-toolbar__menu"
-              onClick={() => setDrawerOpen(true)}
+              onClick={() => setDrawerSession({ open: true, path: pathname })}
               aria-expanded={drawerOpen}
               aria-controls="os-rail"
             >

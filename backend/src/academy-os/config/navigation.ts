@@ -38,6 +38,7 @@ export function academyNav(_locale: OsLocale): NavSection[] {
         { href: '/os/courses', labelKey: 'navCourses', icon: GraduationCap },
         { href: '/os/lessons', labelKey: 'navLessons', icon: Video },
         { href: '/os/enrollments', labelKey: 'navEnrollments', icon: ClipboardList },
+        { href: '/os/learning-progress', labelKey: 'navLearningProgress', icon: BookOpen },
       ],
     },
     {

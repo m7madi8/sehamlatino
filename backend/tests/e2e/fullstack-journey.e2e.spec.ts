@@ -191,9 +191,28 @@ test.describe('Full-stack student journey (static site + API)', () => {
         { headers: { origin: site } },
       )
       expect(courseAccess.status()).toBe(200)
-      const courseBody = (await courseAccess.json()) as { lessons: { id: number }[] }
+      const courseBody = (await courseAccess.json()) as {
+        lessons: { id: number; completionStatus: string }[]
+        courseProgress: { eligibleLessonCount: number }
+      }
       const lessonId = courseBody.lessons[0]?.id
       expect(lessonId).toBeTruthy()
+      expect(courseBody.courseProgress.eligibleLessonCount).toBeGreaterThan(0)
+      expect(courseBody.lessons[0]?.completionStatus).toBe('not_started')
+
+      const putProgress = await page.request.put(`${site}/api/academy/v1/me/lessons/${lessonId}/progress`, {
+        headers: { origin: site, 'Content-Type': 'application/json' },
+        data: {
+          lastPositionSeconds: 12,
+          durationSeconds: 120,
+          watchedDeltaSeconds: 8,
+          clientReportedAt: new Date().toISOString(),
+          reason: 'heartbeat',
+        },
+      })
+      expect(putProgress.status()).toBe(200)
+      const progBody = (await putProgress.json()) as { progress: { completionStatus: string } }
+      expect(progBody.progress.completionStatus).toBe('in_progress')
 
       const playback = await page.request.get(`${site}/api/academy/v1/me/lessons/${lessonId}/playback`, {
         headers: { origin: site },

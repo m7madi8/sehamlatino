@@ -73,6 +73,7 @@ export interface Config {
     courses: Course;
     lessons: Lesson;
     enrollments: Enrollment;
+    'lesson-progress': LessonProgress;
     orders: Order;
     payments: Payment;
     refunds: Refund;
@@ -91,6 +92,7 @@ export interface Config {
     courses: CoursesSelect<false> | CoursesSelect<true>;
     lessons: LessonsSelect<false> | LessonsSelect<true>;
     enrollments: EnrollmentsSelect<false> | EnrollmentsSelect<true>;
+    'lesson-progress': LessonProgressSelect<false> | LessonProgressSelect<true>;
     orders: OrdersSelect<false> | OrdersSelect<true>;
     payments: PaymentsSelect<false> | PaymentsSelect<true>;
     refunds: RefundsSelect<false> | RefundsSelect<true>;
@@ -400,6 +402,37 @@ export interface Enrollment {
   createdAt: string;
 }
 /**
+ * Authoritative per-student lesson playback progress. Students mutate via Academy API only.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "lesson-progress".
+ */
+export interface LessonProgress {
+  id: number;
+  student: number | Student;
+  course: number | Course;
+  lesson: number | Lesson;
+  /**
+   * Stable Bunny video reference (bunnyVideoId). When it changes, resume position resets but completion history is preserved.
+   */
+  videoRevision: string;
+  lastPositionSeconds: number;
+  furthestPositionSeconds: number;
+  /**
+   * Best-effort observed playback time (capped, not attendance-certified).
+   */
+  watchedSeconds: number;
+  completionStatus: 'not_started' | 'in_progress' | 'completed';
+  /**
+   * Set when completionStatus becomes completed.
+   */
+  completedAt?: string | null;
+  firstStartedAt?: string | null;
+  lastWatchedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Immutable commercial orders — financial snapshots are preserved at purchase time.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -581,6 +614,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'enrollments';
         value: number | Enrollment;
+      } | null)
+    | ({
+        relationTo: 'lesson-progress';
+        value: number | LessonProgress;
       } | null)
     | ({
         relationTo: 'orders';
@@ -804,6 +841,25 @@ export interface EnrollmentsSelect<T extends boolean = true> {
         snapshottedAt?: T;
       };
   adminNotes?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "lesson-progress_select".
+ */
+export interface LessonProgressSelect<T extends boolean = true> {
+  student?: T;
+  course?: T;
+  lesson?: T;
+  videoRevision?: T;
+  lastPositionSeconds?: T;
+  furthestPositionSeconds?: T;
+  watchedSeconds?: T;
+  completionStatus?: T;
+  completedAt?: T;
+  firstStartedAt?: T;
+  lastWatchedAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }

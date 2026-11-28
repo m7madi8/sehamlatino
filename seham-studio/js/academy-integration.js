@@ -13,6 +13,8 @@
 
   let navStudent = null;
   let activeSubmit = false;
+  let activeLessonPlayer = null;
+  let courseProgressMap = new Map();
 
   function courseSlug() {
     return document.body.dataset.sehamCourseSlug || "bachata-lady-style";
@@ -333,6 +335,17 @@
     return host;
   }
 
+  function lessonProgressGlyph(status) {
+    if (status === "completed") return "✓";
+    if (status === "in_progress") return "▶";
+    return "⌑";
+  }
+
+  function formatPercent(value) {
+    if (value == null || !Number.isFinite(value)) return "";
+    return `${value}%`;
+  }
+
   function formatDuration(seconds) {
     if (!seconds || seconds <= 0) return "";
     const h = Math.floor(seconds / 3600);
@@ -398,9 +411,35 @@
             meta.appendChild(li1);
           }
           const learn = clone.querySelector('.course-cta:not(.course-cta--cart)');
-          if (learn) learn.href = `lesson.html?course=${encodeURIComponent(c.slug)}`;
+          const progress = row.progress;
+          const lessonHref = `lesson.html?course=${encodeURIComponent(c.slug)}`;
+          if (learn) {
+            if (row.learningAccessAvailable && progress && progress.continueWatching) {
+              learn.href = `${lessonHref}&lesson=${encodeURIComponent(String(progress.continueWatching.lessonId))}`;
+              learn.textContent = `${t("continueWatching")} · ${progress.continueWatching.title}`;
+            } else {
+              learn.href = lessonHref;
+            }
+          }
           const cart = clone.querySelector(".course-cta--cart");
           if (cart) cart.hidden = row.learningAccessAvailable;
+          if (meta && progress && row.learningAccessAvailable) {
+            if (progress.eligibleLessonCount > 0) {
+              meta.appendChild(
+                el(
+                  "li",
+                  "",
+                  `${progress.completedLessonCount}/${progress.eligibleLessonCount} ${t("lessons")} · ${formatPercent(progress.percentComplete) || t("progressNotStarted")}`,
+                ),
+              );
+            }
+            if (progress.lastWatchedLesson && progress.lastWatchedLesson.title) {
+              meta.appendChild(el("li", "", progress.lastWatchedLesson.title));
+            }
+          }
+          if (learn && !row.learningAccessAvailable) {
+            learn.hidden = true;
+          }
           grid.appendChild(clone);
         });
       }
@@ -449,6 +488,30 @@
     const locked = document.querySelector(".locked-layer");
     let entitlement = null;
     let lessons = [];
+    let courseProgress = null;
+
+    const paintSidebarProgress = () => {
+      const sub = document.querySelector(".lesson-sidebar p");
+      if (!sub || !courseProgress) return;
+      const p = courseProgress.percentComplete;
+      const label =
+        p == null
+          ? `${courseProgress.eligibleLessonCount} ${t("lessons")}`
+          : `${formatPercent(p)} ${t("percentComplete")} · ${courseProgress.completedLessonCount}/${courseProgress.eligibleLessonCount}`;
+      sub.textContent = label;
+    };
+
+    const paintLessonIndicators = () => {
+      if (!sidebar) return;
+      sidebar.querySelectorAll(".lesson-select").forEach((btn) => {
+        const id = Number(btn.dataset.lessonId);
+        const status = courseProgressMap.get(id) || "not_started";
+        btn.classList.toggle("is-completed", status === "completed");
+        btn.classList.toggle("is-in-progress", status === "in_progress");
+        const glyph = btn.querySelector("span:last-child");
+        if (glyph) glyph.textContent = lessonProgressGlyph(status);
+      });
+    };
 
     const paintPublicSyllabus = async () => {
       try {
@@ -495,22 +558,77 @@
       }
     };
 
+    const ensureRestartControl = (lessonId, progress) => {
+      let bar = document.querySelector("[data-academy-lesson-restart]");
+      if (!bar) {
+        bar = el("div", "academy-lesson-restart");
+        bar.dataset.academyLessonRestart = "1";
+        const copy = document.querySelector(".lesson-preview-copy");
+        if (copy) copy.appendChild(bar);
+      }
+      bar.textContent = "";
+      if (!progress || progress.completionStatus !== "completed") {
+        bar.hidden = true;
+        return;
+      }
+      bar.hidden = false;
+      const btn = el("button", "text-link", t("restartLesson"));
+      btn.type = "button";
+      btn.addEventListener("click", async () => {
+        try {
+          await api.putLessonProgress(lessonId, {
+            lastPositionSeconds: 0,
+            watchedDeltaSeconds: 0,
+            clientReportedAt: new Date().toISOString(),
+            reason: "seeked",
+          });
+          selectLesson(lessonId, sidebar.querySelector(`[data-lesson-id="${lessonId}"]`));
+        } catch {
+          /* ignore */
+        }
+      });
+      bar.appendChild(btn);
+    };
+
     const requestPlayback = async (lessonId) => {
       if (!playerHost) return;
+      if (activeLessonPlayer) {
+        activeLessonPlayer.destroy();
+        activeLessonPlayer = null;
+      }
       playerHost.textContent = "";
       playerHost.classList.add("is-loading");
       playerHost.hidden = false;
       if (locked) locked.hidden = true;
+      let lessonProgress = null;
+      try {
+        const prog = await api.getLessonProgress(lessonId);
+        lessonProgress = prog.progress;
+        ensureRestartControl(lessonId, lessonProgress);
+      } catch {
+        /* progress optional until entitled */
+      }
       try {
         const data = await api.getPlayback(lessonId);
-        const iframe = document.createElement("iframe");
-        iframe.src = data.embedUrl;
-        iframe.loading = "lazy";
-        iframe.allow =
-          "accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture;";
-        iframe.allowFullscreen = true;
         playerHost.classList.remove("is-loading");
-        playerHost.appendChild(iframe);
+        const PlayerCtor = window.SehamLessonPlayer;
+        if (PlayerCtor) {
+          activeLessonPlayer = new PlayerCtor(playerHost, {
+            lessonId,
+            api,
+            initialProgress: lessonProgress,
+            onStatus: () => {},
+          });
+          await activeLessonPlayer.mount(data.embedUrl);
+        } else {
+          const iframe = document.createElement("iframe");
+          iframe.src = data.embedUrl;
+          iframe.loading = "lazy";
+          iframe.allow =
+            "accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture;";
+          iframe.allowFullscreen = true;
+          playerHost.appendChild(iframe);
+        }
       } catch (err) {
         playerHost.classList.remove("is-loading");
         if (locked) locked.hidden = false;
@@ -539,24 +657,58 @@
     try {
       const mine = await api.getMyCourse(slug);
       entitlement = mine;
+      courseProgressMap = new Map();
+      (mine.lessons || []).forEach((lesson) => {
+        courseProgressMap.set(lesson.id, lesson.completionStatus || "not_started");
+      });
+      if (mine.courseProgress) {
+        courseProgress = mine.courseProgress;
+        paintSidebarProgress();
+      }
+      try {
+        const detailed = await api.getCourseProgress(slug);
+        courseProgress = detailed.progress;
+        (detailed.progress.lessons || []).forEach((row) => {
+          courseProgressMap.set(row.lessonId, row.completionStatus);
+        });
+        paintSidebarProgress();
+      } catch {
+        /* fallback to syllabus progress flags */
+      }
       if (locked) locked.hidden = true;
       const head = document.querySelector(".lesson-sidebar h2");
       if (head && mine.course) head.textContent = mine.course.title || head.textContent;
       lessons = mine.lessons || lessons;
+      const initialLessonParam = new URLSearchParams(location.search).get("lesson");
+      const initialLessonId = initialLessonParam ? Number(initialLessonParam) : null;
       if (sidebar && lessons.length) {
         sidebar.textContent = "";
         lessons.forEach((lesson, idx) => {
           const btn = el("button", "lesson-select");
           btn.type = "button";
           btn.dataset.lessonId = String(lesson.id);
-          btn.setAttribute("aria-pressed", idx === 0 ? "true" : "false");
+          const activeId =
+            initialLessonId && lessons.some((l) => l.id === initialLessonId)
+              ? initialLessonId
+              : lessons[0].id;
+          btn.setAttribute("aria-pressed", lesson.id === activeId ? "true" : "false");
           btn.append(el("span", "", String(lesson.sortOrder || idx + 1).padStart(2, "0")));
           btn.append(el("span", "", lesson.title || ""));
-          btn.append(el("span", "", lesson.playable ? "▶" : "⌑"));
+          btn.append(
+            el("span", "", lessonProgressGlyph(courseProgressMap.get(lesson.id) || "not_started")),
+          );
           btn.addEventListener("click", () => selectLesson(lesson.id, btn));
           sidebar.appendChild(btn);
         });
-        selectLesson(lessons[0].id, sidebar.querySelector(".lesson-select"));
+        paintLessonIndicators();
+        const pick =
+          initialLessonId && lessons.some((l) => l.id === initialLessonId)
+            ? initialLessonId
+            : lessons[0].id;
+        selectLesson(
+          pick,
+          sidebar.querySelector(`.lesson-select[data-lesson-id="${pick}"]`),
+        );
       }
     } catch (err) {
       setStatus(status, err.status === 403 || err.status === 401 ? t("accessDenied") : t("network"), err.status !== 403);

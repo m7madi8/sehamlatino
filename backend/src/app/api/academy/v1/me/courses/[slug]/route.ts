@@ -11,6 +11,8 @@ import {
 import { getPayloadInstance } from '@/lib/payload-proxy'
 import { mediaPublicRef } from '@/lib/catalog-dto'
 import { LESSONS_COLLECTION } from '@/lib/constants'
+import { findProgressRow, lessonVideoRevision } from '@/services/learning-progress'
+import type { ProgressCompletionStatus } from '@/lib/learning-progress-policy'
 
 export const dynamic = 'force-dynamic'
 
@@ -41,6 +43,22 @@ export async function GET(request: Request, { params }: Params) {
       overrideAccess: true,
     })
 
+    const lessonDocs = lessons.docs
+    const progressByLesson = new Map<number, ProgressCompletionStatus>()
+    await Promise.all(
+      lessonDocs.map(async (lesson) => {
+        const row = await findProgressRow(payload, student!.id, lesson.id)
+        progressByLesson.set(
+          lesson.id,
+          (row?.completionStatus as ProgressCompletionStatus) ?? 'not_started',
+        )
+      }),
+    )
+
+  const completedCount = [...progressByLesson.values()].filter((s) => s === 'completed').length
+    const eligible = lessonDocs.length
+    const percentComplete = eligible > 0 ? Math.round((completedCount / eligible) * 1000) / 10 : null
+
     return jsonOk(
       {
         locale,
@@ -62,7 +80,12 @@ export async function GET(request: Request, { params }: Params) {
           startsAt: entitlement.enrollment.startsAt,
           expiresAt: entitlement.enrollment.expiresAt ?? null,
         },
-        lessons: lessons.docs.map((lesson) => ({
+        courseProgress: {
+          eligibleLessonCount: eligible,
+          completedLessonCount: completedCount,
+          percentComplete,
+        },
+        lessons: lessonDocs.map((lesson) => ({
           id: lesson.id,
           sortOrder: lesson.sortOrder,
           title: lesson.title,
@@ -75,6 +98,8 @@ export async function GET(request: Request, { params }: Params) {
           learningAccessAvailable: true,
           playable: false,
           videoConfigured: lesson.videoConfigured === true,
+          videoRevision: lessonVideoRevision(lesson),
+          completionStatus: progressByLesson.get(lesson.id) ?? 'not_started',
         })),
       },
       200,

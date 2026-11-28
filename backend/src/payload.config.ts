@@ -18,6 +18,7 @@ import { Orders } from './collections/Orders'
 import { Payments } from './collections/Payments'
 import { Refunds } from './collections/Refunds'
 import { CheckoutIdempotency } from './collections/CheckoutIdempotency'
+import { LessonProgress } from './collections/LessonProgress'
 import { AcademySettings } from './globals/AcademySettings'
 import { ADMIN_COOKIE_PREFIX } from './lib/constants'
 import { getAllowedOrigins, getEnv } from './lib/env'
@@ -40,7 +41,25 @@ export default buildConfig({
   admin: {
     user: Users.slug,
     meta: {
-      titleSuffix: ' — Seham Academy OS',
+      title: 'SEHAM Academy OS',
+      titleSuffix: ' — نظام إدارة أكاديمية سهام',
+      description: 'Seham Latino Academy management platform',
+      defaultOGImageType: 'off',
+      icons: [
+        {
+          rel: 'icon',
+          type: 'image/png',
+          url: '/brand/favicon.png',
+        },
+      ],
+    },
+    components: {
+      graphics: {
+        Logo: '/admin-branding/Logo',
+        Icon: '/admin-branding/Icon',
+      },
+      beforeLogin: ['/admin-branding/LoginWelcome'],
+      beforeDashboard: ['/admin-branding/DashboardNote'],
     },
     importMap: {
       baseDir: path.resolve(dirname),
@@ -53,6 +72,7 @@ export default buildConfig({
     Courses,
     Lessons,
     Enrollments,
+    LessonProgress,
     Orders,
     Payments,
     Refunds,

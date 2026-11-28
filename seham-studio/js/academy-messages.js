@@ -59,6 +59,13 @@
     enrollNotOpen: "Coming soon · enrollment not open",
     exploreCourse: "Explore course",
     discoverCourse: "Discover the course",
+    courseProgress: "Course progress",
+    continueWatching: "Continue watching",
+    restartLesson: "Restart lesson",
+    lessonCompleted: "Completed",
+    lessonInProgress: "In progress",
+    progressNotStarted: "Not started",
+    percentComplete: "complete",
   };
 
   const ar = {
@@ -119,6 +126,13 @@
     enrollNotOpen: "قريباً · لم يفتح التسجيل",
     exploreCourse: "اكتشفي الدورة",
     discoverCourse: "اكتشفي الدورة",
+    courseProgress: "تقدّم الدورة",
+    continueWatching: "متابعة المشاهدة",
+    restartLesson: "إعادة الدرس",
+    lessonCompleted: "مكتمل",
+    lessonInProgress: "قيد المشاهدة",
+    progressNotStarted: "لم تبدأ",
+    percentComplete: "مكتملة",
   };
 
   function t(key) {

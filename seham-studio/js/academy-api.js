@@ -133,6 +133,20 @@
     getPlayback(id) {
       return request(`/me/lessons/${encodeURIComponent(String(id))}/playback`);
     },
+    getLessonProgress(id) {
+      return request(`/me/lessons/${encodeURIComponent(String(id))}/progress`);
+    },
+    putLessonProgress(id, body) {
+      return request(`/me/lessons/${encodeURIComponent(String(id))}/progress`, {
+        method: "PUT",
+        body: JSON.stringify(body),
+      });
+    },
+    getCourseProgress(slug, locale) {
+      return request(
+        `/me/courses/${encodeURIComponent(slug)}/progress${qs({ locale: locale || pageLocale() })}`,
+      );
+    },
     getOrders() {
       return request("/me/orders");
     },
