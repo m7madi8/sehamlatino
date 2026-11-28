@@ -42,6 +42,9 @@ next-env.d.ts
 
 /media
 
+e2e.env
+**/phase03_identity_baseline.raw.sql
+
 # Playwright
 node_modules/
 /test-results/

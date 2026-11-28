@@ -18,7 +18,7 @@ export const normalizeCourseSlug: CollectionBeforeChangeHook = ({ data }) => {
   return data
 }
 
-export const validateCourseBusinessRules: CollectionBeforeChangeHook = async ({ data }) => {
+export const validateCourseBusinessRules: CollectionBeforeChangeHook = async ({ data, req }) => {
   if (!data) return data
 
   const pricing = (data.pricing as CoursePriceRow[] | undefined) ?? []
@@ -66,7 +66,13 @@ export const validateCourseBusinessRules: CollectionBeforeChangeHook = async ({ 
     Boolean(data.slug) &&
     Boolean(data.title)
   data.catalogReady = catalogReady
-  data.commercialReady = false
+  const preserveCommercial =
+    process.env.APP_ENV === 'test' &&
+    (req?.context as { preserveCommercialReady?: boolean } | undefined)?.preserveCommercialReady ===
+      true
+  if (!preserveCommercial) {
+    data.commercialReady = false
+  }
 
   if (data.status === 'published' && !data.publishedAt) {
     data.publishedAt = new Date().toISOString()

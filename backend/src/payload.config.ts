@@ -14,6 +14,10 @@ import { SecurityAuditLogs } from './collections/SecurityAuditLogs'
 import { Courses } from './collections/Courses'
 import { Lessons } from './collections/Lessons'
 import { Enrollments } from './collections/Enrollments'
+import { Orders } from './collections/Orders'
+import { Payments } from './collections/Payments'
+import { Refunds } from './collections/Refunds'
+import { CheckoutIdempotency } from './collections/CheckoutIdempotency'
 import { AcademySettings } from './globals/AcademySettings'
 import { ADMIN_COOKIE_PREFIX } from './lib/constants'
 import { getAllowedOrigins, getEnv } from './lib/env'
@@ -43,7 +47,19 @@ export default buildConfig({
     },
   },
   globals: [AcademySettings],
-  collections: [Users, Students, Courses, Lessons, Enrollments, SecurityAuditLogs, Media],
+  collections: [
+    Users,
+    Students,
+    Courses,
+    Lessons,
+    Enrollments,
+    Orders,
+    Payments,
+    Refunds,
+    CheckoutIdempotency,
+    SecurityAuditLogs,
+    Media,
+  ],
   cors: getAllowedOrigins(),
   csrf: getAllowedOrigins(),
   editor: lexicalEditor(),

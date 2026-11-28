@@ -18,4 +18,9 @@ export const COURSES_COLLECTION = 'courses' as const
 export const LESSONS_COLLECTION = 'lessons' as const
 export const ENROLLMENTS_COLLECTION = 'enrollments' as const
 
+export const ORDERS_COLLECTION = 'orders' as const
+export const PAYMENTS_COLLECTION = 'payments' as const
+export const REFUNDS_COLLECTION = 'refunds' as const
+export const CHECKOUT_IDEMPOTENCY_COLLECTION = 'checkout-idempotency' as const
+
 export const PUBLIC_CATALOG_STATUSES = ['published', 'coming_soon'] as const

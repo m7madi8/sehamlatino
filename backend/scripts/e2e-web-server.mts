@@ -1,0 +1,41 @@
+import { spawn } from 'node:child_process'
+import { config as loadEnv } from 'dotenv'
+import fs from 'node:fs'
+import path from 'node:path'
+
+const backendRoot = path.resolve(import.meta.dirname, '..')
+const e2eEnvPath = path.join(backendRoot, 'e2e.env')
+
+if (!fs.existsSync(e2eEnvPath)) {
+  console.error('[e2e] Missing e2e.env — run: npm run e2e:prepare')
+  process.exit(1)
+}
+
+loadEnv({ path: e2eEnvPath, override: true })
+
+const port = process.env.E2E_PORT ?? '3199'
+const baseUrl = process.env.SERVER_URL ?? `http://127.0.0.1:${port}`
+
+const env = {
+  ...process.env,
+  PORT: port,
+  SERVER_URL: baseUrl,
+  FRONTEND_URL: process.env.FRONTEND_URL ?? baseUrl,
+}
+
+console.log(`[e2e] Starting production server on ${baseUrl}`)
+
+const start = spawn('npm', ['run', 'start'], {
+  cwd: backendRoot,
+  env,
+  stdio: 'inherit',
+  shell: true,
+})
+
+const shutdown = () => {
+  if (!start.killed) start.kill('SIGTERM')
+}
+
+process.on('SIGTERM', shutdown)
+process.on('SIGINT', shutdown)
+start.on('exit', (code) => process.exit(code ?? 0))

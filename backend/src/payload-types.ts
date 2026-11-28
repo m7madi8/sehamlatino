@@ -73,6 +73,10 @@ export interface Config {
     courses: Course;
     lessons: Lesson;
     enrollments: Enrollment;
+    orders: Order;
+    payments: Payment;
+    refunds: Refund;
+    'checkout-idempotency': CheckoutIdempotency;
     'security-audit-logs': SecurityAuditLog;
     media: Media;
     'payload-kv': PayloadKv;
@@ -87,6 +91,10 @@ export interface Config {
     courses: CoursesSelect<false> | CoursesSelect<true>;
     lessons: LessonsSelect<false> | LessonsSelect<true>;
     enrollments: EnrollmentsSelect<false> | EnrollmentsSelect<true>;
+    orders: OrdersSelect<false> | OrdersSelect<true>;
+    payments: PaymentsSelect<false> | PaymentsSelect<true>;
+    refunds: RefundsSelect<false> | RefundsSelect<true>;
+    'checkout-idempotency': CheckoutIdempotencySelect<false> | CheckoutIdempotencySelect<true>;
     'security-audit-logs': SecurityAuditLogsSelect<false> | SecurityAuditLogsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
@@ -207,8 +215,6 @@ export interface Student {
   salt?: string | null;
   hash?: string | null;
   resetPasswordRequestedAt?: string | null;
-  _verified?: boolean | null;
-  _verificationToken?: string | null;
   loginAttempts?: number | null;
   lockUntil?: string | null;
   sessions?:
@@ -394,6 +400,120 @@ export interface Enrollment {
   createdAt: string;
 }
 /**
+ * Immutable commercial orders — financial snapshots are preserved at purchase time.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "orders".
+ */
+export interface Order {
+  id: number;
+  orderReference: string;
+  student: number | Student;
+  orderStatus: 'pending' | 'confirmed' | 'cancelled' | 'expired';
+  paymentStatus: 'unpaid' | 'processing' | 'paid' | 'failed' | 'refunded' | 'partially_refunded';
+  fulfillmentStatus: 'unfulfilled' | 'pending' | 'fulfilled' | 'failed';
+  currency: 'ILS' | 'USD' | 'EUR';
+  subtotalMinor: number;
+  discountMinor: number;
+  taxMinor: number;
+  totalMinor: number;
+  pricingSnapshot?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  customerSnapshot?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  items: {
+    course: number | Course;
+    productType: 'online_course';
+    titleSnapshot: string;
+    slugSnapshot: string;
+    quantity: number;
+    unitPriceMinor: number;
+    currency: 'ILS' | 'USD' | 'EUR';
+    lineTotalMinor: number;
+    accessPolicySnapshot?: {
+      kind?: ('calendar_months' | 'fixed_days' | 'lifetime') | null;
+      value?: number | null;
+      courseId?: number | null;
+      courseSlug?: string | null;
+      snapshottedAt?: string | null;
+    };
+    id?: string | null;
+  }[];
+  paidAt?: string | null;
+  cancelledAt?: string | null;
+  fulfilledAt?: string | null;
+  /**
+   * Pending checkout expiry (local policy).
+   */
+  expiresAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payments".
+ */
+export interface Payment {
+  id: number;
+  order: number | Order;
+  provider: string;
+  providerTransactionReference?: string | null;
+  providerSessionReference?: string | null;
+  currency: 'ILS' | 'USD' | 'EUR';
+  amountMinor: number;
+  status: 'initiated' | 'succeeded' | 'failed' | 'cancelled';
+  verificationStatus: 'unverified' | 'verified' | 'failed';
+  verifiedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "refunds".
+ */
+export interface Refund {
+  id: number;
+  order: number | Order;
+  payment?: (number | null) | Payment;
+  amountMinor: number;
+  currency: 'ILS' | 'USD' | 'EUR';
+  status: 'requested' | 'approved' | 'submitted' | 'confirmed' | 'failed' | 'rejected';
+  reason?: string | null;
+  requestedBy?: (number | null) | User;
+  approvedBy?: (number | null) | User;
+  providerRefundReference?: string | null;
+  completedAt?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "checkout-idempotency".
+ */
+export interface CheckoutIdempotency {
+  id: number;
+  student: number | Student;
+  idempotencyKey: string;
+  requestFingerprint: string;
+  order: number | Order;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Immutable security and administration events.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -404,7 +524,7 @@ export interface SecurityAuditLog {
   event: string;
   actorType?: ('system' | 'admin' | 'student') | null;
   actorId?: string | null;
-  subjectType?: ('user' | 'student' | 'course' | 'lesson' | 'enrollment') | null;
+  subjectType?: ('user' | 'student' | 'course' | 'lesson' | 'enrollment' | 'order' | 'payment') | null;
   subjectId?: string | null;
   metadata?:
     | {
@@ -461,6 +581,22 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'enrollments';
         value: number | Enrollment;
+      } | null)
+    | ({
+        relationTo: 'orders';
+        value: number | Order;
+      } | null)
+    | ({
+        relationTo: 'payments';
+        value: number | Payment;
+      } | null)
+    | ({
+        relationTo: 'refunds';
+        value: number | Refund;
+      } | null)
+    | ({
+        relationTo: 'checkout-idempotency';
+        value: number | CheckoutIdempotency;
       } | null)
     | ({
         relationTo: 'security-audit-logs';
@@ -567,8 +703,6 @@ export interface StudentsSelect<T extends boolean = true> {
   salt?: T;
   hash?: T;
   resetPasswordRequestedAt?: T;
-  _verified?: T;
-  _verificationToken?: T;
   loginAttempts?: T;
   lockUntil?: T;
   sessions?:
@@ -670,6 +804,99 @@ export interface EnrollmentsSelect<T extends boolean = true> {
         snapshottedAt?: T;
       };
   adminNotes?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "orders_select".
+ */
+export interface OrdersSelect<T extends boolean = true> {
+  orderReference?: T;
+  student?: T;
+  orderStatus?: T;
+  paymentStatus?: T;
+  fulfillmentStatus?: T;
+  currency?: T;
+  subtotalMinor?: T;
+  discountMinor?: T;
+  taxMinor?: T;
+  totalMinor?: T;
+  pricingSnapshot?: T;
+  customerSnapshot?: T;
+  items?:
+    | T
+    | {
+        course?: T;
+        productType?: T;
+        titleSnapshot?: T;
+        slugSnapshot?: T;
+        quantity?: T;
+        unitPriceMinor?: T;
+        currency?: T;
+        lineTotalMinor?: T;
+        accessPolicySnapshot?:
+          | T
+          | {
+              kind?: T;
+              value?: T;
+              courseId?: T;
+              courseSlug?: T;
+              snapshottedAt?: T;
+            };
+        id?: T;
+      };
+  paidAt?: T;
+  cancelledAt?: T;
+  fulfilledAt?: T;
+  expiresAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payments_select".
+ */
+export interface PaymentsSelect<T extends boolean = true> {
+  order?: T;
+  provider?: T;
+  providerTransactionReference?: T;
+  providerSessionReference?: T;
+  currency?: T;
+  amountMinor?: T;
+  status?: T;
+  verificationStatus?: T;
+  verifiedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "refunds_select".
+ */
+export interface RefundsSelect<T extends boolean = true> {
+  order?: T;
+  payment?: T;
+  amountMinor?: T;
+  currency?: T;
+  status?: T;
+  reason?: T;
+  requestedBy?: T;
+  approvedBy?: T;
+  providerRefundReference?: T;
+  completedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "checkout-idempotency_select".
+ */
+export interface CheckoutIdempotencySelect<T extends boolean = true> {
+  student?: T;
+  idempotencyKey?: T;
+  requestFingerprint?: T;
+  order?: T;
   updatedAt?: T;
   createdAt?: T;
 }

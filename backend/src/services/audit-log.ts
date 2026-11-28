@@ -24,6 +24,14 @@ export type AuditEvent =
   | 'enrollment_extended'
   | 'enrollment_revoked'
   | 'enrollment_reactivated'
+  | 'order_created'
+  | 'order_cancelled'
+  | 'order_expired'
+  | 'payment_state_changed'
+  | 'payment_verified'
+  | 'fulfillment_completed'
+  | 'refund_requested'
+  | 'refund_confirmed'
 
 export async function recordSecurityAudit(
   payload: Payload,
@@ -31,7 +39,7 @@ export async function recordSecurityAudit(
   details: {
     actorType?: 'system' | 'admin' | 'student'
     actorId?: number | string
-    subjectType?: 'user' | 'student' | 'course' | 'lesson' | 'enrollment'
+    subjectType?: 'user' | 'student' | 'course' | 'lesson' | 'enrollment' | 'order' | 'payment'
     subjectId?: number | string
     metadata?: Record<string, string | number | boolean | null>
   },
