@@ -13,6 +13,7 @@ export const Students: CollectionConfig = {
     plural: 'Students',
   },
   admin: {
+    group: 'PEOPLE',
     useAsTitle: 'email',
     defaultColumns: ['email', 'firstName', 'lastName', 'accountStatus', 'createdAt'],
     listSearchableFields: ['email', 'firstName', 'lastName'],

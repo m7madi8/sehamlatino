@@ -70,6 +70,8 @@ export interface Config {
   collections: {
     users: User;
     students: Student;
+    courses: Course;
+    lessons: Lesson;
     'security-audit-logs': SecurityAuditLog;
     media: Media;
     'payload-kv': PayloadKv;
@@ -81,6 +83,8 @@ export interface Config {
   collectionsSelect: {
     users: UsersSelect<false> | UsersSelect<true>;
     students: StudentsSelect<false> | StudentsSelect<true>;
+    courses: CoursesSelect<false> | CoursesSelect<true>;
+    lessons: LessonsSelect<false> | LessonsSelect<true>;
     'security-audit-logs': SecurityAuditLogsSelect<false> | SecurityAuditLogsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
@@ -91,10 +95,14 @@ export interface Config {
   db: {
     defaultIDType: number;
   };
-  fallbackLocale: null;
-  globals: {};
-  globalsSelect: {};
-  locale: null;
+  fallbackLocale: ('false' | 'none' | 'null') | false | null | ('ar' | 'en') | ('ar' | 'en')[];
+  globals: {
+    'academy-settings': AcademySetting;
+  };
+  globalsSelect: {
+    'academy-settings': AcademySettingsSelect<false> | AcademySettingsSelect<true>;
+  };
+  locale: 'ar' | 'en';
   widgets: {
     collections: CollectionsWidget;
   };
@@ -212,27 +220,65 @@ export interface Student {
   collection: 'students';
 }
 /**
- * Immutable security and administration events.
+ * Academy catalog courses — manage Arabic and English storefront copy separately from lessons.
  *
  * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "security-audit-logs".
+ * via the `definition` "courses".
  */
-export interface SecurityAuditLog {
+export interface Course {
   id: number;
-  event: string;
-  actorType?: ('system' | 'admin' | 'student') | null;
-  actorId?: string | null;
-  subjectType?: ('user' | 'student') | null;
-  subjectId?: string | null;
-  metadata?:
+  /**
+   * URL-safe identifier, e.g. bachata-lady-style
+   */
+  slug: string;
+  level?: ('beginner' | 'intermediate' | 'advanced') | null;
+  courseType?: ('online_program' | 'combination') | null;
+  instructor?: string | null;
+  coverImage?: (number | null) | Media;
+  promotionalMedia?: (number | null) | Media;
+  sortOrder?: number | null;
+  featured?: boolean | null;
+  title: string;
+  subtitle?: string | null;
+  shortDescription?: string | null;
+  description?: string | null;
+  pricing?:
     | {
-        [k: string]: unknown;
-      }
-    | unknown[]
-    | string
-    | number
-    | boolean
+        currency: 'ILS' | 'USD' | 'EUR';
+        /**
+         * Integer minor units (agorot, cents, euro cents).
+         */
+        amountMinor: number;
+        enabled?: boolean | null;
+        /**
+         * Displayed price can be enabled without being accepted for checkout until the gateway supports it.
+         */
+        acceptedForPayment?: boolean | null;
+        id?: string | null;
+      }[]
     | null;
+  accessDuration: {
+    kind: 'calendar_months' | 'fixed_days' | 'lifetime';
+    /**
+     * Use 12 for the marketed 12 calendar months commitment (not the same as 365 days).
+     */
+    value?: number | null;
+  };
+  status: 'draft' | 'coming_soon' | 'published' | 'archived';
+  visibility: 'private' | 'public';
+  /**
+   * Checkout is not live yet — keep false until payment phase. Coming-soon courses are never purchasable.
+   */
+  purchasable?: boolean | null;
+  publishedAt?: string | null;
+  /**
+   * Set automatically when publication rules pass.
+   */
+  catalogReady?: boolean | null;
+  /**
+   * Requires payment + enrollment phases — never auto-enabled in Phase 04.
+   */
+  commercialReady?: boolean | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -260,6 +306,69 @@ export interface Media {
   height?: number | null;
   focalX?: number | null;
   focalY?: number | null;
+}
+/**
+ * Lessons belong to exactly one course. Video playback is configured on Bunny Stream (Phase 06).
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "lessons".
+ */
+export interface Lesson {
+  id: number;
+  course: number | Course;
+  title: string;
+  description?: string | null;
+  /**
+   * Unique positive order within the course (1, 2, 3…).
+   */
+  sortOrder: number;
+  /**
+   * Optional runtime in seconds. The public site advertises ~15–25 minutes per lesson; per-lesson durations are not listed on the static site.
+   */
+  durationSeconds?: number | null;
+  status: 'draft' | 'published';
+  /**
+   * Future marketing previews only — does not grant paid playback.
+   */
+  previewAllowed?: boolean | null;
+  thumbnail?: (number | null) | Media;
+  videoProvider?: ('unconfigured' | 'bunny') | null;
+  /**
+   * Bunny video GUID — never exposed on public catalog APIs.
+   */
+  bunnyVideoId?: string | null;
+  /**
+   * Optional library ID if multiple Bunny libraries are used.
+   */
+  bunnyLibraryId?: string | null;
+  videoConfigured?: boolean | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Immutable security and administration events.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "security-audit-logs".
+ */
+export interface SecurityAuditLog {
+  id: number;
+  event: string;
+  actorType?: ('system' | 'admin' | 'student') | null;
+  actorId?: string | null;
+  subjectType?: ('user' | 'student' | 'course' | 'lesson') | null;
+  subjectId?: string | null;
+  metadata?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  updatedAt: string;
+  createdAt: string;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
@@ -292,6 +401,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'students';
         value: number | Student;
+      } | null)
+    | ({
+        relationTo: 'courses';
+        value: number | Course;
+      } | null)
+    | ({
+        relationTo: 'lessons';
+        value: number | Lesson;
       } | null)
     | ({
         relationTo: 'security-audit-logs';
@@ -412,6 +529,67 @@ export interface StudentsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "courses_select".
+ */
+export interface CoursesSelect<T extends boolean = true> {
+  slug?: T;
+  level?: T;
+  courseType?: T;
+  instructor?: T;
+  coverImage?: T;
+  promotionalMedia?: T;
+  sortOrder?: T;
+  featured?: T;
+  title?: T;
+  subtitle?: T;
+  shortDescription?: T;
+  description?: T;
+  pricing?:
+    | T
+    | {
+        currency?: T;
+        amountMinor?: T;
+        enabled?: T;
+        acceptedForPayment?: T;
+        id?: T;
+      };
+  accessDuration?:
+    | T
+    | {
+        kind?: T;
+        value?: T;
+      };
+  status?: T;
+  visibility?: T;
+  purchasable?: T;
+  publishedAt?: T;
+  catalogReady?: T;
+  commercialReady?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "lessons_select".
+ */
+export interface LessonsSelect<T extends boolean = true> {
+  course?: T;
+  title?: T;
+  description?: T;
+  sortOrder?: T;
+  durationSeconds?: T;
+  status?: T;
+  previewAllowed?: T;
+  thumbnail?: T;
+  videoProvider?: T;
+  bunnyVideoId?: T;
+  bunnyLibraryId?: T;
+  videoConfigured?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "security-audit-logs_select".
  */
 export interface SecurityAuditLogsSelect<T extends boolean = true> {
@@ -482,6 +660,36 @@ export interface PayloadMigrationsSelect<T extends boolean = true> {
   batch?: T;
   updatedAt?: T;
   createdAt?: T;
+}
+/**
+ * Public academy configuration — never store API secrets here.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "academy-settings".
+ */
+export interface AcademySetting {
+  id: number;
+  academyName: string;
+  defaultLocale?: ('ar' | 'en') | null;
+  supportedDisplayCurrencies?: ('ILS' | 'USD' | 'EUR')[] | null;
+  contactEmail?: string | null;
+  publicSupportNote?: string | null;
+  updatedAt?: string | null;
+  createdAt?: string | null;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "academy-settings_select".
+ */
+export interface AcademySettingsSelect<T extends boolean = true> {
+  academyName?: T;
+  defaultLocale?: T;
+  supportedDisplayCurrencies?: T;
+  contactEmail?: T;
+  publicSupportNote?: T;
+  updatedAt?: T;
+  createdAt?: T;
+  globalType?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

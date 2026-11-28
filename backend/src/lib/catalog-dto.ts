@@ -1,0 +1,104 @@
+import type { Course, Lesson, Media } from '@/payload-types'
+
+import { serializeAccessDuration } from '@/lib/catalog-access-duration'
+import { serializePublicPrice, type CoursePriceRow } from '@/lib/catalog-currency'
+import { PUBLIC_CATALOG_STATUSES } from '@/lib/constants'
+
+export type CatalogLocale = 'ar' | 'en'
+
+export function pickLocalized<T extends Record<string, unknown>>(
+  doc: T,
+  locale: CatalogLocale,
+  field: keyof T,
+): string | undefined {
+  const value = doc[field as string]
+  if (typeof value === 'string') return value
+  if (value && typeof value === 'object' && locale in (value as Record<string, string>)) {
+    return (value as Record<string, string>)[locale]
+  }
+  return undefined
+}
+
+export function mediaPublicRef(media: number | Media | null | undefined): { id: number; url?: string; alt?: string } | null {
+  if (!media) return null
+  if (typeof media === 'number') return { id: media }
+  return { id: media.id, url: media.url ?? undefined, alt: media.alt ?? undefined }
+}
+
+export function coursePurchasable(course: Course): boolean {
+  if (course.status !== 'published') return false
+  if (course.purchasable !== true) return false
+  return true
+}
+
+export function isPublicCatalogCourse(course: Course): boolean {
+  return course.visibility === 'public' && PUBLIC_CATALOG_STATUSES.includes(course.status as 'published' | 'coming_soon')
+}
+
+export function toPublicCourseListItem(args: {
+  course: Course
+  locale: CatalogLocale
+  lessonCount: number
+  totalDurationSeconds: number
+}) {
+  const { course, locale, lessonCount, totalDurationSeconds } = args
+  const pricing = (course.pricing ?? []) as CoursePriceRow[]
+  const displayPrices = pricing.filter((p) => p.enabled).map(serializePublicPrice)
+
+  return {
+    id: course.id,
+    slug: course.slug,
+    title: pickLocalized(course as unknown as Record<string, unknown>, locale, 'title') ?? course.title,
+    shortDescription:
+      pickLocalized(course as unknown as Record<string, unknown>, locale, 'shortDescription') ??
+      course.shortDescription,
+    level: course.level,
+    courseType: course.courseType,
+    status: course.status,
+    featured: course.featured,
+    purchasable: coursePurchasable(course),
+    coverImage: mediaPublicRef(course.coverImage),
+    lessonCount,
+    totalDurationSeconds,
+    accessDuration: serializeAccessDuration({
+      kind: course.accessDuration?.kind ?? 'calendar_months',
+      value: course.accessDuration?.value,
+    }),
+    displayPrices,
+    publishedAt: course.publishedAt ?? null,
+  }
+}
+
+export function toPublicCourseDetail(args: {
+  course: Course
+  locale: CatalogLocale
+  lessonCount: number
+  totalDurationSeconds: number
+}) {
+  const base = toPublicCourseListItem(args)
+  const { course, locale } = args
+  return {
+    ...base,
+    subtitle: pickLocalized(course as unknown as Record<string, unknown>, locale, 'subtitle') ?? course.subtitle,
+    description:
+      pickLocalized(course as unknown as Record<string, unknown>, locale, 'description') ?? course.description,
+    instructor: course.instructor,
+    commercialReady: false,
+    catalogReady: course.catalogReady ?? false,
+  }
+}
+
+export function toPublicSyllabusLesson(lesson: Lesson, locale: CatalogLocale) {
+  return {
+    id: lesson.id,
+    sortOrder: lesson.sortOrder,
+    title: pickLocalized(lesson as unknown as Record<string, unknown>, locale, 'title') ?? lesson.title,
+    description:
+      pickLocalized(lesson as unknown as Record<string, unknown>, locale, 'description') ?? lesson.description,
+    durationSeconds: lesson.durationSeconds ?? null,
+    previewAllowed: lesson.previewAllowed === true,
+    videoConfigured: lesson.videoConfigured === true,
+    playable: false,
+    thumbnail: mediaPublicRef(lesson.thumbnail),
+  }
+}

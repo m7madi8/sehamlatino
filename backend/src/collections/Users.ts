@@ -14,6 +14,7 @@ const isProduction = process.env.APP_ENV === 'production'
 export const Users: CollectionConfig = {
   slug: 'users',
   admin: {
+    group: 'SYSTEM',
     useAsTitle: 'email',
   },
   auth: {

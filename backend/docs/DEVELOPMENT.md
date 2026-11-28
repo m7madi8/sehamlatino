@@ -56,7 +56,15 @@ Readiness: `http://localhost:3000/api/ready`
 
 No hardcoded admin account is created by this repository.
 
-## 5. Migrations and types
+## 5. Catalog seed (optional)
+
+After migrations, import approved static-site copy (idempotent):
+
+```powershell
+npm run seed:catalog
+```
+
+## 6. Migrations and types
 
 ```powershell
 npm run migrate:status
@@ -64,7 +72,7 @@ npm run migrate
 npm run generate:types
 ```
 
-## 6. Quality gates
+## 7. Quality gates
 
 ```powershell
 npm run typecheck
@@ -75,6 +83,6 @@ npm run build
 
 E2E (`npm run test:e2e`) starts `npm run dev` and requires Playwright + Chromium.
 
-## 7. Media uploads
+## 8. Media uploads
 
 Uploaded files are stored under `backend/media/` (gitignored). Suitable for **development** and small marketing assets. Production should use persistent disk or object storage; **lesson video** stays on **Bunny Stream**.

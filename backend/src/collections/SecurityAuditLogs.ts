@@ -9,6 +9,7 @@ export const SecurityAuditLogs: CollectionConfig = {
     plural: 'Security audit logs',
   },
   admin: {
+    group: 'SYSTEM',
     useAsTitle: 'event',
     defaultColumns: ['event', 'actorType', 'actorId', 'createdAt'],
     description: 'Immutable security and administration events.',
@@ -46,6 +47,8 @@ export const SecurityAuditLogs: CollectionConfig = {
       options: [
         { label: 'Administrator', value: 'user' },
         { label: 'Student', value: 'student' },
+        { label: 'Course', value: 'course' },
+        { label: 'Lesson', value: 'lesson' },
       ],
     },
     {

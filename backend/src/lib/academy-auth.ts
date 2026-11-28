@@ -1,7 +1,7 @@
 import type { Payload, PayloadRequest } from 'payload'
 import { generateExpiredPayloadCookie, generatePayloadCookie } from 'payload/shared'
 
-import { STUDENTS_COLLECTION } from '@/lib/constants'
+import { STUDENT_COOKIE_PREFIX, STUDENTS_COLLECTION } from '@/lib/constants'
 import { AUTH_GENERIC_MSG } from '@/lib/api-response'
 import { toStudentPublic } from '@/lib/student-dto'
 import type { Student } from '@/payload-types'
@@ -51,7 +51,7 @@ export async function loginStudentWithCookie(
 
     const cookie = generatePayloadCookie({
       collectionAuthConfig: collection.auth,
-      cookiePrefix: payload.config.cookiePrefix,
+      cookiePrefix: STUDENT_COOKIE_PREFIX,
       token: result.token,
     })
 
@@ -88,6 +88,6 @@ export function logoutStudentCookie(payload: Payload): string {
   const collection = payload.collections[STUDENTS_COLLECTION].config
   return generateExpiredPayloadCookie({
     collectionAuthConfig: collection.auth,
-    cookiePrefix: payload.config.cookiePrefix,
+    cookiePrefix: STUDENT_COOKIE_PREFIX,
   })
 }

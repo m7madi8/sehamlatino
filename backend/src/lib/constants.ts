@@ -13,3 +13,8 @@ export const STUDENT_COOKIE_PREFIX = 'seham-student'
 export const ADMIN_COOKIE_PREFIX = 'seham-admin'
 
 export const ACADEMY_API_BASE = '/api/academy/v1'
+
+export const COURSES_COLLECTION = 'courses' as const
+export const LESSONS_COLLECTION = 'lessons' as const
+
+export const PUBLIC_CATALOG_STATUSES = ['published', 'coming_soon'] as const

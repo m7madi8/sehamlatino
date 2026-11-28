@@ -11,6 +11,10 @@ import { Users } from './collections/Users'
 import { Media } from './collections/Media'
 import { Students } from './collections/Students'
 import { SecurityAuditLogs } from './collections/SecurityAuditLogs'
+import { Courses } from './collections/Courses'
+import { Lessons } from './collections/Lessons'
+import { AcademySettings } from './globals/AcademySettings'
+import { ADMIN_COOKIE_PREFIX } from './lib/constants'
 import { getAllowedOrigins, getEnv } from './lib/env'
 
 const filename = fileURLToPath(import.meta.url)
@@ -19,7 +23,15 @@ const dirname = path.dirname(filename)
 const env = getEnv()
 
 export default buildConfig({
-  cookiePrefix: 'seham',
+  cookiePrefix: ADMIN_COOKIE_PREFIX,
+  localization: {
+    locales: [
+      { label: 'Arabic', code: 'ar', rtl: true },
+      { label: 'English', code: 'en' },
+    ],
+    defaultLocale: 'ar',
+    fallback: true,
+  },
   admin: {
     user: Users.slug,
     meta: {
@@ -29,7 +41,8 @@ export default buildConfig({
       baseDir: path.resolve(dirname),
     },
   },
-  collections: [Users, Students, SecurityAuditLogs, Media],
+  globals: [AcademySettings],
+  collections: [Users, Students, Courses, Lessons, SecurityAuditLogs, Media],
   cors: getAllowedOrigins(),
   csrf: getAllowedOrigins(),
   editor: lexicalEditor(),

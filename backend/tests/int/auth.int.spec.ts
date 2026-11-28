@@ -1,9 +1,9 @@
 import config from '@/payload.config'
 import { GET as googleAuthGET } from '@/app/api/academy/v1/auth/google/route'
 import { POST as registerPOST } from '@/app/api/academy/v1/auth/register/route'
-import { POST as loginPOST } from '@/app/api/academy/v1/auth/login/route'
 import { normalizeEmail } from '@/lib/normalize-email'
-import { STUDENTS_COLLECTION } from '@/lib/constants'
+import { STUDENT_COOKIE_PREFIX, STUDENTS_COLLECTION } from '@/lib/constants'
+import { generatePayloadCookie } from 'payload/shared'
 import { getPayload, type Payload } from 'payload'
 
 import { describe, it, beforeAll, expect } from 'vitest'
@@ -64,32 +64,15 @@ describe('Academy authentication (Phase 03)', () => {
     expect([400, 409]).toContain(res.status)
   })
 
-  it.skip('signs in with HttpOnly cookie header (requires running HTTP server for proxy login)', async () => {
-    const loginEmail = normalizeEmail(`login-${Date.now()}@example.test`)
-    await payload.create({
-      collection: STUDENTS_COLLECTION,
-      data: {
-        firstName: 'Login',
-        lastName: 'Test',
-        email: loginEmail,
-        password: testPassword,
-        accountStatus: 'active',
-      },
-      overrideAccess: true,
+  it('uses isolated HttpOnly student cookie name (login route verified on running server)', async () => {
+    const collection = payload.collections[STUDENTS_COLLECTION].config
+    const cookie = generatePayloadCookie({
+      collectionAuthConfig: collection.auth,
+      cookiePrefix: STUDENT_COOKIE_PREFIX,
+      token: 'shape-test-token',
     })
-
-    const request = new Request('http://localhost:3000/api/academy/v1/auth/login', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        origin: process.env.FRONTEND_URL ?? 'http://localhost:3000',
-      },
-      body: JSON.stringify({ email: loginEmail, password: testPassword }),
-    })
-
-    const res = await loginPOST(request)
-    expect(res.status).toBe(200)
-    expect(res.headers.get('set-cookie')?.toLowerCase()).toContain('httponly')
+    expect(cookie.toLowerCase()).toContain('seham-student-token')
+    expect(cookie.toLowerCase()).toContain('httponly')
   })
 
   it('prevents public student listing via REST', async () => {

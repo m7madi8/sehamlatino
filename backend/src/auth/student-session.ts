@@ -28,21 +28,14 @@ export async function buildPayloadRequest(payload: Payload): Promise<PayloadRequ
   } as unknown as PayloadRequest
 }
 
-/** Resolve student from `seham-student-token` via Payload auth strategies. */
+/** Resolve student from `seham-student-token` (isolated from `seham-admin-token`). */
 export async function resolveStudent(payload: Payload): Promise<Student | null> {
   const headersList = await getHeaders()
   const headers = new Headers()
   headersList.forEach((value, key) => headers.set(key, value))
 
-  const authResult = await payload.auth({
-    headers,
-    canSetHeaders: false,
-  })
-
-  const user = authResult.user
-  if (!isStudentUser(user)) return null
-  if ('accountStatus' in user && user.accountStatus === 'suspended') return null
-  return user as Student
+  const { authenticateStudentFromHeaders } = await import('@/lib/student-auth-cookie')
+  return authenticateStudentFromHeaders(payload, headers)
 }
 
 export function detectAuthSurface(user: PayloadRequest['user'] | null | undefined): AuthSurface {
