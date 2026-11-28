@@ -1,24 +1,18 @@
-import React from 'react'
-
-import { Sidebar } from '@/academy-os/components/Sidebar'
-import { Topbar } from '@/academy-os/components/Topbar'
+import { OsShell } from '@/academy-os/components/shell/OsShell'
 import type { OsLocale } from '@/academy-os/i18n/messages'
 
 type Props = {
   locale: OsLocale
-  activePath: string
+  displayName: string
   userEmail: string
   children: React.ReactNode
 }
 
-export function AdminShell({ locale, activePath, userEmail, children }: Props) {
+/** @deprecated activePath is resolved inside OsShell via pathname */
+export function AdminShell({ locale, displayName, userEmail, children }: Props) {
   return (
-    <div className="aos-shell">
-      <Sidebar locale={locale} activePath={activePath} />
-      <div className="aos-main">
-        <Topbar locale={locale} userEmail={userEmail} />
-        <main className="aos-workspace">{children}</main>
-      </div>
-    </div>
+    <OsShell locale={locale} displayName={displayName} email={userEmail}>
+      {children}
+    </OsShell>
   )
 }

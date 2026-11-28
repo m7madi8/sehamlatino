@@ -1,8 +1,7 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
-
 import { withStaffPayload } from '@/academy-os/actions/staff'
+import { safeRevalidate } from '@/academy-os/lib/revalidate'
 import { LESSONS_COLLECTION } from '@/lib/constants'
 import { fetchBunnyVideoMetadata, getBunnyIntegrationStatus } from '@/services/bunny-stream'
 import { recordSecurityAudit } from '@/services/audit-log'
@@ -84,9 +83,9 @@ export async function saveLesson(lessonId: number | null, input: LessonEditorInp
       overrideAccess: false,
     })
 
-    revalidatePath('/os/lessons')
-    revalidatePath(`/os/lessons/${id}/edit`)
-    revalidatePath(`/os/courses/${input.courseId}/edit`)
+    safeRevalidate('/os/lessons')
+    safeRevalidate(`/os/lessons/${id}/edit`)
+    safeRevalidate(`/os/courses/${input.courseId}/edit`)
     return { ok: true as const, id }
   })
 }
@@ -100,7 +99,7 @@ export async function reorderLesson(lessonId: number, newOrder: number) {
       user,
       overrideAccess: false,
     })
-    revalidatePath('/os/lessons')
+    safeRevalidate('/os/lessons')
     return { ok: true as const }
   })
 }
@@ -146,7 +145,7 @@ export async function syncLessonBunnyMetadata(lessonId: number) {
       metadata: { exists: meta.exists, lengthSeconds: meta.lengthSeconds ?? null },
     })
 
-    revalidatePath(`/os/lessons/${lessonId}/edit`)
+    safeRevalidate(`/os/lessons/${lessonId}/edit`)
     return {
       ok: true as const,
       verificationStatus: meta.exists ? 'verified' : 'failed',

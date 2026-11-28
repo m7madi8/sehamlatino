@@ -104,7 +104,9 @@ export function CourseEditor({
       ) : null}
       {message ? <FeedbackBanner tone={message.tone} message={message.text} /> : null}
 
-      {tab === 'overview' ? <OverviewFields locale={locale} form={form} markDirty={markDirty} /> : null}
+      {tab === 'overview' ? (
+        <OverviewFields locale={locale} form={form} markDirty={markDirty} isNew={courseId === null} />
+      ) : null}
       {tab === 'ar' ? <ContentFields locale={locale} which="contentAr" form={form} markDirty={markDirty} /> : null}
       {tab === 'en' ? <ContentFields locale={locale} which="contentEn" form={form} markDirty={markDirty} /> : null}
       {tab === 'media' ? (
@@ -152,7 +154,7 @@ export function CourseEditor({
       {tab === 'publication' ? <PublicationFields locale={locale} form={form} markDirty={markDirty} /> : null}
 
       <div className="aos-actions" style={{ marginTop: '1.25rem' }}>
-        <button type="button" className="aos-btn" disabled={pending} onClick={onSave}>
+        <button type="button" className="aos-btn" disabled={pending} onClick={onSave} data-testid="course-save">
           {t(locale, 'save')}
         </button>
         <Link href="/os/courses" className="aos-btn aos-btn--ghost">
@@ -167,16 +169,44 @@ function OverviewFields({
   locale,
   form,
   markDirty,
+  isNew,
 }: {
   locale: OsLocale
   form: CourseEditorInput
   markDirty: <K extends keyof CourseEditorInput>(key: K, value: CourseEditorInput[K]) => void
+  isNew?: boolean
 }) {
   return (
     <div className="aos-grid-fields">
+      {isNew ? (
+        <>
+          <label className="aos-field" style={{ gridColumn: '1 / -1' }}>
+            <span>{locale === 'ar' ? 'العنوان (عربي)' : 'Title (Arabic)'}</span>
+            <input
+              data-testid="course-title-ar"
+              value={form.contentAr.title}
+              onChange={(e) => markDirty('contentAr', { ...form.contentAr, title: e.target.value })}
+              required
+            />
+          </label>
+          <label className="aos-field" style={{ gridColumn: '1 / -1' }}>
+            <span>{locale === 'ar' ? 'العنوان (إنجليزي)' : 'Title (English)'}</span>
+            <input
+              data-testid="course-title-en"
+              value={form.contentEn.title}
+              onChange={(e) => markDirty('contentEn', { ...form.contentEn, title: e.target.value })}
+            />
+          </label>
+        </>
+      ) : null}
       <label className="aos-field">
         <span>Slug</span>
-        <input value={form.slug} onChange={(e) => markDirty('slug', e.target.value)} required />
+        <input
+          data-testid="course-slug"
+          value={form.slug}
+          onChange={(e) => markDirty('slug', e.target.value)}
+          required
+        />
       </label>
       <label className="aos-field">
         <span>{locale === 'ar' ? 'المستوى' : 'Level'}</span>
@@ -220,6 +250,7 @@ function ContentFields({
       <label className="aos-field">
         <span>{locale === 'ar' ? 'العنوان' : 'Title'}</span>
         <input
+          data-testid={which === 'contentAr' ? 'course-title-ar' : 'course-title-en'}
           value={content.title}
           onChange={(e) => setContent({ ...content, title: e.target.value })}
           required

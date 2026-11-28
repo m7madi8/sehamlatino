@@ -7,7 +7,11 @@ export default async function AcademyOsConsoleLayout({ children }: { children: R
   const { user, locale } = await requireAdminSession()
 
   return (
-    <AdminShellWithPath locale={locale} userEmail={user.email}>
+    <AdminShellWithPath
+      locale={locale}
+      userEmail={user.email}
+      displayName={user.displayName?.trim() || user.email}
+    >
       {children}
     </AdminShellWithPath>
   )

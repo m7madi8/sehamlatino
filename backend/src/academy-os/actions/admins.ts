@@ -1,8 +1,7 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
-
 import { withStaffPayload } from '@/academy-os/actions/staff'
+import { safeRevalidate } from '@/academy-os/lib/revalidate'
 import { isOwner } from '@/auth/admin-roles'
 import { USERS_COLLECTION } from '@/lib/constants'
 
@@ -29,7 +28,7 @@ export async function createAdministrator(input: {
       overrideAccess: false,
     })
 
-    revalidatePath('/os/admins')
+    safeRevalidate('/os/admins')
     return { ok: true as const }
   })
 }
@@ -52,7 +51,7 @@ export async function updateAdministratorProfile(
       user,
       overrideAccess: false,
     })
-    revalidatePath('/os/admins')
+    safeRevalidate('/os/admins')
     return { ok: true as const }
   })
 }

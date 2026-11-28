@@ -1,22 +1,21 @@
 'use client'
 
-import { usePathname } from 'next/navigation'
-
 import { AdminShell } from '@/academy-os/components/AdminShell'
 import type { OsLocale } from '@/academy-os/i18n/messages'
 
 export function AdminShellWithPath({
   locale,
+  displayName,
   userEmail,
   children,
 }: {
   locale: OsLocale
+  displayName: string
   userEmail: string
   children: React.ReactNode
 }) {
-  const pathname = usePathname() ?? '/os'
   return (
-    <AdminShell locale={locale} activePath={pathname} userEmail={userEmail}>
+    <AdminShell locale={locale} displayName={displayName} userEmail={userEmail}>
       {children}
     </AdminShell>
   )

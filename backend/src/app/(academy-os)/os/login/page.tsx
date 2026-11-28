@@ -10,7 +10,7 @@ export default async function AcademyOsLoginPage() {
   const locale = await getOsLocale()
 
   return (
-    <div className="aos-login">
+    <div className="aos-login aos-login--branded">
       <LoginForm locale={locale} />
     </div>
   )

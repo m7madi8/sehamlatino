@@ -6,8 +6,14 @@ import { dir } from '@/academy-os/i18n/messages'
 import './academy-os.css'
 
 export const metadata = {
-  title: 'SEHAM Academy OS',
-  description: 'Seham Latino academy operations console',
+  title: {
+    default: 'SEHAM Academy OS — Management Platform',
+    template: '%s — SEHAM Academy OS',
+  },
+  description: 'Seham Latino Academy — نظام إدارة أكاديمية سهام',
+  icons: {
+    icon: '/brand/favicon.png',
+  },
 }
 
 export default async function AcademyOsRootLayout({ children }: { children: React.ReactNode }) {

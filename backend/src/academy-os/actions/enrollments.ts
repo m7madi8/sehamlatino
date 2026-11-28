@@ -1,8 +1,7 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
-
 import { withStaffPayload } from '@/academy-os/actions/staff'
+import { safeRevalidate } from '@/academy-os/lib/revalidate'
 import { ENROLLMENTS_COLLECTION } from '@/lib/constants'
 
 export async function grantManualEnrollment(studentId: number, courseId: number) {
@@ -19,8 +18,8 @@ export async function grantManualEnrollment(studentId: number, courseId: number)
       user,
       overrideAccess: false,
     })
-    revalidatePath('/os/enrollments')
-    revalidatePath('/os/students')
+    safeRevalidate('/os/enrollments')
+    safeRevalidate('/os/students')
     return { ok: true as const }
   })
 }
@@ -34,7 +33,7 @@ export async function revokeEnrollment(enrollmentId: number, reason: string) {
       user,
       overrideAccess: false,
     })
-    revalidatePath('/os/enrollments')
+    safeRevalidate('/os/enrollments')
     return { ok: true as const }
   })
 }
@@ -48,7 +47,7 @@ export async function extendEnrollment(enrollmentId: number, expiresAtIso: strin
       user,
       overrideAccess: false,
     })
-    revalidatePath('/os/enrollments')
+    safeRevalidate('/os/enrollments')
     return { ok: true as const }
   })
 }

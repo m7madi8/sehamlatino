@@ -1,5 +1,6 @@
 import Link from 'next/link'
 
+import { BrandMark } from '@/academy-os/components/BrandMark'
 import { academyNav } from '@/academy-os/config/navigation'
 import { dir, t, type OsLocale } from '@/academy-os/i18n/messages'
 
@@ -14,11 +15,8 @@ export function Sidebar({ locale, activePath }: Props) {
 
   return (
     <aside className="aos-sidebar" id="aos-sidebar" dir={textDir}>
-      <div className="aos-brand">
-        <strong>{t(locale, 'brand')}</strong>
-        <span>{t(locale, 'product')}</span>
-      </div>
-      <nav className="aos-nav" aria-label={t(locale, 'product')}>
+      <BrandMark locale={locale} variant="sidebar" />
+      <nav className="aos-nav" aria-label={t(locale, 'loginProduct')}>
         {sections.map((section) => (
           <div key={section.sectionKey}>
             <p className="aos-nav-section">{t(locale, section.sectionKey)}</p>
@@ -33,8 +31,8 @@ export function Sidebar({ locale, activePath }: Props) {
           </div>
         ))}
         <p className="aos-nav-section">{locale === 'ar' ? 'متقدم' : 'Advanced'}</p>
-        <Link href="/admin" className="aos-btn aos-btn--ghost aos-btn--sm" style={{ marginInlineStart: '0.35rem' }}>
-          {locale === 'ar' ? 'إدارة تقنية (Payload)' : 'Technical admin (Payload)'}
+        <Link href="/admin" className="aos-nav-advanced">
+          {t(locale, 'navAdvancedAdmin')}
         </Link>
       </nav>
     </aside>

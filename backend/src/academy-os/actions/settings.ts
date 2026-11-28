@@ -1,8 +1,7 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
-
 import { withStaffPayload } from '@/academy-os/actions/staff'
+import { safeRevalidate } from '@/academy-os/lib/revalidate'
 import { recordSecurityAudit } from '@/services/audit-log'
 import type { DisplayCurrency } from '@/lib/catalog-currency'
 
@@ -54,7 +53,7 @@ export async function saveAcademySettings(input: AcademySettingsInput) {
       metadata: { scope: 'academy-settings' },
     })
 
-    revalidatePath('/os/settings')
+    safeRevalidate('/os/settings')
     return { ok: true as const }
   })
 }

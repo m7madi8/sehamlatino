@@ -1,8 +1,7 @@
 'use server'
 
-import { revalidatePath } from 'next/cache'
-
 import { withStaffPayload } from '@/academy-os/actions/staff'
+import { safeRevalidate } from '@/academy-os/lib/revalidate'
 import { COURSES_COLLECTION } from '@/lib/constants'
 import type { DisplayCurrency } from '@/lib/catalog-currency'
 
@@ -109,12 +108,13 @@ export async function saveCourse(courseId: number | null, input: CourseEditorInp
       overrideAccess: false,
     })
 
+    const enTitle = input.contentEn.title.trim() || input.contentAr.title.trim()
     await payload.update({
       collection: COURSES_COLLECTION,
       id,
       locale: 'en',
       data: {
-        title: input.contentEn.title.trim(),
+        title: enTitle,
         subtitle: input.contentEn.subtitle?.trim() || undefined,
         shortDescription: input.contentEn.shortDescription?.trim() || undefined,
         description: input.contentEn.description?.trim() || undefined,
@@ -123,9 +123,9 @@ export async function saveCourse(courseId: number | null, input: CourseEditorInp
       overrideAccess: false,
     })
 
-    revalidatePath('/os/courses')
-    revalidatePath(`/os/courses/${id}/edit`)
-    revalidatePath(`/os/courses/${id}`)
+    safeRevalidate('/os/courses')
+    safeRevalidate(`/os/courses/${id}/edit`)
+    safeRevalidate(`/os/courses/${id}`)
     return { ok: true as const, id }
   })
 }

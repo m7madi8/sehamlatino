@@ -7,6 +7,7 @@ import { PageHeading } from '@/academy-os/components/PageHeading'
 import { StatusBadge } from '@/academy-os/components/StatusBadge'
 import { parsePageParam } from '@/academy-os/lib/pagination'
 import { formatDateTime } from '@/academy-os/lib/format'
+import { personInitials } from '@/academy-os/lib/initials'
 import { t } from '@/academy-os/i18n/messages'
 import { STUDENTS_COLLECTION } from '@/lib/constants'
 import type { Where } from 'payload'
@@ -46,7 +47,7 @@ export default async function StudentsPage({ searchParams }: { searchParams: Sea
   return (
     <>
       <PageHeading title={t(locale, 'navStudents')} />
-      <form method="get" className="aos-card" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'end' }}>
+      <form method="get" className="os-panel" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'end' }}>
         <label className="aos-field" style={{ flex: '1 1 200px', marginBottom: 0 }}>
           <span>{t(locale, 'search')}</span>
           <input name="q" defaultValue={sp.q ?? ''} placeholder="email" />
@@ -81,9 +82,14 @@ export default async function StudentsPage({ searchParams }: { searchParams: Sea
               {result.docs.map((s) => (
                 <tr key={s.id}>
                   <td>
-                    <Link href={`/os/students/${s.id}`}>
-                      {s.firstName} {s.lastName}
-                    </Link>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                      <span className="os-student-avatar" aria-hidden>
+                        {personInitials(s.firstName, s.lastName, s.email)}
+                      </span>
+                      <Link href={`/os/students/${s.id}`}>
+                        {s.firstName} {s.lastName}
+                      </Link>
+                    </div>
                   </td>
                   <td>{s.email}</td>
                   <td>{formatDateTime(s.createdAt, intlLocale)}</td>

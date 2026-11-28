@@ -46,7 +46,7 @@ test.describe('SEHAM Academy OS (E2E)', () => {
     await page.click('button[type="submit"]')
     await page.waitForURL(`${serverURL}/os`)
 
-    await expect(page.locator('.aos-kpi').first()).toBeVisible({ timeout: 15000 })
+    await expect(page.locator('.os-metric, .os-welcome__title').first()).toBeVisible({ timeout: 15000 })
     await page.screenshot({ path: path.join(screenshotDir, 'overview.png'), fullPage: true })
 
     const routes = [
@@ -58,18 +58,19 @@ test.describe('SEHAM Academy OS (E2E)', () => {
       '/os/payments',
       '/os/refunds',
       '/os/reports',
-      '/os/integrations',
       '/os/settings',
+      '/os/settings?section=integrations',
       '/os/admins',
       '/os/activity',
     ]
 
     for (const route of routes) {
       await page.goto(`${serverURL}${route}`)
-      await expect(page.locator('.aos-workspace')).toBeVisible()
+      await expect(page.locator('.os-workspace')).toBeVisible()
     }
 
     await page.goto(`${serverURL}/os`)
+    await page.locator('.os-account__trigger').click()
     await page.click('button:has-text("خروج"), button:has-text("Sign out")')
     await page.waitForURL(new RegExp(`${serverURL}/os/login`))
   })
