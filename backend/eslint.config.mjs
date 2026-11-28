@@ -24,6 +24,12 @@ export default [
     },
   },
   {
-    ignores: ['.next/', 'src/payload-types.ts', 'src/payload-generated-schema.ts'],
+    ignores: [
+      '.next/',
+      'src/payload-types.ts',
+      'src/payload-generated-schema.ts',
+      'src/migrations/**/*.json',
+      'src/migrations/sql/**',
+    ],
   },
 ]

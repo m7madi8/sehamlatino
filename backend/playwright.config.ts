@@ -14,6 +14,7 @@ const baseURL = process.env.SERVER_URL ?? `http://127.0.0.1:${E2E_PORT}`
 /** Stale dev servers on :3000 caused academy 404s when reuseExistingServer was true. */
 export default defineConfig({
   testDir: './tests/e2e',
+  testIgnore: [/fullstack-.*\.e2e\.spec\.ts/],
   fullyParallel: false,
   forbidOnly: !!process.env.CI,
   retries: 0,

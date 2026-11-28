@@ -8,8 +8,13 @@
 <title>سهام لاتينو</title>
 <link href="img/brand/favicon.png" rel="icon"/>
 <link href="css/studio.css?v=lib-off-1" rel="stylesheet"/>
-<link href="css/sl-menu.css?v=sl-menu-refined-1" rel="stylesheet"/>
-<script defer src="js/studio.js?v=mixxxx-video-1"></script>
+<link href="css/sl-menu.css?v=sl-menu-refined-2" rel="stylesheet"/>
+<script defer src="js/studio.js?v=scroll-lenis-1"></script>
+<meta name="seham-api-base" content="/api/academy/v1"/>
+<link href="css/academy-integration.css?v=08a1" rel="stylesheet"/>
+<script defer src="js/academy-api.js?v=08a1"></script>
+<script defer src="js/academy-messages.js?v=08a1"></script>
+<script defer src="js/academy-integration.js?v=08a1"></script>
 </head>
 <body class="page-library">
 <a class="skip" href="#main-content">انتقلي للمحتوى</a>
@@ -36,7 +41,8 @@
       <a class="sl-menu__link" href="online-course.html"><span>دورة الباتشاتا</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 8 9-5 9 5-9 5-9-5Zm0 5 9 5 9-5M3 18l9 5 9-5"/></svg></a>
       <a class="sl-menu__link" href="index.html#classes"><span>حصص حيفا</span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v5M17 3v5M3 11h18"/></svg></a>
       <a class="sl-menu__link" href="index.html#coaching"><span>تدريب الحياة</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21S3 15 3 9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6-9 12-9 12Z"/></svg></a>
-      <a class="sl-menu__link" href="index.html#about"><span>قصتي</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21c0-9 16-9 16 0"/></svg></a>
+            <a class="sl-menu__link sl-menu__link--membership" href="membership.html"><span>العضوية</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 14.2 8.2 20.5 8.5 15.5 12.5 17 19 12 15.5 7 19 8.5 12.5 3.5 8.5 9.8 8.2Z"/></svg></a>
+<a class="sl-menu__link" href="index.html#about"><span>قصتي</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21c0-9 16-9 16 0"/></svg></a>
     </nav>
     <div class="sl-menu__bottom">
       <a class="sl-menu__cta" href="register.html">سجلي الآن <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 19 5 5M5 15V5h10"/></svg></a>
@@ -62,8 +68,9 @@
 
   <section aria-labelledby="enrolled-title" class="course-library-block">
     <h2 id="enrolled-title">استكشفي الدورة المتاحة</h2>
-    <p class="library-empty">إدارة المشتريات وصلاحيات المشاهدة تتم عبر حسابك. هذه الواجهة لا تعرض حالة مشترياتك الفعلية.</p>
-    <div class="course-library-grid">
+    <p class="library-empty academy-hidden-fallback">إدارة المشتريات وصلاحيات المشاهدة تتم عبر حسابك. هذه الواجهة لا تعرض حالة مشترياتك الفعلية.</p>
+    <p class="academy-status" data-academy-library-status hidden></p>
+    <div class="course-library-grid" data-academy-library-owned>
       <article class="library-card featured">
         <div class="library-card-media">
           <img alt="باتشاتا ليدي ستايل للمبتدئات" loading="lazy" src="img/content/seham-beach.jpg"/>
@@ -97,7 +104,7 @@
 
   <section aria-labelledby="catalog-title" class="course-library-block">
     <h2 id="catalog-title">قريباً في المكتبة</h2>
-    <div class="course-library-grid">
+    <div class="course-library-grid" data-academy-library-soon>
       <article class="library-card is-locked">
         <div class="library-card-media">
           <span>قريباً</span>

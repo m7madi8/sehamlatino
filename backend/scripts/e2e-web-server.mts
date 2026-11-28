@@ -11,7 +11,11 @@ if (!fs.existsSync(e2eEnvPath)) {
   process.exit(1)
 }
 
+const frontendUrlFromRunner = process.env.FRONTEND_URL
 loadEnv({ path: e2eEnvPath, override: true })
+if (frontendUrlFromRunner) {
+  process.env.FRONTEND_URL = frontendUrlFromRunner
+}
 
 const port = process.env.E2E_PORT ?? '3199'
 const baseUrl = process.env.SERVER_URL ?? `http://127.0.0.1:${port}`

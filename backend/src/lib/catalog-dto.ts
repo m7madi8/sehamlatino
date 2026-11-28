@@ -84,7 +84,7 @@ export function toPublicCourseDetail(args: {
     description:
       pickLocalized(course as unknown as Record<string, unknown>, locale, 'description') ?? course.description,
     instructor: course.instructor,
-    commercialReady: false,
+    commercialReady: course.commercialReady === true,
     catalogReady: course.catalogReady ?? false,
   }
 }

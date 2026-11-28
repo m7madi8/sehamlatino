@@ -1,0 +1,67 @@
+/* Functional integration layer — uses existing studio tokens; no redesign. */
+.academy-status {
+  margin: 0.75rem 0 0;
+  font-size: 0.95rem;
+  color: var(--ink-muted, #5a4a42);
+}
+.academy-status.is-error {
+  color: #8b3a3a;
+}
+.academy-status[hidden] {
+  display: none !important;
+}
+.academy-auth-panel {
+  margin-top: 1.25rem;
+  display: grid;
+  gap: 0.85rem;
+  max-width: 26rem;
+}
+.academy-auth-panel label {
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.92rem;
+}
+.academy-auth-panel input {
+  font: inherit;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid rgba(90, 74, 66, 0.25);
+  border-radius: 4px;
+  background: #fff;
+}
+.academy-auth-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  align-items: center;
+}
+.academy-auth-actions .btn[disabled],
+.academy-checkout-actions .btn[disabled] {
+  opacity: 0.6;
+  pointer-events: none;
+}
+.academy-nav-badge {
+  font-size: 0.78rem;
+  opacity: 0.85;
+  max-width: 9rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.academy-player iframe {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 0;
+  border-radius: 6px;
+  background: #111;
+}
+.academy-player.is-loading {
+  min-height: 12rem;
+  display: grid;
+  place-items: center;
+}
+.academy-hidden-fallback[hidden] {
+  display: none !important;
+}
+.library-card.is-owned .library-card-badge {
+  font-weight: 600;
+}
