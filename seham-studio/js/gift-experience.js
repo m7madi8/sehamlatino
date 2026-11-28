@@ -136,17 +136,51 @@
 
   form.addEventListener("change", syncSelection);
 
+  let catalogByProgram = null;
+
+  function loadGiftCatalog() {
+    const api = window.SehamAcademyApi;
+    if (!api || catalogByProgram) return;
+    api
+      .getGifts()
+      .then(function (data) {
+        catalogByProgram = {};
+        (data.gifts || []).forEach(function (g) {
+          if (g.modalProgramValue) catalogByProgram[g.modalProgramValue] = g;
+        });
+      })
+      .catch(function () {
+        /* static modal remains authoritative */
+      });
+  }
+
   form.addEventListener("submit", function (event) {
     event.preventDefault();
     const chosen = form.querySelector("input:checked");
     if (!chosen) return;
+    const programId = chosen.value;
+    const meta = catalogByProgram && catalogByProgram[programId];
     const giftEvent = new CustomEvent("seham:gift-selected", {
       bubbles: true,
       cancelable: true,
-      detail: { programId: chosen.value }
+      detail: {
+        programId: programId,
+        giftSlug: meta ? meta.slug : null,
+        checkoutAvailable: meta ? meta.checkoutAvailable === true : false,
+      },
     });
     if (dialog.dispatchEvent(giftEvent) && status) status.textContent = pendingCopy;
+
+    const api = window.SehamAcademyApi;
+    if (!api || !meta || !meta.slug) return;
+    const key = `gift-${meta.slug}-${Date.now()}`;
+    api
+      .giftCheckout({ giftSlug: meta.slug, currency: "ILS" }, key)
+      .catch(function () {
+        /* expected while payments are disabled — pending copy already shown */
+      });
   });
 
+  if (document.querySelector('meta[name="seham-api-base"]')) loadGiftCatalog();
   syncSelection();
 })();

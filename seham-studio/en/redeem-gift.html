@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html dir="ltr" lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Redeem a gift — Seham Latino</title>
+<link href="../img/brand/favicon.png" rel="icon"/>
+<link href="../css/studio.css?v=lib-off-1" rel="stylesheet"/>
+<link href="../css/academy-integration.css?v=11g1" rel="stylesheet"/>
+<meta name="seham-api-base" content="/api/academy/v1"/>
+<script defer src="../js/academy-api.js?v=11g1"></script>
+<script defer src="../js/academy-messages.js?v=11g1"></script>
+<script defer src="../js/academy-gift-redeem.js?v=11g1"></script>
+</head>
+<body class="page-gift">
+<main class="wrap" id="main-content" style="max-width:28rem;margin:3rem auto">
+  <h1 style="font-size:1.6rem">Redeem a gift</h1>
+  <p class="academy-status" data-gift-redeem-status hidden></p>
+  <form data-gift-redeem-form>
+    <label>Gift code
+      <input name="code" type="text" required autocomplete="off"/>
+    </label>
+    <button class="btn" type="submit">Redeem</button>
+  </form>
+  <p><a href="library.html">Go to My Library</a></p>
+</main>
+</body>
+</html>
