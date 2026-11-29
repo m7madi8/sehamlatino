@@ -3326,7 +3326,7 @@ html[dir="ltr"] .curated-head h2 {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--xp-gap);
   align-items: stretch;
-  min-height: clamp(460px, 58vw, 620px);
+  min-height: 0;
 }
 
 .curated-stage > .xp--coach {
@@ -3364,30 +3364,43 @@ html[dir="ltr"] .curated-head h2 {
 
 /* —— Studio: cinematic editorial campaign poster —— */
 
+.xp--studio,
+.xp--coach {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  align-items: stretch;
+  min-height: clamp(390px, 32vw, 460px);
+}
+
 .xp--studio {
   background: var(--garnet);
   color: #fff;
-  display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
+}
+
+.xp-media,
+.xp--coach .xp-photo {
+  position: relative;
+  order: 2;
+  min-height: 0;
+  height: 100%;
+  align-self: stretch;
+  overflow: hidden;
+  z-index: 0;
 }
 
 .xp-media {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
-  border-radius: inherit;
+  border-radius: 0;
 }
 
 .xp-media img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  /* Seham centered as hero — face + arched neck primary; crouch preserved */
-  object-position: 50% 28%;
-  transform: scale(1.02);
-  transform-origin: 50% 36%;
+  object-fit: contain;
+  object-position: center center;
+  transform: none;
+  transform-origin: center center;
   transition:
     transform 0.9s var(--ease-silk),
     opacity 0.9s var(--ease-silk);
@@ -3398,32 +3411,27 @@ html[dir="ltr"] .xp-media img {
   transform-origin: 48% 34%;
 }
 
-/* Restrained burgundy floor — readability only, photograph remains dominant */
-.xp--studio::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  background: linear-gradient(
-    to top,
-    color-mix(in srgb, var(--garnet) 82%, transparent) 0%,
-    color-mix(in srgb, var(--garnet) 48%, transparent) 18%,
-    color-mix(in srgb, var(--garnet) 18%, transparent) 38%,
-    transparent 56%
-  );
+/* Short seam into the copy, same on both cards */
+html[dir="rtl"] .xp--studio .xp-media,
+html[dir="rtl"] .xp--coach .xp-photo,
+html[dir="ltr"] .xp--studio .xp-media,
+html[dir="ltr"] .xp--coach .xp-photo {
+  -webkit-mask-image: none;
+  mask-image: none;
 }
 
-.xp--studio .xp-copy {
+.xp--studio .xp-copy,
+.xp--coach .xp-copy {
   position: relative;
   z-index: 2;
-  padding: clamp(1.35rem, 2.6vw, 2.05rem);
-  padding-block-end: clamp(1.4rem, 2.5vw, 1.95rem);
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 0.38rem;
-  max-width: min(100%, 34ch);
+  justify-content: center;
+  gap: 0.42rem;
+  min-width: 0;
+  max-width: none;
+  padding: clamp(1.25rem, 2vw, 1.75rem);
   background: transparent;
   text-align: start;
 }
@@ -3439,6 +3447,8 @@ html[dir="ltr"] .xp-media img {
 }
 
 .xp-photo img {
+  position: absolute;
+  inset: 0;
   display: block;
   width: 100%;
   height: 100%;
@@ -3446,7 +3456,7 @@ html[dir="ltr"] .xp-media img {
   object-position: center center;
   /* Pixels are already upright — do not re-apply EXIF orientation */
   image-orientation: none;
-  transform: scale(1.03);
+  transform: none;
   transition: transform 0.9s var(--ease-silk);
 }
 
@@ -3459,26 +3469,12 @@ html[dir="ltr"] .xp-media img {
       #fffdf9 0%,
       color-mix(in srgb, var(--ivory) 82%, var(--blush)) 100%
     );
-  display: grid;
-  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
-  align-items: stretch;
   padding: 0;
 }
 
-.xp--coach .xp-photo {
-  /* Soft seam into ivory — fades toward copy */
-  -webkit-mask-image: linear-gradient(to right, #000 0%, #000 72%, transparent 100%);
-  mask-image: linear-gradient(to right, #000 0%, #000 72%, transparent 100%);
-}
-
-html[dir="rtl"] .xp--coach .xp-photo {
-  -webkit-mask-image: linear-gradient(to left, #000 0%, #000 72%, transparent 100%);
-  mask-image: linear-gradient(to left, #000 0%, #000 72%, transparent 100%);
-}
-
 .xp--coach .xp-photo img {
-  /* Face + raised arm — upright portrait */
-  object-position: 58% 22%;
+  object-fit: contain;
+  object-position: center center;
 }
 
 html[dir="ltr"] .xp--coach .xp-photo img {
@@ -3486,14 +3482,6 @@ html[dir="ltr"] .xp--coach .xp-photo img {
 }
 
 .xp--coach .xp-copy {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 0.4rem;
-  min-width: 0;
-  padding: clamp(1.15rem, 2.1vw, 1.7rem) clamp(1.05rem, 1.9vw, 1.55rem);
-  padding-inline-start: clamp(0.55rem, 1vw, 0.9rem);
   z-index: 1;
 }
 
@@ -3501,14 +3489,20 @@ html[dir="ltr"] .xp--coach .xp-photo img {
   color: color-mix(in srgb, var(--garnet) 55%, var(--muted));
 }
 
-.xp--coach h3 {
-  font-size: clamp(1.4rem, 2.1vw, 1.95rem);
-  color: var(--garnet);
-  max-width: 11ch;
+.xp--coach h3,
+.xp.xp--studio h3 {
+  font-size: clamp(1.45rem, 1.7vw, 1.85rem);
+  line-height: 1.25;
+  max-width: none;
 }
 
-html[dir="ltr"] .xp--coach h3 {
-  max-width: 12ch;
+.xp--coach h3 {
+  color: var(--garnet);
+}
+
+html[dir="ltr"] .xp--coach h3,
+html[dir="ltr"] .xp.xp--studio h3 {
+  max-width: none;
 }
 
 .xp--coach p {
@@ -3643,10 +3637,8 @@ html[dir="ltr"] .xp.xp--studio small {
 
 .xp.xp--studio h3 {
   color: var(--ivory);
-  font-size: clamp(1.85rem, 2.9vw, 2.7rem);
-  line-height: 1.18;
   letter-spacing: 0;
-  text-shadow: 0 1px 24px color-mix(in srgb, var(--garnet) 40%, transparent);
+  text-shadow: none;
 }
 
 html[dir="ltr"] .xp.xp--studio h3 {
@@ -3718,8 +3710,10 @@ html[dir="ltr"] .xp.xp--studio h3 {
 
 /* Studio: quieter Ken Burns — never pan away from Seham */
 .xp--studio:hover .xp-media img,
-.xp--studio:focus-visible .xp-media img {
-  transform: scale(1.035);
+.xp--studio:focus-visible .xp-media img,
+.xp--coach:hover .xp-photo img,
+.xp--coach:focus-visible .xp-photo img {
+  transform: none;
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -3883,11 +3877,7 @@ html[dir="ltr"] .xp:focus-visible .cta-arrow {
   }
 
   .xp--studio .xp-copy {
-    max-width: min(100%, 32ch);
-  }
-
-  .xp.xp--studio h3 {
-    font-size: clamp(1.95rem, 2.6vw, 2.75rem);
+    max-width: none;
   }
 }
 
@@ -3935,8 +3925,10 @@ html[dir="ltr"] .xp:focus-visible .cta-arrow {
     padding: clamp(1.35rem, 3vw, 2rem) clamp(1.25rem, 3vw, 2rem);
   }
 
-  .xp.xp--studio h3 {
-    font-size: clamp(1.7rem, 3.2vw, 2.15rem);
+  .xp.xp--studio h3,
+  .xp--coach h3 {
+    font-size: clamp(1.4rem, 2.4vw, 1.75rem);
+    max-width: none;
   }
 
   .xp--studio .xp-cta {
@@ -4032,15 +4024,11 @@ html[dir="ltr"] .xp:focus-visible .cta-arrow {
     margin-bottom: 0.2rem;
   }
 
-  .xp.xp--studio h3 {
-    font-size: clamp(1.85rem, 7.2vw, 2.35rem);
-    line-height: 1.22;
-    max-width: 12ch;
-  }
-
-  html[dir="ltr"] .xp.xp--studio h3 {
-    max-width: 14ch;
-    line-height: 1.14;
+  .xp.xp--studio h3,
+  .xp--coach h3 {
+    font-size: clamp(1.35rem, 3.4vw, 1.65rem);
+    line-height: 1.25;
+    max-width: none;
   }
 
   .xp.xp--studio p {
@@ -4054,8 +4042,6 @@ html[dir="ltr"] .xp:focus-visible .cta-arrow {
     max-width: 100%;
   }
 
-  /* Portrait photo on top — full-bleed, not a side strip */
-  .xp--coach,
   .xp--live {
     grid-template-columns: 1fr;
     grid-template-rows: auto auto;
@@ -4063,16 +4049,10 @@ html[dir="ltr"] .xp:focus-visible .cta-arrow {
     border-radius: clamp(24px, 6vw, 32px);
   }
 
-  .xp--coach .xp-photo,
-  .xp--live .xp-photo,
-  html[dir="rtl"] .xp--coach .xp-photo,
-  html[dir="rtl"] .xp--live .xp-photo,
-  html[dir="ltr"] .xp--coach .xp-photo,
-  html[dir="ltr"] .xp--live .xp-photo {
+  .xp--live .xp-photo {
     order: -1;
     width: 100%;
     justify-self: stretch;
-    /* Portrait editorial frame — height leads width */
     aspect-ratio: 4 / 5;
     height: auto;
     max-height: 420px;
@@ -4081,7 +4061,6 @@ html[dir="ltr"] .xp:focus-visible .cta-arrow {
     mask-image: none;
   }
 
-  .xp--coach .xp-photo img,
   .xp--live .xp-photo img {
     width: 100%;
     height: 100%;
@@ -4145,18 +4124,23 @@ html[dir="ltr"] .xp:focus-visible .cta-arrow {
     gap: 0.95rem;
   }
 
-  .xp--studio {
+  .xp--studio,
+  .xp--coach {
     grid-template-columns: 1fr;
     aspect-ratio: auto;
     min-height: 0;
     max-height: none;
   }
 
-  .xp--studio .xp-media {
+  .xp--studio .xp-media,
+  .xp--coach .xp-photo {
+    order: -1;
     min-height: 0;
     height: auto;
     aspect-ratio: 3 / 2;
-    max-height: 210px;
+    max-height: 220px;
+    -webkit-mask-image: none;
+    mask-image: none;
   }
 
   .xp-media img {
@@ -4171,11 +4155,12 @@ html[dir="ltr"] .xp:focus-visible .cta-arrow {
     padding: 1.25rem 1.1rem calc(1.3rem + env(safe-area-inset-bottom, 0px));
   }
 
-  .xp.xp--studio h3 {
-    font-size: clamp(1.75rem, 7.8vw, 2.15rem);
+  .xp.xp--studio h3,
+  .xp--coach h3 {
+    font-size: clamp(1.45rem, 6vw, 1.7rem);
+    max-width: none;
   }
 
-  .xp--coach .xp-photo,
   .xp--live .xp-photo {
     width: 100%;
     aspect-ratio: 4 / 5;
@@ -4219,7 +4204,12 @@ html[dir="ltr"] .xp:focus-visible .cta-arrow {
     font-size: 1.65rem;
   }
 
-  .xp--coach .xp-photo,
+  .xp--studio .xp-media,
+  .xp--coach .xp-photo {
+    min-height: 0;
+    max-height: 200px;
+  }
+
   .xp--live .xp-photo {
     min-height: 220px;
     max-height: 300px;
