@@ -255,7 +255,7 @@ html[lang="en"] .about-portrait .ap-title {
 
 .about-portrait .ap-line--soft {
   font-weight: 400;
-  color: var(--ap-soft);
+  color: #c9a46c;
 }
 
 .about-portrait .ap-bio {
@@ -562,8 +562,8 @@ html[dir="ltr"] .about-portrait .ap-cta {
   }
 
   .about-portrait .ap-line--soft {
-    color: var(--ap-ink-strong);
-    opacity: 0.86;
+    color: #c9a46c;
+    opacity: 1;
   }
 
   .about-portrait .ap-bio {

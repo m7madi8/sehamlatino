@@ -1,6 +1,5 @@
-﻿# Large media (exceeds GitHub 100MB limit)
-Mixxxx.mp4
-seham-studio/assets/video/Mixxxx.mp4
+﻿# Oversized source masters — the deployed loop is the compressed file
+seham-studio/assets/video/Mixxxx.source.mp4
 archive/media/
 
 # Raw / oversized source media (not for deploy)

@@ -33,7 +33,7 @@
   }
 
   var reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  var duration = reduced ? 170 : 1960;
+  var duration = reduced ? 170 : 3280;
 
   function play() {
     clearTimeout(timer);

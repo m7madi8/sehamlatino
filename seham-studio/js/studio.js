@@ -17,9 +17,21 @@
     fonts.id = "seham-fonts";
     fonts.rel = "stylesheet";
     fonts.href =
-      "https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Jost:wght@300;400&family=Tajawal:wght@400;500;700&display=swap";
+      "https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Jost:wght@300;400;600&family=Tajawal:wght@400;500;700&display=swap";
     document.head.append(pre1, pre2, fonts);
   }
+
+  (function loadSehamNumerals() {
+    if (document.getElementById("seham-numerals-js")) return;
+    const src = [...document.scripts].map((s) => s.src).find((u) => /studio\.js/.test(u));
+    if (!src) return;
+    const root = siteRootFromScript(src);
+    const tag = document.createElement("script");
+    tag.id = "seham-numerals-js";
+    tag.src = root + "js/seham-numerals.js?v=soft-numerals-1";
+    tag.defer = true;
+    document.head.appendChild(tag);
+  })();
 
   const header = document.querySelector(".site-header");
   const progress = document.querySelector(".read-progress");

@@ -13,7 +13,7 @@
 }
 
 .page-membership .site-header {
-  background: color-mix(in srgb, var(--paper) 92%, #fff);
+  background: color-mix(in srgb, var(--paper) 78%, transparent);
   border-bottom: 1px solid var(--mem-line);
 }
 

@@ -58,6 +58,7 @@
     if (!chip) {
       chip = el("span", "academy-nav-badge");
       chip.dataset.academyNav = "1";
+      chip.hidden = true;
       const lib = actions.querySelector(".lib-btn");
       if (lib) actions.insertBefore(chip, lib);
       else actions.appendChild(chip);
@@ -69,8 +70,8 @@
       chip.hidden = false;
     } catch {
       navStudent = null;
-      chip.textContent = t("signIn");
-      chip.hidden = false;
+      chip.textContent = "";
+      chip.hidden = true;
     }
   }
 

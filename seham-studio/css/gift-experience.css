@@ -227,7 +227,7 @@
   flex: 0 0 auto;
   align-self: flex-start;
   margin-top: auto;
-  padding-top: clamp(120px, 26vh, 220px);
+  padding-top: 24px;
 }
 
 .seham-gift-modal[dir="ltr"] .slg-headline {
@@ -326,8 +326,9 @@
 }
 
 .seham-gift-modal .slg-number {
-  font: 400 32px/1 var(--body-en, "Cormorant Garamond", Georgia, serif);
-  color: #ae7b87;
+  font: 600 32px/1 var(--sl-numeral-font, "Jost", "Helvetica Neue", Arial, sans-serif);
+  font-synthesis: none;
+  color: #9f7d4a;
   padding-top: 6px;
   letter-spacing: 0;
   text-transform: none;
@@ -768,6 +769,383 @@
 
   .seham-gift-modal .slg-option,
   .seham-gift-modal .slg-radio::after {
+    transition: none;
+  }
+}
+
+/* Homepage gift band. Visual source: seham-gift-reference-live.html.
+   Scoped to .sg so the production gift modal above is untouched. */
+
+.sg {
+  --sg-ink: #410617;
+  --sg-rose: #a65164;
+  --sg-copy: #63303b;
+  --sg-cta: #550b23;
+  --sg-cta-hover: #74233e;
+  --sg-note: #64283b;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  min-height: clamp(550px, 41.0625vw, 850px);
+  background: transparent;
+  color: #591328;
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  padding: 8.2vw 10vw 3.2vw 0;
+}
+
+.closing-canvas .sg {
+  background: transparent;
+}
+
+.sg *,
+.sg *::before,
+.sg *::after {
+  box-sizing: border-box;
+}
+
+.sg p {
+  max-width: none;
+}
+
+.sg[dir="ltr"] {
+  padding: 8.2vw 0 3.2vw 10vw;
+  background: transparent;
+}
+
+.closing-canvas .sg[dir="ltr"] {
+  background: transparent;
+}
+
+.sg .sg-photo {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 67%;
+  margin: 0;
+  overflow: hidden;
+  direction: ltr;
+  --sg-mask-face: linear-gradient(to right, #000 0%, #000 43%, rgba(0, 0, 0, 0.85) 57%, rgba(0, 0, 0, 0.23) 79%, transparent 100%);
+  --sg-mask-edge: linear-gradient(to bottom, transparent 0%, #000 7%, #000 93%, transparent 100%);
+  mask-image: var(--sg-mask-face), var(--sg-mask-edge);
+  -webkit-mask-image: var(--sg-mask-face), var(--sg-mask-edge);
+  mask-repeat: no-repeat;
+  -webkit-mask-repeat: no-repeat;
+  mask-size: 100% 100%;
+  -webkit-mask-size: 100% 100%;
+  mask-composite: intersect;
+  -webkit-mask-composite: source-in;
+}
+
+.sg[dir="ltr"] .sg-photo {
+  left: auto;
+  right: 0;
+  --sg-mask-face: linear-gradient(to left, #000 0%, #000 43%, rgba(0, 0, 0, 0.85) 57%, rgba(0, 0, 0, 0.23) 79%, transparent 100%);
+}
+
+.sg .sg-photo img {
+  display: block;
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: auto;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  transform: scaleX(-1);
+  filter: brightness(1.09) saturate(0.94);
+}
+
+.sg[dir="ltr"] .sg-photo img {
+  right: auto;
+  left: 0;
+}
+
+.sg .sg-copy {
+  width: 25vw;
+  min-width: 340px;
+  max-width: 600px;
+  position: relative;
+  z-index: 1;
+  padding: 0;
+}
+
+.sg .sg-kicker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 1.6vw;
+  color: var(--sg-copy);
+  font-family: var(--body-ar, Tajawal, "Noto Sans Arabic", sans-serif);
+  font-weight: 500;
+  font-size: clamp(13px, 0.9vw, 17px);
+  line-height: 1.5;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.sg .sg-kicker::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 39px;
+  height: 1px;
+  background: #79424b;
+}
+
+.sg h2 {
+  margin: 0 0 1.25vw;
+  max-width: none;
+  color: var(--sg-ink);
+  font-family: var(--arabic-headline, "Artistic Ruqaa", "Aref Ruqaa", serif);
+  font-weight: 700;
+  font-size: clamp(50px, 4.65vw, 96px);
+  line-height: 1.43;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+.sg h2 span {
+  display: block;
+  color: #b89a68;
+}
+
+.sg[dir="ltr"] h2 span {
+  color: #b89a68;
+}
+
+.sg .sg-desc {
+  margin: 0 0 2vw;
+  color: var(--sg-copy);
+  font-family: var(--body-ar, Tajawal, "Noto Sans Arabic", sans-serif);
+  font-weight: 500;
+  font-size: clamp(16px, 1.16vw, 22px);
+  line-height: 1.8;
+}
+
+.sg .sg-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 32px;
+  min-height: 51px;
+  padding: 13px 25px;
+  border: 0;
+  border-radius: 100px;
+  background: var(--sg-cta);
+  color: #fff6ee;
+  text-decoration: none;
+  font-family: var(--body-ar, Tajawal, "Noto Sans Arabic", sans-serif);
+  font-weight: 500;
+  font-size: 16px;
+  line-height: 1.4;
+  transition: background 0.2s;
+}
+
+.sg .sg-cta:hover {
+  background: var(--sg-cta-hover);
+}
+
+.sg .sg-cta:focus-visible {
+  outline: 2px solid var(--sg-rose);
+  outline-offset: 4px;
+}
+
+.sg .sg-note {
+  position: absolute;
+  z-index: 1;
+  left: 56.5%;
+  top: 50%;
+  margin: 0;
+  writing-mode: vertical-rl;
+  direction: ltr;
+  color: var(--sg-note);
+  font-family: var(--english-display, Jost, Arial, sans-serif);
+  font-weight: 500;
+  font-size: 10px;
+  line-height: 1.4;
+  letter-spacing: 1.4px;
+  text-transform: uppercase;
+  pointer-events: none;
+}
+
+.sg[dir="ltr"] .sg-kicker,
+.sg[dir="ltr"] .sg-cta {
+  font-family: var(--english-display, Jost, Arial, sans-serif);
+  font-weight: 400;
+}
+
+.sg[dir="ltr"] .sg-desc {
+  font-family: var(--body-en, "Cormorant Garamond", Georgia, serif);
+  font-weight: 500;
+}
+
+.sg[dir="ltr"] h2 {
+  font-family: var(--english-display, Jost, Arial, sans-serif);
+  font-weight: 300;
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+}
+
+.sg[dir="ltr"] .sg-note {
+  left: auto;
+  right: 56.5%;
+}
+
+@media (min-width: 1600px) {
+  .sg .sg-copy {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 1366px) and (min-width: 761px) {
+  .sg,
+  .sg[dir="ltr"] {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    padding: 0 0 64px;
+    min-height: 0;
+  }
+
+  .sg .sg-photo,
+  .sg[dir="ltr"] .sg-photo {
+    position: relative;
+    inset: auto;
+    left: auto;
+    right: auto;
+    z-index: 0;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1.78;
+    --sg-mask-face: linear-gradient(to bottom, #000 0%, #000 82%, transparent 100%);
+    --sg-mask-edge: linear-gradient(to bottom, transparent 0%, #000 5%, #000 100%);
+  }
+
+  .sg .sg-photo img,
+  .sg[dir="ltr"] .sg-photo img {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    object-fit: cover;
+    object-position: center 46%;
+  }
+
+  .sg .sg-copy,
+  .sg[dir="ltr"] .sg-copy {
+    width: min(640px, 100%);
+    min-width: 0;
+    max-width: 640px;
+    margin-top: -36px;
+    padding: 0 48px;
+    align-self: flex-end;
+  }
+
+  .sg[dir="ltr"] .sg-copy {
+    align-self: flex-start;
+  }
+
+  .sg h2,
+  .sg[dir="ltr"] h2 {
+    font-size: clamp(44px, 5.2vw, 68px);
+    line-height: 1.32;
+    white-space: normal;
+  }
+
+  .sg .sg-desc {
+    max-width: 36rem;
+  }
+
+  .sg .sg-note {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .sg,
+  .sg[dir="ltr"] {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0 0 42px;
+    min-height: 0;
+    background: transparent;
+  }
+
+  .closing-canvas .sg,
+  .closing-canvas .sg[dir="ltr"] {
+    background: transparent;
+  }
+
+  .sg .sg-photo,
+  .sg[dir="ltr"] .sg-photo {
+    position: relative;
+    left: auto;
+    right: auto;
+    order: -1;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 1.3;
+    --sg-mask-face: linear-gradient(to bottom, #000 0%, #000 72%, transparent 100%);
+    --sg-mask-edge: linear-gradient(to bottom, transparent 0%, #000 8%, #000 100%);
+  }
+
+  .sg .sg-photo img,
+  .sg[dir="ltr"] .sg-photo img {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+  }
+
+  .sg .sg-copy {
+    width: 100%;
+    min-width: 0;
+    max-width: 530px;
+    margin-top: -16px;
+    padding: 0 26px;
+  }
+
+  .sg h2,
+  .sg[dir="ltr"] h2 {
+    font-size: clamp(39px, 9.4vw, 62px);
+    line-height: 1.4;
+    letter-spacing: 0;
+    white-space: normal;
+    margin-bottom: 18px;
+  }
+
+  .sg .sg-desc {
+    font-size: 17px;
+    margin-bottom: 24px;
+  }
+
+  .sg .sg-kicker {
+    margin-bottom: 12px;
+  }
+
+  .sg .sg-note {
+    display: none;
+  }
+}
+
+@media (max-width: 390px) {
+  .sg .sg-copy {
+    padding-inline: 20px;
+  }
+
+  .sg h2,
+  .sg[dir="ltr"] h2 {
+    font-size: clamp(34px, 10.2vw, 40px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sg .sg-cta {
     transition: none;
   }
 }
