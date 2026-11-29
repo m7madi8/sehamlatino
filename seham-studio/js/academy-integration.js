@@ -356,10 +356,307 @@
     return `${m}m`;
   }
 
+  function accessLabel(status) {
+    if (status === "expired") return t("expired");
+    if (status === "revoked") return t("revoked");
+    if (status === "scheduled") return t("scheduled");
+    if (status === "active") return t("active");
+    return "";
+  }
+
+  function formatAccessDate(iso) {
+    if (!iso) return "";
+    const date = new Date(iso);
+    if (Number.isNaN(date.getTime())) return "";
+    const locale = document.documentElement.lang === "en" ? "en" : "ar";
+    return date.toLocaleDateString(locale, { year: "numeric", month: "short", day: "numeric" });
+  }
+
+  function meaningfulProgress(progress) {
+    if (!progress) return false;
+    if (progress.continueWatching && progress.continueWatching.title) return true;
+    if (progress.lastWatchedLesson && progress.lastWatchedLesson.title) return true;
+    return typeof progress.percentComplete === "number" && progress.percentComplete > 0;
+  }
+
+  function setCollectionClass(list, count) {
+    if (!list) return;
+    list.classList.toggle("is-single", count <= 1);
+    list.classList.toggle("is-pair", count === 2);
+    list.classList.toggle("is-grid", count >= 3);
+  }
+
+  function paintCover(node, course) {
+    const img = node.querySelector(".library-card-media img, .mlib-media img");
+    const fallback = node.querySelector(".mlib-media-fallback");
+    const cover = course && course.coverImage;
+    if (img && cover && cover.url) {
+      img.hidden = false;
+      img.src = cover.url;
+      img.alt = cover.alt || (course && course.title) || "";
+      if (fallback) fallback.hidden = true;
+      return;
+    }
+    if (img && (node.classList.contains("is-locked") || node.classList.contains("is-owned") || node.hasAttribute("data-mlib-continue"))) {
+      img.hidden = true;
+      img.removeAttribute("src");
+    }
+    if (fallback && (node.classList.contains("is-locked") || node.classList.contains("is-owned") || node.hasAttribute("data-mlib-continue"))) {
+      fallback.hidden = true;
+    }
+  }
+
+  function paintGreeting(student) {
+    const guest = document.querySelector("[data-mlib-guest]");
+    const greet = document.querySelector("[data-mlib-greet]");
+    const lead = document.querySelector("[data-mlib-lead]");
+    const enPage = document.documentElement.lang === "en";
+    if (!student) {
+      if (guest) guest.hidden = false;
+      if (greet) greet.hidden = true;
+      return;
+    }
+    if (guest) guest.hidden = true;
+    const name = String(student.firstName || "").trim();
+    if (!name) {
+      if (greet) greet.hidden = true;
+      return;
+    }
+    if (greet) {
+      greet.hidden = false;
+      greet.textContent = enPage ? `Welcome, ${name}` : `أهلاً بكِ، ${name}`;
+    }
+    if (lead) {
+      lead.textContent = enPage
+        ? "Your space, your rhythm, your journey."
+        : "مساحتكِ، إيقاعكِ، رحلتكِ.";
+    }
+  }
+
+  function paintResume(row) {
+    const section = document.querySelector("[data-mlib-continue]");
+    if (!section) return;
+    if (!row || !meaningfulProgress(row.progress)) {
+      section.hidden = true;
+      return;
+    }
+    const progress = row.progress;
+    const course = row.course || {};
+    const lesson =
+      (progress.continueWatching && progress.continueWatching.title) ||
+      (progress.lastWatchedLesson && progress.lastWatchedLesson.title) ||
+      "";
+    const courseEl = section.querySelector("[data-mlib-resume-course]");
+    const lessonEl = section.querySelector("[data-mlib-resume-lesson]");
+    const meter = section.querySelector("[data-mlib-resume-meter]");
+    const bar = section.querySelector("[data-mlib-resume-bar]");
+    const label = section.querySelector("[data-mlib-resume-label]");
+    const cta = section.querySelector("[data-mlib-resume-cta]");
+    if (courseEl) courseEl.textContent = course.title || "";
+    if (lessonEl) {
+      lessonEl.hidden = !lesson;
+      lessonEl.textContent = lesson;
+    }
+    const percent = progress.percentComplete;
+    const hasPercent = typeof percent === "number" && Number.isFinite(percent);
+    if (meter) meter.hidden = !hasPercent;
+    if (bar && hasPercent) bar.style.setProperty("--p", `${Math.max(0, Math.min(100, percent))}%`);
+    if (label) {
+      label.hidden = !(hasPercent || progress.eligibleLessonCount > 0);
+      const count =
+        progress.eligibleLessonCount > 0
+          ? `${progress.completedLessonCount}/${progress.eligibleLessonCount} ${t("lessons")}`
+          : "";
+      const pct = hasPercent ? `${formatPercent(percent)} ${t("percentComplete")}` : "";
+      label.textContent = [pct, count].filter(Boolean).join(" · ");
+    }
+    if (cta) {
+      const lessonId = progress.continueWatching && progress.continueWatching.lessonId;
+      const href = `lesson.html?course=${encodeURIComponent(course.slug || "")}`;
+      cta.href = lessonId ? `${href}&lesson=${encodeURIComponent(String(lessonId))}` : href;
+      cta.textContent = t("continueWatching");
+    }
+    paintCover(section, course);
+    section.hidden = false;
+  }
+
+  function paintOwned(grid, owned) {
+    const section = document.querySelector("[data-mlib-owned]");
+    if (!grid) return;
+    const templateRoot = document.getElementById("mlib-owned-template");
+    const templateCard =
+      (templateRoot && templateRoot.content.querySelector(".library-card")) ||
+      grid.querySelector(".library-card");
+    grid.textContent = "";
+    if (!owned.length) {
+      if (section) section.hidden = true;
+      return;
+    }
+    if (section) section.hidden = false;
+    setCollectionClass(grid, owned.length);
+    owned.forEach((row) => {
+      const course = row.course || {};
+      const clone = templateCard
+        ? templateCard.cloneNode(true)
+        : el("article", "library-card featured is-owned");
+      clone.classList.add("is-owned");
+      clone.classList.toggle("is-expired", row.effectiveStatus === "expired");
+      clone.classList.toggle("is-revoked", row.effectiveStatus === "revoked");
+      clone.classList.toggle("is-scheduled", row.effectiveStatus === "scheduled");
+      const title = clone.querySelector(".library-card-title");
+      if (title) title.textContent = course.title || "";
+      const badge = clone.querySelector(".library-card-badge");
+      if (badge) badge.textContent = accessLabel(row.effectiveStatus);
+      const meta = clone.querySelector(".library-card-meta");
+      if (meta) {
+        meta.textContent = "";
+        if (course.lessonCount != null) meta.appendChild(el("li", "", `${course.lessonCount} ${t("lessons")}`));
+        const hours = formatHours(course);
+        if (hours) meta.appendChild(el("li", "", `${hours} ${t("hours")}`));
+        const when = formatAccessDate(row.expiresAt);
+        if (when && (row.effectiveStatus === "active" || row.effectiveStatus === "expired")) {
+          meta.appendChild(el("li", "", when));
+        }
+      }
+      const progress = row.progress;
+      const lessonHref = `lesson.html?course=${encodeURIComponent(course.slug || "")}`;
+      const learn = clone.querySelector(".course-cta:not(.course-cta--cart)");
+      if (learn) {
+        if (row.learningAccessAvailable && progress && progress.continueWatching) {
+          learn.href = `${lessonHref}&lesson=${encodeURIComponent(String(progress.continueWatching.lessonId))}`;
+          learn.textContent = t("continueWatching");
+        } else {
+          learn.href = lessonHref;
+        }
+        learn.hidden = !row.learningAccessAvailable;
+      }
+      const cart = clone.querySelector(".course-cta--cart");
+      if (cart) cart.hidden = Boolean(row.learningAccessAvailable);
+      if (meta && progress && row.learningAccessAvailable && progress.eligibleLessonCount > 0) {
+        meta.appendChild(
+          el(
+            "li",
+            "",
+            `${progress.completedLessonCount}/${progress.eligibleLessonCount} ${t("lessons")} · ${formatPercent(progress.percentComplete) || t("progressNotStarted")}`,
+          ),
+        );
+      }
+      paintCover(clone, course);
+      grid.appendChild(clone);
+    });
+  }
+
+  function paintDiscover(courses, ownedSlugs) {
+    const section = document.querySelector("[data-mlib-discover]");
+    const list = document.querySelector("[data-mlib-discover-list]");
+    if (!section || !list || !courses) return;
+    const seed = list.querySelector(".mlib-feature");
+    if (!seed) return;
+    const stamp = seed.cloneNode(true);
+    const published = courses.filter((course) => course.status === "published" && !ownedSlugs.has(course.slug));
+    list.textContent = "";
+    if (!published.length) {
+      section.hidden = true;
+      return;
+    }
+    section.hidden = false;
+    published.forEach((course) => {
+      const node = stamp.cloneNode(true);
+      const title = node.querySelector(".mlib-feature-title");
+      if (title) title.textContent = course.title || "";
+      const desc = node.querySelector(".mlib-feature-desc");
+      if (desc) {
+        if (course.shortDescription) desc.textContent = course.shortDescription;
+        else desc.hidden = true;
+      }
+      const kicker = node.querySelector(".mlib-feature-kicker");
+      if (kicker) kicker.textContent = t("availableNow");
+      const lessons = node.querySelector('[data-fact="lessons"]');
+      const hours = node.querySelector('[data-fact="hours"]');
+      const access = node.querySelector('[data-fact="access"]');
+      if (lessons) {
+        lessons.hidden = course.lessonCount == null;
+        if (course.lessonCount != null) lessons.textContent = `${course.lessonCount} ${t("lessons")}`;
+      }
+      const hourValue = formatHours(course);
+      if (hours) {
+        hours.hidden = !hourValue;
+        if (hourValue) hours.textContent = `${hourValue} ${t("hours")}`;
+      }
+      const months = accessMonths(course);
+      if (access) {
+        access.hidden = !months;
+        if (months) access.textContent = `${months} ${t("monthsAccess")}`;
+      }
+      const ils = (course.displayPrices || []).find((price) => price.currency === "ILS");
+      const usd = (course.displayPrices || []).find((price) => price.currency === "USD");
+      const priceIls = node.querySelector('[data-price="ILS"]');
+      const priceUsd = node.querySelector('[data-price="USD"]');
+      const priceWrap = node.querySelector(".mlib-price");
+      if (priceIls) {
+        priceIls.hidden = !ils;
+        priceIls.textContent = ils ? ils.displayAmount : "";
+      }
+      if (priceUsd) {
+        priceUsd.hidden = !usd;
+        priceUsd.textContent = usd ? usd.displayAmount : "";
+      }
+      if (priceWrap) priceWrap.hidden = !ils && !usd;
+      const primary = node.querySelector(".mlib-feature-primary");
+      if (primary) primary.href = courseDetailHref(course.slug);
+      if (course.coverImage && course.coverImage.url) {
+        paintCover(node, course);
+      } else {
+        const img = node.querySelector(".mlib-media img");
+        const fallback = node.querySelector(".mlib-media-fallback");
+        if (img) {
+          img.hidden = true;
+          img.removeAttribute("src");
+        }
+        if (fallback) {
+          fallback.hidden = false;
+          fallback.textContent = course.title || "";
+        }
+      }
+      list.appendChild(node);
+    });
+  }
+
+  function paintSoon(courses) {
+    const section = document.querySelector("[data-mlib-soon-section]");
+    const comingGrid = document.querySelector("[data-academy-library-soon]");
+    if (!comingGrid || !courses) return;
+    const seed = comingGrid.querySelector(".library-card.is-locked");
+    const stamp = seed ? seed.cloneNode(true) : null;
+    const soon = courses.filter((course) => course.status === "coming_soon");
+    comingGrid.textContent = "";
+    if (!soon.length) {
+      if (section) section.hidden = true;
+      return;
+    }
+    if (section) section.hidden = false;
+    setCollectionClass(comingGrid, soon.length);
+    soon.forEach((course) => {
+      const node = stamp ? stamp.cloneNode(true) : el("article", "mlib-soon library-card is-locked");
+      const title = node.querySelector(".library-card-title");
+      if (title) title.textContent = course.title || "";
+      const badge = node.querySelector(".library-card-badge");
+      if (badge) badge.textContent = t("comingSoon");
+      const mark = node.querySelector(".mlib-soon-mark");
+      if (mark) mark.textContent = t("comingSoon");
+      const meta = node.querySelector(".library-card-meta");
+      if (meta) {
+        meta.textContent = "";
+        meta.appendChild(el("li", "", t("enrollNotOpen")));
+      }
+      paintCover(node, course);
+      comingGrid.appendChild(node);
+    });
+  }
+
   async function hydrateLibrary() {
     let grid = document.querySelector("[data-academy-library-owned]");
     let status = document.querySelector("[data-academy-library-status]");
-    const comingGrid = document.querySelector("[data-academy-library-soon]");
     if (!grid) {
       const host = document.querySelector("#main-content, .course-library-main, main");
       if (!host) return;
@@ -374,91 +671,52 @@
       host.insertBefore(grid, host.children[1] || null);
     }
     setStatus(status, t("libraryLoading"), false);
+    const catalogPromise = api
+      .getCourses()
+      .then((data) => data.courses || [])
+      .catch(() => null);
+
+    let student = null;
     try {
       const me = await api.getMe();
-      navStudent = me.student;
+      student = me.student;
+      navStudent = student;
     } catch {
+      student = null;
+    }
+    paintGreeting(student);
+
+    if (!student) {
+      const resume = document.querySelector("[data-mlib-continue]");
+      const ownedSection = document.querySelector("[data-mlib-owned]");
+      if (resume) resume.hidden = true;
+      if (ownedSection) ownedSection.hidden = true;
       setStatus(status, t("librarySignIn"), false);
+      const courses = await catalogPromise;
+      paintDiscover(courses, new Set());
+      paintSoon(courses);
       return;
     }
+
     try {
       const data = await api.getLibrary();
       const owned = data.library || [];
-      const cardTemplate =
-        grid.querySelector(".library-card") || document.querySelector(".library-card.featured");
-      while (grid.firstChild) grid.removeChild(grid.firstChild);
-      const catalog = await api.getCourses();
-      const courses = catalog.courses || [];
-      if (!owned.length) {
-        setStatus(status, t("libraryEmpty"), false);
-      } else {
-        setStatus(status, "", false);
-        owned.forEach((row) => {
-          const c = row.course;
-          const clone = cardTemplate
-            ? cardTemplate.cloneNode(true)
-            : el("article", "library-card featured is-owned");
-          clone.classList.add("is-owned");
-          const title = clone.querySelector(".library-card-title");
-          if (title) title.textContent = c.title || "";
-          const badge = clone.querySelector(".library-card-badge");
-          if (badge) badge.textContent = `${t("active")} · ${row.effectiveStatus}`;
-          const meta = clone.querySelector(".library-card-meta");
-          if (meta) {
-            meta.textContent = "";
-            const li1 = el("li", "", `${c.lessonCount || "—"} ${t("lessons")}`);
-            const dur = formatDuration(c.totalDurationSeconds);
-            if (dur) meta.appendChild(el("li", "", dur));
-            meta.appendChild(li1);
-          }
-          const learn = clone.querySelector('.course-cta:not(.course-cta--cart)');
-          const progress = row.progress;
-          const lessonHref = `lesson.html?course=${encodeURIComponent(c.slug)}`;
-          if (learn) {
-            if (row.learningAccessAvailable && progress && progress.continueWatching) {
-              learn.href = `${lessonHref}&lesson=${encodeURIComponent(String(progress.continueWatching.lessonId))}`;
-              learn.textContent = `${t("continueWatching")} · ${progress.continueWatching.title}`;
-            } else {
-              learn.href = lessonHref;
-            }
-          }
-          const cart = clone.querySelector(".course-cta--cart");
-          if (cart) cart.hidden = row.learningAccessAvailable;
-          if (meta && progress && row.learningAccessAvailable) {
-            if (progress.eligibleLessonCount > 0) {
-              meta.appendChild(
-                el(
-                  "li",
-                  "",
-                  `${progress.completedLessonCount}/${progress.eligibleLessonCount} ${t("lessons")} · ${formatPercent(progress.percentComplete) || t("progressNotStarted")}`,
-                ),
-              );
-            }
-            if (progress.lastWatchedLesson && progress.lastWatchedLesson.title) {
-              meta.appendChild(el("li", "", progress.lastWatchedLesson.title));
-            }
-          }
-          if (learn && !row.learningAccessAvailable) {
-            learn.hidden = true;
-          }
-          grid.appendChild(clone);
-        });
-      }
-      if (comingGrid) {
-        const soon = courses.filter((c) => c.status === "coming_soon");
-        const tpl = comingGrid.querySelector(".library-card.is-locked");
-        comingGrid.textContent = "";
-        soon.forEach((c) => {
-          const node = tpl ? tpl.cloneNode(true) : el("article", "library-card is-locked");
-          const h3 = node.querySelector(".library-card-title");
-          if (h3) h3.textContent = c.title || "";
-          const b = node.querySelector(".library-card-badge");
-          if (b) b.textContent = t("comingSoon");
-          comingGrid.appendChild(node);
-        });
-      }
+      const courses = await catalogPromise;
+      const ownedSlugs = new Set(owned.map((row) => row.course && row.course.slug).filter(Boolean));
+      if (!owned.length) setStatus(status, t("libraryEmpty"), false);
+      else setStatus(status, "", false);
+      paintOwned(grid, owned);
+      const resumeRow =
+        owned.find((row) => row.learningAccessAvailable && row.progress && row.progress.continueWatching) ||
+        owned.find((row) => row.learningAccessAvailable && meaningfulProgress(row.progress));
+      paintResume(resumeRow);
+      paintDiscover(courses, ownedSlugs);
+      paintSoon(courses);
     } catch (err) {
-      setStatus(status, err.status === 401 ? t("librarySignIn") : t("libraryError"), true);
+      setStatus(status, err.status === 401 ? t("librarySignIn") : t("libraryError"), err.status !== 401);
+      const courses = await catalogPromise;
+      paintDiscover(courses, new Set());
+      paintSoon(courses);
     }
   }
 

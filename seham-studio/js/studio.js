@@ -33,6 +33,44 @@
     document.head.appendChild(tag);
   })();
 
+  /* Soft cross-page fade. Same-page anchors stay instant. */
+  (function initPageFade() {
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const LEAVE_MS = 320;
+    let leaving = false;
+
+    addEventListener("pageshow", () => {
+      leaving = false;
+      document.documentElement.classList.remove("sl-leaving");
+    });
+
+    document.addEventListener("click", (event) => {
+      if (event.defaultPrevented || event.button !== 0) return;
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const link = event.target.closest("a[href]");
+      if (!link) return;
+      if (link.target && link.target !== "_self") return;
+      if (link.hasAttribute("download")) return;
+      const raw = link.getAttribute("href") || "";
+      if (!raw || raw.charAt(0) === "#" || /^(mailto:|tel:|javascript:)/i.test(raw)) return;
+      let url;
+      try {
+        url = new URL(link.href, location.href);
+      } catch (_) {
+        return;
+      }
+      if (url.origin !== location.origin) return;
+      if (url.pathname === location.pathname && url.search === location.search) return;
+      event.preventDefault();
+      if (leaving) return;
+      leaving = true;
+      document.documentElement.classList.add("sl-leaving");
+      window.setTimeout(() => {
+        location.href = url.href;
+      }, LEAVE_MS);
+    });
+  })();
+
   const header = document.querySelector(".site-header");
   const progress = document.querySelector(".read-progress");
   const menu = document.querySelector("#sl-menu");

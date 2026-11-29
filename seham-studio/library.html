@@ -5,16 +5,17 @@
 <meta content="width=device-width,initial-scale=1" name="viewport"/>
 <meta content="#f6eee6" name="theme-color"/>
 <meta content="أكاديمية سهام لاتينو للرقص والحركة والتعبير عن الذات." name="description"/>
-<title>سهام لاتينو</title>
+<title>مكتبتي — سهام لاتينو</title>
 <link href="img/brand/favicon.png" rel="icon"/>
-<link href="css/studio.css?v=numerals-soft-1" rel="stylesheet"/>
+<link href="css/studio.css?v=page-fade-1" rel="stylesheet"/>
 <link href="css/sl-menu.css?v=sl-menu-refined-2" rel="stylesheet"/>
-<script defer src="js/studio.js?v=numerals-soft-2"></script>
+<script defer src="js/studio.js?v=page-fade-1"></script>
 <meta name="seham-api-base" content="/api/academy/v1"/>
+<link href="css/library.css?v=library-space-1" rel="stylesheet"/>
 <link href="css/academy-integration.css?v=08a1" rel="stylesheet"/>
 <script defer src="js/academy-api.js?v=10a1"></script>
 <script defer src="js/academy-messages.js?v=10a1"></script>
-<script defer src="js/academy-integration.js?v=nav-hide-1"></script>
+<script defer src="js/academy-integration.js?v=library-space-1"></script>
 </head>
 <body class="page-library">
 <a class="skip" href="#main-content">انتقلي للمحتوى</a>
@@ -43,7 +44,7 @@
       <a class="sl-menu__link" href="coaching.html"><span>دروس خاصة</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21S3 15 3 9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6-9 12-9 12Z"/></svg></a>
       <a class="sl-menu__link" href="self-training.html"><span>تدريب الحياة</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21S3 15 3 9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6-9 12-9 12Z"/></svg></a>
             <a class="sl-menu__link sl-menu__link--membership" href="membership.html"><span>العضوية</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 14.2 8.2 20.5 8.5 15.5 12.5 17 19 12 15.5 7 19 8.5 12.5 3.5 8.5 9.8 8.2Z"/></svg></a>
-<a class="sl-menu__link" href="index.html#about"><span>قصتي</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21c0-9 16-9 16 0"/></svg></a>
+<a class="sl-menu__link" href="about.html"><span>قصتي</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21c0-9 16-9 16 0"/></svg></a>
     </nav>
     <div class="sl-menu__bottom">
       <a class="sl-menu__cta" href="checkout.html">سجلي الآن <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 19 5 5M5 15V5h10"/></svg></a>
@@ -55,89 +56,133 @@
   </div>
 </dialog>
 
-<main class="course-library-main inner-content" id="main-content">
-  <section class="intro wrap">
+<main class="mlib" id="main-content">
+  <section class="mlib-open">
+    <p class="mlib-kicker">مساحتكِ</p>
+    <h1>مكتبتي</h1>
+    <p class="mlib-lead" data-mlib-lead>مساحتك الخاصة لتتعلّمي،<br/>تتطوّري، وترقصي بطريقتك.</p>
+    <p class="mlib-greet" data-mlib-greet hidden></p>
+    <div class="mlib-actions" data-mlib-guest>
+      <a class="btn" href="account.html">ادخلي إلى مساحتكِ <svg class="cta-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g class="cta-arrow__ltr"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></g><g class="cta-arrow__rtl"><path d="M17 7H7v10"/><path d="m17 17-10-10"/></g></svg></a>
+    </div>
+    <p class="mlib-actions"><a class="mlib-quiet" href="redeem-gift.html">عندكِ هدية؟</a></p>
+    <p class="mlib-note academy-status" data-academy-library-status hidden></p>
+  </section>
+
+  <section class="mlib-block mlib-resume" data-mlib-continue hidden>
+    <div class="mlib-media">
+      <img alt="" data-mlib-resume-img hidden/>
+      <span class="mlib-media-fallback" data-mlib-resume-fallback hidden></span>
+    </div>
     <div>
-      <p class="eyebrow">سهام لاتينو / مكتبتي</p>
-      <h1>مكتبتي</h1>
-      <p>تسجيل الدخول والمشاهدة عبر حسابك.</p>
-      <div class="actions">
-        <a class="btn" href="account.html">تسجيل الدخول <svg class="cta-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g class="cta-arrow__ltr"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></g><g class="cta-arrow__rtl"><path d="M17 7H7v10"/><path d="m17 17-10-10"/></g></svg></a>
+      <p class="mlib-kicker">رحلتكِ</p>
+      <h2>من حيث توقفتِ</h2>
+      <p class="mlib-lesson" data-mlib-resume-course></p>
+      <p class="mlib-lesson" data-mlib-resume-lesson></p>
+      <div class="mlib-meter" data-mlib-resume-meter hidden><i data-mlib-resume-bar></i></div>
+      <p class="mlib-progress-label" data-mlib-resume-label hidden></p>
+      <div class="library-card-actions">
+        <a class="btn" data-mlib-resume-cta href="lesson.html">تابعي المشاهدة</a>
       </div>
     </div>
   </section>
 
-  <section aria-labelledby="enrolled-title" class="course-library-block">
-    <h2 id="enrolled-title">استكشفي الدورة المتاحة</h2>
-    <p class="library-empty academy-hidden-fallback">إدارة المشتريات وصلاحيات المشاهدة تتم عبر حسابك. هذه الواجهة لا تعرض حالة مشترياتك الفعلية.</p>
-    <p class="academy-status" data-academy-library-status hidden></p>
-    <div class="course-library-grid" data-academy-library-owned>
-      <article class="library-card featured">
-        <div class="library-card-media">
-          <img alt="باتشاتا ليدي ستايل للمبتدئات" loading="lazy" src="img/content/seham-beach.jpg"/>
+  <section class="mlib-block" data-mlib-owned hidden>
+    <h2 id="enrolled-title">دوراتي</h2>
+    <div class="mlib-stack" data-academy-library-owned></div>
+  </section>
+
+  <template id="mlib-owned-template">
+    <article class="mlib-course library-card is-owned">
+      <div class="mlib-media library-card-media">
+        <img alt="" hidden/>
+        <span class="mlib-media-fallback" hidden></span>
+      </div>
+      <div class="library-card-body">
+        <p class="mlib-badge library-card-badge"></p>
+        <h3 class="library-card-title"></h3>
+        <ul class="mlib-meta library-card-meta"></ul>
+        <div class="library-card-actions">
+          <a class="btn course-cta" href="lesson.html">تابعي التعلّم</a>
+          <a class="mlib-quiet course-cta course-cta--cart" href="checkout.html">راجعي الشراء</a>
         </div>
-        <div class="library-card-body">
-          <p class="library-card-badge">دورة · مبتدئات · متاحة للشراء</p>
-          <h3 class="library-card-title">باتشاتا ليدي ستايل للمبتدئات — كورس أونلاين</h3>
-          <ul class="library-card-meta">
-            <li>10 دروس</li>
-            <li>3.5 ساعات</li>
-            <li>12 شهر وصول</li>
-            <li>سهام عطاالله</li>
+      </div>
+    </article>
+  </template>
+
+  <section class="mlib-block" data-mlib-discover>
+    <h2>خطوتكِ القادمة</h2>
+    <div class="mlib-next-list" data-mlib-discover-list>
+      <article class="mlib-feature">
+        <div class="mlib-media">
+          <img alt="باتشاتا ليدي ستايل" src="img/content/seham-beach.jpg" width="669" height="1024"/>
+          <span class="mlib-media-fallback" hidden></span>
+        </div>
+        <div>
+          <p class="mlib-kicker mlib-feature-kicker">متاحة الآن</p>
+          <h3 class="mlib-feature-title">باتشاتا ليدي ستايل</h3>
+          <p class="mlib-desc mlib-feature-desc">رحلتك مع الباتشاتا تبدأ من جسمك، وتكملينها في وقتك.</p>
+          <ul class="mlib-facts">
+            <li data-fact="lessons">10 دروس</li>
+            <li data-fact="hours">3.5 ساعات</li>
+            <li data-fact="access">12 شهر وصول</li>
           </ul>
-          <div class="library-card-actions">
-            <a class="course-cta course-cta--cart" href="checkout.html">راجعي تفاصيل الشراء <svg class="cta-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g class="cta-arrow__ltr"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></g><g class="cta-arrow__rtl"><path d="M17 7H7v10"/><path d="m17 17-10-10"/></g></svg></a>
-            <a class="course-cta" href="online-course.html">تفاصيل الدورة</a>
+          <p class="mlib-price" dir="ltr"><span data-price="ILS">₪335</span><span data-price="USD">$110</span></p>
+          <div class="mlib-feature-actions">
+            <a class="btn mlib-feature-primary" href="online-course.html">اكتشفي الدورة</a>
+            <a class="mlib-quiet mlib-feature-secondary" href="checkout.html">راجعي الشراء</a>
           </div>
         </div>
       </article>
     </div>
   </section>
 
-  <section class="library-room-banner">
+  <section class="mlib-room">
     <div>
-      <p class="eyebrow">مكتبتي / غرفة التعلم</p>
-      <h2>اكتشفي تجربة الدروس</h2>
-      <p>تصفحي منهج الدورة وواجهة التعلم قبل تسجيل الدخول.</p>
+      <p class="mlib-kicker">غرفة التعلم</p>
+      <h2>مساحة صُممت لتتعلّمي بإيقاعكِ</h2>
+      <p>منهج واضح، ودروس تعودين إليها حين تكونين مستعدة. المعاينة لا تفتح دروسكِ الخاصة.</p>
     </div>
-    <a class="btn" href="lesson.html">معاينة غرفة التعلم <svg class="cta-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g class="cta-arrow__ltr"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></g><g class="cta-arrow__rtl"><path d="M17 7H7v10"/><path d="m17 17-10-10"/></g></svg></a>
+    <a class="btn outline" href="lesson.html">معاينة المساحة</a>
   </section>
 
-  <section aria-labelledby="catalog-title" class="course-library-block">
+  <section class="mlib-block" data-mlib-soon-section>
     <h2 id="catalog-title">قريباً في المكتبة</h2>
-    <div class="course-library-grid" data-academy-library-soon>
-      <article class="library-card is-locked">
-        <div class="library-card-media">
-          <span>قريباً</span>
+    <div class="mlib-soon-list is-grid" data-academy-library-soon>
+      <article class="mlib-soon library-card is-locked">
+        <p class="mlib-soon-mark">قريباً</p>
+        <div class="mlib-media library-card-media">
+          <img alt="" hidden/>
+          <span class="mlib-media-fallback">Esa Mujer</span>
         </div>
         <div class="library-card-body">
-          <p class="library-card-badge is-muted">قريباً · متقدمة</p>
-          <h3 class="library-card-title">Esa mujer combination — متقدمات</h3>
-          <ul class="library-card-meta">
-            <li>قيد التصوير</li>
-            <li>لسا ما فتحت</li>
-          </ul>
+          <p class="mlib-badge library-card-badge">قريباً</p>
+          <h3 class="library-card-title" dir="ltr">Esa Mujer Combination</h3>
+          <ul class="mlib-meta library-card-meta"><li>لم يفتح التسجيل</li></ul>
         </div>
       </article>
-      <article class="library-card is-locked">
-        <div class="library-card-media">
-          <span>قريباً</span>
+      <article class="mlib-soon library-card is-locked">
+        <p class="mlib-soon-mark">قريباً</p>
+        <div class="mlib-media library-card-media">
+          <img alt="" hidden/>
+          <span class="mlib-media-fallback">Son de Amores</span>
         </div>
         <div class="library-card-body">
-          <p class="library-card-badge is-muted">قريباً · متقدمة</p>
-          <h3 class="library-card-title">Son de amores combination — متقدمات</h3>
-          <ul class="library-card-meta">
-            <li>قيد التصوير</li>
-            <li>لسا ما فتحت</li>
-          </ul>
+          <p class="mlib-badge library-card-badge">قريباً</p>
+          <h3 class="library-card-title" dir="ltr">Son de Amores Combination</h3>
+          <ul class="mlib-meta library-card-meta"><li>لم يفتح التسجيل</li></ul>
         </div>
       </article>
-      <article class="library-card is-locked">
-        <div class="library-card-media">قريبا</div>
+      <article class="mlib-soon library-card is-locked">
+        <p class="mlib-soon-mark">قريباً</p>
+        <div class="mlib-media library-card-media">
+          <img alt="" hidden/>
+          <span class="mlib-media-fallback">Volar Sin Ti</span>
+        </div>
         <div class="library-card-body">
-          <p class="library-card-badge">قريبا · مبتدئات</p>
-          <h3>Volar Sin Ti combination</h3>
-          <p>قيد التصوير · لم يفتح التسجيل</p>
+          <p class="mlib-badge library-card-badge">قريباً</p>
+          <h3 class="library-card-title" dir="ltr">Volar Sin Ti Combination</h3>
+          <ul class="mlib-meta library-card-meta"><li>لم يفتح التسجيل</li></ul>
         </div>
       </article>
     </div>
