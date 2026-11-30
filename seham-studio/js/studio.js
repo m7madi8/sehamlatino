@@ -51,6 +51,8 @@
       if (!link) return;
       if (link.target && link.target !== "_self") return;
       if (link.hasAttribute("download")) return;
+      // Popup triggers (e.g. the gift modal) open in-page; their href is only a no-JS fallback.
+      if (link.hasAttribute("aria-haspopup")) return;
       const raw = link.getAttribute("href") || "";
       if (!raw || raw.charAt(0) === "#" || /^(mailto:|tel:|javascript:)/i.test(raw)) return;
       let url;
