@@ -302,6 +302,13 @@
   margin: 0 0 16px;
 }
 
+/* Desktop: topics are fully visible — hide the scroll/hint line */
+@media (min-width: 901px) {
+  .page-coaching .coach-topics-hint {
+    display: none;
+  }
+}
+
 .page-coaching .coach-topics {
   display: flex;
   gap: 12px;
