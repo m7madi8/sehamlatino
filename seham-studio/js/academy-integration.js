@@ -166,6 +166,34 @@
     return (underEn ? "../" : "") + "assets/auth/" + file;
   }
 
+  /**
+   * Start real Google OAuth. Only navigates on authorize redirect.
+   * Never sends the student to a Vercel/static 404 page when the API proxy is missing.
+   */
+  async function launchGoogleOAuth(nextPath, reportStatus) {
+    const href = api.googleStartUrl(nextPath);
+    const res = await fetch(href, {
+      method: "GET",
+      redirect: "manual",
+      credentials: "include",
+    });
+
+    if (res.status === 503) {
+      reportStatus(t("googleUnavailable"), true);
+      return false;
+    }
+
+    const location = res.headers.get("Location");
+    if (res.type === "opaqueredirect" || (res.status >= 300 && res.status < 400)) {
+      window.location.assign(location || href);
+      return true;
+    }
+
+    // Missing /api proxy, wrong host, or unexpected payload — stay in the modal.
+    reportStatus(t("googleUnavailable"), true);
+    return false;
+  }
+
   function ensureAuthGate() {
     if (authGateDialog) return authGateDialog;
     const dialog = document.createElement("dialog");
@@ -228,18 +256,8 @@
       const intent = readIntent();
       const fallback = isEnLocale() ? "/en/checkout.html" : "/checkout.html";
       const nextPath = intent && intent.next ? intent.next : fallback;
-      const href = api.googleStartUrl(nextPath);
       try {
-        const res = await fetch(href, { method: "GET", redirect: "manual", credentials: "include" });
-        if (res.status === 503) {
-          setStatus(status, t("googleUnavailable"), true);
-          return;
-        }
-        if (res.type === "opaqueredirect" || (res.status >= 300 && res.status < 400)) {
-          window.location.assign(res.headers.get("Location") || href);
-          return;
-        }
-        window.location.assign(href);
+        await launchGoogleOAuth(nextPath, (text, isError) => setStatus(status, text, isError));
       } catch {
         setStatus(status, t("googleUnavailable"), true);
       } finally {
@@ -568,28 +586,10 @@
       activeSubmit = true;
       setStatus(status, t("googleStarting"), false);
       const intent = readIntent();
-      const href = api.googleStartUrl(intent && intent.next ? intent.next : undefined);
-      google.href = href;
+      const nextPath = intent && intent.next ? intent.next : undefined;
+      google.href = api.googleStartUrl(nextPath);
       try {
-        const res = await fetch(href, {
-          method: "GET",
-          redirect: "manual",
-          credentials: "include",
-        });
-        if (res.status === 503) {
-          setStatus(status, t("googleUnavailable"), true);
-          return;
-        }
-        if (res.type === "opaqueredirect" || (res.status >= 300 && res.status < 400)) {
-          const loc = res.headers.get("Location");
-          window.location.assign(loc || href);
-          return;
-        }
-        if (res.ok) {
-          window.location.assign(href);
-          return;
-        }
-        setStatus(status, t("googleUnavailable"), true);
+        await launchGoogleOAuth(nextPath, (text, isError) => setStatus(status, text, isError));
       } catch {
         setStatus(status, t("googleUnavailable"), true);
       } finally {
