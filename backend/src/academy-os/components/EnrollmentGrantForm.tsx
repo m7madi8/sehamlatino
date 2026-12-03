@@ -1,75 +1,111 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useState, useTransition } from 'react'
+import { useRef, useState, useTransition } from 'react'
 
 import { grantManualEnrollment, revokeEnrollment } from '@/academy-os/actions/enrollments'
+import { FeedbackRegion } from '@/academy-os/components/FeedbackBanner'
+import { Button } from '@/academy-os/components/ui/Button'
+import { ConfirmDialog } from '@/academy-os/components/ui/ConfirmDialog'
+import { Field } from '@/academy-os/components/ui/Field'
 import { t, type OsLocale } from '@/academy-os/i18n/messages'
+
+type Option = { id: number; label: string }
+type Feedback = { tone: 'ok' | 'error'; text: string } | null
 
 export function EnrollmentGrantForm({
   locale,
   students,
   courses,
+  defaultStudentId,
 }: {
   locale: OsLocale
-  students: { id: number; label: string }[]
-  courses: { id: number; label: string }[]
+  students: Option[]
+  courses: Option[]
+  defaultStudentId?: number
 }) {
   const router = useRouter()
+  const formRef = useRef<HTMLFormElement>(null)
   const [pending, start] = useTransition()
-  const [error, setError] = useState<string | null>(null)
+  const [selection, setSelection] = useState<{ student: Option; course: Option } | null>(null)
+  const [feedback, setFeedback] = useState<Feedback>(null)
+
+  const onConfirm = () => {
+    if (!selection) return
+    start(async () => {
+      try {
+        await grantManualEnrollment(selection.student.id, selection.course.id)
+        setSelection(null)
+        formRef.current?.reset()
+        setFeedback({ tone: 'ok', text: t(locale, 'accessGranted') })
+        router.refresh()
+      } catch (err) {
+        setSelection(null)
+        setFeedback({ tone: 'error', text: err instanceof Error ? err.message : t(locale, 'actionFailed') })
+      }
+    })
+  }
 
   return (
     <form
-      className="aos-card"
+      ref={formRef}
+      className="os-stack os-stack--sm"
       onSubmit={(e) => {
         e.preventDefault()
-        setError(null)
         const fd = new FormData(e.currentTarget)
-        const studentId = Number(fd.get('studentId'))
-        const courseId = Number(fd.get('courseId'))
-        start(async () => {
-          try {
-            await grantManualEnrollment(studentId, courseId)
-            router.refresh()
-            e.currentTarget.reset()
-          } catch (err) {
-            setError(err instanceof Error ? err.message : t(locale, 'error'))
-          }
-        })
+        const student = students.find((s) => s.id === Number(fd.get('studentId')))
+        const course = courses.find((c) => c.id === Number(fd.get('courseId')))
+        if (!student || !course) return
+        setFeedback(null)
+        setSelection({ student, course })
       }}
     >
-      <h2 className="aos-h1" style={{ fontSize: '1.05rem' }}>
-        {t(locale, 'grantAccess')}
-      </h2>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem' }}>
-        <label className="aos-field" style={{ flex: 1, marginBottom: 0 }}>
-          <span>{t(locale, 'navStudents')}</span>
-          <select name="studentId" required>
-            <option value="">{locale === 'ar' ? 'اختيار' : 'Select'}</option>
+      <FeedbackRegion feedback={feedback} onDismiss={() => setFeedback(null)} dismissLabel={t(locale, 'dismiss')} />
+      <div className="os-inline-form">
+        <Field id="grant-student" label={t(locale, 'fieldStudent')}>
+          <select name="studentId" required className="os-select" defaultValue={defaultStudentId ?? ''}>
+            <option value="">{t(locale, 'selectPlaceholder')}</option>
             {students.map((s) => (
               <option key={s.id} value={s.id}>
                 {s.label}
               </option>
             ))}
           </select>
-        </label>
-        <label className="aos-field" style={{ flex: 1, marginBottom: 0 }}>
-          <span>{t(locale, 'navCourses')}</span>
-          <select name="courseId" required>
-            <option value="">{locale === 'ar' ? 'اختيار' : 'Select'}</option>
+        </Field>
+        <Field id="grant-course" label={t(locale, 'fieldCourse')}>
+          <select name="courseId" required className="os-select" defaultValue="">
+            <option value="">{t(locale, 'selectPlaceholder')}</option>
             {courses.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.label}
               </option>
             ))}
           </select>
-        </label>
-        <button type="submit" className="aos-btn aos-btn--sm" disabled={pending}>
-          {t(locale, 'confirm')}
-        </button>
+        </Field>
+        <Button type="submit">{t(locale, 'grantAccess')}</Button>
       </div>
-      {error ? <p className="aos-status">{error}</p> : null}
+      <ConfirmDialog
+        open={selection != null}
+        title={t(locale, 'confirmGrantTitle')}
+        text={
+          selection ? (
+            <>
+              <p>{t(locale, 'confirmGrantText')}</p>
+              <dl className="os-kv">
+                <dt>{t(locale, 'fieldStudent')}</dt>
+                <dd>{selection.student.label}</dd>
+                <dt>{t(locale, 'fieldCourse')}</dt>
+                <dd>{selection.course.label}</dd>
+              </dl>
+            </>
+          ) : null
+        }
+        confirmLabel={t(locale, 'grantAccess')}
+        cancelLabel={t(locale, 'cancel')}
+        pending={pending}
+        onConfirm={onConfirm}
+        onCancel={() => setSelection(null)}
+      />
     </form>
   )
 }
@@ -77,27 +113,54 @@ export function EnrollmentGrantForm({
 export function EnrollmentRevokeButton({
   enrollmentId,
   locale,
+  subject,
 }: {
   enrollmentId: number
   locale: OsLocale
+  /** Student and course shown in the confirmation, for example "Sara — Bachata". */
+  subject?: string
 }) {
   const router = useRouter()
   const [pending, start] = useTransition()
+  const [open, setOpen] = useState(false)
+  const [error, setError] = useState<string | null>(null)
 
   return (
-    <button
-      type="button"
-      className="aos-btn aos-btn--ghost aos-btn--sm"
-      disabled={pending}
-      onClick={() => {
-        if (!confirm(t(locale, 'confirm'))) return
-        start(async () => {
-          await revokeEnrollment(enrollmentId, 'administrative')
-          router.refresh()
-        })
-      }}
-    >
-      {t(locale, 'revokeAccess')}
-    </button>
+    <>
+      <Button variant="danger" size="sm" onClick={() => (setError(null), setOpen(true))}>
+        {t(locale, 'revokeAccess')}
+      </Button>
+      <ConfirmDialog
+        open={open}
+        tone="danger"
+        title={t(locale, 'confirmRevokeTitle')}
+        text={
+          <>
+            <p>{t(locale, 'confirmRevokeText')}</p>
+            {subject ? <p className="os-dialog__subject">{subject}</p> : null}
+            {error ? (
+              <p className="os-field__error" role="alert">
+                {error}
+              </p>
+            ) : null}
+          </>
+        }
+        confirmLabel={t(locale, 'revokeAccess')}
+        cancelLabel={t(locale, 'cancel')}
+        pending={pending}
+        onConfirm={() =>
+          start(async () => {
+            try {
+              await revokeEnrollment(enrollmentId, 'administrative')
+              setOpen(false)
+              router.refresh()
+            } catch (err) {
+              setError(err instanceof Error ? err.message : t(locale, 'actionFailed'))
+            }
+          })
+        }
+        onCancel={() => setOpen(false)}
+      />
+    </>
   )
 }

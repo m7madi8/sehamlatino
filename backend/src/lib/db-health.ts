@@ -1,6 +1,8 @@
 import configPromise from '@payload-config'
 import { getPayload } from 'payload'
 
+import { sanitizeDatabaseError } from '@/lib/database-connection'
+
 export type DbHealthResult = {
   ok: boolean
   latencyMs?: number
@@ -18,7 +20,7 @@ export async function checkDatabaseConnection(): Promise<DbHealthResult> {
     await payload.count({ collection: 'users', overrideAccess: true })
     return { ok: true, latencyMs: Date.now() - started }
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Database check failed'
+    const message = sanitizeDatabaseError(err instanceof Error ? err.message : 'Database check failed')
     return { ok: false, latencyMs: Date.now() - started, error: message }
   }
 }

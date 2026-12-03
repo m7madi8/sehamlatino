@@ -5,8 +5,10 @@
 (function () {
   "use strict";
 
-  const DIGIT_CHUNK = /[\d\u0660-\u0669\u06F0-\u06F9]+/g;
+  /* Keep decimals as one run so RTL never flips 3.5 into 5.3. */
+  const DIGIT_CHUNK = /[\d\u0660-\u0669\u06F0-\u06F9]+(?:[.\u066B][\d\u0660-\u0669\u06F0-\u06F9]+)?/g;
   const HAS_DIGIT = /[\d\u0660-\u0669\u06F0-\u06F9]/;
+  const WHOLE_NUMBER = /^[\d\u0660-\u0669\u06F0-\u06F9]+(?:[.\u066B][\d\u0660-\u0669\u06F0-\u06F9]+)?$/;
 
   const SKIP_ANCESTOR =
     "script,style,noscript,svg,textarea,input,select,option,button," +
@@ -33,10 +35,11 @@
     const text = node.nodeValue;
     if (!text || !HAS_DIGIT.test(text)) return;
 
-    if (/^[\d\u0660-\u0669\u06F0-\u06F9]+$/.test(text)) {
+    if (WHOLE_NUMBER.test(text)) {
       const host = node.parentElement;
       if (host && host.childNodes.length === 1 && !host.classList.contains("sl-num")) {
         host.classList.add("sl-num");
+        host.setAttribute("dir", "ltr");
         return;
       }
     }
@@ -51,6 +54,7 @@
       }
       const span = document.createElement("span");
       span.className = "sl-num";
+      span.dir = "ltr";
       span.textContent = match[0];
       parts.push(span);
       last = match.index + match[0].length;

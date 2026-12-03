@@ -6,7 +6,9 @@ import type { AcademyEnv } from '@/lib/env'
 function baseEnv(overrides: Partial<AcademyEnv> = {}): AcademyEnv {
   return {
     APP_ENV: 'production',
-    DATABASE_URL: 'postgresql://user:pass@db.example.com:5432/seham_prod',
+    DATABASE_URL: 'postgresql://user:pass@db.example.com:5432/seham_prod?sslmode=require',
+    DATABASE_DIRECT_URL: 'postgresql://user:pass@db.example.com:5432/seham_prod?sslmode=require',
+    DATABASE_SCHEMA_PUSH: false,
     PAYLOAD_SECRET: 'x'.repeat(48),
     SERVER_URL: 'https://admin.sehamlatino.com',
     FRONTEND_URL: 'https://sehamlatino.com',
@@ -35,6 +37,14 @@ describe('production environment validation', () => {
     expect(() =>
       assertProductionSafeEnv(baseEnv({ DATABASE_URL: 'postgresql://seham:seham_dev_change_me@127.0.0.1:55432/x' })),
     ).toThrow(/development database/)
+  })
+
+  it('rejects a remote production database without TLS', () => {
+    expect(() =>
+      assertProductionSafeEnv(
+        baseEnv({ DATABASE_URL: 'postgresql://user:pass@db.example.com:5432/seham_prod' }),
+      ),
+    ).toThrow(/sslmode=require/)
   })
 
   it('rejects local media mode in production', () => {

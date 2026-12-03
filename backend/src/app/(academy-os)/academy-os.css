@@ -1,1 +1,5 @@
-@import '../../academy-os/design/os-design-system.css';
+@import '../../academy-os/design/tokens.css';
+@import '../../academy-os/design/base.css';
+@import '../../academy-os/design/shell.css';
+@import '../../academy-os/design/components.css';
+@import '../../academy-os/design/pages.css';

@@ -60,6 +60,8 @@ test.describe('SEHAM Academy OS (E2E)', () => {
       '/os/reports',
       '/os/settings',
       '/os/settings?section=integrations',
+      '/os/integrations',
+      '/os/notifications',
       '/os/admins',
       '/os/activity',
       '/os/gifts',

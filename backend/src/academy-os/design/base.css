@@ -1,0 +1,117 @@
+/* SEHAM Academy OS 2.0 — base element styles (scoped). */
+.aos-root {
+  background: var(--os-bg);
+  color: var(--os-text);
+  font-family: var(--os-font);
+  font-size: var(--os-fs-base);
+  line-height: var(--os-lh);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.aos-root *,
+.aos-root *::before,
+.aos-root *::after {
+  box-sizing: border-box;
+}
+
+/* Element resets use :where() so any single component class overrides them. */
+:where(.aos-root) :where(h1, h2, h3, h4) {
+  margin: 0;
+  font-weight: 600;
+  line-height: var(--os-lh-tight);
+  color: var(--os-text);
+}
+
+:where(.aos-root) :where(p) {
+  margin: 0;
+}
+
+:where(.aos-root) :where(a) {
+  color: var(--os-primary);
+  text-decoration: none;
+  text-underline-offset: 3px;
+}
+
+:where(.aos-root) :where(a:hover) {
+  text-decoration: underline;
+}
+
+:where(.aos-root) :focus {
+  outline: none;
+}
+
+:where(.aos-root) :focus-visible {
+  outline: none;
+  box-shadow: var(--os-focus-ring);
+  border-radius: var(--os-radius-sm);
+}
+
+.aos-root ::selection {
+  background: var(--os-brand-satin);
+  color: var(--os-text);
+}
+
+.aos-root [dir='rtl'] {
+  letter-spacing: 0;
+}
+
+.aos-root .os-num,
+.aos-root time,
+.aos-root td.is-numeric {
+  font-variant-numeric: tabular-nums;
+}
+
+.aos-root .os-ltr {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.aos-root .os-visually-hidden {
+  position: absolute !important;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.os-skip-link {
+  position: absolute;
+  inset-inline-start: var(--os-space-4);
+  top: -100px;
+  z-index: 100;
+  padding: var(--os-space-2) var(--os-space-4);
+  background: var(--os-primary);
+  color: var(--os-text-inverse) !important;
+  border-radius: var(--os-radius-md);
+  font-weight: 600;
+}
+
+.os-skip-link:focus-visible {
+  top: var(--os-space-3);
+}
+
+.aos-root .os-muted {
+  color: var(--os-text-2);
+}
+
+.aos-root .os-mono {
+  font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  font-size: 0.92em;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .aos-root *,
+  .aos-root *::before,
+  .aos-root *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

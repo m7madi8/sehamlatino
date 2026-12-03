@@ -1,11 +1,15 @@
+import { Undo2 } from 'lucide-react'
+import Link from 'next/link'
+
 import { requireAdminSession } from '@/academy-os/auth/session'
-import { EmptyState } from '@/academy-os/components/EmptyState'
-import { ListPagination } from '@/academy-os/components/ListPagination'
-import { PageHeading } from '@/academy-os/components/PageHeading'
-import { StatusBadge } from '@/academy-os/components/StatusBadge'
+import { DataTable } from '@/academy-os/components/ui/DataTable'
+import { EmptyState } from '@/academy-os/components/ui/EmptyState'
+import { PageHeader } from '@/academy-os/components/ui/PageHeader'
+import { Pagination } from '@/academy-os/components/ui/Pagination'
+import { EnumBadge } from '@/academy-os/components/ui/StatusBadge'
+import { intlLocale, t } from '@/academy-os/i18n/messages'
 import { formatDateTime, formatMinorAmount } from '@/academy-os/lib/format'
 import { parsePageParam } from '@/academy-os/lib/pagination'
-import { t } from '@/academy-os/i18n/messages'
 import { REFUNDS_COLLECTION } from '@/lib/constants'
 
 const LIMIT = 25
@@ -16,7 +20,7 @@ export default async function RefundsPage({ searchParams }: { searchParams: Sear
   const sp = await searchParams
   const { payload, locale } = await requireAdminSession()
   const page = parsePageParam(sp.page)
-  const intlLocale = locale === 'ar' ? 'ar-IL' : 'en-US'
+  const intl = intlLocale(locale)
 
   const result = await payload.find({
     collection: REFUNDS_COLLECTION,
@@ -26,42 +30,71 @@ export default async function RefundsPage({ searchParams }: { searchParams: Sear
     depth: 1,
     overrideAccess: true,
   })
+  type Row = (typeof result.docs)[number]
 
   return (
     <>
-      <PageHeading
-        title={t(locale, 'navRefunds')}
-        lead={locale === 'ar' ? 'سجل الاسترداد للقراءة — لا إرسال لمزوّد بعد.' : 'Refund history is read-only — provider submission not live.'}
-      />
-      {result.docs.length === 0 ? (
-        <EmptyState message={t(locale, 'empty')} />
-      ) : (
-        <div className="aos-table-wrap">
-          <table className="aos-table">
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>{locale === 'ar' ? 'المبلغ' : 'Amount'}</th>
-                <th>{locale === 'ar' ? 'الحالة' : 'Status'}</th>
-                <th>{locale === 'ar' ? 'التاريخ' : 'Date'}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {result.docs.map((r) => (
-                <tr key={r.id}>
-                  <td>{r.id}</td>
-                  <td>{formatMinorAmount(r.amountMinor, r.currency, intlLocale)}</td>
-                  <td>
-                    <StatusBadge>{r.status}</StatusBadge>
-                  </td>
-                  <td>{formatDateTime(r.createdAt, intlLocale)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-      <ListPagination basePath="/os/refunds" page={page} totalPages={result.totalPages} />
+      <PageHeader title={t(locale, 'navRefunds')} description={t(locale, 'refundsLead')} />
+
+      <div className="os-stack">
+        {result.docs.length === 0 ? (
+          <EmptyState icon={Undo2} title={t(locale, 'refundsEmptyTitle')} text={t(locale, 'refundsEmptyText')} />
+        ) : (
+          <DataTable<Row>
+            caption={t(locale, 'navRefunds')}
+            rows={result.docs}
+            rowKey={(r) => r.id}
+            columns={[
+              {
+                key: 'order',
+                header: t(locale, 'colReference'),
+                primary: true,
+                render: (r) => {
+                  const order = typeof r.order === 'object' ? r.order : null
+                  return (
+                    <span>
+                      {order ? (
+                        <Link href={`/os/orders/${order.id}`} className="os-table__primary os-mono">
+                          {order.orderReference}
+                        </Link>
+                      ) : (
+                        <span className="os-table__primary os-mono">#{String(r.order)}</span>
+                      )}
+                      <span className="os-table__sub">
+                        <time dateTime={r.createdAt}>{formatDateTime(r.createdAt, intl)}</time>
+                      </span>
+                    </span>
+                  )
+                },
+              },
+              {
+                key: 'status',
+                header: t(locale, 'colStatus'),
+                render: (r) => <EnumBadge domain="refundStatus" value={r.status} locale={locale} />,
+              },
+              {
+                key: 'reason',
+                header: t(locale, 'colReason'),
+                render: (r) => r.reason || <span className="os-muted">—</span>,
+              },
+              {
+                key: 'amount',
+                header: t(locale, 'colAmount'),
+                numeric: true,
+                render: (r) => formatMinorAmount(r.amountMinor, r.currency, intl),
+              },
+            ]}
+          />
+        )}
+
+        <Pagination
+          locale={locale}
+          basePath="/os/refunds"
+          page={page}
+          totalPages={result.totalPages}
+          totalDocs={result.totalDocs}
+        />
+      </div>
     </>
   )
 }

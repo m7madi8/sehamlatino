@@ -1,6 +1,14 @@
 import 'dotenv/config'
 
 import { isDeployedEnvironment } from '@/lib/app-env'
+import {
+  assertVercelDatabaseIsolation,
+  isPayloadMigrationProcess,
+  resolveDatabaseTargets,
+  resolvePoolMax,
+  selectActiveDatabaseUrl,
+  shouldPushDatabaseSchema,
+} from '@/lib/database-connection'
 import { parseMediaStorageMode } from '@/lib/media-storage'
 import { assertProductionSafeEnv } from '@/lib/production-validation'
 
@@ -10,7 +18,12 @@ export type EmailProviderName = 'resend' | 'console' | 'stub'
 
 export type AcademyEnv = {
   APP_ENV: AppEnv
+  /** Connection string for this process: pooled at runtime, direct while migrating. */
   DATABASE_URL: string
+  /** Direct connection used for migrations and backup tools. */
+  DATABASE_DIRECT_URL: string
+  /** False on staging, production, and any non-local database. */
+  DATABASE_SCHEMA_PUSH: boolean
   PAYLOAD_SECRET: string
   SERVER_URL: string
   FRONTEND_URL: string
@@ -118,13 +131,12 @@ export function getEnv(): AcademyEnv {
   }
 
   const APP_ENV = parseAppEnv(requireString('APP_ENV', process.env.APP_ENV))
-  const DATABASE_URL = requireString('DATABASE_URL', process.env.DATABASE_URL)
+  assertVercelDatabaseIsolation(process.env, APP_ENV)
 
-  if (!DATABASE_URL.startsWith('postgresql://') && !DATABASE_URL.startsWith('postgres://')) {
-    throw new Error(
-      '[Seham Academy OS] DATABASE_URL must be a PostgreSQL connection string (postgresql://...).',
-    )
-  }
+  const databaseTargets = resolveDatabaseTargets(process.env)
+  const DATABASE_URL = selectActiveDatabaseUrl(databaseTargets, isPayloadMigrationProcess(process.env))
+  const DATABASE_DIRECT_URL = databaseTargets.directUrl
+  const DATABASE_SCHEMA_PUSH = shouldPushDatabaseSchema(APP_ENV, DATABASE_URL)
 
   const PAYLOAD_SECRET = requireString('PAYLOAD_SECRET', process.env.PAYLOAD_SECRET)
   if (PAYLOAD_SECRET.length < MIN_PAYLOAD_SECRET_LENGTH) {
@@ -155,12 +167,14 @@ export function getEnv(): AcademyEnv {
   const env: AcademyEnv = {
     APP_ENV,
     DATABASE_URL,
+    DATABASE_DIRECT_URL,
+    DATABASE_SCHEMA_PUSH,
     PAYLOAD_SECRET,
     SERVER_URL,
     FRONTEND_URL,
     TRUSTED_ORIGINS,
     COOKIE_DOMAIN: cookieDomain,
-    DATABASE_POOL_MAX: parsePositiveInt('DATABASE_POOL_MAX', process.env.DATABASE_POOL_MAX, 12),
+    DATABASE_POOL_MAX: resolvePoolMax(process.env),
     GOOGLE_CLIENT_ID: optionalString(process.env.GOOGLE_CLIENT_ID),
     GOOGLE_CLIENT_SECRET: optionalString(process.env.GOOGLE_CLIENT_SECRET),
     BUNNY_LIBRARY_ID: optionalString(process.env.BUNNY_LIBRARY_ID),

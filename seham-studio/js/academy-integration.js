@@ -44,11 +44,348 @@
     if (!err || !err.isSehamApi) return t("network");
     if (err.status === 429) return t("rateLimited");
     if (err.code === "account_suspended" || err.code === "suspended") return t("suspended");
+    if (err.code === "oauth_link_required") return t("googleLinkRequired");
+    if (err.code === "oauth_link_denied") return t("googleLinkDenied");
     if (err.status === 409) return t("duplicateEmail");
     if (err.code === "weak_password") return t("weakPassword");
     if (err.status === 401) return t("authFailed");
     if (err.status === 400) return t("validation");
     return err.message || t("network");
+  }
+
+  function mapAuthErrorCode(code) {
+    if (code === "oauth_link_required") return t("googleLinkRequired");
+    if (code === "oauth_link_denied") return t("googleLinkDenied");
+    if (code === "account_suspended") return t("suspended");
+    if (code === "oauth_unavailable" || code === "google_unavailable") return t("googleUnavailable");
+    if (code === "oauth_canceled") return t("authCanceled");
+    if (code === "oauth_state_invalid" || code === "oauth_failed") return t("authFailed");
+    if (code === "rate_limited") return t("rateLimited");
+    return t("network");
+  }
+
+  function consumeAuthErrorParam() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const authError = params.get("auth_error");
+      if (!authError) return null;
+      params.delete("auth_error");
+      const next = window.location.pathname + (params.toString() ? `?${params}` : "") + window.location.hash;
+      window.history.replaceState({}, "", next);
+      return authError;
+    } catch {
+      return null;
+    }
+  }
+
+  const INTENT_KEY = "seham.purchase.intent";
+  let authGateDialog = null;
+  let authGateBusy = false;
+
+  function isEnLocale() {
+    return api.locale() === "en";
+  }
+
+  function libraryHref() {
+    return isEnLocale() ? "library.html" : "library.html";
+  }
+
+  function checkoutHref() {
+    return isEnLocale() ? "checkout.html" : "checkout.html";
+  }
+
+  function toSitePath(href) {
+    try {
+      const url = new URL(href, window.location.href);
+      if (url.origin !== window.location.origin) return null;
+      const path = url.pathname || "/";
+      // Normalize to filename path used by static site.
+      const parts = path.split("/").filter(Boolean);
+      const file = parts[parts.length - 1] || "index.html";
+      const underEn = parts.includes("en");
+      if (underEn && !file.startsWith("en/")) return `/en/${file}`;
+      return `/${file}`;
+    } catch {
+      return null;
+    }
+  }
+
+  function isCheckoutHref(href) {
+    const path = toSitePath(href);
+    return path === "/checkout.html" || path === "/en/checkout.html";
+  }
+
+  function saveIntent(nextPath, slug) {
+    try {
+      sessionStorage.setItem(
+        INTENT_KEY,
+        JSON.stringify({
+          next: nextPath,
+          courseSlug: slug || courseSlug(),
+          locale: api.locale(),
+          at: Date.now(),
+        }),
+      );
+    } catch {
+      /* private mode */
+    }
+  }
+
+  function readIntent() {
+    try {
+      const raw = sessionStorage.getItem(INTENT_KEY);
+      if (!raw) return null;
+      const data = JSON.parse(raw);
+      if (!data || !data.next) return null;
+      if (Date.now() - (data.at || 0) > 30 * 60 * 1000) {
+        sessionStorage.removeItem(INTENT_KEY);
+        return null;
+      }
+      return data;
+    } catch {
+      return null;
+    }
+  }
+
+  function clearIntent() {
+    try {
+      sessionStorage.removeItem(INTENT_KEY);
+    } catch {
+      /* ignore */
+    }
+  }
+
+  function closeMobileMenu() {
+    const menu = document.getElementById("sl-menu");
+    if (menu && typeof menu.close === "function" && menu.open) menu.close();
+  }
+
+  function authAsset(file) {
+    const path = window.location.pathname || "";
+    const underEn = /(?:^|\/)en(?:\/|$)/.test(path);
+    return (underEn ? "../" : "") + "assets/auth/" + file;
+  }
+
+  function ensureAuthGate() {
+    if (authGateDialog) return authGateDialog;
+    const dialog = document.createElement("dialog");
+    dialog.className = "seham-auth-gate";
+    dialog.id = "seham-auth-gate";
+    dialog.lang = isEnLocale() ? "en" : "ar";
+    dialog.dir = isEnLocale() ? "ltr" : "rtl";
+    dialog.setAttribute("aria-labelledby", "seham-auth-gate-title");
+    const photoSrc = authAsset("seham-auth-official-photo.webp");
+    const brandSrc = authAsset("seham-auth-brand.png");
+    const brandAlt = isEnLocale() ? "Seham Latino" : "سهام لاتينو";
+    dialog.innerHTML =
+      '<div class="sag-scene">' +
+      '<div class="sag-visual" aria-hidden="true">' +
+      '<img class="sag-photo" src="' +
+      photoSrc +
+      '" alt="" width="1200" height="1500" decoding="async"/>' +
+      "</div>" +
+      '<div class="sag-panel">' +
+      '<button class="sag-close" type="button" data-sag-close aria-label="' +
+      t("authGateClose") +
+      '"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>' +
+      '<img class="sag-brand" src="' +
+      brandSrc +
+      '" alt="' +
+      brandAlt +
+      '" width="155" height="64" decoding="async"/>' +
+      '<header class="sag-intro">' +
+      '<h2 id="seham-auth-gate-title">' +
+      t("authGateTitle") +
+      "</h2>" +
+      "<p>" +
+      t("authGateDesc") +
+      "</p>" +
+      "</header>" +
+      '<button class="sag-google" type="button" data-sag-google>' +
+      '<svg class="sag-google-icon" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h10.6a9 9 0 0 1-3.9 5.9v5h6.3c3.7-3.4 6-8.4 6-14.6Z"/><path fill="#34A853" d="M24 44c5.3 0 9.8-1.8 13-4.9l-6.3-5A12 12 0 0 1 12.8 27H6.2v5.2A20 20 0 0 0 24 44Z"/><path fill="#FBBC05" d="M12.8 27a12 12 0 0 1 0-6v-5.2H6.2a20 20 0 0 0 0 16.4Z"/><path fill="#EA4335" d="M24 12c3 0 5.6 1 7.7 3l5.8-5.8A19 19 0 0 0 24 4 20 20 0 0 0 6.2 15.8l6.6 5.2A12 12 0 0 1 24 12Z"/></svg>' +
+      "<span>" +
+      t("authGateGoogle") +
+      "</span></button>" +
+      '<p class="sag-note">' +
+      t("authGateNote") +
+      "</p>" +
+      '<p class="sag-status" data-sag-status hidden></p>' +
+      "</div></div>";
+    document.body.appendChild(dialog);
+    authGateDialog = dialog;
+
+    dialog.querySelector("[data-sag-close]").addEventListener("click", () => dialog.close());
+    dialog.addEventListener("click", (event) => {
+      if (event.target === dialog) dialog.close();
+    });
+    dialog.querySelector("[data-sag-google]").addEventListener("click", async () => {
+      if (authGateBusy) return;
+      authGateBusy = true;
+      const btn = dialog.querySelector("[data-sag-google]");
+      const status = dialog.querySelector("[data-sag-status]");
+      btn.disabled = true;
+      setStatus(status, t("googleStarting"), false);
+      const intent = readIntent();
+      const fallback = isEnLocale() ? "/en/checkout.html" : "/checkout.html";
+      const nextPath = intent && intent.next ? intent.next : fallback;
+      const href = api.googleStartUrl(nextPath);
+      try {
+        const res = await fetch(href, { method: "GET", redirect: "manual", credentials: "include" });
+        if (res.status === 503) {
+          setStatus(status, t("googleUnavailable"), true);
+          return;
+        }
+        if (res.type === "opaqueredirect" || (res.status >= 300 && res.status < 400)) {
+          window.location.assign(res.headers.get("Location") || href);
+          return;
+        }
+        window.location.assign(href);
+      } catch {
+        setStatus(status, t("googleUnavailable"), true);
+      } finally {
+        authGateBusy = false;
+        btn.disabled = false;
+      }
+    });
+    return dialog;
+  }
+
+  function openAuthGate(options) {
+    const opts = options || {};
+    const nextPath = opts.nextPath || (isEnLocale() ? "/en/checkout.html" : "/checkout.html");
+    saveIntent(nextPath, opts.courseSlug || courseSlug());
+    closeMobileMenu();
+    const dialog = ensureAuthGate();
+    const status = dialog.querySelector("[data-sag-status]");
+    const message = opts.statusMessage || "";
+    setStatus(status, message, Boolean(opts.statusError));
+    if (typeof dialog.showModal === "function") dialog.showModal();
+    else dialog.setAttribute("open", "");
+    const closeBtn = dialog.querySelector("[data-sag-close]");
+    try {
+      closeBtn.focus({ preventScroll: true });
+    } catch {
+      closeBtn.focus();
+    }
+  }
+
+  async function studentOwnsCourse(slug) {
+    try {
+      await api.getMyCourse(slug);
+      return true;
+    } catch (err) {
+      if (err && (err.status === 401 || err.status === 403 || err.status === 404)) return false;
+      return false;
+    }
+  }
+
+  function ladyStylePath() {
+    return isEnLocale() ? "/en/online-course.html" : "/online-course.html";
+  }
+
+  function toRelativeHref(path) {
+    if (!path) return checkoutHref();
+    return path.startsWith("/") ? path.slice(1) : path;
+  }
+
+  async function continueAuthenticatedPurchase(nextPath, slug) {
+    const owns = await studentOwnsCourse(slug || courseSlug());
+    if (owns) {
+      clearIntent();
+      window.location.assign(libraryHref());
+      return;
+    }
+    clearIntent();
+    window.location.assign(toRelativeHref(nextPath) || checkoutHref());
+  }
+
+  async function continueAfterAuth(nextPath, slug) {
+    if (isCheckoutHref(nextPath) || isCheckoutHref(toRelativeHref(nextPath))) {
+      await continueAuthenticatedPurchase(nextPath, slug);
+      return;
+    }
+    clearIntent();
+    window.location.assign(toRelativeHref(nextPath) || toRelativeHref(ladyStylePath()));
+  }
+
+  async function beginPurchaseJourney(rawHref, slug) {
+    const path = toSitePath(rawHref) || (isEnLocale() ? "/en/checkout.html" : "/checkout.html");
+    const course = slug || courseSlug();
+    try {
+      await api.getMe();
+      await continueAuthenticatedPurchase(path, course);
+    } catch {
+      openAuthGate({ nextPath: path, courseSlug: course });
+    }
+  }
+
+  /** Header "سجلي الآن" only: auth gate, then Lady Style course page. */
+  async function beginHeaderRegisterJourney() {
+    const path = ladyStylePath();
+    const course = "bachata-lady-style";
+    try {
+      await api.getMe();
+      clearIntent();
+      window.location.assign(toRelativeHref(path));
+    } catch {
+      openAuthGate({ nextPath: path, courseSlug: course });
+    }
+  }
+
+  function bindPurchaseGates() {
+    document.addEventListener(
+      "click",
+      (event) => {
+        const link = event.target.closest("a[href]");
+        if (!link || link.hasAttribute("data-seham-auth-skip")) return;
+
+        // Desktop header CTA only — login, then Lady Style (not mobile menu CTA).
+        if (link.classList.contains("head-cta")) {
+          event.preventDefault();
+          beginHeaderRegisterJourney();
+          return;
+        }
+
+        if (!isCheckoutHref(link.getAttribute("href"))) return;
+        event.preventDefault();
+        beginPurchaseJourney(link.href, courseSlug());
+      },
+      true,
+    );
+  }
+
+  async function guardCheckoutPage() {
+    if (!document.body.classList.contains("page-checkout")) return;
+    document.body.classList.add("is-auth-pending");
+    const intent = readIntent();
+    const nextPath = isEnLocale() ? "/en/checkout.html" : "/checkout.html";
+    if (!intent) saveIntent(nextPath, courseSlug());
+    const authError = consumeAuthErrorParam();
+
+    try {
+      await api.getMe();
+    } catch {
+      document.body.classList.remove("is-auth-pending");
+      document.body.classList.add("is-auth-blocked");
+      openAuthGate({
+        nextPath,
+        courseSlug: courseSlug(),
+        statusMessage: authError ? mapAuthErrorCode(authError) : "",
+        statusError: Boolean(authError),
+      });
+      return;
+    }
+
+    const owns = await studentOwnsCourse(courseSlug());
+    if (owns) {
+      clearIntent();
+      window.location.replace(libraryHref());
+      return;
+    }
+
+    clearIntent();
+    document.body.classList.remove("is-auth-pending", "is-auth-blocked");
+    document.body.classList.add("is-auth-ready");
   }
 
   async function refreshNav() {
@@ -172,6 +509,11 @@
       try {
         await fn();
         setStatus(status, "", false);
+        const intent = readIntent();
+        if (intent && intent.next) {
+          await continueAfterAuth(intent.next, intent.courseSlug);
+          return;
+        }
         await paintSession();
       } catch (err) {
         if (err.status === 503 && err.code === "google_unavailable") setStatus(status, t("googleUnavailable"), true);
@@ -221,15 +563,37 @@
     });
 
     google.addEventListener("click", async (ev) => {
+      ev.preventDefault();
+      if (activeSubmit) return;
+      activeSubmit = true;
+      setStatus(status, t("googleStarting"), false);
+      const intent = readIntent();
+      const href = api.googleStartUrl(intent && intent.next ? intent.next : undefined);
+      google.href = href;
       try {
-        const res = await fetch(google.href, { method: "GET", redirect: "manual", credentials: "include" });
+        const res = await fetch(href, {
+          method: "GET",
+          redirect: "manual",
+          credentials: "include",
+        });
         if (res.status === 503) {
-          ev.preventDefault();
           setStatus(status, t("googleUnavailable"), true);
+          return;
         }
-      } catch {
-        ev.preventDefault();
+        if (res.type === "opaqueredirect" || (res.status >= 300 && res.status < 400)) {
+          const loc = res.headers.get("Location");
+          window.location.assign(loc || href);
+          return;
+        }
+        if (res.ok) {
+          window.location.assign(href);
+          return;
+        }
         setStatus(status, t("googleUnavailable"), true);
+      } catch {
+        setStatus(status, t("googleUnavailable"), true);
+      } finally {
+        activeSubmit = false;
       }
     });
 
@@ -321,11 +685,17 @@
         if (err.status === 401) {
           navStudent = null;
           staticCtas.forEach((n) => {
-            n.hidden = false;
+            n.classList.add("academy-hidden-fallback");
+            n.hidden = true;
           });
           profile.hidden = true;
           loginForm.hidden = false;
           registerForm.hidden = true;
+          modeTabs.hidden = false;
+          google.hidden = false;
+          forgot.hidden = false;
+          const authError = consumeAuthErrorParam();
+          if (authError) setStatus(status, mapAuthErrorCode(authError), true);
           return;
         }
         setStatus(status, err.status ? mapAuthError(err) : t("network"), true);
@@ -980,6 +1350,8 @@
     const status = document.querySelector("[data-academy-checkout-status]");
     const price = document.querySelector("#order-price");
     const submit = document.querySelector("[data-academy-checkout-submit]");
+    if (!document.body.classList.contains("is-auth-ready")) return;
+
     try {
       const { course } = await api.getCourse(slug);
       const updatePrice = () => {
@@ -992,6 +1364,13 @@
         x.addEventListener("change", updatePrice);
       });
       updatePrice();
+      if (course.status === "coming_soon") {
+        if (submit) {
+          submit.disabled = true;
+          submit.setAttribute("aria-disabled", "true");
+        }
+        setStatus(status, t("commerceNotReady"), false);
+      }
     } catch {
       /* keep static fallback */
     }
@@ -1005,9 +1384,17 @@
         try {
           await api.getMe();
         } catch {
-          setStatus(status, t("librarySignIn"), true);
+          openAuthGate({
+            nextPath: isEnLocale() ? "/en/checkout.html" : "/checkout.html",
+            courseSlug: slug,
+          });
           activeSubmit = false;
           submit.disabled = false;
+          return;
+        }
+        const owns = await studentOwnsCourse(slug);
+        if (owns) {
+          window.location.assign(libraryHref());
           return;
         }
         const picked = document.querySelector('input[name="currency"]:checked');
@@ -1015,12 +1402,21 @@
         const key = `checkout-${slug}-${currency}-${Date.now()}`;
         try {
           await api.checkoutSession({ courseSlug: slug, currency }, key);
+          setStatus(status, t("paymentSoon"), false);
         } catch (err) {
           if (err.code === "payment_provider_unavailable") setStatus(status, t("checkoutUnavailable"), false);
-          else if (err.code === "already_enrolled") setStatus(status, t("alreadyEnrolled"), false);
+          else if (err.code === "already_enrolled") {
+            setStatus(status, t("alreadyEnrolled"), false);
+            window.setTimeout(() => window.location.assign(libraryHref()), 900);
+          } else if (err.code === "pending_order_exists") setStatus(status, t("paymentSoon"), false);
           else if (err.code === "commerce_not_ready" || err.code === "commerce_disabled")
             setStatus(status, t("commerceNotReady"), false);
-          else setStatus(status, mapAuthError(err), true);
+          else if (err.status === 401) {
+            openAuthGate({
+              nextPath: isEnLocale() ? "/en/checkout.html" : "/checkout.html",
+              courseSlug: slug,
+            });
+          } else setStatus(status, mapAuthError(err), true);
         } finally {
           activeSubmit = false;
           submit.disabled = false;
@@ -1211,17 +1607,31 @@
     }
   }
 
-  function initPage() {
+  async function initPage() {
     const body = document.body;
+    bindPurchaseGates();
     refreshNav();
     if (body.classList.contains("page-account")) {
       const copy = document.querySelector(".account-copy");
       if (copy) buildAuthForms(copy);
+      const intent = readIntent();
+      if (intent && intent.next) {
+        try {
+          await api.getMe();
+          await continueAfterAuth(intent.next, intent.courseSlug);
+          return;
+        } catch {
+          /* stay on account auth UI */
+        }
+      }
     }
     if (body.classList.contains("page-library")) hydrateLibrary();
     if (body.classList.contains("page-lesson")) hydrateLessonStudio();
     if (body.classList.contains("page-online-course") || body.classList.contains("page-checkout")) hydrateCatalogCourse();
-    if (body.classList.contains("page-checkout")) hydrateCheckout();
+    if (body.classList.contains("page-checkout")) {
+      await guardCheckoutPage();
+      if (body.classList.contains("is-auth-ready")) hydrateCheckout();
+    }
     if (body.classList.contains("page-index")) hydrateHomeFeatured();
     if (body.classList.contains("page-courses")) hydrateCoursesListing();
   }

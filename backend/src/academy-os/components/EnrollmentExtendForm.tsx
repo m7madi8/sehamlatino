@@ -1,10 +1,21 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useTransition } from 'react'
+import { useId, useState, useTransition } from 'react'
 
 import { extendEnrollment } from '@/academy-os/actions/enrollments'
+import { Button } from '@/academy-os/components/ui/Button'
+import { ConfirmDialog } from '@/academy-os/components/ui/ConfirmDialog'
+import { Field } from '@/academy-os/components/ui/Field'
 import { t, type OsLocale } from '@/academy-os/i18n/messages'
+
+function toLocalInput(iso: string | null | undefined): string {
+  if (!iso) return ''
+  const d = new Date(iso)
+  if (Number.isNaN(d.getTime())) return ''
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
 
 export function EnrollmentExtendForm({
   enrollmentId,
@@ -16,34 +27,59 @@ export function EnrollmentExtendForm({
   currentExpires?: string | null
 }) {
   const router = useRouter()
+  const inputId = useId()
   const [pending, start] = useTransition()
-
-  const defaultDate = currentExpires ? new Date(currentExpires).toISOString().slice(0, 16) : ''
+  const [open, setOpen] = useState(false)
+  const [value, setValue] = useState(() => toLocalInput(currentExpires))
+  const [error, setError] = useState<string | null>(null)
+  const parsed = value ? new Date(value) : null
+  const valid = parsed != null && !Number.isNaN(parsed.getTime())
 
   return (
-    <form
-      className="aos-actions"
-      onSubmit={(e) => {
-        e.preventDefault()
-        const fd = new FormData(e.currentTarget)
-        const raw = String(fd.get('expiresAt'))
-        const iso = new Date(raw).toISOString()
-        start(async () => {
-          await extendEnrollment(enrollmentId, iso)
-          router.refresh()
-        })
-      }}
-    >
-      <input
-        name="expiresAt"
-        type="datetime-local"
-        defaultValue={defaultDate}
-        required
-        style={{ fontSize: '0.85rem', padding: '0.35rem' }}
-      />
-      <button type="submit" className="aos-btn aos-btn--sm" disabled={pending}>
-        {locale === 'ar' ? 'تمديد' : 'Extend'}
-      </button>
-    </form>
+    <>
+      <Button
+        variant="secondary"
+        size="sm"
+        onClick={() => {
+          setError(null)
+          setValue(toLocalInput(currentExpires))
+          setOpen(true)
+        }}
+      >
+        {t(locale, 'extendAccess')}
+      </Button>
+      <ConfirmDialog
+        open={open}
+        title={t(locale, 'confirmExtendTitle')}
+        text={t(locale, 'confirmExtendText')}
+        confirmLabel={t(locale, 'save')}
+        cancelLabel={t(locale, 'cancel')}
+        pending={pending}
+        confirmDisabled={!valid}
+        onConfirm={() => {
+          if (!valid || !parsed) return
+          start(async () => {
+            try {
+              await extendEnrollment(enrollmentId, parsed.toISOString())
+              setOpen(false)
+              router.refresh()
+            } catch (err) {
+              setError(err instanceof Error ? err.message : t(locale, 'actionFailed'))
+            }
+          })
+        }}
+        onCancel={() => setOpen(false)}
+      >
+        <Field id={inputId} label={t(locale, 'extendUntil')} error={error}>
+          <input
+            type="datetime-local"
+            className="os-input"
+            value={value}
+            onChange={(e) => setValue(e.target.value)}
+            required
+          />
+        </Field>
+      </ConfirmDialog>
+    </>
   )
 }

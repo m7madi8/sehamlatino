@@ -1,4 +1,5 @@
 import type { Payload, PayloadRequest } from 'payload'
+import { getFieldsToSign, jwtSign } from 'payload'
 import { generateExpiredPayloadCookie, generatePayloadCookie } from 'payload/shared'
 
 import { STUDENT_COOKIE_PREFIX, STUDENTS_COLLECTION } from '@/lib/constants'
@@ -82,6 +83,44 @@ export async function loginStudentWithCookie(
       student: null,
     }
   }
+}
+
+/**
+ * Issue a student session cookie without changing the account password.
+ * Used by Google OAuth so linked password accounts keep working.
+ */
+export async function issueStudentSessionCookie(
+  payload: Payload,
+  student: Student,
+): Promise<{ cookie: string; student: Student } | null> {
+  if (student.accountStatus === 'suspended') return null
+
+  const collection = payload.collections[STUDENTS_COLLECTION].config
+  const fieldsToSign = getFieldsToSign({
+    collectionConfig: collection,
+    email: student.email,
+    user: student,
+  })
+
+  const { token } = await jwtSign({
+    fieldsToSign,
+    secret: payload.secret,
+    tokenExpiration: collection.auth.tokenExpiration,
+  })
+
+  const cookie = generatePayloadCookie({
+    collectionAuthConfig: collection.auth,
+    cookiePrefix: STUDENT_COOKIE_PREFIX,
+    token,
+  })
+
+  await payload.db.updateOne({
+    collection: STUDENTS_COLLECTION,
+    where: { id: { equals: student.id } },
+    data: { lastLoginAt: new Date().toISOString() },
+  })
+
+  return { cookie, student }
 }
 
 export function logoutStudentCookie(payload: Payload): string {

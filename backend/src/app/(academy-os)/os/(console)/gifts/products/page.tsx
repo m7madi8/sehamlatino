@@ -1,58 +1,94 @@
+import { Package } from 'lucide-react'
 import Link from 'next/link'
 
 import { requireAdminSession } from '@/academy-os/auth/session'
-import { PageHeading } from '@/academy-os/components/PageHeading'
+import { DataTable } from '@/academy-os/components/ui/DataTable'
+import { EmptyState } from '@/academy-os/components/ui/EmptyState'
+import { PageHeader } from '@/academy-os/components/ui/PageHeader'
+import { EnumBadge, StatusBadge } from '@/academy-os/components/ui/StatusBadge'
+import { intlLocale, t } from '@/academy-os/i18n/messages'
+import { formatMinorAmount } from '@/academy-os/lib/format'
 import { GIFT_PRODUCTS_COLLECTION } from '@/lib/constants'
-import { t } from '@/academy-os/i18n/messages'
 
 export default async function GiftProductsPage() {
   const { payload, locale } = await requireAdminSession()
+  const intl = intlLocale(locale)
   const products = await payload.find({
     collection: GIFT_PRODUCTS_COLLECTION,
     sort: 'sortOrder',
-    limit: 50,
+    limit: 100,
     depth: 0,
+    locale,
     overrideAccess: true,
   })
+  type Product = (typeof products.docs)[number]
 
   return (
     <>
-      <PageHeading
-        title={locale === 'ar' ? 'منتجات الهدايا' : 'Gift products'}
-        actions={
-          <Link href="/os/gifts" className="aos-btn aos-btn--ghost aos-btn--sm">
-            ←
-          </Link>
-        }
+      <PageHeader
+        back={{ href: '/os/gifts', label: t(locale, 'navGifts') }}
+        title={t(locale, 'giftProducts')}
+        description={t(locale, 'productsLead')}
       />
-      <div className="aos-table-wrap">
-        <table className="aos-table">
-          <thead>
-            <tr>
-              <th>slug</th>
-              <th>{locale === 'ar' ? 'النوع' : 'Type'}</th>
-              <th>{locale === 'ar' ? 'الحالة' : 'Status'}</th>
-              <th>{locale === 'ar' ? 'الاستعداد' : 'Ready'}</th>
-              <th />
-            </tr>
-          </thead>
-          <tbody>
-            {products.docs.map((p) => (
-              <tr key={p.id}>
-                <td dir="ltr">{p.slug}</td>
-                <td>{p.giftType}</td>
-                <td>{p.status}</td>
-                <td>{p.availability?.commercialReady ? t(locale, 'active') : t(locale, 'pending')}</td>
-                <td>
-                  <Link href={`/os/gifts/products/${p.id}/edit`} className="aos-btn aos-btn--ghost aos-btn--sm">
-                    {locale === 'ar' ? 'تحرير' : 'Edit'}
+
+      {products.docs.length === 0 ? (
+        <EmptyState icon={Package} title={t(locale, 'productsEmptyTitle')} text={t(locale, 'productsEmptyText')} />
+      ) : (
+        <DataTable<Product>
+          caption={t(locale, 'giftProducts')}
+          rows={products.docs}
+          rowKey={(p) => p.id}
+          columns={[
+            {
+              key: 'product',
+              header: t(locale, 'colProduct'),
+              primary: true,
+              render: (p) => (
+                <span>
+                  <Link href={`/os/gifts/products/${p.id}/edit`} className="os-table__primary">
+                    {p.title || p.slug}
                   </Link>
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+                  <span className="os-table__sub os-mono os-ltr">{p.slug}</span>
+                </span>
+              ),
+            },
+            {
+              key: 'type',
+              header: t(locale, 'colType'),
+              render: (p) => <EnumBadge domain="giftType" value={p.giftType} locale={locale} />,
+            },
+            {
+              key: 'status',
+              header: t(locale, 'colStatus'),
+              render: (p) => <EnumBadge domain="giftProductStatus" value={p.status} locale={locale} />,
+            },
+            {
+              key: 'listing',
+              header: t(locale, 'colListing'),
+              render: (p) =>
+                p.availability?.publicListing !== false ? (
+                  <StatusBadge tone="info">{t(locale, 'listed')}</StatusBadge>
+                ) : (
+                  <StatusBadge tone="neutral">{t(locale, 'hidden')}</StatusBadge>
+                ),
+            },
+            {
+              key: 'prices',
+              header: t(locale, 'colPrices'),
+              render: (p) => {
+                const rows = (p.pricing ?? []).filter((row) => row.amountMinor > 0)
+                return rows.length ? (
+                  <span className="os-num">
+                    {rows.map((row) => formatMinorAmount(row.amountMinor, row.currency, intl)).join(' · ')}
+                  </span>
+                ) : (
+                  <span className="os-muted">{t(locale, 'noPricesShown')}</span>
+                )
+              },
+            },
+          ]}
+        />
+      )}
     </>
   )
 }

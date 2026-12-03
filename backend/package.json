@@ -10,7 +10,7 @@
     "devsafe": "rm -rf .next && cross-env NODE_OPTIONS=--no-deprecation next dev",
     "generate:importmap": "cross-env NODE_OPTIONS=--no-deprecation payload generate:importmap",
     "generate:types": "cross-env NODE_OPTIONS=--no-deprecation payload generate:types",
-    "migrate": "cross-env NODE_OPTIONS=--no-deprecation payload migrate",
+    "migrate": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/ops/migrate-with-lock.mts",
     "migrate:create": "cross-env NODE_OPTIONS=--no-deprecation payload migrate:create",
     "migrate:status": "cross-env NODE_OPTIONS=--no-deprecation payload migrate:status",
     "lint": "cross-env NODE_OPTIONS=--no-deprecation eslint .",
@@ -30,7 +30,8 @@
     "worker:notifications": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/notification-worker.mts",
     "media:migrate:plan": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/migrate-media-to-object-storage.mts",
     "ops:pg-backup": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/ops/pg-backup.mts",
-    "ops:pg-restore": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/ops/pg-restore.mts"
+    "ops:pg-restore": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/ops/pg-restore.mts",
+    "ops:purge-dev-dummy": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/purge-dev-dummy-data.mts"
   },
   "dependencies": {
     "@payloadcms/db-postgres": "3.94.2",

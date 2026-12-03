@@ -102,6 +102,8 @@
   font-feature-settings: "lnum" 1, "pnum" 1;
   color: var(--sl-champagne-gold-deep);
   letter-spacing: 0.01em;
+  direction: ltr;
+  unicode-bidi: isolate;
 }
 
 /* Dark wine surfaces — official champagne is readable here */

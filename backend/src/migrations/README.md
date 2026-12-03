@@ -17,9 +17,13 @@ npm run migrate:status
 
 ## Production
 
-1. Take a PostgreSQL backup.
-2. Run `npm run migrate:status`.
-3. Run `npm run migrate` against the target database.
+1. Take a PostgreSQL backup with `npm run ops:pg-backup` (uses the direct connection).
+2. Run `npm run migrate:status` once. Do not run it from Vercel build or from more than one machine.
+3. Run `npm run migrate` once. The command takes a Postgres advisory lock and uses the direct Neon host, not the `-pooler` host.
 4. Start the application only after migrations succeed.
 
-Do **not** run destructive resets against production data without client approval.
+`npm run migrate` applies pending upward migrations only. It does not reset or delete data.
+
+Do **not** run `migrate:fresh`, `migrate:reset`, or `migrate:refresh` against a database that contains data.
+
+Automatic schema push is disabled for staging, production, and every non-local database, including Neon. Vercel must not run migrations during `next build`. Preview deployments need a separate Neon branch and `ALLOW_PREVIEW_DATABASE=true`.

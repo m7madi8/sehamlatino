@@ -31,7 +31,9 @@ test.describe('Academy OS owner journey (Phase 09.5)', () => {
     await expect(page).toHaveURL(/\/os\/courses\/\d+\/edit/)
     await page.screenshot({ path: path.join(screenshotDir, 'course-editor.png'), fullPage: true })
 
-    await page.getByRole('button', { name: /Lessons|الدروس/ }).click()
+    const lessonsTab = page.getByRole('tab', { name: /Lessons|الدروس/ })
+    await lessonsTab.click()
+    await expect(lessonsTab).toHaveAttribute('aria-selected', 'true')
     await page.screenshot({ path: path.join(screenshotDir, 'course-lessons-tab.png'), fullPage: true })
 
     await page.goto(`${serverURL}/os/lessons`)

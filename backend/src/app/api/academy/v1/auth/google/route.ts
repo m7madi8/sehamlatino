@@ -5,12 +5,16 @@ import {
   createPkcePair,
   getGoogleOAuthConfig,
 } from '@/lib/google-oauth'
+import {
+  OAUTH_PKCE_COOKIE,
+  OAUTH_STATE_COOKIE,
+  buildOAuthCookie,
+  clearOAuthCookie,
+} from '@/lib/oauth-cookies'
+import { OAUTH_NEXT_COOKIE, sanitizeOAuthContinuePath } from '@/lib/oauth-continue'
 import { checkRateLimit, clientRateLimitKey } from '@/lib/rate-limit'
 
 export const dynamic = 'force-dynamic'
-
-const OAUTH_COOKIE = 'seham-oauth-pkce'
-const STATE_COOKIE = 'seham-oauth-state'
 
 export async function GET(request: Request) {
   const config = getGoogleOAuthConfig()
@@ -23,16 +27,21 @@ export async function GET(request: Request) {
     return jsonError('Too many requests.', 429, 'rate_limited', { retryAfterSec: limit.retryAfterSec })
   }
 
+  const url = new URL(request.url)
+  const next = sanitizeOAuthContinuePath(url.searchParams.get('next'))
+
   const state = createOAuthState()
   const { verifier, challenge } = createPkcePair()
   const authorizeUrl = buildGoogleAuthorizeUrl(state, challenge, config)
 
   const headers = new Headers({ Location: authorizeUrl })
-  headers.append(
-    'Set-Cookie',
-    `${OAUTH_COOKIE}=${verifier}; HttpOnly; Path=/; Max-Age=600; SameSite=Lax`,
-  )
-  headers.append('Set-Cookie', `${STATE_COOKIE}=${state}; HttpOnly; Path=/; Max-Age=600; SameSite=Lax`)
+  headers.append('Set-Cookie', buildOAuthCookie(OAUTH_PKCE_COOKIE, verifier, 600))
+  headers.append('Set-Cookie', buildOAuthCookie(OAUTH_STATE_COOKIE, state, 600))
+  if (next) {
+    headers.append('Set-Cookie', buildOAuthCookie(OAUTH_NEXT_COOKIE, next, 600))
+  } else {
+    headers.append('Set-Cookie', clearOAuthCookie(OAUTH_NEXT_COOKIE))
+  }
 
   return new Response(null, { status: 302, headers })
 }

@@ -1,28 +1,41 @@
-import { requireAdminSession } from '@/academy-os/auth/session'
-import { EmptyState } from '@/academy-os/components/EmptyState'
-import { EnrollmentGrantForm, EnrollmentRevokeButton } from '@/academy-os/components/EnrollmentGrantForm'
-import { ListPagination } from '@/academy-os/components/ListPagination'
-import { PageHeading } from '@/academy-os/components/PageHeading'
-import { StatusBadge } from '@/academy-os/components/StatusBadge'
-import { formatDateTime } from '@/academy-os/lib/format'
-import { parsePageParam } from '@/academy-os/lib/pagination'
-import { t } from '@/academy-os/i18n/messages'
-import { COURSES_COLLECTION, ENROLLMENTS_COLLECTION, STUDENTS_COLLECTION } from '@/lib/constants'
+import { KeyRound } from 'lucide-react'
+import Link from 'next/link'
 import type { Where } from 'payload'
 
-const LIMIT = 25
+import { requireAdminSession } from '@/academy-os/auth/session'
+import { EnrollmentExtendForm } from '@/academy-os/components/EnrollmentExtendForm'
+import { EnrollmentGrantForm, EnrollmentRevokeButton } from '@/academy-os/components/EnrollmentGrantForm'
+import { DataTable } from '@/academy-os/components/ui/DataTable'
+import { EmptyState } from '@/academy-os/components/ui/EmptyState'
+import { countActive, FilterBar, SelectFilter } from '@/academy-os/components/ui/FilterBar'
+import { PageHeader } from '@/academy-os/components/ui/PageHeader'
+import { Pagination } from '@/academy-os/components/ui/Pagination'
+import { SectionPanel } from '@/academy-os/components/ui/SectionPanel'
+import { EnumBadge } from '@/academy-os/components/ui/StatusBadge'
+import { intlLocale, t } from '@/academy-os/i18n/messages'
+import { formatDate } from '@/academy-os/lib/format'
+import { parsePageParam } from '@/academy-os/lib/pagination'
+import { statusOptions } from '@/academy-os/lib/status-labels'
+import { COURSES_COLLECTION, ENROLLMENTS_COLLECTION, STUDENTS_COLLECTION } from '@/lib/constants'
 
-type SearchParams = Promise<{ page?: string; status?: string; source?: string }>
+const LIMIT = 25
+const STATUSES = ['scheduled', 'active', 'revoked']
+const SOURCES = ['manual', 'purchase', 'gift', 'migration']
+
+type SearchParams = Promise<{ page?: string; status?: string; source?: string; student?: string }>
 
 export default async function EnrollmentsPage({ searchParams }: { searchParams: SearchParams }) {
   const sp = await searchParams
   const { payload, locale } = await requireAdminSession()
   const page = parsePageParam(sp.page)
-  const intlLocale = locale === 'ar' ? 'ar-IL' : 'en-US'
+  const intl = intlLocale(locale)
+  const status = sp.status && STATUSES.includes(sp.status) ? sp.status : undefined
+  const source = sp.source && SOURCES.includes(sp.source) ? sp.source : undefined
+  const preselectStudent = Number(sp.student)
 
   const where: Where = {}
-  if (sp.status) where.status = { equals: sp.status }
-  if (sp.source) where.source = { equals: sp.source }
+  if (status) where.status = { equals: status }
+  if (source) where.source = { equals: source }
 
   const [result, studentPick, coursePick] = await Promise.all([
     payload.find({
@@ -32,94 +45,154 @@ export default async function EnrollmentsPage({ searchParams }: { searchParams: 
       page,
       sort: '-createdAt',
       depth: 1,
+      locale,
       overrideAccess: true,
     }),
     payload.find({
       collection: STUDENTS_COLLECTION,
-      limit: 80,
-      sort: '-createdAt',
+      limit: 200,
+      sort: 'firstName',
       depth: 0,
       overrideAccess: true,
     }),
     payload.find({
       collection: COURSES_COLLECTION,
-      limit: 80,
+      limit: 100,
       sort: 'sortOrder',
       depth: 0,
       locale,
       overrideAccess: true,
     }),
   ])
+  const activeFilters = countActive([status, source])
+  type Enrollment = (typeof result.docs)[number]
+
+  const studentName = (e: Enrollment) => {
+    const s = typeof e.student === 'object' ? e.student : null
+    return s ? [s.firstName, s.lastName].filter(Boolean).join(' ') || s.email : String(e.student)
+  }
+  const courseName = (e: Enrollment) => {
+    const c = typeof e.course === 'object' ? e.course : null
+    return c ? c.title || c.slug : String(e.course)
+  }
 
   return (
     <>
-      <PageHeading title={t(locale, 'navEnrollments')} />
-      <EnrollmentGrantForm
-        locale={locale}
-        students={studentPick.docs.map((s) => ({ id: s.id, label: `${s.firstName} ${s.lastName} — ${s.email}` }))}
-        courses={coursePick.docs.map((c) => ({ id: c.id, label: `${c.title} (${c.slug})` }))}
-      />
-      <form method="get" className="aos-card" style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
-        <select name="status" defaultValue={sp.status ?? ''}>
-          <option value="">{locale === 'ar' ? 'كل الحالات' : 'All statuses'}</option>
-          <option value="active">{t(locale, 'active')}</option>
-          <option value="scheduled">{t(locale, 'scheduled')}</option>
-          <option value="revoked">{t(locale, 'revoked')}</option>
-        </select>
-        <select name="source" defaultValue={sp.source ?? ''}>
-          <option value="">{locale === 'ar' ? 'كل المصادر' : 'All sources'}</option>
-          <option value="manual">{locale === 'ar' ? 'يدوي' : 'Manual'}</option>
-          <option value="purchase">{locale === 'ar' ? 'شراء' : 'Purchase'}</option>
-          <option value="migration">{locale === 'ar' ? 'ترحيل' : 'Migration'}</option>
-        </select>
-        <button type="submit" className="aos-btn aos-btn--sm">
-          {t(locale, 'filter')}
-        </button>
-      </form>
-      {result.docs.length === 0 ? (
-        <EmptyState message={t(locale, 'empty')} />
-      ) : (
-        <div className="aos-table-wrap">
-          <table className="aos-table">
-            <thead>
-              <tr>
-                <th>{t(locale, 'navStudents')}</th>
-                <th>{t(locale, 'navCourses')}</th>
-                <th>{locale === 'ar' ? 'الحالة' : 'Status'}</th>
-                <th>{locale === 'ar' ? 'المصدر' : 'Source'}</th>
-                <th>{locale === 'ar' ? 'ينتهي' : 'Expires'}</th>
-                <th />
-              </tr>
-            </thead>
-            <tbody>
-              {result.docs.map((e) => {
-                const student = typeof e.student === 'object' ? e.student : null
-                const course = typeof e.course === 'object' ? e.course : null
-                return (
-                  <tr key={e.id}>
-                    <td>{student ? `${student.firstName} ${student.lastName}` : String(e.student)}</td>
-                    <td>{course?.slug ?? String(e.course)}</td>
-                    <td>
-                      <StatusBadge tone={e.status === 'active' ? 'ok' : 'muted'}>{e.status}</StatusBadge>
-                    </td>
-                    <td>{e.source}</td>
-                    <td>{e.expiresAt ? formatDateTime(e.expiresAt, intlLocale) : locale === 'ar' ? 'مدى الحياة' : 'Lifetime'}</td>
-                    <td>
-                      {e.status === 'active' ? <EnrollmentRevokeButton enrollmentId={e.id} locale={locale} /> : null}
-                    </td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-        </div>
-      )}
-      <ListPagination
-        basePath="/os/enrollments"
-        page={page}
-        totalPages={result.totalPages}
-        query={{ status: sp.status, source: sp.source }}
-      />
+      <PageHeader title={t(locale, 'navAccess')} description={t(locale, 'accessLead')} />
+
+      <div className="os-stack">
+        <SectionPanel title={t(locale, 'grantAccess')} description={t(locale, 'grantAccessLead')}>
+          <EnrollmentGrantForm
+            locale={locale}
+            defaultStudentId={Number.isFinite(preselectStudent) && preselectStudent > 0 ? preselectStudent : undefined}
+            students={studentPick.docs.map((s) => ({
+              id: s.id,
+              label: `${[s.firstName, s.lastName].filter(Boolean).join(' ')} — ${s.email}`,
+            }))}
+            courses={coursePick.docs.map((c) => ({ id: c.id, label: c.title || c.slug }))}
+          />
+        </SectionPanel>
+
+        <FilterBar locale={locale} action="/os/enrollments" label={t(locale, 'navAccess')} activeCount={activeFilters} hasRecords={result.totalDocs > 0}>
+          <SelectFilter
+            id="access-status"
+            name="status"
+            label={t(locale, 'colStatus')}
+            value={status}
+            allLabel={t(locale, 'allStatuses')}
+            options={statusOptions('enrollmentStatus', locale)}
+          />
+          <SelectFilter
+            id="access-source"
+            name="source"
+            label={t(locale, 'colSource')}
+            value={source}
+            allLabel={t(locale, 'allSources')}
+            options={statusOptions('enrollmentSource', locale)}
+          />
+        </FilterBar>
+
+        {result.docs.length === 0 ? (
+          activeFilters > 0 ? (
+            <EmptyState
+              title={t(locale, 'noResultsTitle')}
+              text={t(locale, 'noResultsText')}
+              action={{ href: '/os/enrollments', label: t(locale, 'clearFilters') }}
+            />
+          ) : (
+            <EmptyState icon={KeyRound} title={t(locale, 'accessEmptyTitle')} text={t(locale, 'accessEmptyText')} />
+          )
+        ) : (
+          <DataTable<Enrollment>
+            caption={t(locale, 'navAccess')}
+            rows={result.docs}
+            rowKey={(e) => e.id}
+            columns={[
+              {
+                key: 'student',
+                header: t(locale, 'colStudent'),
+                primary: true,
+                render: (e) => {
+                  const s = typeof e.student === 'object' ? e.student : null
+                  return (
+                    <span>
+                      {s ? (
+                        <Link href={`/os/students/${s.id}`} className="os-table__primary">
+                          {studentName(e)}
+                        </Link>
+                      ) : (
+                        <span className="os-table__primary">{studentName(e)}</span>
+                      )}
+                      <span className="os-table__sub">{courseName(e)}</span>
+                    </span>
+                  )
+                },
+              },
+              {
+                key: 'status',
+                header: t(locale, 'colStatus'),
+                render: (e) => <EnumBadge domain="enrollmentStatus" value={e.status} locale={locale} />,
+              },
+              {
+                key: 'source',
+                header: t(locale, 'colSource'),
+                render: (e) => <EnumBadge domain="enrollmentSource" value={e.source} locale={locale} />,
+              },
+              {
+                key: 'expires',
+                header: t(locale, 'colExpires'),
+                nowrap: true,
+                render: (e) => (e.expiresAt ? formatDate(e.expiresAt, intl) : t(locale, 'lifetime')),
+              },
+              {
+                key: 'actions',
+                header: t(locale, 'colActions'),
+                actions: true,
+                render: (e) =>
+                  e.status === 'active' ? (
+                    <span className="os-cluster os-cluster--end">
+                      <EnrollmentExtendForm enrollmentId={e.id} locale={locale} currentExpires={e.expiresAt} />
+                      <EnrollmentRevokeButton
+                        enrollmentId={e.id}
+                        locale={locale}
+                        subject={`${studentName(e)} — ${courseName(e)}`}
+                      />
+                    </span>
+                  ) : null,
+              },
+            ]}
+          />
+        )}
+
+        <Pagination
+          locale={locale}
+          basePath="/os/enrollments"
+          page={page}
+          totalPages={result.totalPages}
+          totalDocs={result.totalDocs}
+          query={{ status, source }}
+        />
+      </div>
     </>
   )
 }

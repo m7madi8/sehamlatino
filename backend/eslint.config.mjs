@@ -26,6 +26,9 @@ export default [
   {
     ignores: [
       '.next/',
+      'playwright-report/',
+      'test-results/',
+      'playwright/.cache/',
       'src/payload-types.ts',
       'src/payload-generated-schema.ts',
       'src/migrations/**/*.json',

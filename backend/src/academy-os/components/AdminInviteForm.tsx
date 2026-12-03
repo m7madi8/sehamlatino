@@ -1,56 +1,111 @@
 'use client'
 
-import { useState, useTransition } from 'react'
+import { useRouter } from 'next/navigation'
+import { useRef, useState, useTransition } from 'react'
 
 import { createAdministrator } from '@/academy-os/actions/admins'
-import { FeedbackBanner } from '@/academy-os/components/FeedbackBanner'
+import { FeedbackRegion } from '@/academy-os/components/FeedbackBanner'
+import { Button } from '@/academy-os/components/ui/Button'
+import { ConfirmDialog } from '@/academy-os/components/ui/ConfirmDialog'
+import { Field } from '@/academy-os/components/ui/Field'
 import { t, type OsLocale } from '@/academy-os/i18n/messages'
 
+type Draft = { email: string; displayName: string; password: string }
+
 export function AdminInviteForm({ locale }: { locale: OsLocale }) {
-  const [message, setMessage] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null)
+  const router = useRouter()
+  const formRef = useRef<HTMLFormElement>(null)
   const [pending, start] = useTransition()
+  const [draft, setDraft] = useState<Draft | null>(null)
+  const [feedback, setFeedback] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null)
+
+  const onConfirm = () => {
+    if (!draft) return
+    start(async () => {
+      try {
+        await createAdministrator({
+          email: draft.email,
+          password: draft.password,
+          displayName: draft.displayName || undefined,
+          role: 'admin',
+        })
+        setDraft(null)
+        formRef.current?.reset()
+        setFeedback({ tone: 'ok', text: t(locale, 'adminCreated') })
+        router.refresh()
+      } catch (err) {
+        setDraft(null)
+        setFeedback({ tone: 'error', text: err instanceof Error ? err.message : t(locale, 'actionFailed') })
+      }
+    })
+  }
 
   return (
     <form
-      className="aos-card"
+      ref={formRef}
+      className="os-stack os-stack--sm"
       onSubmit={(e) => {
         e.preventDefault()
         const fd = new FormData(e.currentTarget)
-        start(async () => {
-          try {
-            await createAdministrator({
-              email: String(fd.get('email')),
-              password: String(fd.get('password')),
-              displayName: String(fd.get('displayName') || '') || undefined,
-              role: 'admin',
-            })
-            setMessage({ tone: 'ok', text: locale === 'ar' ? 'تم إنشاء الحساب.' : 'Administrator created.' })
-            e.currentTarget.reset()
-          } catch (err) {
-            setMessage({ tone: 'error', text: err instanceof Error ? err.message : t(locale, 'error') })
-          }
+        setFeedback(null)
+        setDraft({
+          email: String(fd.get('email') ?? '').trim(),
+          displayName: String(fd.get('displayName') ?? '').trim(),
+          password: String(fd.get('password') ?? ''),
         })
       }}
     >
-      <h2 className="aos-h1" style={{ fontSize: '1.05rem' }}>
-        {locale === 'ar' ? 'إضافة مسؤول' : 'Invite administrator'}
-      </h2>
-      {message ? <FeedbackBanner tone={message.tone} message={message.text} /> : null}
-      <label className="aos-field">
-        <span>{t(locale, 'email')}</span>
-        <input name="email" type="email" required />
-      </label>
-      <label className="aos-field">
-        <span>{locale === 'ar' ? 'الاسم المعروض' : 'Display name'}</span>
-        <input name="displayName" type="text" />
-      </label>
-      <label className="aos-field">
-        <span>{t(locale, 'password')}</span>
-        <input name="password" type="password" minLength={10} required autoComplete="new-password" />
-      </label>
-      <button type="submit" className="aos-btn aos-btn--sm" disabled={pending}>
-        {t(locale, 'confirm')}
-      </button>
+      <FeedbackRegion feedback={feedback} onDismiss={() => setFeedback(null)} dismissLabel={t(locale, 'dismiss')} />
+      <div className="os-form-grid">
+        <Field id="admin-email" label={t(locale, 'email')}>
+          <input className="os-input" name="email" type="email" dir="ltr" autoComplete="off" required />
+        </Field>
+        <Field id="admin-name" label={t(locale, 'fieldDisplayName')} optionalLabel={t(locale, 'optional')}>
+          <input className="os-input" name="displayName" type="text" autoComplete="off" />
+        </Field>
+        <Field id="admin-password" label={t(locale, 'fieldTemporaryPassword')} hint={t(locale, 'fieldPasswordHint')}>
+          <input
+            className="os-input"
+            name="password"
+            type="password"
+            dir="ltr"
+            minLength={10}
+            required
+            autoComplete="new-password"
+          />
+        </Field>
+      </div>
+      <div className="os-cluster os-cluster--end">
+        <Button type="submit">{t(locale, 'createAdmin')}</Button>
+      </div>
+      <ConfirmDialog
+        open={draft != null}
+        title={t(locale, 'confirmCreateAdminTitle')}
+        text={
+          draft ? (
+            <>
+              <p>{t(locale, 'confirmCreateAdminText')}</p>
+              <dl className="os-kv">
+                <dt>{t(locale, 'email')}</dt>
+                <dd className="os-ltr">{draft.email}</dd>
+                {draft.displayName ? (
+                  <>
+                    <dt>{t(locale, 'fieldDisplayName')}</dt>
+                    <dd>{draft.displayName}</dd>
+                  </>
+                ) : null}
+                <dt>{t(locale, 'colRole')}</dt>
+                <dd>{t(locale, 'roleAdmin')}</dd>
+              </dl>
+            </>
+          ) : null
+        }
+        confirmLabel={t(locale, 'createAdmin')}
+        cancelLabel={t(locale, 'cancel')}
+        pending={pending}
+        onConfirm={onConfirm}
+        onCancel={() => setDraft(null)}
+      />
     </form>
   )
 }

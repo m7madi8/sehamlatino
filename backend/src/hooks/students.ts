@@ -20,10 +20,12 @@ export const protectStudentProtectedFields: CollectionBeforeChangeHook<Student> 
 }) => {
   if (operation !== 'update' || !originalDoc) return data
 
+  const allowGoogleSubject = Boolean(req?.context?.allowGoogleSubjectLink)
+
   if (!isPrivilegedStaff(req)) {
     const cleaned = { ...data }
     delete cleaned.accountStatus
-    delete cleaned.googleSubject
+    if (!allowGoogleSubject) delete cleaned.googleSubject
     delete cleaned.email
     return cleaned
   }

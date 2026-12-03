@@ -1,20 +1,26 @@
 import {
-  BookOpen,
-  ClipboardList,
+  CreditCard,
   GraduationCap,
-  ShoppingBag,
+  History,
+  KeyRound,
+  Mail,
+  MonitorPlay,
+  ReceiptText,
   Users,
 } from 'lucide-react'
 import Link from 'next/link'
 
+import { AttentionCenter, type AttentionItem } from '@/academy-os/components/ui/AttentionCenter'
+import { ButtonLink } from '@/academy-os/components/ui/Button'
+import { MetricStrip } from '@/academy-os/components/ui/MetricStrip'
+import { SectionPanel } from '@/academy-os/components/ui/SectionPanel'
+import { EnumBadge } from '@/academy-os/components/ui/StatusBadge'
+import { intlLocale, t, tf, type OsLocale } from '@/academy-os/i18n/messages'
 import type { OverviewMetrics } from '@/academy-os/lib/dashboard-metrics'
-import { buildIntegrationStatus } from '@/academy-os/lib/integration-status'
-import { integrationNeedsAttention, integrationUiState } from '@/academy-os/lib/integration-labels'
-import { formatDateTime, formatMinorAmount } from '@/academy-os/lib/format'
-import { StatusBadge } from '@/academy-os/components/StatusBadge'
+import { formatDateTime, formatMinorAmount, formatNumber } from '@/academy-os/lib/format'
+import { statusLabel } from '@/academy-os/lib/status-labels'
 import { DISPLAY_CURRENCIES } from '@/lib/catalog-currency'
 import { getConfiguredPaymentProvider } from '@/services/payment-provider'
-import { t, type OsLocale } from '@/academy-os/i18n/messages'
 
 type Props = {
   locale: OsLocale
@@ -23,8 +29,7 @@ type Props = {
 }
 
 function formatToday(locale: OsLocale): string {
-  const tag = locale === 'ar' ? 'ar-IL' : 'en-US'
-  return new Intl.DateTimeFormat(tag, {
+  return new Intl.DateTimeFormat(intlLocale(locale), {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
@@ -32,187 +37,251 @@ function formatToday(locale: OsLocale): string {
   }).format(new Date())
 }
 
+function buildAttention(locale: OsLocale, metrics: OverviewMetrics, paymentConfigured: boolean): AttentionItem[] {
+  const items: AttentionItem[] = []
+  const nf = (n: number) => formatNumber(n, intlLocale(locale))
+
+  if (metrics.pendingOrders > 0) {
+    items.push({
+      id: 'pending-orders',
+      tone: 'warning',
+      icon: ReceiptText,
+      title: t(locale, 'attnPendingOrdersTitle'),
+      text: t(locale, 'attnPendingOrdersText'),
+      badge: { label: nf(metrics.pendingOrders), tone: 'warning' },
+      action: { href: '/os/orders?orderStatus=pending', label: t(locale, 'attnActionReview') },
+    })
+  }
+  if (metrics.undeliveredNotifications > 0) {
+    items.push({
+      id: 'undelivered-email',
+      tone: 'danger',
+      icon: Mail,
+      title: t(locale, 'attnEmailTitle'),
+      text: t(locale, 'attnEmailText'),
+      badge: { label: nf(metrics.undeliveredNotifications), tone: 'danger' },
+      action: { href: '/os/notifications', label: t(locale, 'attnActionReview') },
+    })
+  }
+  if (metrics.publishedLessonsUnverifiedVideo > 0) {
+    items.push({
+      id: 'unverified-video',
+      tone: 'warning',
+      icon: MonitorPlay,
+      title: t(locale, 'attnVideoTitle'),
+      text: t(locale, 'attnVideoText'),
+      badge: { label: nf(metrics.publishedLessonsUnverifiedVideo), tone: 'warning' },
+      action: { href: '/os/lessons', label: t(locale, 'attnActionReview') },
+    })
+  }
+  if (!paymentConfigured) {
+    items.push({
+      id: 'payment-provider',
+      tone: 'info',
+      icon: CreditCard,
+      title: t(locale, 'attnPaymentTitle'),
+      text: t(locale, 'attnPaymentText'),
+      action: { href: '/os/integrations', label: t(locale, 'attnActionSetup') },
+    })
+  }
+  return items
+}
+
 export function DashboardHome({ locale, metrics, displayName }: Props) {
-  const intlLocale = locale === 'ar' ? 'ar-IL' : 'en-US'
-  const payment = getConfiguredPaymentProvider()
-  const integrations = buildIntegrationStatus()
-  const attentionIntegrations = integrationNeedsAttention(integrations).filter((r) =>
-    ['payment', 'bunny-playback', 'bunny-mgmt'].includes(r.id),
-  )
-
-  const primaryCurrency = DISPLAY_CURRENCIES[0]
-  const primaryRevenue = primaryCurrency ? metrics.revenueByCurrency[primaryCurrency] : undefined
-  const hasRevenue = primaryRevenue && primaryRevenue.paidOrders > 0
-
-  const pendingLabel =
-    metrics.pendingOrders === 1
-      ? t(locale, 'attentionOrders_one')
-      : `${metrics.pendingOrders} ${t(locale, 'attentionOrders')}`
+  const intl = intlLocale(locale)
+  const nf = (n: number) => formatNumber(n, intl)
+  const paymentConfigured = getConfiguredPaymentProvider() !== 'unconfigured'
+  const attention = buildAttention(locale, metrics, paymentConfigured)
+  const revenueRows = DISPLAY_CURRENCIES.map((currency) => ({ currency, ...metrics.revenueByCurrency[currency] }))
+  const hasRevenue = revenueRows.some((r) => r.paidOrders > 0)
+  const learning = metrics.learning
+  const hasLearning = learning.startedLearners > 0 || learning.completedLessonRecords > 0
+  const separator = locale === 'ar' ? '، ' : ', '
 
   return (
-    <div className="os-dashboard">
-      <section className="os-bento">
-        <div className="os-surface os-bento__welcome">
+    <div className="os-stack">
+      <section className="os-welcome" aria-labelledby="os-welcome-title">
+        <div>
           <p className="os-welcome__date">{formatToday(locale)}</p>
-          <h2 className="os-welcome__title">
+          <h1 className="os-welcome__title" id="os-welcome-title">
             {t(locale, 'overviewGreeting')}
-            {displayName ? `، ${displayName}` : ''}
-          </h2>
-          <p className="os-lead os-welcome__lead" style={{ margin: 0 }}>
-            {t(locale, 'dashboardWelcomeLead')}
-          </p>
-          <div className="aos-actions" style={{ marginTop: '1.25rem' }}>
-            <Link href="/os/enrollments" className="aos-btn aos-btn--sm">
-              {t(locale, 'grantAccess')}
-            </Link>
-          </div>
+            {displayName ? `${separator}${displayName}` : ''}
+          </h1>
+          <p className="os-welcome__lead">{t(locale, 'dashboardWelcomeLead')}</p>
+        </div>
+        <div className="os-welcome__actions">
+          <ButtonLink href="/os/courses/new" variant="secondary">
+            {t(locale, 'newCourse')}
+          </ButtonLink>
+          <ButtonLink href="/os/enrollments">{t(locale, 'grantAccess')}</ButtonLink>
+        </div>
+      </section>
+
+      <MetricStrip
+        label={t(locale, 'dashMetricsLabel')}
+        metrics={[
+          {
+            key: 'students',
+            label: t(locale, 'kpiActiveStudents'),
+            value: nf(metrics.activeStudents),
+            href: '/os/students?status=active',
+            icon: Users,
+          },
+          {
+            key: 'access',
+            label: t(locale, 'kpiActiveEnrollments'),
+            value: nf(metrics.activeEnrollments),
+            href: '/os/enrollments?status=active',
+            icon: KeyRound,
+          },
+          {
+            key: 'courses',
+            label: t(locale, 'kpiPublishedCourses'),
+            value: nf(metrics.publishedCourses),
+            href: '/os/courses?status=published',
+            icon: GraduationCap,
+          },
+          {
+            key: 'orders',
+            label: t(locale, 'kpiPendingOrders'),
+            value: nf(metrics.pendingOrders),
+            href: '/os/orders?orderStatus=pending',
+            icon: ReceiptText,
+          },
+        ]}
+      />
+
+      <div className="os-grid-2 os-grid-main-side">
+        <div className="os-stack">
+          <SectionPanel title={t(locale, 'attentionTitle')} description={t(locale, 'attentionLead')} flush>
+            <AttentionCenter items={attention} allClearLabel={t(locale, 'attentionAllClear')} />
+          </SectionPanel>
+
+          <SectionPanel
+            title={t(locale, 'financeTitle')}
+            description={paymentConfigured ? t(locale, 'financeLead') : undefined}
+            action={
+              hasRevenue ? (
+                <Link href="/os/reports" className="os-btn os-btn--quiet os-btn--sm">
+                  {t(locale, 'navReports')}
+                </Link>
+              ) : undefined
+            }
+          >
+            {!paymentConfigured && !hasRevenue ? (
+              <div className="os-note">
+                <CreditCard size={16} aria-hidden />
+                <div>
+                  <strong>{t(locale, 'financeNotConfiguredTitle')}</strong>
+                  <p>{t(locale, 'financeNotConfiguredText')}</p>
+                </div>
+              </div>
+            ) : hasRevenue ? (
+              <div className="os-currency-list">
+                {revenueRows.map((row) => (
+                  <div key={row.currency} className={`os-currency${row.paidOrders > 0 ? ' has-value' : ''}`}>
+                    <span className="os-currency__code">{row.currency}</span>
+                    <span className="os-currency__value">{formatMinorAmount(row.netMinor, row.currency, intl)}</span>
+                    <span className="os-currency__sub">{tf(locale, 'financePaidOrders', { n: row.paidOrders })}</span>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="os-muted">{t(locale, 'financeNoRevenue')}</p>
+            )}
+          </SectionPanel>
         </div>
 
-        <article className="os-metric os-bento__students">
-          <Users className="os-metric__icon" size={20} strokeWidth={1.75} />
-          <span className="os-metric__label">{t(locale, 'kpiActiveStudents')}</span>
-          <span className="os-metric__value">{metrics.activeStudents}</span>
-        </article>
-
-        <article className="os-metric os-bento__revenue">
-          <span className="os-metric__label">{t(locale, 'kpiVerifiedRevenue')}</span>
-          {payment === 'unconfigured' ? (
-            <>
-              <span className="os-metric__value" style={{ fontSize: '1.35rem' }}>
-                {t(locale, 'financeSetupTitle')}
-              </span>
-              <p className="os-metric__hint">{t(locale, 'financeSetupLead')}</p>
-              <Link href="/os/settings?section=integrations" className="aos-btn aos-btn--sm" style={{ width: 'fit-content' }}>
-                {t(locale, 'settingsCategoryIntegrations')}
+        <div className="os-stack">
+          <SectionPanel
+            title={t(locale, 'learningTitle')}
+            action={
+              <Link href="/os/learning-progress" className="os-btn os-btn--quiet os-btn--sm">
+                {t(locale, 'viewAll')}
               </Link>
-            </>
-          ) : (
-            <>
-              <span className="os-metric__value">
-                {hasRevenue && primaryCurrency
-                  ? formatMinorAmount(primaryRevenue!.netMinor, primaryCurrency, intlLocale)
-                  : '—'}
-              </span>
-              <p className="os-metric__hint">
-                {DISPLAY_CURRENCIES.map((c) => {
-                  const row = metrics.revenueByCurrency[c]
-                  if (!row.paidOrders) return null
-                  return (
-                    <span key={c} style={{ display: 'block' }}>
-                      {c}: {formatMinorAmount(row.netMinor, c, intlLocale)} ({row.paidOrders}{' '}
-                      {locale === 'ar' ? 'طلب' : 'orders'})
+            }
+          >
+            {hasLearning ? (
+              <div className="os-learning-stats">
+                <div>
+                  <p className="os-learning-stat__value">{nf(learning.startedLearners)}</p>
+                  <p className="os-learning-stat__label">{t(locale, 'learningStarted')}</p>
+                </div>
+                <div>
+                  <p className="os-learning-stat__value">{nf(learning.completedLessonRecords)}</p>
+                  <p className="os-learning-stat__label">{t(locale, 'learningCompletedLessons')}</p>
+                </div>
+                <div>
+                  <p className="os-learning-stat__value">{nf(learning.activeLearners7d)}</p>
+                  <p className="os-learning-stat__label">{t(locale, 'learningActive7d')}</p>
+                </div>
+              </div>
+            ) : (
+              <p className="os-muted">{t(locale, 'learningEmpty')}</p>
+            )}
+          </SectionPanel>
+
+          {metrics.recentEnrollments.length > 0 ? (
+            <SectionPanel
+              title={t(locale, 'recentEnrollments')}
+              flush
+              action={
+                <Link href="/os/enrollments" className="os-btn os-btn--quiet os-btn--sm">
+                  {t(locale, 'viewAll')}
+                </Link>
+              }
+            >
+              <ul className="os-feed">
+                {metrics.recentEnrollments.map((row) => (
+                  <li key={row.id} className="os-feed__item">
+                    <span className="os-feed__icon" aria-hidden>
+                      <KeyRound size={14} />
                     </span>
-                  )
-                })}
-                {!hasRevenue ? (locale === 'ar' ? 'لا إيراد مُحقق بعد' : 'No verified revenue yet') : null}
-              </p>
-            </>
-          )}
-        </article>
+                    <div className="os-feed__body">
+                      <p className="os-feed__title">
+                        {row.studentId ? <Link href={`/os/students/${row.studentId}`}>{row.studentLabel}</Link> : row.studentLabel}
+                      </p>
+                      <p className="os-feed__meta">
+                        {row.courseLabel} · <time dateTime={row.createdAt}>{formatDateTime(row.createdAt, intl)}</time>
+                      </p>
+                    </div>
+                    <EnumBadge domain="enrollmentStatus" value={row.status} locale={locale} />
+                  </li>
+                ))}
+              </ul>
+            </SectionPanel>
+          ) : null}
 
-        <article className="os-metric os-bento__orders">
-          <ShoppingBag className="os-metric__icon" size={20} strokeWidth={1.75} />
-          <span className="os-metric__label">{t(locale, 'kpiPendingOrders')}</span>
-          <span className="os-metric__value">{metrics.pendingOrders}</span>
-        </article>
-
-        <article className="os-metric os-bento__courses">
-          <GraduationCap className="os-metric__icon" size={20} strokeWidth={1.75} />
-          <span className="os-metric__label">{t(locale, 'kpiPublishedCourses')}</span>
-          <span className="os-metric__value">{metrics.publishedCourses}</span>
-        </article>
-
-        <article className="os-metric os-bento__enrollments">
-          <ClipboardList className="os-metric__icon" size={20} strokeWidth={1.75} />
-          <span className="os-metric__label">{t(locale, 'kpiActiveEnrollments')}</span>
-          <span className="os-metric__value">{metrics.activeEnrollments}</span>
-        </article>
-      </section>
-
-      {metrics.pendingOrders > 0 ? (
-        <section className="os-attention" aria-live="polite">
-          <div>
-            <p className="os-attention__label">{t(locale, 'attentionTitle')}</p>
-            <p className="os-attention__value">{pendingLabel}</p>
-          </div>
-          <Link href="/os/orders" className="aos-btn aos-btn--sm">
-            {t(locale, 'navOrders')}
-          </Link>
-        </section>
-      ) : null}
-
-      {attentionIntegrations.length > 0 ? (
-        <section className="os-panel">
-          <h2 className="os-section-title">{t(locale, 'integrationWarningTitle')}</h2>
-          <ul className="os-timeline">
-            {attentionIntegrations.map((row) => (
-              <li key={row.id}>
-                <span className="os-timeline__dot" aria-hidden />
-                <div>
-                  <strong>{locale === 'ar' ? row.labelAr : row.labelEn}</strong>
-                  <div style={{ display: 'flex', gap: 8, alignItems: 'center', marginTop: 4, flexWrap: 'wrap' }}>
-                    <StatusBadge tone="warn">{integrationUiState(row, locale)}</StatusBadge>
-                    <span className="os-timeline__meta">{row.detail}</span>
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ul>
-          <Link href="/os/settings?section=integrations" className="aos-btn aos-btn--ghost aos-btn--sm" style={{ marginTop: 12 }}>
-            {t(locale, 'settingsCategoryIntegrations')}
-          </Link>
-        </section>
-      ) : null}
-
-      <section className="os-panel">
-        <h2 className="os-section-title">{t(locale, 'recentEnrollments')}</h2>
-        {metrics.recentEnrollments.length === 0 ? (
-          <p className="os-lead" style={{ margin: 0 }}>
-            {t(locale, 'empty')}
-          </p>
-        ) : (
-          <ul className="os-timeline">
-            {metrics.recentEnrollments.map((row) => (
-              <li key={row.id}>
-                <span className="os-timeline__dot" aria-hidden />
-                <div>
-                  <strong>{row.studentLabel}</strong>
-                  <div className="os-timeline__meta">
-                    {row.courseLabel} · {formatDateTime(row.createdAt, intlLocale)}
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
-
-      <section className="os-panel">
-        <h2 className="os-section-title">
-          <BookOpen size={18} style={{ verticalAlign: 'middle', marginInlineEnd: 6 }} />
-          {t(locale, 'navActivity')}
-        </h2>
-        {metrics.recentAudit.length === 0 ? (
-          <p className="os-lead" style={{ margin: 0 }}>
-            {t(locale, 'empty')}
-          </p>
-        ) : (
-          <ul className="os-timeline">
-            {metrics.recentAudit.map((row, idx) => (
-              <li key={`${row.event}-${idx}`}>
-                <span className="os-timeline__dot" aria-hidden />
-                <div>
-                  <strong>{row.event}</strong>
-                  <div className="os-timeline__meta">{formatDateTime(row.createdAt, intlLocale)}</div>
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
-        <Link href="/os/activity" className="aos-btn aos-btn--ghost aos-btn--sm" style={{ marginTop: 12 }}>
-          {t(locale, 'navActivity')}
-        </Link>
-      </section>
+          {metrics.recentAudit.length > 0 ? (
+            <SectionPanel
+              title={t(locale, 'recentActivity')}
+              flush
+              action={
+                <Link href="/os/activity" className="os-btn os-btn--quiet os-btn--sm">
+                  {t(locale, 'viewAll')}
+                </Link>
+              }
+            >
+              <ul className="os-feed">
+                {metrics.recentAudit.map((row, idx) => (
+                  <li key={`${row.event}-${row.createdAt}-${idx}`} className="os-feed__item">
+                    <span className="os-feed__icon" aria-hidden>
+                      <History size={14} />
+                    </span>
+                    <div className="os-feed__body">
+                      <p className="os-feed__title">{statusLabel('auditEvent', row.event, locale).label}</p>
+                      <p className="os-feed__meta">
+                        {row.subjectType ? `${statusLabel('auditSubject', row.subjectType, locale).label} · ` : ''}
+                        <time dateTime={row.createdAt}>{formatDateTime(row.createdAt, intl)}</time>
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            </SectionPanel>
+          ) : null}
+        </div>
+      </div>
     </div>
   )
 }

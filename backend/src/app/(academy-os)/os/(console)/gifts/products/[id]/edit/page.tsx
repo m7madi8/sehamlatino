@@ -1,59 +1,41 @@
-import Link from 'next/link'
 import { notFound } from 'next/navigation'
 
-import { GiftProductEditForm } from '@/academy-os/components/GiftProductEditForm'
-import { PageHeading } from '@/academy-os/components/PageHeading'
 import { requireAdminSession } from '@/academy-os/auth/session'
+import { GiftProductEditForm } from '@/academy-os/components/GiftProductEditForm'
+import { PageHeader } from '@/academy-os/components/ui/PageHeader'
+import { EnumBadge } from '@/academy-os/components/ui/StatusBadge'
+import { t } from '@/academy-os/i18n/messages'
 import { GIFT_PRODUCTS_COLLECTION } from '@/lib/constants'
 
-export default async function GiftProductEditPage({
-  params,
-}: {
-  params: Promise<{ id: string }>
-}) {
+export default async function GiftProductEditPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const productId = Number(id)
   if (!Number.isFinite(productId)) notFound()
 
   const { payload, locale } = await requireAdminSession()
 
-  let product
-  try {
-    product = await payload.findByID({
-      collection: GIFT_PRODUCTS_COLLECTION,
-      id: productId,
-      depth: 0,
-      overrideAccess: true,
-    })
-  } catch {
-    notFound()
-  }
-
   const [ar, en] = await Promise.all([
-    payload.findByID({
-      collection: GIFT_PRODUCTS_COLLECTION,
-      id: productId,
-      locale: 'ar',
-      depth: 0,
-      overrideAccess: true,
-    }),
-    payload.findByID({
-      collection: GIFT_PRODUCTS_COLLECTION,
-      id: productId,
-      locale: 'en',
-      depth: 0,
-      overrideAccess: true,
-    }),
+    payload
+      .findByID({ collection: GIFT_PRODUCTS_COLLECTION, id: productId, locale: 'ar', depth: 0, overrideAccess: true })
+      .catch(() => null),
+    payload
+      .findByID({ collection: GIFT_PRODUCTS_COLLECTION, id: productId, locale: 'en', depth: 0, overrideAccess: true })
+      .catch(() => null),
   ])
+  if (!ar || !en) notFound()
+  const product = locale === 'en' ? en : ar
 
   return (
     <>
-      <PageHeading
-        title={locale === 'ar' ? `تحرير ${product.slug}` : `Edit ${product.slug}`}
-        actions={
-          <Link href="/os/gifts/products" className="aos-btn aos-btn--ghost aos-btn--sm">
-            ←
-          </Link>
+      <PageHeader
+        back={{ href: '/os/gifts/products', label: t(locale, 'giftProducts') }}
+        title={product.title || product.slug}
+        meta={
+          <>
+            <EnumBadge domain="giftProductStatus" value={product.status} locale={locale} />
+            <EnumBadge domain="giftType" value={product.giftType} locale={locale} />
+            <span className="os-muted os-mono os-ltr">{product.slug}</span>
+          </>
         }
       />
       <GiftProductEditForm

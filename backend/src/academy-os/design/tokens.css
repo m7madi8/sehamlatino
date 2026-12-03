@@ -1,0 +1,102 @@
+/*
+ * SEHAM Academy OS 2.0 — design tokens.
+ * Scoped to .aos-root so nothing leaks into the public site or Payload admin.
+ * Contrast ratios (WCAG 2.x) are recorded in SEHAM_ACADEMY_OS_V2_DESIGN_REPORT.md.
+ */
+.aos-root {
+  /* Official brand palette */
+  --os-brand-cream: #f0e8d8;
+  --os-brand-satin: #dcc9be;
+  --os-brand-champagne: #c9a46c;
+  --os-brand-burgundy: #5a1428;
+  --os-brand-wine: #2c000e;
+  --os-brand-ink: #14100f;
+
+  /* Operational surfaces */
+  --os-bg: #f5f2ee;
+  --os-surface: #fffdfa;
+  --os-surface-2: #f0ebe5;
+  --os-surface-hover: #f7f3ee;
+  --os-border: #e5ddd5;
+  --os-border-strong: #d6cbc1;
+
+  /* Text */
+  --os-text: #21191c;
+  --os-text-2: #70666a;
+  --os-placeholder: #7c7276;
+  --os-text-inverse: #fffdfa;
+
+  /* Brand roles */
+  --os-primary: #5a1428;
+  --os-primary-hover: #48101f;
+  --os-primary-ink: #2c000e;
+  --os-primary-soft: #f4e9ec;
+  --os-accent: #c9a46c;
+  /* #96703B is 4.42:1 on surface — large text (≥18px semibold) and icons only. */
+  --os-accent-text: #96703b;
+  --os-accent-text-strong: #7a5a2e;
+  --os-accent-soft: #f6eedf;
+
+  /* Status — text colour on its own tint is ≥ 5:1 */
+  --os-success: #2f6b4f;
+  --os-success-soft: #e8f2ec;
+  --os-warning: #8a5a12;
+  --os-warning-soft: #fbf1df;
+  --os-danger: #a3302f;
+  --os-danger-soft: #fae9e7;
+  --os-neutral: #5e5559;
+  --os-neutral-soft: #f0ebe5;
+  --os-info: #5a1428;
+  --os-info-soft: #f4e9ec;
+
+  /* Spacing scale (4 → 64) */
+  --os-space-1: 4px;
+  --os-space-2: 8px;
+  --os-space-3: 12px;
+  --os-space-4: 16px;
+  --os-space-5: 20px;
+  --os-space-6: 24px;
+  --os-space-8: 32px;
+  --os-space-10: 40px;
+  --os-space-12: 48px;
+  --os-space-16: 64px;
+
+  /* Radii */
+  --os-radius-sm: 8px;
+  --os-radius-md: 10px;
+  --os-radius-lg: 14px;
+  --os-radius-xl: 18px;
+  --os-radius-pill: 999px;
+
+  /* Elevation: one shadow, reserved for menus and dialogs */
+  --os-shadow-pop: 0 12px 32px rgba(20, 16, 15, 0.12), 0 2px 6px rgba(20, 16, 15, 0.06);
+
+  /* Focus */
+  --os-focus-ring: 0 0 0 2px var(--os-surface), 0 0 0 4px var(--os-primary);
+
+  /* Motion */
+  --os-dur: 150ms;
+  --os-dur-slow: 200ms;
+  --os-ease: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Type */
+  --os-font: var(--os-font-plex, 'IBM Plex Sans Arabic'), system-ui, 'Segoe UI', Tahoma, Arial, sans-serif;
+  --os-fs-xs: 12px;
+  --os-fs-sm: 13px;
+  --os-fs-base: 14px;
+  --os-fs-md: 15px;
+  --os-fs-lg: 18px;
+  --os-fs-xl: 24px;
+  --os-fs-2xl: 28px;
+  --os-fs-3xl: 32px;
+  --os-lh-tight: 1.25;
+  --os-lh: 1.55;
+
+  /* Layout */
+  --os-sidebar-w: 240px;
+  --os-sidebar-collapsed-w: 68px;
+  --os-topbar-h: 56px;
+  --os-content-max: 1360px;
+  --os-control-h: 38px;
+  --os-control-h-sm: 32px;
+}

@@ -1,16 +1,20 @@
+import { Users } from 'lucide-react'
 import Link from 'next/link'
+import type { Where } from 'payload'
 
 import { requireAdminSession } from '@/academy-os/auth/session'
-import { EmptyState } from '@/academy-os/components/EmptyState'
-import { ListPagination } from '@/academy-os/components/ListPagination'
-import { PageHeading } from '@/academy-os/components/PageHeading'
-import { StatusBadge } from '@/academy-os/components/StatusBadge'
-import { parsePageParam } from '@/academy-os/lib/pagination'
-import { formatDateTime } from '@/academy-os/lib/format'
+import { DataTable } from '@/academy-os/components/ui/DataTable'
+import { EmptyState } from '@/academy-os/components/ui/EmptyState'
+import { countActive, FilterBar, SelectFilter } from '@/academy-os/components/ui/FilterBar'
+import { PageHeader } from '@/academy-os/components/ui/PageHeader'
+import { Pagination } from '@/academy-os/components/ui/Pagination'
+import { EnumBadge } from '@/academy-os/components/ui/StatusBadge'
+import { intlLocale, t } from '@/academy-os/i18n/messages'
+import { formatDate } from '@/academy-os/lib/format'
 import { personInitials } from '@/academy-os/lib/initials'
-import { t } from '@/academy-os/i18n/messages'
+import { parsePageParam } from '@/academy-os/lib/pagination'
+import { statusOptions } from '@/academy-os/lib/status-labels'
 import { STUDENTS_COLLECTION } from '@/lib/constants'
-import type { Where } from 'payload'
 
 const LIMIT = 25
 
@@ -20,18 +24,14 @@ export default async function StudentsPage({ searchParams }: { searchParams: Sea
   const sp = await searchParams
   const { payload, locale } = await requireAdminSession()
   const page = parsePageParam(sp.page)
-  const intlLocale = locale === 'ar' ? 'ar-IL' : 'en-US'
+  const intl = intlLocale(locale)
+  const q = sp.q?.trim() ?? ''
+  const status = sp.status === 'active' || sp.status === 'suspended' ? sp.status : undefined
 
   const where: Where = {}
-  if (sp.status === 'active' || sp.status === 'suspended') {
-    where.accountStatus = { equals: sp.status }
-  }
-  if (sp.q?.trim()) {
-    where.or = [
-      { email: { contains: sp.q.trim() } },
-      { firstName: { contains: sp.q.trim() } },
-      { lastName: { contains: sp.q.trim() } },
-    ]
+  if (status) where.accountStatus = { equals: status }
+  if (q) {
+    where.or = [{ email: { contains: q } }, { firstName: { contains: q } }, { lastName: { contains: q } }]
   }
 
   const result = await payload.find({
@@ -43,68 +43,97 @@ export default async function StudentsPage({ searchParams }: { searchParams: Sea
     depth: 0,
     overrideAccess: true,
   })
+  const activeFilters = countActive([q, status])
+  type Student = (typeof result.docs)[number]
 
   return (
     <>
-      <PageHeading title={t(locale, 'navStudents')} />
-      <form method="get" className="os-panel" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.75rem', alignItems: 'end' }}>
-        <label className="aos-field" style={{ flex: '1 1 200px', marginBottom: 0 }}>
-          <span>{t(locale, 'search')}</span>
-          <input name="q" defaultValue={sp.q ?? ''} placeholder="email" />
-        </label>
-        <label className="aos-field" style={{ marginBottom: 0 }}>
-          <span>{t(locale, 'filter')}</span>
-          <select name="status" defaultValue={sp.status ?? ''}>
-            <option value="">{locale === 'ar' ? 'الكل' : 'All'}</option>
-            <option value="active">{t(locale, 'active')}</option>
-            <option value="suspended">{t(locale, 'suspended')}</option>
-          </select>
-        </label>
-        <button type="submit" className="aos-btn aos-btn--sm">
-          {t(locale, 'search')}
-        </button>
-      </form>
+      <PageHeader title={t(locale, 'navStudents')} description={t(locale, 'studentsLead')} />
 
-      {result.docs.length === 0 ? (
-        <EmptyState message={t(locale, 'empty')} />
-      ) : (
-        <div className="aos-table-wrap">
-          <table className="aos-table">
-            <thead>
-              <tr>
-                <th>{locale === 'ar' ? 'الاسم' : 'Name'}</th>
-                <th>{t(locale, 'email')}</th>
-                <th>{locale === 'ar' ? 'التسجيل' : 'Registered'}</th>
-                <th>{locale === 'ar' ? 'الحالة' : 'Status'}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {result.docs.map((s) => (
-                <tr key={s.id}>
-                  <td>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                      <span className="os-student-avatar" aria-hidden>
-                        {personInitials(s.firstName, s.lastName, s.email)}
-                      </span>
-                      <Link href={`/os/students/${s.id}`}>
-                        {s.firstName} {s.lastName}
+      <div className="os-stack">
+        <FilterBar locale={locale} action="/os/students" label={t(locale, 'navStudents')} activeCount={activeFilters} hasRecords={result.totalDocs > 0}>
+          <div className="os-field os-field--grow">
+            <label className="os-field__label" htmlFor="students-q">
+              {t(locale, 'studentsSearchLabel')}
+            </label>
+            <input
+              id="students-q"
+              name="q"
+              type="search"
+              className="os-input"
+              defaultValue={q}
+              placeholder={t(locale, 'studentsSearchPlaceholder')}
+              autoComplete="off"
+            />
+          </div>
+          <SelectFilter
+            id="students-status"
+            name="status"
+            label={t(locale, 'accountStatus')}
+            value={status}
+            allLabel={t(locale, 'allStatuses')}
+            options={statusOptions('accountStatus', locale)}
+          />
+        </FilterBar>
+
+        {result.docs.length === 0 ? (
+          activeFilters > 0 ? (
+            <EmptyState
+              title={t(locale, 'noResultsTitle')}
+              text={t(locale, 'noResultsText')}
+              action={{ href: '/os/students', label: t(locale, 'clearFilters') }}
+            />
+          ) : (
+            <EmptyState icon={Users} title={t(locale, 'studentsEmptyTitle')} text={t(locale, 'studentsEmptyText')} />
+          )
+        ) : (
+          <DataTable<Student>
+            caption={t(locale, 'navStudents')}
+            rows={result.docs}
+            rowKey={(s) => s.id}
+            columns={[
+              {
+                key: 'name',
+                header: t(locale, 'colName'),
+                primary: true,
+                render: (s) => (
+                  <span className="os-table__person">
+                    <span className="os-avatar" aria-hidden>
+                      {personInitials(s.firstName, s.lastName, s.email)}
+                    </span>
+                    <span>
+                      <Link href={`/os/students/${s.id}`} className="os-table__primary">
+                        {[s.firstName, s.lastName].filter(Boolean).join(' ') || s.email}
                       </Link>
-                    </div>
-                  </td>
-                  <td>{s.email}</td>
-                  <td>{formatDateTime(s.createdAt, intlLocale)}</td>
-                  <td>
-                    <StatusBadge tone={s.accountStatus === 'active' ? 'ok' : 'warn'}>
-                      {s.accountStatus === 'active' ? t(locale, 'active') : t(locale, 'suspended')}
-                    </StatusBadge>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-      <ListPagination basePath="/os/students" page={page} totalPages={result.totalPages} query={{ q: sp.q, status: sp.status }} />
+                      <span className="os-table__sub os-ltr">{s.email}</span>
+                    </span>
+                  </span>
+                ),
+              },
+              {
+                key: 'registered',
+                header: t(locale, 'colRegistered'),
+                nowrap: true,
+                render: (s) => <time dateTime={s.createdAt}>{formatDate(s.createdAt, intl)}</time>,
+              },
+              {
+                key: 'status',
+                header: t(locale, 'colStatus'),
+                render: (s) => <EnumBadge domain="accountStatus" value={s.accountStatus} locale={locale} />,
+              },
+            ]}
+          />
+        )}
+
+        <Pagination
+          locale={locale}
+          basePath="/os/students"
+          page={page}
+          totalPages={result.totalPages}
+          totalDocs={result.totalDocs}
+          query={{ q: q || undefined, status }}
+        />
+      </div>
     </>
   )
 }

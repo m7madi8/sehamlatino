@@ -14,3 +14,9 @@ seham-studio/Untitled
 /SEHAM_*.md
 /docs/reports/
 
+# Secrets. Examples stay tracked.
+.env
+.env.*
+!.env.example
+!**/.env.example
+

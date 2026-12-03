@@ -38,6 +38,10 @@ Redirects to Google when configured; **503** when `GOOGLE_CLIENT_*` is missing.
 
 Callback redirects to `{FRONTEND_URL}/account.html` with session cookie set.
 
+Account linking: Google will not silently attach to an existing email/password student.
+Sign in with email/password first, then start Google while that session is active to link
+`googleSubject` securely. Google student OAuth never creates or elevates CMS admin users.
+
 ## Logout
 
 ```http

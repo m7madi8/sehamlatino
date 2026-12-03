@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from 'crypto'
+import { createHash, randomBytes, timingSafeEqual } from 'crypto'
 
 import { getEnv } from '@/lib/env'
 
@@ -12,6 +12,11 @@ export type GoogleOAuthConfig = {
   redirectUri: string
 }
 
+/** Exact Google Authorized Redirect URI for the current SERVER_URL. */
+export function getGoogleOAuthRedirectUri(serverUrl = getEnv().SERVER_URL): string {
+  return `${serverUrl.replace(/\/$/, '')}/api/academy/v1/auth/google/callback`
+}
+
 export function getGoogleOAuthConfig(): GoogleOAuthConfig | null {
   const env = getEnv()
   if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) return null
@@ -19,8 +24,16 @@ export function getGoogleOAuthConfig(): GoogleOAuthConfig | null {
   return {
     clientId: env.GOOGLE_CLIENT_ID,
     clientSecret: env.GOOGLE_CLIENT_SECRET,
-    redirectUri: `${env.SERVER_URL}/api/academy/v1/auth/google/callback`,
+    redirectUri: getGoogleOAuthRedirectUri(env.SERVER_URL),
   }
+}
+
+/** Constant-time compare for OAuth state / verifier tokens. */
+export function oauthTokensEqual(a: string, b: string): boolean {
+  const left = Buffer.from(a)
+  const right = Buffer.from(b)
+  if (left.length !== right.length) return false
+  return timingSafeEqual(left, right)
 }
 
 export function createPkcePair(): { verifier: string; challenge: string } {

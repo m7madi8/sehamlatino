@@ -36,6 +36,21 @@ npm run dev:fullstack-proxy  # terminal 2 — static + /api proxy :3200
 npm run test:e2e:fullstack
 ```
 
+## Neon PostgreSQL on Vercel
+
+Use a Vercel project whose Root Directory is `backend`. Do not put the production `DATABASE_URI` on the static marketing project.
+
+| Setting | Value |
+|---------|--------|
+| Framework | Next.js |
+| Root directory | `backend` |
+| Node.js | 22.x, 24.x, or 26.x, matching `package.json` `engines` |
+| Build command | `npm run build` |
+| Install command | `npm ci` |
+| Migrations | Not part of the build. Run `npm run migrate` once from a trusted machine after a backup and explicit approval. |
+
+Production environment: `APP_ENV=production`, pooled `DATABASE_URI` (`sslmode=require`), existing `PAYLOAD_SECRET`, plus the staging/production variables in `PRODUCTION_ENVIRONMENT.md`. Scope the production database to the Production environment only. Point Preview at a Neon branch and set `ALLOW_PREVIEW_DATABASE=true` there. Schema push stays off, so an empty database must be migrated before the first build that connects to it.
+
 ## Backend hosting (Railway / Render)
 
 | Step | Value |

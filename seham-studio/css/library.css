@@ -209,7 +209,8 @@ html[dir="ltr"] .page-library .mlib-media-fallback {
   align-items: start;
 }
 
-.page-library .mlib-stack.is-grid {
+.page-library .mlib-stack.is-grid,
+.page-library .mlib-soon-list.is-grid {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
@@ -327,7 +328,8 @@ html[dir="ltr"] .page-library .mlib-media-fallback {
 }
 
 @media (max-width: 1024px) {
-  .page-library .mlib-stack.is-grid {
+  .page-library .mlib-stack.is-grid,
+  .page-library .mlib-soon-list.is-grid {
     grid-template-columns: 1fr 1fr;
   }
 }
@@ -343,7 +345,7 @@ html[dir="ltr"] .page-library .mlib-media-fallback {
 
   .page-library .mlib-media img,
   .page-library .mlib-soon .mlib-media img {
-    max-height: 420px;
+    max-height: 640px;
     width: auto;
     max-width: 100%;
     height: auto;
@@ -358,7 +360,8 @@ html[dir="ltr"] .page-library .mlib-media-fallback {
 }
 
 @media (min-width: 821px) and (max-width: 1180px) {
-  .page-library .mlib-stack.is-grid {
+  .page-library .mlib-stack.is-grid,
+  .page-library .mlib-soon-list.is-grid {
     grid-template-columns: 1fr 1fr;
   }
 }

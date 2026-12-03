@@ -1,9 +1,17 @@
+import { IBM_Plex_Sans_Arabic } from 'next/font/google'
 import React from 'react'
 
 import { getOsLocale } from '@/academy-os/auth/session'
 import { dir } from '@/academy-os/i18n/messages'
 
 import './academy-os.css'
+
+const plex = IBM_Plex_Sans_Arabic({
+  subsets: ['arabic', 'latin'],
+  weight: ['400', '500', '600', '700'],
+  display: 'swap',
+  variable: '--os-font-plex',
+})
 
 export const metadata = {
   title: {
@@ -21,7 +29,7 @@ export default async function AcademyOsRootLayout({ children }: { children: Reac
   const direction = dir(locale)
 
   return (
-    <html lang={locale} dir={direction}>
+    <html lang={locale} dir={direction} className={plex.variable}>
       <body style={{ margin: 0 }}>
         <div className="aos-root" dir={direction}>
           {children}

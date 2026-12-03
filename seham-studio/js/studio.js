@@ -28,9 +28,74 @@
     const root = siteRootFromScript(src);
     const tag = document.createElement("script");
     tag.id = "seham-numerals-js";
-    tag.src = root + "js/seham-numerals.js?v=soft-numerals-1";
+    tag.src = root + "js/seham-numerals.js?v=soft-numerals-2";
     tag.defer = true;
     document.head.appendChild(tag);
+  })();
+
+  /* Membership is a window, not a page. Links stay as a no-JS redirect. */
+  (function loadMembershipModal() {
+    const src = [...document.scripts].map((s) => s.src).find((u) => /studio\.js/.test(u));
+    if (!src) return;
+    const root = siteRootFromScript(src);
+    window.__sehamSiteRoot = root;
+
+    function isMembershipLink(link) {
+      if (!link) return false;
+      if (link.target && link.target !== "_self") return false;
+      const raw = link.getAttribute("href") || "";
+      if (!raw || raw.charAt(0) === "#" || /^(mailto:|tel:|javascript:)/i.test(raw)) return false;
+      let url;
+      try {
+        url = new URL(link.href, location.href);
+      } catch (_) {
+        return false;
+      }
+      return /\/membership\.html$/i.test(url.pathname);
+    }
+
+    function requestMembership(trigger) {
+      if (window.SehamMembership && typeof window.SehamMembership.open === "function") {
+        window.SehamMembership.open(trigger || null);
+        return;
+      }
+      window.__sehamMembershipQueue = window.__sehamMembershipQueue || [];
+      window.__sehamMembershipQueue.push(trigger || null);
+    }
+
+    document.querySelectorAll("a[href]").forEach((link) => {
+      if (!isMembershipLink(link)) return;
+      link.setAttribute("data-seham-membership-open", "");
+      link.setAttribute("aria-haspopup", "dialog");
+      link.setAttribute("aria-controls", "seham-membership-modal");
+    });
+
+    document.addEventListener(
+      "click",
+      (event) => {
+        if (event.button !== 0) return;
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        const link = event.target.closest("a[href]");
+        if (!isMembershipLink(link)) return;
+        event.preventDefault();
+        requestMembership(link);
+      },
+      true
+    );
+
+    if (!document.getElementById("seham-membership-css")) {
+      const css = document.createElement("link");
+      css.id = "seham-membership-css";
+      css.rel = "stylesheet";
+      css.href = root + "css/membership-modal.css?v=membership-modal-2";
+      document.head.appendChild(css);
+    }
+    if (!document.getElementById("seham-membership-js")) {
+      const tag = document.createElement("script");
+      tag.id = "seham-membership-js";
+      tag.src = root + "js/membership-modal.js?v=membership-modal-2";
+      document.head.appendChild(tag);
+    }
   })();
 
   /* Soft cross-page fade. Same-page anchors stay instant. */
@@ -51,7 +116,7 @@
       if (!link) return;
       if (link.target && link.target !== "_self") return;
       if (link.hasAttribute("download")) return;
-      // Popup triggers (e.g. the gift modal) open in-page; their href is only a no-JS fallback.
+      // Popup triggers (gift and membership) open in-page; their href is only a no-JS fallback.
       if (link.hasAttribute("aria-haspopup")) return;
       const raw = link.getAttribute("href") || "";
       if (!raw || raw.charAt(0) === "#" || /^(mailto:|tel:|javascript:)/i.test(raw)) return;

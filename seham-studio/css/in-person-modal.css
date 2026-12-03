@@ -1,0 +1,381 @@
+/* In-person programs modal — same window language as gift/membership.
+   Explanation only: no signup, no checkout. */
+
+.seham-inperson-modal {
+  --sipm-wine: #3b0c18;
+  --sipm-paper: #faf5ef;
+  --sipm-ink: #3b0c18;
+  --sipm-muted: #73585b;
+  --sipm-display: var(--arabic-headline, "Artistic Ruqaa", "Aref Ruqaa", serif);
+  --sipm-body: var(--body-ar, Tajawal, Tahoma, Arial, sans-serif);
+  --sipm-latin: var(--english-display, "Jost", "Helvetica Neue", Arial, sans-serif);
+  box-sizing: border-box;
+  border: 0;
+  padding: 0;
+  width: min(1100px, calc(100% - 48px));
+  max-width: none;
+  max-height: calc(100dvh - 48px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  margin: auto;
+  border-radius: 34px;
+  background: var(--sipm-paper);
+  color: var(--sipm-ink);
+  font: 400 15px/1.65 var(--sipm-body);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  box-shadow: 0 24px 100px #1c040a35;
+  isolation: isolate;
+  z-index: 2100;
+  color-scheme: light;
+}
+
+.seham-inperson-modal *,
+.seham-inperson-modal *::before,
+.seham-inperson-modal *::after {
+  box-sizing: border-box;
+}
+
+.seham-inperson-modal::backdrop {
+  background: #210710a8;
+}
+
+.seham-inperson-modal[open] {
+  animation: seham-inperson-in 0.36s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+@keyframes seham-inperson-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .seham-inperson-modal[open] {
+    animation: none;
+  }
+}
+
+.seham-inperson-modal p {
+  max-width: none;
+}
+
+.seham-inperson-modal .sipm-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.78fr) minmax(0, 1.35fr);
+  position: relative;
+  min-height: 590px;
+}
+
+.seham-inperson-modal .sipm-close {
+  position: absolute;
+  inset-inline-end: 18px;
+  top: 18px;
+  z-index: 4;
+  border: 1px solid #3b0c1830;
+  background: var(--sipm-paper);
+  color: var(--sipm-wine);
+  border-radius: 50%;
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  cursor: pointer;
+}
+
+.seham-inperson-modal .sipm-close svg {
+  width: 19px;
+  height: 19px;
+}
+
+.seham-inperson-modal .sipm-close:hover {
+  background: #efe3de;
+}
+
+.seham-inperson-modal .sipm-close:focus-visible {
+  outline: 2px solid #a66a79;
+  outline-offset: 3px;
+}
+
+.seham-inperson-modal .sipm-story {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 100%;
+  background: var(--sipm-wine);
+  color: #f8eee3;
+  border-end-end-radius: 80px;
+}
+
+.seham-inperson-modal .sipm-photo {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 55% 28%;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+}
+
+.seham-inperson-modal .sipm-story::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(28, 6, 12, 0.58) 0%, rgba(28, 6, 12, 0.18) 32%, rgba(28, 6, 12, 0.08) 58%, rgba(28, 6, 12, 0.5) 100%);
+}
+
+.seham-inperson-modal .sipm-story-surface {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  flex: 1;
+  min-height: 100%;
+  padding: 42px 34px 30px;
+}
+
+.seham-inperson-modal .sipm-edition,
+.seham-inperson-modal .sipm-motto {
+  font: 400 10px/1.5 var(--sipm-latin);
+  letter-spacing: 0.19em;
+  text-transform: uppercase;
+  color: #e3cda9;
+}
+
+.seham-inperson-modal .sipm-motto {
+  margin-top: auto;
+  padding-top: 24px;
+}
+
+.seham-inperson-modal .sipm-panel {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: 32px 42px 30px;
+}
+
+.seham-inperson-modal .sipm-heading {
+  padding-inline-end: 52px;
+  margin-bottom: 14px;
+}
+
+.seham-inperson-modal .sipm-kicker {
+  margin: 0;
+  color: #8a4658;
+  font-size: 12px;
+}
+
+.seham-inperson-modal .sipm-heading h3 {
+  font: 400 clamp(31px, 3.2vw, 44px) / 1.3 var(--sipm-display);
+  margin: 4px 0;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--sipm-ink);
+}
+
+.seham-inperson-modal .sipm-lede {
+  color: var(--sipm-muted);
+  font-size: 13px;
+}
+
+.seham-inperson-modal .sipm-promise {
+  margin: 0 0 8px;
+  font-size: 16px;
+  line-height: 1.75;
+  color: var(--sipm-ink);
+}
+
+.seham-inperson-modal .sipm-perks {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0;
+}
+
+.seham-inperson-modal .sipm-perk {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  padding: 11px 2px;
+  border-top: 1px solid #3b0c1814;
+}
+
+.seham-inperson-modal .sipm-perk:last-child {
+  border-bottom: 1px solid #3b0c1814;
+}
+
+.seham-inperson-modal .sipm-number {
+  font: 600 28px/1 var(--sl-numeral-font, "Jost", "Helvetica Neue", Arial, sans-serif);
+  font-synthesis: none;
+  color: #9f7d4a;
+  padding-top: 4px;
+  letter-spacing: 0;
+}
+
+.seham-inperson-modal .sipm-perk strong {
+  display: block;
+  font-family: var(--sipm-body);
+  font-size: 18px;
+  line-height: 1.4;
+  font-weight: 700;
+}
+
+.seham-inperson-modal .sipm-perk span {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--sipm-muted);
+}
+
+.seham-inperson-modal .sipm-note {
+  margin: 16px 0 0;
+  font-size: 12px;
+  line-height: 1.55;
+  color: var(--sipm-muted);
+}
+
+.seham-inperson-modal[dir="ltr"] {
+  --sipm-display: var(--english-display, "Jost", "Helvetica Neue", Arial, sans-serif);
+  --sipm-body: var(--body-en, "Cormorant Garamond", Georgia, serif);
+  font-size: 17px;
+}
+
+.seham-inperson-modal[dir="ltr"] .sipm-heading h3 {
+  font-family: var(--english-display, "Jost", "Helvetica Neue", Arial, sans-serif);
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 1.2;
+}
+
+.seham-inperson-modal[dir="ltr"] .sipm-promise {
+  font-size: 19px;
+  line-height: 1.45;
+}
+
+.seham-inperson-modal[dir="ltr"] .sipm-perk strong {
+  font-family: var(--body-en, "Cormorant Garamond", Georgia, serif);
+  font-weight: 500;
+  font-size: 22px;
+}
+
+@media (max-width: 1024px) {
+  .seham-inperson-modal {
+    width: min(1100px, calc(100% - 40px));
+  }
+
+  .seham-inperson-modal .sipm-panel {
+    padding: 28px 28px 26px;
+  }
+
+  .seham-inperson-modal .sipm-story-surface {
+    padding: 36px 28px 26px;
+  }
+}
+
+@media (max-width: 900px) {
+  .seham-inperson-modal {
+    width: calc(100% - 16px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px));
+    height: calc(100dvh - 12px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    max-height: calc(100dvh - 12px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    overflow: hidden;
+    border-radius: 24px;
+  }
+
+  .seham-inperson-modal .sipm-layout {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+  }
+
+  .seham-inperson-modal .sipm-story {
+    flex: 0 0 22dvh;
+    min-height: 0;
+    border-radius: 0 0 28px 28px;
+    border-end-end-radius: 28px;
+  }
+
+  .seham-inperson-modal .sipm-story-surface {
+    padding: 14px 16px 12px;
+    padding-inline-end: 60px;
+  }
+
+  .seham-inperson-modal .sipm-photo {
+    object-position: 55% 22%;
+  }
+
+  .seham-inperson-modal .sipm-motto {
+    font-size: 9px;
+    padding-top: 0;
+    opacity: 0.88;
+  }
+
+  .seham-inperson-modal .sipm-close {
+    top: 10px;
+    inset-inline-end: 10px;
+    width: 40px;
+    height: 40px;
+  }
+
+  .seham-inperson-modal .sipm-panel {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow: auto;
+    justify-content: flex-start;
+    padding: 16px 16px 18px;
+  }
+
+  .seham-inperson-modal .sipm-heading {
+    margin-bottom: 8px;
+    padding: 0;
+  }
+
+  .seham-inperson-modal .sipm-heading h3,
+  .seham-inperson-modal[dir="ltr"] .sipm-heading h3 {
+    font-size: clamp(26px, 6.2vw, 32px);
+    line-height: 1.15;
+    margin: 1px 0 2px;
+  }
+
+  .seham-inperson-modal .sipm-promise,
+  .seham-inperson-modal[dir="ltr"] .sipm-promise {
+    font-size: 15px;
+    line-height: 1.55;
+  }
+
+  .seham-inperson-modal .sipm-perk {
+    grid-template-columns: 32px minmax(0, 1fr);
+    gap: 8px;
+    padding: 8px 0;
+  }
+
+  .seham-inperson-modal .sipm-number {
+    font-size: 22px;
+    padding-top: 2px;
+  }
+
+  .seham-inperson-modal .sipm-perk strong,
+  .seham-inperson-modal[dir="ltr"] .sipm-perk strong {
+    font-size: 16px;
+    line-height: 1.3;
+  }
+}

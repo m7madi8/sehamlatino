@@ -27,6 +27,7 @@ function ensureE2eEnv(): void {
       'FRONTEND_URL=http://127.0.0.1:3199',
       `DATABASE_URL=${db}`,
       `PAYLOAD_SECRET=${secret}`,
+      'PAYLOAD_MIGRATING=true',
       '',
     ].join('\n')
     fs.writeFileSync(e2eEnvPath, body, 'utf8')

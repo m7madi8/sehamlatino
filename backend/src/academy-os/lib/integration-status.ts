@@ -3,6 +3,10 @@ import { emailProviderConfigured } from '@/services/transactional-email'
 import { mediaIntegrationState } from '@/lib/media-storage'
 import { getConfiguredPaymentProvider } from '@/services/payment-provider'
 
+/**
+ * `configured` only means the required settings are present. Nothing here performs a live
+ * check, so no row is ever reported as `externally_verified` on the strength of an env var.
+ */
 export type IntegrationState =
   | 'not_configured'
   | 'configured'
@@ -11,12 +15,16 @@ export type IntegrationState =
   | 'unavailable'
   | 'failed'
 
+type Bilingual = { ar: string; en: string }
+
 export type IntegrationRow = {
   id: string
-  labelAr: string
-  labelEn: string
+  name: Bilingual
+  purpose: Bilingual
   state: IntegrationState
-  detail: string
+  detail: Bilingual
+  /** Setting names to provide — never values. */
+  settings?: string[]
 }
 
 export function buildIntegrationStatus(): IntegrationRow[] {
@@ -34,80 +42,93 @@ export function buildIntegrationStatus(): IntegrationRow[] {
   return [
     {
       id: 'postgres',
-      labelAr: 'PostgreSQL',
-      labelEn: 'PostgreSQL',
+      name: { ar: 'قاعدة البيانات', en: 'Database' },
+      purpose: { ar: 'تخزين الطالبات والكورسات والطلبات.', en: 'Stores students, courses and orders.' },
       state: postgresOk ? 'configured' : 'unavailable',
-      detail: postgresOk ? 'اتصال قاعدة البيانات مُعرّف.' : 'DATABASE_URL مفقود.',
+      detail: postgresOk
+        ? { ar: 'PostgreSQL مُعرّفة — هذه الصفحة تُقرأ منها الآن.', en: 'PostgreSQL is set — this page is reading from it now.' }
+        : { ar: 'لا يوجد رابط لقاعدة البيانات.', en: 'No database connection string is set.' },
+      settings: postgresOk ? undefined : ['DATABASE_URI', 'DATABASE_URL'],
     },
     {
       id: 'media',
-      labelAr: 'تخزين الوسائط',
-      labelEn: 'Media storage',
-      state:
-        media === 'configured'
-          ? 'configured'
-          : media === 'local_only'
-            ? 'local_validated'
-            : 'not_configured',
+      name: { ar: 'تخزين الوسائط', en: 'Media storage' },
+      purpose: { ar: 'صور الأغلفة والملفات المرفوعة.', en: 'Course covers and uploaded files.' },
+      state: media === 'configured' ? 'configured' : media === 'local_only' ? 'local_validated' : 'not_configured',
       detail:
         media === 'configured'
-          ? `وضع ${env.MEDIA_STORAGE_MODE} — لم يُتحقق خارجياً بعد.`
+          ? { ar: 'تخزين كائنات مُعرّف — لم يُختبر الرفع من هنا.', en: 'Object storage is set — uploads were not tested from here.' }
           : media === 'local_only'
-            ? 'تخزين محلي للتطوير فقط — غير مناسب للإنتاج.'
-            : 'لم يُهيّأ تخزين كائنات S3-compatible.',
+            ? { ar: 'تخزين محلي للتطوير فقط — غير مناسب للإنتاج.', en: 'Local disk storage for development only — not suitable for production.' }
+            : { ar: 'لم يُهيّأ تخزين متوافق مع S3.', en: 'No S3-compatible storage is set up.' },
+      settings: media === 'configured' ? undefined : ['MEDIA_STORAGE_MODE=s3', 'S3_BUCKET', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY'],
     },
     {
       id: 'bunny-mgmt',
-      labelAr: 'Bunny Stream — إدارة',
-      labelEn: 'Bunny Stream — management',
+      name: { ar: 'Bunny Stream — الإدارة', en: 'Bunny Stream — management' },
+      purpose: { ar: 'مزامنة مدة الفيديو وحالته للدروس.', en: 'Syncs lesson video duration and status.' },
       state: bunnyMgmt ? 'configured' : 'not_configured',
       detail: bunnyMgmt
-        ? 'مُعرّف — التحقق الحي من البث لم يُكتمل خارجياً.'
-        : 'BUNNY_LIBRARY_ID / BUNNY_API_KEY غير مُهيّأة.',
+        ? { ar: 'المكتبة ومفتاح الإدارة مُعرّفان — استخدمي «مزامنة» في الدرس للتحقق.', en: 'Library and management key are set — use “Sync” on a lesson to check.' }
+        : { ar: 'لا يمكن مزامنة بيانات الفيديو بدون هذه الإعدادات.', en: 'Video metadata cannot be synced without these settings.' },
+      settings: bunnyMgmt ? undefined : ['BUNNY_LIBRARY_ID', 'BUNNY_API_KEY'],
     },
     {
       id: 'bunny-playback',
-      labelAr: 'Bunny Stream — تشغيل',
-      labelEn: 'Bunny Stream — playback signing',
+      name: { ar: 'Bunny Stream — التشغيل', en: 'Bunny Stream — playback' },
+      purpose: { ar: 'روابط تشغيل موقّعة ومحمية للطالبات.', en: 'Signed, protected playback links for students.' },
       state: bunnySign ? 'configured' : 'not_configured',
       detail: bunnySign
-        ? 'مُعرّف — التوقيع لا يعني اختبار تشغيل حي.'
-        : 'BUNNY_TOKEN_AUTH_KEY غير مُهيّأ.',
+        ? { ar: 'مفتاح التوقيع مُعرّف — وجوده لا يعني أن التشغيل اختُبر.', en: 'Signing key is set — this does not mean playback was tested.' }
+        : { ar: 'لن تُعرض الفيديوهات المحمية بدون مفتاح التوقيع.', en: 'Protected videos cannot play without the signing key.' },
+      settings: bunnySign ? undefined : ['BUNNY_TOKEN_AUTH_KEY'],
     },
     {
       id: 'google',
-      labelAr: 'Google OAuth',
-      labelEn: 'Google OAuth',
+      name: { ar: 'تسجيل الدخول عبر Google', en: 'Google sign-in' },
+      purpose: { ar: 'دخول الطالبات بحساب Google.', en: 'Lets students sign in with Google.' },
       state: google ? 'configured' : 'not_configured',
-      detail: google ? 'مُعرّف — التحقق الحي غير مُثبت.' : 'GOOGLE_CLIENT_ID / SECRET غير مُهيّأة.',
+      detail: google
+        ? { ar: 'بيانات التطبيق مُعرّفة — لم يُختبر الدخول من هنا.', en: 'App credentials are set — sign-in was not tested from here.' }
+        : { ar: 'زر Google لن يعمل للطالبات.', en: 'The Google button will not work for students.' },
+      settings: google ? undefined : ['GOOGLE_CLIENT_ID', 'GOOGLE_CLIENT_SECRET'],
     },
     {
       id: 'email',
-      labelAr: 'البريد المعاملاتي',
-      labelEn: 'Transactional email',
+      name: { ar: 'البريد المعاملاتي', en: 'Transactional email' },
+      purpose: { ar: 'رسائل التأكيد وإعادة تعيين كلمة المرور والهدايا.', en: 'Confirmations, password resets and gift emails.' },
       state: emailOk ? 'configured' : 'not_configured',
       detail: emailOk
-        ? `المزوّد: ${env.EMAIL_PROVIDER ?? 'unknown'}`
-        : 'EMAIL_PROVIDER / EMAIL_FROM غير جاهز.',
+        ? {
+            ar: `المزوّد: ${env.EMAIL_PROVIDER ?? '—'} — راجعي صفحة الإشعارات لحالة الإرسال الفعلية.`,
+            en: `Provider: ${env.EMAIL_PROVIDER ?? '—'} — see Notifications for actual delivery results.`,
+          }
+        : { ar: 'تبقى الرسائل في قائمة الانتظار ولا تُرسل.', en: 'Emails stay queued and are not sent.' },
+      settings: emailOk ? undefined : ['EMAIL_PROVIDER', 'EMAIL_FROM'],
     },
     {
       id: 'notification-worker',
-      labelAr: 'عامل الإشعارات',
-      labelEn: 'Notification worker',
+      name: { ar: 'عامل الإشعارات', en: 'Notification worker' },
+      purpose: { ar: 'يرسل رسائل البريد المنتظرة على دفعات.', en: 'Sends queued emails in the background.' },
       state: worker ? 'configured' : 'not_configured',
       detail: worker
-        ? 'مُعرّف — يتطلب جدولة cron أو عملية worker.'
-        : 'NOTIFICATION_WORKER_SECRET غير مُهيّأ.',
+        ? { ar: 'المفتاح مُعرّف — يحتاج إلى جدولة دورية ليعمل.', en: 'Secret is set — it still needs a scheduled job to run.' }
+        : { ar: 'لن تُعالج الرسائل المنتظرة تلقائياً.', en: 'Queued emails will not be processed automatically.' },
+      settings: worker ? undefined : ['NOTIFICATION_WORKER_SECRET'],
     },
     {
       id: 'payment',
-      labelAr: 'بوابة الدفع',
-      labelEn: 'Payment gateway',
+      name: { ar: 'بوابة الدفع', en: 'Payment gateway' },
+      purpose: { ar: 'استلام مدفوعات الكورسات والهدايا والتحقق منها.', en: 'Collects and verifies course and gift payments.' },
       state: payment === 'unconfigured' ? 'not_configured' : 'configured',
       detail:
         payment === 'unconfigured'
-          ? 'لم يُنفَّذ مزوّد الدفع — لا مدفوعات حقيقية.'
-          : `المزوّد المُعرّف: ${payment} (التكامل غير مُفعّل للشراء).`,
+          ? { ar: 'لم يُربط مزوّد دفع — لا تُسجَّل مدفوعات حقيقية.', en: 'No payment provider is connected — no real payments are recorded.' }
+          : {
+              ar: `المزوّد المُعرّف: ${payment} — الشراء غير مُفعّل حتى يكتمل التكامل.`,
+              en: `Configured provider: ${payment} — checkout stays disabled until the integration is complete.`,
+            },
+      settings: payment === 'unconfigured' ? ['PAYMENT_PROVIDER', 'PAYMENT_API_KEY'] : undefined,
     },
   ]
 }

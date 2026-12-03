@@ -24,6 +24,7 @@ import { GiftVouchers } from './collections/GiftVouchers'
 import { NotificationOutbox } from './collections/NotificationOutbox'
 import { AcademySettings } from './globals/AcademySettings'
 import { ADMIN_COOKIE_PREFIX } from './lib/constants'
+import { buildPgPoolConfig, isLocalDatabaseUrl, sanitizeDatabaseError } from './lib/database-connection'
 import { buildPayloadStoragePlugins } from './lib/media-storage'
 import { getAllowedOrigins, getEnv } from './lib/env'
 
@@ -92,15 +93,26 @@ export default buildConfig({
   editor: lexicalEditor(),
   secret: env.PAYLOAD_SECRET,
   serverURL: env.SERVER_URL,
+  onInit: async (payload) => {
+    const pool = payload.db?.pool as
+      | { on?: (event: 'error', listener: (err: Error) => void) => void }
+      | undefined
+    pool?.on?.('error', (err) => {
+      payload.logger.error({
+        msg: 'PostgreSQL pool error',
+        err: sanitizeDatabaseError(err.message),
+      })
+    })
+  },
   typescript: {
     outputFile: path.resolve(dirname, 'payload-types.ts'),
   },
   db: postgresAdapter({
-    pool: {
-      connectionString: env.DATABASE_URL,
-      max: env.DATABASE_POOL_MAX,
-    },
+    pool: buildPgPoolConfig(env.DATABASE_URL, process.env),
     migrationDir: path.resolve(dirname, 'migrations'),
+    // Remote and deployed databases, including Neon, never receive automatic schema push.
+    push: env.DATABASE_SCHEMA_PUSH,
+    disableCreateDatabase: !isLocalDatabaseUrl(env.DATABASE_URL),
   }),
   sharp,
   plugins: [...buildPayloadStoragePlugins(env)],

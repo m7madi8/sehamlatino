@@ -1,14 +1,19 @@
 /**
  * Creates a PostgreSQL custom-format dump to ./backups/ (gitignored).
- * Never prints DATABASE_URL credentials.
+ * Uses the direct connection. Never prints database credentials.
  */
+import 'dotenv/config'
 import { spawn } from 'node:child_process'
 import { mkdirSync } from 'node:fs'
 import path from 'node:path'
 
-const databaseUrl = process.env.DATABASE_URL
-if (!databaseUrl) {
-  console.error('[pg-backup] DATABASE_URL is required.')
+import { resolveDatabaseTargets, sanitizeDatabaseError, selectActiveDatabaseUrl } from '../../src/lib/database-connection.ts'
+
+let databaseUrl: string
+try {
+  databaseUrl = selectActiveDatabaseUrl(resolveDatabaseTargets(process.env), true)
+} catch (err) {
+  console.error(`[pg-backup] ${sanitizeDatabaseError(err instanceof Error ? err.message : err)}`)
   process.exit(1)
 }
 
@@ -22,7 +27,7 @@ const child = spawn('pg_dump', ['--format=custom', '--file', outFile, databaseUr
   shell: process.platform === 'win32',
 })
 
-child.stderr.on('data', (chunk) => process.stderr.write(chunk))
+child.stderr.on('data', (chunk) => process.stderr.write(sanitizeDatabaseError(String(chunk))))
 child.on('close', (code) => {
   if (code === 0) {
     console.log(JSON.stringify({ status: 'ok', file: outFile }))

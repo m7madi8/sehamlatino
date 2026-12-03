@@ -118,8 +118,10 @@
     resetPassword(body) {
       return request("/auth/reset-password", { method: "POST", body: JSON.stringify(body) });
     },
-    googleStartUrl() {
-      return `${API_BASE}/auth/google`;
+    googleStartUrl(next) {
+      const base = `${API_BASE}/auth/google`;
+      if (!next) return base;
+      return `${base}?next=${encodeURIComponent(String(next))}`;
     },
     getLibrary(locale) {
       return request(`/me/library${qs({ locale: locale || pageLocale() })}`);

@@ -1,130 +1,156 @@
+import { Gift, Package } from 'lucide-react'
 import Link from 'next/link'
+import type { Where } from 'payload'
 
 import { requireAdminSession } from '@/academy-os/auth/session'
-import { PageHeading } from '@/academy-os/components/PageHeading'
-import { EmptyState } from '@/academy-os/components/EmptyState'
-import { formatDateTime } from '@/academy-os/lib/format'
-import { t } from '@/academy-os/i18n/messages'
-import {
-  GIFT_PRODUCTS_COLLECTION,
-  GIFT_VOUCHERS_COLLECTION,
-  NOTIFICATION_OUTBOX_COLLECTION,
-} from '@/lib/constants'
+import { ButtonLink } from '@/academy-os/components/ui/Button'
+import { DataTable } from '@/academy-os/components/ui/DataTable'
+import { EmptyState } from '@/academy-os/components/ui/EmptyState'
+import { countActive, FilterBar, SelectFilter } from '@/academy-os/components/ui/FilterBar'
+import { PageHeader } from '@/academy-os/components/ui/PageHeader'
+import { Pagination } from '@/academy-os/components/ui/Pagination'
+import { EnumBadge } from '@/academy-os/components/ui/StatusBadge'
+import { intlLocale, t, tf } from '@/academy-os/i18n/messages'
+import { formatDate } from '@/academy-os/lib/format'
+import { parsePageParam } from '@/academy-os/lib/pagination'
+import { statusOptions } from '@/academy-os/lib/status-labels'
+import { GIFT_VOUCHERS_COLLECTION } from '@/lib/constants'
 
-export default async function GiftsConsolePage() {
+const LIMIT = 25
+const STATUSES = [
+  'pending_payment',
+  'issued',
+  'redeemed',
+  'awaiting_scheduling',
+  'fulfilled',
+  'expired',
+  'revoked',
+  'cancelled',
+]
+
+type SearchParams = Promise<{ page?: string; status?: string }>
+
+export default async function GiftsConsolePage({ searchParams }: { searchParams: SearchParams }) {
+  const sp = await searchParams
   const { payload, locale } = await requireAdminSession()
-  const intlLocale = locale === 'ar' ? 'ar-IL' : 'en-US'
+  const page = parsePageParam(sp.page)
+  const intl = intlLocale(locale)
+  const status = sp.status && STATUSES.includes(sp.status) ? sp.status : undefined
 
-  const [products, vouchers, notifications] = await Promise.all([
-    payload.count({ collection: GIFT_PRODUCTS_COLLECTION, overrideAccess: true }),
-    payload.find({
-      collection: GIFT_VOUCHERS_COLLECTION,
-      sort: '-createdAt',
-      limit: 12,
-      depth: 1,
-      overrideAccess: true,
-    }),
-    payload.find({
-      collection: NOTIFICATION_OUTBOX_COLLECTION,
-      sort: '-createdAt',
-      limit: 8,
-      depth: 0,
-      overrideAccess: true,
-    }),
-  ])
+  const where: Where = {}
+  if (status) where.status = { equals: status }
+
+  const vouchers = await payload.find({
+    collection: GIFT_VOUCHERS_COLLECTION,
+    where,
+    sort: '-createdAt',
+    limit: LIMIT,
+    page,
+    depth: 1,
+    locale,
+    overrideAccess: true,
+  })
+  type Voucher = (typeof vouchers.docs)[number]
+  const activeFilters = countActive([status])
 
   return (
     <>
-      <PageHeading
+      <PageHeader
         title={t(locale, 'navGifts')}
-        lead={
-          locale === 'ar'
-            ? 'منتجات الهدايا، القسائم، والإشعارات — من قاعدة البيانات فقط.'
-            : 'Gift products, vouchers, and notifications — database-backed only.'
-        }
+        description={t(locale, 'giftsLead')}
         actions={
-          <Link href="/os/gifts/products" className="aos-btn aos-btn--sm">
-            {locale === 'ar' ? 'المنتجات' : 'Products'}
-          </Link>
+          <ButtonLink href="/os/gifts/products" variant="secondary">
+            <Package size={16} aria-hidden />
+            {t(locale, 'manageProducts')}
+          </ButtonLink>
         }
       />
-      <div className="aos-kpi-grid">
-        <article className="aos-card aos-kpi">
-          <p className="aos-kpi-label">{locale === 'ar' ? 'منتجات' : 'Products'}</p>
-          <p className="aos-kpi-value">{products.totalDocs}</p>
-        </article>
-        <article className="aos-card aos-kpi">
-          <p className="aos-kpi-label">{locale === 'ar' ? 'قسائم' : 'Vouchers'}</p>
-          <p className="aos-kpi-value">{vouchers.totalDocs}</p>
-        </article>
-      </div>
 
-      <section className="aos-card" style={{ marginTop: '1rem' }}>
-        <h2 className="aos-h1" style={{ fontSize: '1.05rem' }}>
-          {locale === 'ar' ? 'آخر القسائم' : 'Recent vouchers'}
-        </h2>
-        {!vouchers.docs.length ? (
-          <EmptyState message={t(locale, 'empty')} />
+      <div className="os-stack">
+        <FilterBar locale={locale} action="/os/gifts" label={t(locale, 'giftVouchers')} activeCount={activeFilters} hasRecords={vouchers.totalDocs > 0}>
+          <SelectFilter
+            id="vouchers-status"
+            name="status"
+            label={t(locale, 'colStatus')}
+            value={status}
+            allLabel={t(locale, 'allStatuses')}
+            options={statusOptions('giftVoucherStatus', locale)}
+          />
+        </FilterBar>
+
+        {vouchers.docs.length === 0 ? (
+          activeFilters > 0 ? (
+            <EmptyState
+              title={t(locale, 'noResultsTitle')}
+              text={t(locale, 'noResultsText')}
+              action={{ href: '/os/gifts', label: t(locale, 'clearFilters') }}
+            />
+          ) : (
+            <EmptyState icon={Gift} title={t(locale, 'vouchersEmptyTitle')} text={t(locale, 'vouchersEmptyText')} />
+          )
         ) : (
-          <div className="aos-table-wrap">
-            <table className="aos-table">
-              <thead>
-                <tr>
-                  <th>{locale === 'ar' ? 'المنتج' : 'Product'}</th>
-                  <th>{locale === 'ar' ? 'الحالة' : 'Status'}</th>
-                  <th>{locale === 'ar' ? 'الرمز' : 'Suffix'}</th>
-                  <th>{locale === 'ar' ? 'تاريخ الإصدار' : 'Issued'}</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {vouchers.docs.map((v) => {
+          <DataTable<Voucher>
+            caption={t(locale, 'giftVouchers')}
+            rows={vouchers.docs}
+            rowKey={(v) => v.id}
+            columns={[
+              {
+                key: 'voucher',
+                header: t(locale, 'colCode'),
+                primary: true,
+                render: (v) => (
+                  <span>
+                    <Link href={`/os/gifts/vouchers/${v.id}`} className="os-table__primary">
+                      {tf(locale, 'voucherTitle', { code: v.codeSuffix })}
+                    </Link>
+                    <span className="os-table__sub">{v.issuedAt ? formatDate(v.issuedAt, intl) : '—'}</span>
+                  </span>
+                ),
+              },
+              {
+                key: 'product',
+                header: t(locale, 'colProduct'),
+                render: (v) => {
                   const product = typeof v.giftProduct === 'object' ? v.giftProduct : null
-                  return (
-                    <tr key={v.id}>
-                      <td>{product?.slug ?? String(v.giftProduct)}</td>
-                      <td>{v.status}</td>
-                      <td dir="ltr">{v.codeSuffix}</td>
-                      <td>{v.issuedAt ? formatDateTime(v.issuedAt, intlLocale) : '—'}</td>
-                      <td>
-                        <Link href={`/os/gifts/vouchers/${v.id}`} className="aos-btn aos-btn--ghost aos-btn--sm">
-                          {locale === 'ar' ? 'عرض' : 'View'}
-                        </Link>
-                      </td>
-                    </tr>
-                  )
-                })}
-              </tbody>
-            </table>
-          </div>
+                  return product?.title || product?.slug || String(v.giftProduct)
+                },
+              },
+              {
+                key: 'recipient',
+                header: t(locale, 'colRecipient'),
+                render: (v) =>
+                  v.recipientName || v.recipientEmail ? (
+                    <span>
+                      {v.recipientName}
+                      {v.recipientEmail ? <span className="os-table__sub os-ltr">{v.recipientEmail}</span> : null}
+                    </span>
+                  ) : (
+                    <span className="os-muted">—</span>
+                  ),
+              },
+              {
+                key: 'status',
+                header: t(locale, 'colStatus'),
+                render: (v) => <EnumBadge domain="giftVoucherStatus" value={v.status} locale={locale} />,
+              },
+              {
+                key: 'mode',
+                header: t(locale, 'voucherFulfillmentMode'),
+                render: (v) => <EnumBadge domain="giftFulfillmentMode" value={v.fulfillmentMode} locale={locale} />,
+              },
+            ]}
+          />
         )}
-      </section>
 
-      <section className="aos-card" style={{ marginTop: '1rem' }}>
-        <h2 className="aos-h1" style={{ fontSize: '1.05rem' }}>
-          {locale === 'ar' ? 'مركز الاتصالات' : 'Communications'}
-        </h2>
-        <div className="aos-table-wrap">
-          <table className="aos-table">
-            <thead>
-              <tr>
-                <th>{locale === 'ar' ? 'النوع' : 'Type'}</th>
-                <th>{locale === 'ar' ? 'الحالة' : 'Status'}</th>
-                <th>{locale === 'ar' ? 'المستلم' : 'Recipient'}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {notifications.docs.map((n) => (
-                <tr key={n.id}>
-                  <td>{n.notificationType}</td>
-                  <td>{n.status}</td>
-                  <td dir="ltr">{n.recipient}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
+        <Pagination
+          locale={locale}
+          basePath="/os/gifts"
+          page={page}
+          totalPages={vouchers.totalPages}
+          totalDocs={vouchers.totalDocs}
+          query={{ status }}
+        />
+      </div>
     </>
   )
 }

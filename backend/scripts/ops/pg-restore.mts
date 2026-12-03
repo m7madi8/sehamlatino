@@ -1,8 +1,12 @@
 /**
- * Restores a pg_dump custom file into DATABASE_URL.
+ * Restores a pg_dump custom file into the direct database connection.
  * Safety: refuses URLs that do not include "seham_restore" in the database name unless --force.
+ * Never prints database credentials.
  */
+import 'dotenv/config'
 import { spawn } from 'node:child_process'
+
+import { resolveDatabaseTargets, sanitizeDatabaseError, selectActiveDatabaseUrl } from '../../src/lib/database-connection.ts'
 
 const dumpFile = process.argv[2]
 const force = process.argv.includes('--force')
@@ -12,9 +16,11 @@ if (!dumpFile) {
   process.exit(1)
 }
 
-const databaseUrl = process.env.DATABASE_URL
-if (!databaseUrl) {
-  console.error('[pg-restore] DATABASE_URL is required.')
+let databaseUrl: string
+try {
+  databaseUrl = selectActiveDatabaseUrl(resolveDatabaseTargets(process.env), true)
+} catch (err) {
+  console.error(`[pg-restore] ${sanitizeDatabaseError(err instanceof Error ? err.message : err)}`)
   process.exit(1)
 }
 
@@ -31,7 +37,7 @@ const child = spawn('pg_restore', ['--clean', '--if-exists', '--dbname', databas
   shell: process.platform === 'win32',
 })
 
-child.stderr.on('data', (chunk) => process.stderr.write(chunk))
+child.stderr.on('data', (chunk) => process.stderr.write(sanitizeDatabaseError(String(chunk))))
 child.on('close', (code) => {
   if (code === 0) {
     console.log(JSON.stringify({ status: 'ok' }))

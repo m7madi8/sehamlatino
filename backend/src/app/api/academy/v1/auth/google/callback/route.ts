@@ -1,18 +1,24 @@
 import { randomBytes } from 'crypto'
 
-import { loginStudentWithCookie } from '@/lib/academy-auth'
+import { issueStudentSessionCookie } from '@/lib/academy-auth'
+import { resolveStudentFromRequest } from '@/lib/academy-request'
 import { jsonError } from '@/lib/api-response'
 import { STUDENTS_COLLECTION } from '@/lib/constants'
 import { getEnv } from '@/lib/env'
-import { exchangeGoogleCode, getGoogleOAuthConfig } from '@/lib/google-oauth'
+import { exchangeGoogleCode, getGoogleOAuthConfig, oauthTokensEqual } from '@/lib/google-oauth'
+import { normalizeEmail } from '@/lib/normalize-email'
+import {
+  OAUTH_PKCE_COOKIE,
+  OAUTH_STATE_COOKIE,
+  clearOAuthCookie,
+} from '@/lib/oauth-cookies'
+import { OAUTH_NEXT_COOKIE, resolveOAuthLandingPath } from '@/lib/oauth-continue'
 import { getPayloadInstance } from '@/lib/payload-proxy'
 import { checkRateLimit, clientRateLimitKey } from '@/lib/rate-limit'
 import { recordSecurityAudit } from '@/services/audit-log'
+import type { Student } from '@/payload-types'
 
 export const dynamic = 'force-dynamic'
-
-const OAUTH_COOKIE = 'seham-oauth-pkce'
-const STATE_COOKIE = 'seham-oauth-state'
 
 function parseCookie(header: string | null, name: string): string | null {
   if (!header) return null
@@ -20,7 +26,53 @@ function parseCookie(header: string | null, name: string): string | null {
     .split(';')
     .map((part) => part.trim())
     .find((part) => part.startsWith(`${name}=`))
-  return match ? decodeURIComponent(match.split('=')[1] ?? '') : null
+  if (!match) return null
+  const raw = match.slice(name.length + 1)
+  try {
+    return decodeURIComponent(raw)
+  } catch {
+    return raw
+  }
+}
+
+function clearOAuthCookies(headers: Headers) {
+  headers.append('Set-Cookie', clearOAuthCookie(OAUTH_PKCE_COOKIE))
+  headers.append('Set-Cookie', clearOAuthCookie(OAUTH_STATE_COOKIE))
+  headers.append('Set-Cookie', clearOAuthCookie(OAUTH_NEXT_COOKIE))
+}
+
+function oauthErrorRedirect(code: string, continuePath?: string | null): Response {
+  const { FRONTEND_URL } = getEnv()
+  const landing = resolveOAuthLandingPath(continuePath)
+  const target = new URL(landing.replace(/^\//, ''), `${FRONTEND_URL}/`)
+  target.searchParams.set('auth_error', code)
+  const headers = new Headers({ Location: target.toString() })
+  clearOAuthCookies(headers)
+  return new Response(null, { status: 302, headers })
+}
+
+async function finishOAuthLogin(student: Student, continuePath: string | null): Promise<Response> {
+  const payload = await getPayloadInstance()
+  const session = await issueStudentSessionCookie(payload, student)
+  if (!session) {
+    return oauthErrorRedirect('account_suspended', continuePath)
+  }
+
+  await recordSecurityAudit(payload, 'oauth_login', {
+    actorType: 'student',
+    actorId: student.id,
+    metadata: { provider: 'google' },
+  })
+
+  const { FRONTEND_URL } = getEnv()
+  const landing = resolveOAuthLandingPath(continuePath)
+  const redirect = new URL(landing.replace(/^\//, ''), `${FRONTEND_URL}/`).toString()
+  const headers = new Headers()
+  headers.set('Location', redirect)
+  headers.append('Set-Cookie', session.cookie)
+  clearOAuthCookies(headers)
+
+  return new Response(null, { status: 302, headers })
 }
 
 export async function GET(request: Request) {
@@ -31,30 +83,36 @@ export async function GET(request: Request) {
 
   const limit = checkRateLimit(clientRateLimitKey(request, 'google-callback'), 30, 15 * 60 * 1000)
   if (!limit.allowed) {
-    return jsonError('Too many requests.', 429, 'rate_limited', { retryAfterSec: limit.retryAfterSec })
+    return oauthErrorRedirect('rate_limited', null)
   }
 
   const url = new URL(request.url)
+  const oauthError = url.searchParams.get('error')
   const code = url.searchParams.get('code')
   const state = url.searchParams.get('state')
   const cookieHeader = request.headers.get('cookie')
-  const savedState = parseCookie(cookieHeader, STATE_COOKIE)
-  const verifier = parseCookie(cookieHeader, OAUTH_COOKIE)
+  const savedState = parseCookie(cookieHeader, OAUTH_STATE_COOKIE)
+  const verifier = parseCookie(cookieHeader, OAUTH_PKCE_COOKIE)
+  const continuePath = parseCookie(cookieHeader, OAUTH_NEXT_COOKIE)
 
-  if (!code || !state || !savedState || state !== savedState || !verifier) {
-    return jsonError('Invalid OAuth state.', 400, 'oauth_state_invalid')
+  if (oauthError === 'access_denied' || oauthError === 'user_cancelled' || oauthError === 'consent_required') {
+    return oauthErrorRedirect('oauth_canceled', continuePath)
+  }
+
+  if (!code || !state || !savedState || !verifier || !oauthTokensEqual(state, savedState)) {
+    return oauthErrorRedirect('oauth_state_invalid', continuePath)
   }
 
   let profile
   try {
     profile = await exchangeGoogleCode(code, verifier, config)
   } catch {
-    return jsonError('Google authentication failed.', 401, 'oauth_failed')
+    return oauthErrorRedirect('oauth_failed', continuePath)
   }
 
-  const email = profile.email?.toLowerCase().trim()
+  const email = profile.email ? normalizeEmail(profile.email) : ''
   if (!email) {
-    return jsonError('Google authentication failed.', 401, 'oauth_failed')
+    return oauthErrorRedirect('oauth_failed', continuePath)
   }
 
   const payload = await getPayloadInstance()
@@ -66,29 +124,48 @@ export async function GET(request: Request) {
     overrideAccess: true,
   })
 
-  let studentId = byGoogle.docs[0]?.id
+  let student = (byGoogle.docs[0] as Student | undefined) ?? null
 
-  if (!studentId) {
+  if (!student) {
     const byEmail = await payload.find({
       collection: STUDENTS_COLLECTION,
       where: { email: { equals: email } },
       limit: 1,
       overrideAccess: true,
     })
-    const existing = byEmail.docs[0]
+    const existing = byEmail.docs[0] as Student | undefined
 
     if (existing) {
       if (existing.googleSubject && existing.googleSubject !== profile.sub) {
-        return jsonError('Account linking is not allowed for this email.', 409, 'oauth_link_denied')
+        return oauthErrorRedirect('oauth_link_denied', continuePath)
       }
+
       if (!existing.googleSubject) {
-        return jsonError(
-          'An account already exists for this email. Sign in with email and password first.',
-          409,
-          'oauth_link_required',
-        )
+        const sessionStudent = await resolveStudentFromRequest(payload, request)
+        const sessionEmail = sessionStudent?.email ? normalizeEmail(sessionStudent.email) : ''
+        const canLink =
+          Boolean(sessionStudent) &&
+          sessionStudent!.id === existing.id &&
+          sessionEmail === email
+
+        if (!canLink) {
+          return oauthErrorRedirect('oauth_link_required', continuePath)
+        }
+
+        // Field-level update access denies googleSubject for API callers; Local DB write + reload.
+        await payload.db.updateOne({
+          collection: STUDENTS_COLLECTION,
+          where: { id: { equals: existing.id } },
+          data: { googleSubject: profile.sub },
+        })
+        student = (await payload.findByID({
+          collection: STUDENTS_COLLECTION,
+          id: existing.id,
+          overrideAccess: true,
+        })) as Student
+      } else {
+        student = existing
       }
-      studentId = existing.id
     } else {
       const created = await payload.create({
         collection: STUDENTS_COLLECTION,
@@ -102,62 +179,30 @@ export async function GET(request: Request) {
         },
         overrideAccess: true,
       })
-      studentId = created.id
-      await payload.update({
+      await payload.db.updateOne({
+        collection: STUDENTS_COLLECTION,
+        where: { id: { equals: created.id } },
+        data: { _verified: true },
+      })
+      student = (await payload.findByID({
         collection: STUDENTS_COLLECTION,
         id: created.id,
-        data: { _verified: true } as unknown as Record<string, unknown>,
         overrideAccess: true,
-      })
+      })) as Student
+
       await recordSecurityAudit(payload, 'student_registered', {
         actorType: 'student',
-        actorId: studentId,
+        actorId: student.id,
         subjectType: 'student',
-        subjectId: studentId,
+        subjectId: student.id,
         metadata: { provider: 'google' },
       })
     }
   }
 
-  const student = await payload.findByID({
-    collection: STUDENTS_COLLECTION,
-    id: studentId,
-    overrideAccess: true,
-  })
-
   if (student.accountStatus === 'suspended') {
-    return jsonError('Account is not active.', 403, 'account_suspended')
+    return oauthErrorRedirect('account_suspended', continuePath)
   }
 
-  const tempPassword = randomBytes(16).toString('base64url')
-  await payload.update({
-    collection: STUDENTS_COLLECTION,
-    id: student.id,
-    data: { password: tempPassword },
-    overrideAccess: true,
-  })
-
-  const { response } = await loginStudentWithCookie(payload, request, student.email, tempPassword)
-
-  await recordSecurityAudit(payload, 'oauth_login', {
-    actorType: 'student',
-    actorId: student.id,
-    metadata: { provider: 'google' },
-  })
-
-  const clearCookies = [
-    `${OAUTH_COOKIE}=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax`,
-    `${STATE_COOKIE}=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax`,
-  ]
-
-  const { FRONTEND_URL } = getEnv()
-  const redirect = `${FRONTEND_URL}/account.html`
-
-  const headers = new Headers()
-  headers.set('Location', redirect)
-  const sessionCookie = response.headers.get('Set-Cookie')
-  if (sessionCookie) headers.append('Set-Cookie', sessionCookie)
-  for (const cookie of clearCookies) headers.append('Set-Cookie', cookie)
-
-  return new Response(null, { status: 302, headers })
+  return finishOAuthLogin(student, continuePath)
 }
