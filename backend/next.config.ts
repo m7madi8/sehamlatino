@@ -3,6 +3,8 @@ import type { NextConfig } from 'next'
 import path from 'path'
 import { fileURLToPath } from 'url'
 
+import { buildProductionSecurityHeaders } from './src/lib/security-headers'
+
 const __filename = fileURLToPath(import.meta.url)
 const dirname = path.dirname(__filename)
 
@@ -35,7 +37,6 @@ const nextConfig: NextConfig = {
     if (appEnv !== 'production' && appEnv !== 'staging') {
       return [giftLandingHeaders]
     }
-    const { buildProductionSecurityHeaders } = await import('./src/lib/security-headers')
     const securityHeaders = buildProductionSecurityHeaders(
       appEnv as 'production' | 'staging' | 'development' | 'test',
     )
