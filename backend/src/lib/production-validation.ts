@@ -1,6 +1,7 @@
 import { isDeployedEnvironment } from '@/lib/app-env'
 import { isLocalDatabaseUrl, remoteSslModeAllowed } from '@/lib/database-connection'
 import type { AcademyEnv } from '@/lib/env'
+import { SEHAM_EMAIL } from '@/lib/email-identity'
 import { isObjectStorageConfigured } from '@/lib/media-storage'
 
 const DEV_DB_MARKERS = ['seham_dev_change_me', '@127.0.0.1:55432/', 'localhost:55432']
@@ -55,12 +56,29 @@ export function assertProductionSafeEnv(env: AcademyEnv): void {
   }
 
   if (env.EMAIL_PROVIDER === 'resend' && !env.EMAIL_API_KEY) {
-    throw new Error('[Seham Academy OS] EMAIL_PROVIDER=resend requires EMAIL_API_KEY in staging/production.')
+    throw new Error(
+      '[Seham Academy OS] EMAIL_PROVIDER=resend requires RESEND_API_KEY (or EMAIL_API_KEY) in staging/production.',
+    )
   }
 
   if (env.EMAIL_PROVIDER === 'console') {
     throw new Error(
       '[Seham Academy OS] EMAIL_PROVIDER=console is not permitted in staging/production.',
     )
+  }
+
+  if (env.EMAIL_PROVIDER === 'resend') {
+    const from = env.EMAIL_FROM ?? ''
+    if (!from.includes(SEHAM_EMAIL)) {
+      throw new Error(
+        `[Seham Academy OS] EMAIL_FROM must use ${SEHAM_EMAIL} in staging/production (Reply-To receives customer replies).`,
+      )
+    }
+    const replyTo = (env.EMAIL_REPLY_TO ?? '').toLowerCase()
+    if (replyTo && replyTo !== SEHAM_EMAIL) {
+      throw new Error(
+        `[Seham Academy OS] EMAIL_REPLY_TO must be ${SEHAM_EMAIL} in staging/production.`,
+      )
+    }
   }
 }

@@ -81,6 +81,8 @@ describe('Protected lesson playback (Phase 06)', () => {
       id: lesson.id,
       data: {
         bunnyVideoId: videoId,
+        // Clear library override so tests use BUNNY_LIBRARY_ID from process.env.
+        bunnyLibraryId: null,
         status: 'published',
       },
       overrideAccess: true,

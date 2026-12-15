@@ -102,9 +102,13 @@ export async function issueStudentSessionCookie(
     user: student,
   })
 
+  // Payload jwtSign → jose SignJWT expects a string secret (it TextEncoder-encodes).
+  // Passing a Uint8Array breaks signing; always normalize to string.
+  const secret = String(payload.secret)
+
   const { token } = await jwtSign({
     fieldsToSign,
-    secret: payload.secret,
+    secret,
     tokenExpiration: collection.auth.tokenExpiration,
   })
 

@@ -151,7 +151,9 @@ describe('Academy catalog (Phase 04)', () => {
     )
     const syllabusBody = (await resSyllabus.json()) as { lessons: Record<string, unknown>[] }
     expect(syllabusBody.lessons[0]).not.toHaveProperty('bunnyVideoId')
-    expect(syllabusBody.lessons[0].playable).toBe(false)
+    expect(syllabusBody.lessons[0].playable).toBe(
+      syllabusBody.lessons[0].videoConfigured === true,
+    )
   })
 
   it('marks coming-soon courses as not purchasable on public API', async () => {

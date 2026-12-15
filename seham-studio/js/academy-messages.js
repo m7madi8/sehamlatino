@@ -24,6 +24,21 @@
     commerceNotReady: "This course is not open for purchase yet.",
     alreadyEnrolled: "You already have access — open My Library.",
     paymentSoon: "Payment integration coming soon.",
+    checkoutCreating: "Preparing secure checkout…",
+    paymentRedirecting: "Redirecting to secure payment…",
+    paymentReturnVerifying: "Verifying your payment…",
+    paymentReturnConfirmed:
+      "Payment received. Your order is confirmed — course access will be activated soon. Open My Library when it appears there.",
+    paymentReturnPending:
+      "Your payment is being verified. This may take a moment — refresh this page shortly or check your email.",
+    paymentReturnFailed: "Payment was not completed. You can try again when you are ready.",
+    paymentReturnInvalid:
+      "We could not verify this payment return. If you were charged, contact support with your order reference.",
+    paymentReturnExpired:
+      "This checkout session expired. If payment went through, contact support with your order details.",
+    paymentReturnUntrusted: "Secure checkout could not be started. Please try again.",
+    paymentReturnNoUrl: "Online checkout is temporarily unavailable. Try again later.",
+    paymentReturnUnknown: "We could not load your order status. Try again or contact support.",
     libraryEmpty: "No courses in your library yet.",
     librarySignIn: "Sign in to see your courses.",
     libraryLoading: "Loading your library…",
@@ -102,6 +117,20 @@
     commerceNotReady: "هذه الدورة غير متاحة للشراء بعد.",
     alreadyEnrolled: "لديكِ وصول بالفعل — افتحي مكتبتي.",
     paymentSoon: "الدفع الإلكتروني قريباً.",
+    checkoutCreating: "جاري تجهيز الدفع الآمن…",
+    paymentRedirecting: "جاري التحويل إلى صفحة الدفع…",
+    paymentReturnVerifying: "جاري التحقق من الدفع…",
+    paymentReturnConfirmed:
+      "تم استلام الدفع وتأكيد الطلب. سيتم تفعيل الوصول للدورة قريباً — تابعي مكتبتي عندما تظهر هناك.",
+    paymentReturnPending:
+      "الدفع قيد التحقق. قد يستغرق دقيقة — حدّثي الصفحة أو راجعي بريدك.",
+    paymentReturnFailed: "لم يكتمل الدفع. يمكنك المحاولة مجدداً عندما تكونين جاهزة.",
+    paymentReturnInvalid:
+      "تعذّر التحقق من عودة الدفع. إذا تم الخصم، تواصلي مع الدعم مع رقم الطلب.",
+    paymentReturnExpired: "انتهت صلاحية جلسة الدفع. إذا تم الدفع، تواصلي مع الدعم.",
+    paymentReturnUntrusted: "تعذّر بدء الدفع الآمن. حاولي مرة أخرى.",
+    paymentReturnNoUrl: "الشراء الإلكتروني غير متاح مؤقتاً. حاولي لاحقاً.",
+    paymentReturnUnknown: "تعذّر تحميل حالة الطلب. حاولي مجدداً أو تواصلي مع الدعم.",
     libraryEmpty: "لا توجد دورات في مكتبتك بعد.",
     librarySignIn: "سجّلي الدخول لعرض دوراتك.",
     libraryLoading: "جاري تحميل المكتبة…",

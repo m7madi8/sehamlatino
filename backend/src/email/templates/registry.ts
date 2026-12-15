@@ -1,0 +1,134 @@
+import { invoiceEmailTemplate } from '@/email/templates/invoice-email'
+import { giftDeliveryTemplate } from '@/email/templates/gift-delivery'
+import { giftRedemptionTemplate } from '@/email/templates/gift-redemption'
+import { orderConfirmationTemplate } from '@/email/templates/order-confirmation'
+import { paymentConfirmationTemplate } from '@/email/templates/payment-confirmation'
+import {
+  privateLessonApprovedTemplate,
+  type PrivateLessonApprovedData,
+} from '@/email/templates/private-lesson-approved'
+import { privateLessonReceivedTemplate } from '@/email/templates/private-lesson-received'
+import { privateLessonRejectedTemplate } from '@/email/templates/private-lesson-rejected'
+import type { NotificationType } from '@/lib/gift-constants'
+import { isDisplayCurrency } from '@/lib/catalog-currency'
+export type RenderedEmail = {
+  subject: string
+  html: string
+  text: string
+}
+
+export type TemplateRenderResult =
+  | { ok: true; email: RenderedEmail }
+  | { ok: false; reason: string }
+
+type RenderContext = {
+  allowedOrigins: string[]
+}
+
+export function renderNotificationEmail(
+  notificationType: NotificationType,
+  locale: 'ar' | 'en',
+  payload: Record<string, unknown>,
+  ctx: RenderContext,
+): TemplateRenderResult {
+  switch (notificationType) {
+    case 'gift_delivery':
+      return {
+        ok: true,
+        email: giftDeliveryTemplate(locale, payload as { recipientName?: string }),
+      }
+    case 'gift_redemption_confirmation':
+      return {
+        ok: true,
+        email: giftRedemptionTemplate(locale, payload as { courseTitle?: string }),
+      }
+    case 'private_lesson_request_received':
+      return {
+        ok: true,
+        email: privateLessonReceivedTemplate(locale, payload),
+      }
+    case 'private_lesson_request_approved': {
+      const currency =
+        typeof payload.currency === 'string' && isDisplayCurrency(payload.currency)
+          ? payload.currency
+          : undefined
+      return {
+        ok: true,
+        email: privateLessonApprovedTemplate(
+          locale,
+          {
+            ...(payload as PrivateLessonApprovedData),
+            currency,
+          },
+          ctx.allowedOrigins,
+        ),
+      }
+    }
+    case 'private_lesson_request_rejected':
+      return {
+        ok: true,
+        email: privateLessonRejectedTemplate(locale, {
+          fullName: payload.fullName as string | undefined,
+          offeringTitle: payload.offeringTitle as string | undefined,
+          requestReference: payload.requestReference as string | undefined,
+          customerRejectionReason: payload.customerRejectionReason as string | undefined,
+        }),
+      }
+    case 'order_confirmation':
+      return {
+        ok: true,
+        email: orderConfirmationTemplate(locale, payload, ctx.allowedOrigins),
+      }
+    case 'course_access_granted':
+      return {
+        ok: true,
+        email: orderConfirmationTemplate(
+          locale,
+          {
+            customerName: payload.customerName as string | undefined,
+            courseTitle: payload.courseTitle as string | undefined,
+            orderReference: payload.orderReference as string | undefined,
+            libraryUrl: payload.libraryUrl as string | undefined,
+          },
+          ctx.allowedOrigins,
+        ),
+      }
+    case 'payment_confirmation': {
+      const currency =
+        typeof payload.currency === 'string' && isDisplayCurrency(payload.currency)
+          ? payload.currency
+          : undefined
+      if (typeof payload.amountMinor !== 'number' || !currency || !payload.orderReference) {
+        return { ok: false, reason: 'payment_confirmation_missing_settlement_fields' }
+      }
+      return {
+        ok: true,
+        email: paymentConfirmationTemplate(
+          locale,
+          {
+            customerName: payload.customerName as string | undefined,
+            orderReference: payload.orderReference as string,
+            amountMinor: payload.amountMinor as number,
+            currency,
+            productTitle: payload.productTitle as string | undefined,
+            paidAt: payload.paidAt as string | undefined,
+            invoiceUrl: payload.invoiceUrl as string | undefined,
+          },
+          ctx.allowedOrigins,
+        ),
+      }
+    }
+    case 'invoice_email': {
+      const rendered = invoiceEmailTemplate(locale, payload, ctx.allowedOrigins)
+      if (!rendered) return { ok: false, reason: 'invoice_url_not_ready' }
+      return { ok: true, email: rendered }
+    }
+    case 'email_verify':
+    case 'password_reset':
+    case 'gift_purchase_confirmation':
+    case 'admin_alert':
+      return { ok: false, reason: 'template_not_implemented' }
+    default:
+      return { ok: false, reason: 'unknown_notification_type' }
+  }
+}

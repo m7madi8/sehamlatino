@@ -1394,7 +1394,7 @@ html[dir="rtl"] .hero-content > p {
   }
   to {
     opacity: 1;
-    transform: none;
+    transform: scale(1);
   }
 }
 

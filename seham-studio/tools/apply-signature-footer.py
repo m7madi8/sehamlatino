@@ -38,10 +38,10 @@ def footer_ar(link_prefix: str, asset_prefix: str) -> str:
       <div class="sl-footer__brand">
         <img alt="Seham Latino — Dance, Love, Grow" class="sl-footer__logo" height="150" src="{asset_prefix}img/brand/seham-footer-logo-gold.png" width="243"/>
         <h2 class="sl-footer__headline">خذي مساحتك.<br/>وارقصي بطريقتك.</h2>
-        <a class="sl-footer__mail" dir="ltr" href="mailto:info.sehamlatino@gmail.com">info.sehamlatino@gmail.com</a>
+        <a class="sl-footer__mail" dir="ltr" href="mailto:support@sehamlatino.co">support@sehamlatino.co</a>
         <div class="sl-footer__social">
           <a aria-label="إنستغرام" href="https://www.instagram.com/sehamlatin/" rel="noopener noreferrer" target="_blank">{ICO_IG}</a>
-          <a aria-label="البريد الإلكتروني" href="mailto:info.sehamlatino@gmail.com">{ICO_MAIL}</a>
+          <a aria-label="البريد الإلكتروني" href="mailto:support@sehamlatino.co">{ICO_MAIL}</a>
         </div>
       </div>
       <div class="sl-footer__links">
@@ -83,10 +83,10 @@ def footer_en(asset_prefix: str) -> str:
       <div class="sl-footer__brand">
         <img alt="Seham Latino — Dance, Love, Grow" class="sl-footer__logo" height="150" src="{asset_prefix}img/brand/seham-footer-logo-gold.png" width="243"/>
         <h2 class="sl-footer__headline">Take up space.<br/>Dance your way.</h2>
-        <a class="sl-footer__mail" href="mailto:info.sehamlatino@gmail.com">info.sehamlatino@gmail.com</a>
+        <a class="sl-footer__mail" href="mailto:support@sehamlatino.co">support@sehamlatino.co</a>
         <div class="sl-footer__social">
           <a aria-label="Instagram" href="https://www.instagram.com/sehamlatin/" rel="noopener noreferrer" target="_blank">{ICO_IG}</a>
-          <a aria-label="Email" href="mailto:info.sehamlatino@gmail.com">{ICO_MAIL}</a>
+          <a aria-label="Email" href="mailto:support@sehamlatino.co">{ICO_MAIL}</a>
         </div>
       </div>
       <div class="sl-footer__links">

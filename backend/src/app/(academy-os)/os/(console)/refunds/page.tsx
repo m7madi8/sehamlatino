@@ -10,11 +10,12 @@ import { EnumBadge } from '@/academy-os/components/ui/StatusBadge'
 import { intlLocale, t } from '@/academy-os/i18n/messages'
 import { formatDateTime, formatMinorAmount } from '@/academy-os/lib/format'
 import { parsePageParam } from '@/academy-os/lib/pagination'
+import { REFUND_STATUSES } from '@/lib/commerce-constants'
 import { REFUNDS_COLLECTION } from '@/lib/constants'
 
 const LIMIT = 25
 
-type SearchParams = Promise<{ page?: string }>
+type SearchParams = Promise<{ page?: string; status?: string }>
 
 export default async function RefundsPage({ searchParams }: { searchParams: SearchParams }) {
   const sp = await searchParams
@@ -22,8 +23,12 @@ export default async function RefundsPage({ searchParams }: { searchParams: Sear
   const page = parsePageParam(sp.page)
   const intl = intlLocale(locale)
 
+  const statusFilter =
+    sp.status && (REFUND_STATUSES as readonly string[]).includes(sp.status) ? sp.status : undefined
+
   const result = await payload.find({
     collection: REFUNDS_COLLECTION,
+    where: statusFilter ? { status: { equals: statusFilter } } : undefined,
     limit: LIMIT,
     page,
     sort: '-createdAt',
@@ -37,6 +42,23 @@ export default async function RefundsPage({ searchParams }: { searchParams: Sear
       <PageHeader title={t(locale, 'navRefunds')} description={t(locale, 'refundsLead')} />
 
       <div className="os-stack">
+        <form className="os-filter-bar" method="get" action="/os/refunds">
+          <label>
+            <span>{t(locale, 'refundsFilterStatus')}</span>
+            <select name="status" defaultValue={statusFilter ?? ''}>
+              <option value="">{t(locale, 'allStatuses')}</option>
+              {REFUND_STATUSES.map((s) => (
+                <option key={s} value={s}>
+                  {s}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button type="submit" className="os-btn os-btn--secondary">
+            {t(locale, 'reportsApplyFilters')}
+          </button>
+        </form>
+
         {result.docs.length === 0 ? (
           <EmptyState icon={Undo2} title={t(locale, 'refundsEmptyTitle')} text={t(locale, 'refundsEmptyText')} />
         ) : (
@@ -70,7 +92,11 @@ export default async function RefundsPage({ searchParams }: { searchParams: Sear
               {
                 key: 'status',
                 header: t(locale, 'colStatus'),
-                render: (r) => <EnumBadge domain="refundStatus" value={r.status} locale={locale} />,
+                render: (r) => (
+                  <Link href={`/os/refunds/${r.id}`}>
+                    <EnumBadge domain="refundStatus" value={r.status} locale={locale} />
+                  </Link>
+                ),
               },
               {
                 key: 'reason',

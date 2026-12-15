@@ -7,6 +7,7 @@
 
   const api = window.SehamAcademyApi;
   const msg = window.SehamAcademyMessages;
+  const hypCheckout = window.SehamHypCheckout;
   if (!api || !msg) return;
 
   const t = msg.t;
@@ -62,6 +63,106 @@
     if (code === "oauth_state_invalid" || code === "oauth_failed") return t("authFailed");
     if (code === "rate_limited") return t("rateLimited");
     return t("network");
+  }
+
+  function isTrustedHypCheckoutUrl(url) {
+    if (hypCheckout && typeof hypCheckout.isTrustedHypCheckoutUrl === "function") {
+      return hypCheckout.isTrustedHypCheckoutUrl(url);
+    }
+    try {
+      const u = new URL(String(url || ""));
+      return u.protocol === "https:" && u.hostname.toLowerCase() === "pay.hyp.co.il";
+    } catch {
+      return false;
+    }
+  }
+
+  function consumePaymentReturnParams() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const payment = params.get("payment");
+      const order = params.get("order");
+      if (!payment && !order) return null;
+      params.delete("payment");
+      params.delete("order");
+      const next =
+        window.location.pathname +
+        (params.toString() ? `?${params}` : "") +
+        window.location.hash;
+      window.history.replaceState({}, "", next);
+      return { payment: payment || "", order: order || "" };
+    } catch {
+      return null;
+    }
+  }
+
+  function mapOrderPaymentReturnMessage(order, urlHint) {
+    if (order.orderExpired && !order.paymentSettled) {
+      return { text: t("paymentReturnExpired"), isError: true };
+    }
+    if (order.paymentSettled) {
+      return { text: t("paymentReturnConfirmed"), isError: false };
+    }
+    if (order.paymentStatus === "failed" || urlHint === "failed") {
+      return { text: t("paymentReturnFailed"), isError: true };
+    }
+    if (urlHint === "invalid") {
+      return { text: t("paymentReturnInvalid"), isError: true };
+    }
+    if (urlHint === "success" && !order.paymentSettled) {
+      return { text: t("paymentReturnPending"), isError: false };
+    }
+    if (urlHint === "pending" || order.paymentStatus === "processing") {
+      return { text: t("paymentReturnPending"), isError: false };
+    }
+    return { text: t("paymentReturnUnknown"), isError: true };
+  }
+
+  async function resolvePaymentReturnStatus(returnParams, statusEl, submit) {
+    if (!returnParams) return;
+    if (submit) {
+      submit.disabled = true;
+      submit.setAttribute("aria-disabled", "true");
+    }
+    setStatus(statusEl, t("paymentReturnVerifying"), false);
+
+    if (!returnParams.order) {
+      if (returnParams.payment === "failed") setStatus(statusEl, t("paymentReturnFailed"), true);
+      else if (returnParams.payment === "invalid") setStatus(statusEl, t("paymentReturnInvalid"), true);
+      else if (returnParams.payment === "pending") setStatus(statusEl, t("paymentReturnPending"), false);
+      else if (returnParams.payment === "success") setStatus(statusEl, t("paymentReturnPending"), false);
+      else setStatus(statusEl, t("paymentReturnUnknown"), true);
+      if (submit) {
+        submit.disabled = false;
+        submit.removeAttribute("aria-disabled");
+      }
+      return;
+    }
+
+    let settled = false;
+    try {
+      const data = await api.getOrder(returnParams.order);
+      const ui = mapOrderPaymentReturnMessage(data.order, returnParams.payment);
+      settled = Boolean(data.order && data.order.paymentSettled);
+      setStatus(statusEl, ui.text, ui.isError);
+    } catch (err) {
+      if (returnParams.payment === "success") {
+        setStatus(statusEl, t("paymentReturnPending"), false);
+      } else if (returnParams.payment === "failed") {
+        setStatus(statusEl, t("paymentReturnFailed"), true);
+      } else if (returnParams.payment === "invalid") {
+        setStatus(statusEl, t("paymentReturnInvalid"), true);
+      } else if (err && err.status === 401) {
+        setStatus(statusEl, t("sessionExpired"), true);
+      } else {
+        setStatus(statusEl, t("paymentReturnUnknown"), true);
+      }
+    }
+
+    if (submit && !settled) {
+      submit.disabled = false;
+      submit.removeAttribute("aria-disabled");
+    }
   }
 
   function consumeAuthErrorParam() {
@@ -1352,6 +1453,9 @@
     const submit = document.querySelector("[data-academy-checkout-submit]");
     if (!document.body.classList.contains("is-auth-ready")) return;
 
+    const paymentReturn = consumePaymentReturnParams();
+    await resolvePaymentReturnStatus(paymentReturn, status, submit);
+
     try {
       const { course } = await api.getCourse(slug);
       const updatePrice = () => {
@@ -1380,7 +1484,9 @@
         if (activeSubmit) return;
         activeSubmit = true;
         submit.disabled = true;
-        setStatus(status, t("paymentSoon"), false);
+        submit.setAttribute("aria-disabled", "true");
+        let redirectingToHyp = false;
+        setStatus(status, t("checkoutCreating"), false);
         try {
           await api.getMe();
         } catch {
@@ -1390,6 +1496,7 @@
           });
           activeSubmit = false;
           submit.disabled = false;
+          submit.removeAttribute("aria-disabled");
           return;
         }
         const owns = await studentOwnsCourse(slug);
@@ -1401,14 +1508,30 @@
         const currency = picked ? picked.value : "ILS";
         const key = `checkout-${slug}-${currency}-${Date.now()}`;
         try {
-          await api.checkoutSession({ courseSlug: slug, currency }, key);
-          setStatus(status, t("paymentSoon"), false);
+          const session = await api.checkoutSession(
+            { courseSlug: slug, currency, returnLocale: api.locale() },
+            key,
+          );
+          const checkoutUrl = session && session.checkoutUrl;
+          if (!session || session.checkoutAvailable === false || !checkoutUrl) {
+            setStatus(status, t("paymentReturnNoUrl"), true);
+            return;
+          }
+          if (!isTrustedHypCheckoutUrl(checkoutUrl)) {
+            setStatus(status, t("paymentReturnUntrusted"), true);
+            return;
+          }
+          redirectingToHyp = true;
+          setStatus(status, t("paymentRedirecting"), false);
+          window.location.assign(checkoutUrl);
         } catch (err) {
-          if (err.code === "payment_provider_unavailable") setStatus(status, t("checkoutUnavailable"), false);
+          if (err.code === "payment_provider_unavailable")
+            setStatus(status, t("checkoutUnavailable"), false);
           else if (err.code === "already_enrolled") {
             setStatus(status, t("alreadyEnrolled"), false);
             window.setTimeout(() => window.location.assign(libraryHref()), 900);
-          } else if (err.code === "pending_order_exists") setStatus(status, t("paymentSoon"), false);
+          } else if (err.code === "pending_order_exists")
+            setStatus(status, t("paymentReturnPending"), false);
           else if (err.code === "commerce_not_ready" || err.code === "commerce_disabled")
             setStatus(status, t("commerceNotReady"), false);
           else if (err.status === 401) {
@@ -1418,8 +1541,11 @@
             });
           } else setStatus(status, mapAuthError(err), true);
         } finally {
-          activeSubmit = false;
-          submit.disabled = false;
+          if (!redirectingToHyp) {
+            activeSubmit = false;
+            submit.disabled = false;
+            submit.removeAttribute("aria-disabled");
+          }
         }
       });
     }

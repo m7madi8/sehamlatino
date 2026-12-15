@@ -1208,7 +1208,10 @@
     if (!video) return;
 
     const hasPoster = Boolean(media.querySelector(".academy-flagship-poster"));
-    const eager = media.hasAttribute("data-living-eager") || !hasPoster;
+    const lazySrc = video.getAttribute("data-src");
+    const inlineSrc = video.getAttribute("src");
+    const lazyMarked = Boolean(lazySrc) && !inlineSrc;
+    const eager = media.hasAttribute("data-living-eager") || (!hasPoster && !lazyMarked);
     const perfDiag = window.__sehamPerfDiag || null;
     const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const saveData =
@@ -1217,8 +1220,6 @@
     const coarsePointer = matchMedia("(pointer: coarse)").matches;
     const narrowView = matchMedia("(max-width: 760px)").matches;
     const needsGesture = coarsePointer && narrowView && !reduceMotion && !saveData;
-    const lazySrc = video.getAttribute("data-src");
-    const inlineSrc = video.getAttribute("src");
     const viewPlayRatio = eager
       ? 0.06
       : needsGesture

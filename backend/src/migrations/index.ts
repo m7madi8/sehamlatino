@@ -5,8 +5,13 @@ import * as migration_20261128_170500_phase06_bunny_lessons from './20261128_170
 import * as migration_20261128_171159_phase07_commerce from './20261128_171159_phase07_commerce';
 import * as migration_20261128_193928_phase10_learning_progress from './20261128_193928_phase10_learning_progress';
 import * as migration_20261128_195923_phase11_gift_commerce from './20261128_195923_phase11_gift_commerce';
-import * as migration_20261129_120000_phase115_transactional_hardening from './20261129_120000_phase115_transactional_hardening';
 import * as migration_20261128_230000_phase12b_production_foundation from './20261128_230000_phase12b_production_foundation';
+import * as migration_20261129_120000_phase115_transactional_hardening from './20261129_120000_phase115_transactional_hardening';
+import * as migration_20261203_195500_phase13a_enrollment_expired_enum from './20261203_195500_phase13a_enrollment_expired_enum';
+import * as migration_20261203_200000_phase13_database_integrity from './20261203_200000_phase13_database_integrity';
+import * as migration_20261211_233104_phase2c_private_lessons from './20261211_233104_phase2c_private_lessons';
+import * as migration_20261212_020000_phase2d_resend_email from './20261212_020000_phase2d_resend_email';
+import * as migration_20261212_120000_phase2f_commerce_invoices from './20261212_120000_phase2f_commerce_invoices';
 
 export const migrations = [
   {
@@ -45,13 +50,38 @@ export const migrations = [
     name: '20261128_195923_phase11_gift_commerce',
   },
   {
+    up: migration_20261128_230000_phase12b_production_foundation.up,
+    down: migration_20261128_230000_phase12b_production_foundation.down,
+    name: '20261128_230000_phase12b_production_foundation',
+  },
+  {
     up: migration_20261129_120000_phase115_transactional_hardening.up,
     down: migration_20261129_120000_phase115_transactional_hardening.down,
     name: '20261129_120000_phase115_transactional_hardening',
   },
   {
-    up: migration_20261128_230000_phase12b_production_foundation.up,
-    down: migration_20261128_230000_phase12b_production_foundation.down,
-    name: '20261128_230000_phase12b_production_foundation',
+    up: migration_20261203_195500_phase13a_enrollment_expired_enum.up,
+    down: migration_20261203_195500_phase13a_enrollment_expired_enum.down,
+    name: '20261203_195500_phase13a_enrollment_expired_enum',
+  },
+  {
+    up: migration_20261203_200000_phase13_database_integrity.up,
+    down: migration_20261203_200000_phase13_database_integrity.down,
+    name: '20261203_200000_phase13_database_integrity',
+  },
+  {
+    up: migration_20261211_233104_phase2c_private_lessons.up,
+    down: migration_20261211_233104_phase2c_private_lessons.down,
+    name: '20261211_233104_phase2c_private_lessons'
+  },
+  {
+    up: migration_20261212_020000_phase2d_resend_email.up,
+    down: migration_20261212_020000_phase2d_resend_email.down,
+    name: '20261212_020000_phase2d_resend_email',
+  },
+  {
+    up: migration_20261212_120000_phase2f_commerce_invoices.up,
+    down: migration_20261212_120000_phase2f_commerce_invoices.down,
+    name: '20261212_120000_phase2f_commerce_invoices',
   },
 ];

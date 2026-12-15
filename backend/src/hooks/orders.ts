@@ -2,6 +2,7 @@ import type { CollectionBeforeChangeHook } from 'payload'
 
 import { generateOrderReference } from '@/lib/order-reference'
 import { ORDER_STATUSES, PAYMENT_STATUSES, FULFILLMENT_STATUSES } from '@/lib/commerce-constants'
+import { assertIntegerMinor, assertIntegerMinorFields } from '@/lib/money-minor'
 
 const IMMUTABLE_AFTER_CREATE = new Set([
   'orderReference',
@@ -30,7 +31,24 @@ export const protectOrderFinancialIntegrity: CollectionBeforeChangeHook = ({
   req,
 }) => {
   if (!data) return data
-  if (operation === 'create') return data
+
+  if (operation === 'create') {
+    assertIntegerMinorFields({
+      subtotalMinor: data.subtotalMinor,
+      discountMinor: data.discountMinor,
+      taxMinor: data.taxMinor,
+      totalMinor: data.totalMinor,
+    })
+    const items = Array.isArray(data.items) ? data.items : []
+    for (const [index, item] of items.entries()) {
+      const row = item as Record<string, unknown>
+      assertIntegerMinor(row.unitPriceMinor, `items[${index}].unitPriceMinor`)
+      assertIntegerMinor(row.lineTotalMinor, `items[${index}].lineTotalMinor`)
+      if (row.quantity != null) assertIntegerMinor(row.quantity, `items[${index}].quantity`)
+    }
+    return data
+  }
+
   if (!originalDoc) return data
 
   const system = req?.context?.commerceSystem === true
@@ -58,8 +76,8 @@ export const protectOrderFinancialIntegrity: CollectionBeforeChangeHook = ({
     }
   }
 
-  if (data.totalMinor != null && !Number.isInteger(data.totalMinor)) {
-    throw new Error('totalMinor must be an integer.')
+  if (data.totalMinor != null) {
+    assertIntegerMinor(data.totalMinor, 'totalMinor')
   }
 
   void PAYMENT_STATUSES

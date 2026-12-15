@@ -75,7 +75,20 @@
     }
   }
 
+  function armGiftArt() {
+    const img = dialog.querySelector(".slg-gift-bg img[data-src]");
+    if (!img) return;
+    const picture = img.closest("picture");
+    if (picture) {
+      picture.querySelectorAll("source[data-srcset]").forEach(function (source) {
+        if (!source.getAttribute("srcset")) source.srcset = source.getAttribute("data-srcset");
+      });
+    }
+    if (!img.getAttribute("src")) img.src = img.getAttribute("data-src");
+  }
+
   function reveal() {
+    armGiftArt();
     if (dialog.open && !dialog.matches(":modal")) {
       suppressClose = true;
       dialog.close();

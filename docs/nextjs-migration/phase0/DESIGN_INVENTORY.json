@@ -1,0 +1,115 @@
+{
+  "sharedChrome": {
+    "header": {
+      "description": "Inline site header + dialog#sl-menu (sl-menu.css, wired in studio.js)",
+      "css": [
+        "css/studio.css",
+        "css/sl-menu.css"
+      ],
+      "js": [
+        "js/studio.js",
+        "js/preloader.js",
+        "js/seham-numerals.js"
+      ]
+    },
+    "footer": {
+      "description": "Signature footer block + footer-signature.css on marketing pages",
+      "css": [
+        "css/footer-signature.css"
+      ]
+    },
+    "academyShell": {
+      "description": "Catalog, auth gate, checkout, library, lesson player integrations",
+      "css": [
+        "css/academy-integration.css",
+        "css/auth-gate.css",
+        "css/library.css"
+      ],
+      "js": [
+        "js/academy-api.js",
+        "js/academy-messages.js",
+        "js/academy-integration.js",
+        "js/academy-player.js",
+        "js/academy-gift-redeem.js",
+        "js/hyp-checkout.js"
+      ]
+    },
+    "motion": {
+      "description": "Lenis (desktop wheel), optional GSAP stack via ?motion= / ?perf= profiles",
+      "css": [
+        "css/seham-motion.css",
+        "css/preloader.css"
+      ],
+      "js": [
+        "js/seham-motion.js",
+        "js/seham-perf-diag.js",
+        "vendor/lenis.min.js",
+        "vendor/gsap.min.js"
+      ]
+    }
+  },
+  "breakpoints": [
+    {
+      "note": "Primary layout bands in studio.css"
+    },
+    {
+      "max": "520px"
+    },
+    {
+      "max": "480px"
+    },
+    {
+      "max": "780px"
+    },
+    {
+      "max": "900px"
+    },
+    {
+      "max": "1099.98px"
+    },
+    {
+      "max": "1100px"
+    },
+    {
+      "max": "1180px",
+      "min": "821px"
+    },
+    {
+      "min": "761px"
+    },
+    {
+      "min": "1100px",
+      "max": "1439.98px"
+    },
+    {
+      "min": "1200px"
+    },
+    {
+      "min": "1367px"
+    },
+    {
+      "min": "1440px"
+    },
+    {
+      "min": "1920px"
+    },
+    {
+      "note": "Phase 0 screenshot widths: 375, 768, 1280, 1440"
+    }
+  ],
+  "fonts": [
+    {
+      "family": "Alegre Script Pro",
+      "file": "css/fonts/alegre-script-pro.woff2"
+    },
+    {
+      "family": "Afeesh",
+      "file": "css/fonts/afeesh.ttf"
+    },
+    {
+      "note": "Additional UI fonts loaded via <link> in studio.js (see js/studio.js inject)"
+    }
+  ],
+  "cssBundleCount": 22,
+  "jsBundleCount": 17
+}

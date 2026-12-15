@@ -8,6 +8,8 @@ import {
 } from '../access/commerce'
 import { DISPLAY_CURRENCIES } from '@/lib/catalog-currency'
 import { PAYMENT_RECORD_STATUSES, PAYMENT_VERIFICATION_STATUSES } from '@/lib/commerce-constants'
+import { assertAmountMinorInteger } from '@/hooks/money-minor'
+import { protectPaymentIntegrity } from '@/hooks/payments'
 
 export const Payments: CollectionConfig = {
   slug: 'payments',
@@ -20,10 +22,14 @@ export const Payments: CollectionConfig = {
   access: {
     create: commerceCreateDenied,
     read: paymentsRead,
+    /** Updates run through settlement services (overrideAccess + commerceSystem); hook enforces field-level rules. */
     update: ordersUpdateStaffOnly,
     delete: commerceDeleteDenied,
   },
   timestamps: true,
+  hooks: {
+    beforeChange: [assertAmountMinorInteger, protectPaymentIntegrity],
+  },
   graphQL: {
     disableMutations: true,
   },

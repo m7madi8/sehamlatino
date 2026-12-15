@@ -45,6 +45,11 @@ export const NOTIFICATION_TYPES = [
   'gift_delivery',
   'gift_redemption_confirmation',
   'admin_alert',
+  'private_lesson_request_received',
+  'private_lesson_request_approved',
+  'private_lesson_request_rejected',
+  'payment_confirmation',
+  'invoice_email',
 ] as const
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number]
 

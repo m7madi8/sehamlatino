@@ -21,7 +21,8 @@ function baseEnv(overrides: Partial<AcademyEnv> = {}): AcademyEnv {
     GIFT_CODE_PEPPER: 'pepper-with-enough-length',
     EMAIL_PROVIDER: 'resend',
     EMAIL_API_KEY: 're_test',
-    EMAIL_FROM: 'Academy <notify@example.com>',
+    EMAIL_FROM: 'Seham Latino <seham@sehamlatino.co>',
+    EMAIL_REPLY_TO: 'seham@sehamlatino.co',
     NOTIFICATION_WORKER_BATCH_SIZE: 10,
     NOTIFICATION_MAX_ATTEMPTS: 8,
     ...overrides,
@@ -55,5 +56,11 @@ describe('production environment validation', () => {
     expect(() =>
       assertProductionSafeEnv(baseEnv({ EMAIL_PROVIDER: 'console', EMAIL_API_KEY: undefined })),
     ).toThrow(/console/)
+  })
+
+  it('rejects non-Seham EMAIL_FROM in production', () => {
+    expect(() =>
+      assertProductionSafeEnv(baseEnv({ EMAIL_FROM: 'Academy <notify@example.com>' })),
+    ).toThrow(/EMAIL_FROM/)
   })
 })

@@ -3,6 +3,8 @@ import type { CollectionConfig } from 'payload'
 import { commerceCreateDenied, commerceDeleteDenied, refundsRead, ordersUpdateStaffOnly } from '../access/commerce'
 import { DISPLAY_CURRENCIES } from '@/lib/catalog-currency'
 import { REFUND_STATUSES } from '@/lib/commerce-constants'
+import { assertAmountMinorInteger } from '@/hooks/money-minor'
+import { protectRefundIntegrity } from '@/hooks/refunds'
 
 export const Refunds: CollectionConfig = {
   slug: 'refunds',
@@ -19,6 +21,9 @@ export const Refunds: CollectionConfig = {
     delete: commerceDeleteDenied,
   },
   timestamps: true,
+  hooks: {
+    beforeChange: [assertAmountMinorInteger, protectRefundIntegrity],
+  },
   graphQL: {
     disableMutations: true,
   },

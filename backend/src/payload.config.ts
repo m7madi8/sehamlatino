@@ -17,11 +17,14 @@ import { Enrollments } from './collections/Enrollments'
 import { Orders } from './collections/Orders'
 import { Payments } from './collections/Payments'
 import { Refunds } from './collections/Refunds'
+import { CommerceInvoices } from './collections/CommerceInvoices'
 import { CheckoutIdempotency } from './collections/CheckoutIdempotency'
 import { LessonProgress } from './collections/LessonProgress'
 import { GiftProducts } from './collections/GiftProducts'
 import { GiftVouchers } from './collections/GiftVouchers'
 import { NotificationOutbox } from './collections/NotificationOutbox'
+import { PrivateLessonOfferings } from './collections/PrivateLessonOfferings'
+import { PrivateLessonRequests } from './collections/PrivateLessonRequests'
 import { AcademySettings } from './globals/AcademySettings'
 import { ADMIN_COOKIE_PREFIX } from './lib/constants'
 import { buildPgPoolConfig, isLocalDatabaseUrl, sanitizeDatabaseError } from './lib/database-connection'
@@ -80,10 +83,13 @@ export default buildConfig({
     LessonProgress,
     GiftProducts,
     GiftVouchers,
+    PrivateLessonOfferings,
+    PrivateLessonRequests,
     NotificationOutbox,
     Orders,
     Payments,
     Refunds,
+    CommerceInvoices,
     CheckoutIdempotency,
     SecurityAuditLogs,
     Media,

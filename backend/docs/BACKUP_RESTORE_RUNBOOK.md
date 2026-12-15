@@ -37,7 +37,32 @@ Safety gate: refuses databases without `restore` or `test` in the name unless `-
 3. Redeploy previous application image if schema incompatible.
 4. Run `npm run migrate:status` before re-attempting.
 
+## Isolated restore verification procedure (safe drill)
+
+**Documented capability ≠ tested capability.** Only claim a restore was verified after completing this drill against a disposable database.
+
+1. Provision disposable local Postgres (`backend/docker-compose.yml`) — never Neon:
+   ```bash
+   docker compose -f backend/docker-compose.yml up -d postgres
+   npx tsx scripts/ops/provision-test-db.mts
+   ```
+2. Create a dedicated restore target DB name containing `restore` (example: `seham_latino_restore`) on **127.0.0.1** only.
+3. Take a dump from the intended source using a **local/direct** URL pointed at a disposable copy, or from Neon only after cloning into a throwaway Neon branch dedicated to drills — never restore into the live development/production branch.
+4. Point `DATABASE_URL` at the disposable restore DB and run:
+   ```bash
+   npm run ops:pg-restore -- ./backups/<dump>.dump
+   ```
+5. Verify: table count, `payload_migrations` rows, sample enrollment/order counts, app `migrate:status`.
+6. Drop the disposable restore database when finished.
+
+Hard refusals:
+
+- Do not restore into Neon development/production branches.
+- Do not use `--force` against shared environments.
+- Do not run write/integration tests against Neon.
+
 ## Limitations
 
 - Point-in-time recovery requires managed PostgreSQL PITR (not scripted here).
 - Email outbox after restore may duplicate sends if worker runs — pause worker during restore.
+- Backup/restore scripts are inspected and safety-gated; a successful dump→restore drill must be recorded separately before calling restore “verified”.

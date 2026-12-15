@@ -56,10 +56,12 @@ export const Enrollments: CollectionConfig = {
       options: [
         { label: 'Scheduled', value: 'scheduled' },
         { label: 'Active', value: 'active' },
+        { label: 'Expired', value: 'expired' },
         { label: 'Revoked', value: 'revoked' },
       ],
       admin: {
-        description: 'Persisted administrative state. `expired` is calculated from expiresAt at request time.',
+        description:
+          'Persisted state. Natural expiry is persisted as `expired` so at most one scheduled/active row exists per student+course; historical expired/revoked rows are retained.',
       },
     },
     {

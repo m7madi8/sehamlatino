@@ -17,6 +17,10 @@ import { intlLocale, t, tf } from '@/academy-os/i18n/messages'
 import { formatDate, formatDateTime, formatMinorAmount } from '@/academy-os/lib/format'
 import { personInitials } from '@/academy-os/lib/initials'
 import {
+  loadPaymentsForStudent,
+  loadPrivateLessonRequestsForStudent,
+} from '@/academy-os/lib/commerce-os-queries'
+import {
   ENROLLMENTS_COLLECTION,
   LESSON_PROGRESS_COLLECTION,
   ORDERS_COLLECTION,
@@ -39,7 +43,7 @@ export default async function StudentProfilePage({ params }: { params: Params })
     .catch(() => null)
   if (!student) notFound()
 
-  const [enrollments, orders, progressRows] = await Promise.all([
+  const [enrollments, orders, progressRows, paymentRows, privateLessons] = await Promise.all([
     payload.find({
       collection: ENROLLMENTS_COLLECTION,
       where: { student: { equals: studentId } },
@@ -66,6 +70,8 @@ export default async function StudentProfilePage({ params }: { params: Params })
       locale,
       overrideAccess: true,
     }),
+    loadPaymentsForStudent(payload, studentId),
+    loadPrivateLessonRequestsForStudent(payload, studentId, student.email),
   ])
 
   const courseProgress = (
@@ -89,6 +95,8 @@ export default async function StudentProfilePage({ params }: { params: Params })
   const fullName = [student.firstName, student.lastName].filter(Boolean).join(' ') || student.email
   type Enrollment = (typeof enrollments.docs)[number]
   type Order = (typeof orders.docs)[number]
+  type Payment = (typeof paymentRows.docs)[number]
+  type Plr = (typeof privateLessons.docs)[number]
 
   return (
     <>
@@ -242,6 +250,95 @@ export default async function StudentProfilePage({ params }: { params: Params })
                   </div>
                 ) : null}
               </div>
+            )}
+          </SectionPanel>
+
+          <SectionPanel title={t(locale, 'profilePayments')} flush>
+            {paymentRows.docs.length === 0 ? (
+              <p className="os-panel__empty-line os-muted">{t(locale, 'noPaymentsYet')}</p>
+            ) : (
+              <DataTable<Payment>
+                bare
+                caption={t(locale, 'profilePayments')}
+                rows={paymentRows.docs}
+                rowKey={(p) => p.id}
+                columns={[
+                  {
+                    key: 'ref',
+                    header: t(locale, 'colReference'),
+                    primary: true,
+                    render: (p) => (
+                      <Link href={`/os/payments/${p.id}`} className="os-table__primary os-mono">
+                        {p.providerTransactionReference || `#${p.id}`}
+                      </Link>
+                    ),
+                  },
+                  {
+                    key: 'order',
+                    header: t(locale, 'navOrders'),
+                    render: (p) => {
+                      const order = typeof p.order === 'object' ? p.order : null
+                      return order ? (
+                        <Link href={`/os/orders/${order.id}`} className="os-mono">
+                          {order.orderReference}
+                        </Link>
+                      ) : (
+                        '—'
+                      )
+                    },
+                  },
+                  {
+                    key: 'verification',
+                    header: t(locale, 'colVerification'),
+                    render: (p) => (
+                      <EnumBadge domain="paymentVerification" value={p.verificationStatus} locale={locale} />
+                    ),
+                  },
+                  {
+                    key: 'amount',
+                    header: t(locale, 'colAmount'),
+                    numeric: true,
+                    render: (p) => formatMinorAmount(p.amountMinor, p.currency, intl),
+                  },
+                ]}
+              />
+            )}
+          </SectionPanel>
+
+          <SectionPanel title={t(locale, 'profilePrivateLessons')} flush>
+            {privateLessons.docs.length === 0 ? (
+              <p className="os-panel__empty-line os-muted">{t(locale, 'paymentTimelineEmpty')}</p>
+            ) : (
+              <DataTable<Plr>
+                bare
+                caption={t(locale, 'profilePrivateLessons')}
+                rows={privateLessons.docs}
+                rowKey={(r) => r.id}
+                columns={[
+                  {
+                    key: 'ref',
+                    header: t(locale, 'colReference'),
+                    primary: true,
+                    render: (r) => (
+                      <Link href={`/os/private-lessons/${r.id}`} className="os-table__primary os-mono">
+                        {r.requestReference}
+                      </Link>
+                    ),
+                  },
+                  {
+                    key: 'status',
+                    header: t(locale, 'colStatus'),
+                    render: (r) => (
+                      <EnumBadge domain="privateLessonRequestStatus" value={r.status} locale={locale} />
+                    ),
+                  },
+                  {
+                    key: 'date',
+                    header: t(locale, 'colDate'),
+                    render: (r) => formatDate(r.createdAt, intl),
+                  },
+                ]}
+              />
             )}
           </SectionPanel>
 

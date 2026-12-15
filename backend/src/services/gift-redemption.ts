@@ -6,6 +6,10 @@ import { giftCodeMatches, hashGiftCode, normalizeGiftCodeInput } from '@/lib/gif
 import { withPgTransaction } from '@/lib/pg-pool'
 import type { GiftVoucher, Student } from '@/payload-types'
 import { recordSecurityAudit } from '@/services/audit-log'
+import {
+  isEnrollmentUniqueViolation,
+  prepareEnrollmentGrantSlot,
+} from '@/services/enrollment-integrity'
 import { getStudentCourseEntitlement } from '@/services/entitlement'
 
 export class GiftRedemptionError extends Error {
@@ -193,39 +197,60 @@ export async function redeemGiftVoucher(
     let enrollmentId: number | null = null
     if (isDigital && courseId != null) {
       const sourceRef = `gift-voucher-${locked.id}`
-      const insert = await client.query<{ id: number }>(
-        `INSERT INTO enrollments (
-          student_id,
-          course_id,
-          status,
-          source,
-          source_reference,
-          starts_at,
-          access_policy_snapshot_kind,
-          access_policy_snapshot_value,
-          access_policy_snapshot_course_id,
-          access_policy_snapshot_course_slug,
-          access_policy_snapshot_snapshotted_at,
-          updated_at,
-          created_at
-        ) VALUES (
-          $1, $2, 'active', 'gift', $3, $4,
-          $5::enum_enrollments_access_policy_snapshot_kind,
-          $6, $7, $8, $4, now(), now()
+      const slot = await prepareEnrollmentGrantSlot(client, student.id, courseId, now)
+      if (slot.blockingId != null) {
+        throw new GiftRedemptionError(
+          'You already have access to this course.',
+          'already_enrolled',
+          409,
         )
-        ON CONFLICT (source_reference) DO NOTHING
-        RETURNING id`,
-        [
-          student.id,
-          courseId,
-          sourceRef,
-          now.toISOString(),
-          locked.access_duration_kind,
-          locked.access_duration_value,
-          courseId,
-          locked.course_slug,
-        ],
-      )
+      }
+
+      let insert
+      try {
+        insert = await client.query<{ id: number }>(
+          `INSERT INTO enrollments (
+            student_id,
+            course_id,
+            status,
+            source,
+            source_reference,
+            starts_at,
+            access_policy_snapshot_kind,
+            access_policy_snapshot_value,
+            access_policy_snapshot_course_id,
+            access_policy_snapshot_course_slug,
+            access_policy_snapshot_snapshotted_at,
+            updated_at,
+            created_at
+          ) VALUES (
+            $1, $2, 'active', 'gift', $3, $4,
+            $5::enum_enrollments_access_policy_snapshot_kind,
+            $6, $7, $8, $4, now(), now()
+          )
+          ON CONFLICT (source_reference) DO NOTHING
+          RETURNING id`,
+          [
+            student.id,
+            courseId,
+            sourceRef,
+            now.toISOString(),
+            locked.access_duration_kind,
+            locked.access_duration_value,
+            courseId,
+            locked.course_slug,
+          ],
+        )
+      } catch (err) {
+        if (isEnrollmentUniqueViolation(err)) {
+          throw new GiftRedemptionError(
+            'You already have access to this course.',
+            'already_enrolled',
+            409,
+          )
+        }
+        throw err
+      }
 
       if (insert.rowCount === 0) {
         const existingEnroll = await client.query<{ id: number }>(

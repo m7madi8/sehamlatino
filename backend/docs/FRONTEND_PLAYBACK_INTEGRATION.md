@@ -68,7 +68,7 @@ Frontend must not infer ownership from catalog data; only this endpoint (or futu
 
 ## Lesson detail API (existing)
 
-`GET /api/academy/v1/me/lessons/:id` continues to return metadata with `playable: false` and **no** `bunnyVideoId`. Video URLs come only from the playback route.
+`GET /api/academy/v1/me/lessons/:id` returns metadata with **no** `bunnyVideoId`. `playable` mirrors asset readiness (`videoConfigured`) and does **not** grant a stream URL — signed embeds come only from the playback route after enrollment checks.
 
 ## Security
 

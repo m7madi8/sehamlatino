@@ -324,9 +324,10 @@ describe('Commerce engine (Phase 07)', () => {
   })
 
   it('excludes pending orders from verified revenue', async () => {
+    const baseline = await summarizeVerifiedRevenueByCurrency(payload)
     await createCommerceReadyCourse()
     const totals = await summarizeVerifiedRevenueByCurrency(payload)
-    expect(totals.USD.paidOrders).toBe(0)
-    expect(totals.USD.grossMinor).toBe(0)
+    expect(totals.USD.paidOrders).toBe(baseline.USD.paidOrders)
+    expect(totals.USD.grossMinor).toBe(baseline.USD.grossMinor)
   })
 })

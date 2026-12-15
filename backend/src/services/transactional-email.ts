@@ -1,13 +1,20 @@
 import type { Payload } from 'payload'
 
+import { renderNotificationEmail } from '@/email/templates/registry'
 import { NOTIFICATION_OUTBOX_COLLECTION } from '@/lib/constants'
+import { resolveResendApiKey } from '@/lib/email-credentials'
 import { getEnv } from '@/lib/env'
 import type { NotificationType } from '@/lib/gift-constants'
-import { escapeHtml } from '@/lib/escape-html'
-import { giftDeliveryTemplate } from '@/email/templates/gift-delivery'
-import { giftRedemptionTemplate } from '@/email/templates/gift-redemption'
-import { markNotificationFailed } from '@/lib/notification-outbox-state'
-import { sendViaResend } from '@/services/email-providers/resend'
+import { isValidEmail, normalizeEmail } from '@/lib/normalize-email'
+import { isPgUniqueViolation } from '@/lib/private-lesson-idempotency'
+import { resendRequestTimeoutMs, withClaimLeaseRenewal } from '@/lib/notification-claim-lease'
+import {
+  isNotificationClaimToken,
+  patchOutboxIfClaimHeld,
+  patchOutboxWithoutActiveClaim,
+} from '@/lib/notification-outbox-claim'
+import { markNotificationFailed, markNotificationFailedForClaim } from '@/lib/notification-outbox-state'
+import { sendViaResend, sanitizeProviderReason } from '@/services/email-providers/resend'
 
 export type NotificationEnqueueInput = {
   eventReference: string
@@ -21,6 +28,7 @@ export type EmailSendResult =
   | { status: 'sent'; providerReference: string | null }
   | { status: 'not_configured' }
   | { status: 'failed'; reason: string }
+  | { status: 'skipped'; reason: string }
 
 export function emailProviderConfigured(): boolean {
   const env = getEnv()
@@ -38,6 +46,16 @@ export async function enqueueNotification(
   payload: Payload,
   input: NotificationEnqueueInput,
 ): Promise<void> {
+  const recipient = normalizeEmail(input.recipient)
+  if (!isValidEmail(recipient)) {
+    payload.logger.warn({
+      msg: 'notification_enqueue_invalid_recipient',
+      eventReference: input.eventReference,
+      notificationType: input.notificationType,
+    })
+    return
+  }
+
   const existing = await payload.find({
     collection: NOTIFICATION_OUTBOX_COLLECTION,
     where: { eventReference: { equals: input.eventReference } },
@@ -46,57 +64,143 @@ export async function enqueueNotification(
   })
   if (existing.docs[0]) return
 
-  await payload.create({
+  try {
+    await payload.create({
+      collection: NOTIFICATION_OUTBOX_COLLECTION,
+      data: {
+        eventReference: input.eventReference,
+        notificationType: input.notificationType,
+        recipient,
+        locale: input.locale,
+        status: emailProviderConfigured() ? 'queued' : 'not_configured',
+        attemptCount: 0,
+        payloadSummary: input.payloadSummary ?? {},
+      },
+      overrideAccess: true,
+    })
+  } catch (err) {
+    if (isPgUniqueViolation(err, 'event_reference')) return
+    const dup =
+      err instanceof Error &&
+      /event_reference|eventReference/i.test(err.message) &&
+      /duplicate|unique|invalid/i.test(err.message)
+    if (dup) return
+    throw err
+  }
+}
+
+export type DispatchQueuedEmailOptions = {
+  /** Present when called from the notification worker after atomic claim. */
+  claimToken?: string
+}
+
+async function assertClaimHeld(
+  payload: Payload,
+  rowId: number,
+  claimToken: string,
+): Promise<{ ok: true; attemptCount: number } | { ok: false; reason: string }> {
+  const fresh = await payload.findByID({
     collection: NOTIFICATION_OUTBOX_COLLECTION,
-    data: {
-      eventReference: input.eventReference,
-      notificationType: input.notificationType,
-      recipient: input.recipient.toLowerCase(),
-      locale: input.locale,
-      status: emailProviderConfigured() ? 'queued' : 'not_configured',
-      attemptCount: 0,
-      payloadSummary: input.payloadSummary ?? {},
-    },
+    id: rowId,
     overrideAccess: true,
   })
+  if (fresh.status === 'sent') return { ok: false, reason: 'already_sent' }
+  if (fresh.providerReference !== claimToken) return { ok: false, reason: 'claim_lost' }
+  return { ok: true, attemptCount: fresh.attemptCount ?? 0 }
 }
 
 export async function dispatchQueuedEmail(
   payload: Payload,
   rowId: number,
+  options?: DispatchQueuedEmailOptions,
 ): Promise<EmailSendResult> {
+  const claimToken = options?.claimToken
   const row = await payload.findByID({
     collection: NOTIFICATION_OUTBOX_COLLECTION,
     id: rowId,
     overrideAccess: true,
   })
 
+  if (row.status === 'sent') {
+    return { status: 'skipped', reason: 'already_sent' }
+  }
+
+  if (claimToken) {
+    if (row.providerReference !== claimToken) {
+      return { status: 'skipped', reason: 'claim_lost' }
+    }
+    if (row.status !== 'processing') {
+      return { status: 'skipped', reason: `status_${row.status}` }
+    }
+  } else if (row.status === 'processing' || isNotificationClaimToken(row.providerReference)) {
+    return { status: 'skipped', reason: 'still_processing' }
+  }
+
+  const dispatchableStatuses = new Set(['queued', 'failed', 'not_configured'])
+  if (!claimToken && !dispatchableStatuses.has(String(row.status))) {
+    return { status: 'skipped', reason: `status_${row.status}` }
+  }
+
+  if (!isValidEmail(row.recipient)) {
+    const reason = 'invalid_recipient'
+    if (claimToken) {
+      await markNotificationFailedForClaim(payload, rowId, claimToken, reason, row.attemptCount ?? 0, {
+        permanent: true,
+      })
+    } else {
+      await markNotificationFailed(payload, rowId, reason, row.attemptCount ?? 0, { permanent: true })
+    }
+    return { status: 'failed', reason }
+  }
+
   if (!emailProviderConfigured()) {
-    await payload.update({
-      collection: NOTIFICATION_OUTBOX_COLLECTION,
-      id: rowId,
-      data: { status: 'not_configured' },
-      overrideAccess: true,
-    })
+    if (claimToken) {
+      await patchOutboxIfClaimHeld(rowId, claimToken, {
+        status: 'not_configured',
+        providerReference: null,
+      })
+    } else {
+      await patchOutboxWithoutActiveClaim(rowId, {
+        status: 'not_configured',
+        providerReference: null,
+      })
+    }
     return { status: 'not_configured' }
   }
 
+  const env = getEnv()
   const locale = row.locale === 'en' ? 'en' : 'ar'
-  let rendered: { subject: string; html: string; text: string }
+  const summary = (row.payloadSummary ?? {}) as Record<string, unknown>
+  const renderedResult = renderNotificationEmail(row.notificationType as NotificationType, locale, summary, {
+    allowedOrigins: [env.FRONTEND_URL, env.SERVER_URL],
+  })
 
-  if (row.notificationType === 'gift_delivery') {
-    rendered = giftDeliveryTemplate(locale, row.payloadSummary as { recipientName?: string })
-  } else if (row.notificationType === 'gift_redemption_confirmation') {
-    rendered = giftRedemptionTemplate(locale, row.payloadSummary as { courseTitle?: string })
-  } else {
-    rendered = {
-      subject: locale === 'ar' ? 'إشعار من أكاديمية سهام' : 'Seham Academy notification',
-      html: `<p>${escapeHtml('Notification pending template.')}</p>`,
-      text: 'Notification pending template.',
+  if (!renderedResult.ok) {
+    const permanent =
+      renderedResult.reason === 'invoice_url_not_ready' ||
+      renderedResult.reason === 'template_not_implemented' ||
+      renderedResult.reason === 'unknown_notification_type'
+    if (claimToken) {
+      await markNotificationFailedForClaim(payload, rowId, claimToken, renderedResult.reason, row.attemptCount ?? 0, {
+        permanent,
+      })
+    } else {
+      await markNotificationFailed(payload, rowId, renderedResult.reason, row.attemptCount ?? 0, {
+        permanent,
+      })
     }
+    return permanent
+      ? { status: 'skipped', reason: renderedResult.reason }
+      : { status: 'failed', reason: renderedResult.reason }
   }
 
-  const env = getEnv()
+  const rendered = renderedResult.email
+
+  if (claimToken) {
+    const held = await assertClaimHeld(payload, rowId, claimToken)
+    if (!held.ok) return { status: 'skipped', reason: held.reason }
+  }
+
   const attemptCount = (row.attemptCount ?? 0) + 1
 
   if (env.EMAIL_PROVIDER === 'console' || env.EMAIL_PROVIDER === 'stub') {
@@ -108,58 +212,99 @@ export async function dispatchQueuedEmail(
       notificationType: row.notificationType,
     })
 
-    await payload.update({
-      collection: NOTIFICATION_OUTBOX_COLLECTION,
-      id: rowId,
-      data: {
+    const sentAt = new Date().toISOString()
+    if (claimToken) {
+      const ok = await patchOutboxIfClaimHeld(rowId, claimToken, {
         status: 'sent',
-        sentAt: new Date().toISOString(),
+        sentAt,
         providerReference: 'console-accepted',
         attemptCount,
         failureReason: null,
-      },
-      overrideAccess: true,
-    })
-
-    return { status: 'sent', providerReference: 'console-accepted' }
-  }
-
-  if (env.EMAIL_PROVIDER === 'resend' && env.EMAIL_API_KEY && env.EMAIL_FROM) {
-    const result = await sendViaResend({
-      apiKey: env.EMAIL_API_KEY,
-      from: env.EMAIL_FROM,
-      to: row.recipient,
-      subject: rendered.subject,
-      html: rendered.html,
-      text: rendered.text,
-    })
-
-    if (result.acceptance === 'accepted') {
+        nextAttemptAt: null,
+      })
+      if (!ok) return { status: 'skipped', reason: 'claim_lost' }
+    } else {
       await payload.update({
         collection: NOTIFICATION_OUTBOX_COLLECTION,
         id: rowId,
         data: {
           status: 'sent',
-          sentAt: new Date().toISOString(),
-          providerReference: result.id,
+          sentAt,
+          providerReference: 'console-accepted',
           attemptCount,
           failureReason: null,
         },
         overrideAccess: true,
       })
+    }
+
+    return { status: 'sent', providerReference: 'console-accepted' }
+  }
+
+  const apiKey = env.EMAIL_API_KEY
+  if (env.EMAIL_PROVIDER === 'resend' && apiKey && env.EMAIL_FROM) {
+    const sendOnce = async (abortSignal?: AbortSignal) =>
+      sendViaResend({
+        apiKey,
+        from: env.EMAIL_FROM!,
+        replyTo: env.EMAIL_REPLY_TO,
+        to: row.recipient,
+        subject: rendered.subject,
+        html: rendered.html,
+        text: rendered.text,
+        timeoutMs: resendRequestTimeoutMs(),
+        abortSignal,
+      })
+
+    const result = claimToken
+      ? await withClaimLeaseRenewal(rowId, claimToken, (abortSignal) => sendOnce(abortSignal))
+      : await sendOnce()
+
+    if (result.acceptance === 'accepted') {
+      const sentAt = new Date().toISOString()
+      if (claimToken) {
+        const ok = await patchOutboxIfClaimHeld(rowId, claimToken, {
+          status: 'sent',
+          sentAt,
+          providerReference: result.id,
+          attemptCount,
+          failureReason: null,
+          nextAttemptAt: null,
+        })
+        if (!ok) return { status: 'skipped', reason: 'claim_lost' }
+      } else {
+        await payload.update({
+          collection: NOTIFICATION_OUTBOX_COLLECTION,
+          id: rowId,
+          data: {
+            status: 'sent',
+            sentAt,
+            providerReference: result.id,
+            attemptCount,
+            failureReason: null,
+          },
+          overrideAccess: true,
+        })
+      }
       return { status: 'sent', providerReference: result.id }
     }
 
-    const reason = result.reason
-    await markNotificationFailed(payload, rowId, reason, row.attemptCount ?? 0)
+    const reason = sanitizeProviderReason(result.reason, apiKey)
+    const permanent = result.acceptance === 'rejected' && !result.retryable
+    if (claimToken) {
+      await markNotificationFailedForClaim(payload, rowId, claimToken, reason, row.attemptCount ?? 0, {
+        permanent,
+      })
+    } else {
+      await markNotificationFailed(payload, rowId, reason, row.attemptCount ?? 0, { permanent })
+    }
     return { status: 'failed', reason }
   }
 
-  await payload.update({
-    collection: NOTIFICATION_OUTBOX_COLLECTION,
-    id: rowId,
-    data: { status: 'not_configured' },
-    overrideAccess: true,
-  })
+  if (claimToken) {
+    await patchOutboxIfClaimHeld(rowId, claimToken, { status: 'not_configured', providerReference: null })
+  } else {
+    await patchOutboxWithoutActiveClaim(rowId, { status: 'not_configured', providerReference: null })
+  }
   return { status: 'not_configured' }
 }

@@ -23,6 +23,7 @@ const SUBJECT_HREF: Record<string, (id: string) => string> = {
   course: (id) => `/os/courses/${id}/edit`,
   lesson: (id) => `/os/lessons/${id}/edit`,
   order: (id) => `/os/orders/${id}`,
+  payment: (id) => `/os/payments/${id}`,
   gift_voucher: (id) => `/os/gifts/vouchers/${id}`,
   gift_product: (id) => `/os/gifts/products/${id}/edit`,
 }

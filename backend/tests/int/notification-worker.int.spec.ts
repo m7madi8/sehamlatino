@@ -1,6 +1,9 @@
 // @vitest-environment node
 import config from '@/payload.config'
 import { NOTIFICATION_OUTBOX_COLLECTION } from '@/lib/constants'
+import { resetEnvCacheForTests } from '@/lib/env'
+import { getPgPool } from '@/lib/pg-pool'
+import { reclaimStaleProcessingRows } from '@/lib/notification-processing-reclaim'
 import {
   dispatchQueuedEmail,
   emailProviderConfigured,
@@ -66,7 +69,48 @@ describe('notification worker', () => {
     }
   })
 
-  it('dispatchQueuedEmail does not throw for template fallback types', async () => {
+  it('reclaims rows stuck in processing past stale TTL', async () => {
+    const created = await payload.create({
+      collection: NOTIFICATION_OUTBOX_COLLECTION,
+      data: {
+        eventReference: `stale-${Date.now()}`,
+        notificationType: 'gift_delivery',
+        recipient: `stale-${Date.now()}@example.test`,
+        locale: 'en',
+        status: 'processing',
+        attemptCount: 0,
+        payloadSummary: { recipientName: 'Stale' },
+      },
+      overrideAccess: true,
+    })
+
+    const pool = getPgPool()
+    await pool.query(
+      `UPDATE notification_outbox SET updated_at = NOW() - interval '2 hours' WHERE id = $1`,
+      [created.id],
+    )
+
+    const prevStale = process.env.NOTIFICATION_PROCESSING_STALE_MS
+    process.env.NOTIFICATION_PROCESSING_STALE_MS = '60000'
+    resetEnvCacheForTests()
+
+    const reclaimed = await reclaimStaleProcessingRows(payload)
+    expect(reclaimed).toBeGreaterThanOrEqual(1)
+
+    const row = await payload.findByID({
+      collection: NOTIFICATION_OUTBOX_COLLECTION,
+      id: created.id,
+      overrideAccess: true,
+    })
+    expect(row.status).toBe('queued')
+    expect(row.providerReference).toBeFalsy()
+
+    if (prevStale !== undefined) process.env.NOTIFICATION_PROCESSING_STALE_MS = prevStale
+    else delete process.env.NOTIFICATION_PROCESSING_STALE_MS
+    resetEnvCacheForTests()
+  })
+
+  it('dispatch fails closed for unimplemented template types', async () => {
     const created = await payload.create({
       collection: NOTIFICATION_OUTBOX_COLLECTION,
       data: {
@@ -82,6 +126,6 @@ describe('notification worker', () => {
     })
 
     const result = await dispatchQueuedEmail(payload, created.id as number)
-    expect(['sent', 'not_configured', 'failed']).toContain(result.status)
+    expect(result.status === 'failed' || result.status === 'skipped').toBe(true)
   })
 })

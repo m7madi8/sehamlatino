@@ -9,6 +9,7 @@ import {
   selectActiveDatabaseUrl,
   shouldPushDatabaseSchema,
 } from '@/lib/database-connection'
+import { resolveResendApiKey } from '@/lib/email-credentials'
 import { parseMediaStorageMode } from '@/lib/media-storage'
 import { assertProductionSafeEnv } from '@/lib/production-validation'
 
@@ -39,8 +40,10 @@ export type AcademyEnv = {
   PAYMENT_API_KEY?: string
   PAYMENT_WEBHOOK_SECRET?: string
   EMAIL_PROVIDER?: EmailProviderName
+  /** Resolved from RESEND_API_KEY or legacy EMAIL_API_KEY. */
   EMAIL_API_KEY?: string
   EMAIL_FROM?: string
+  EMAIL_REPLY_TO?: string
   GIFT_CODE_PEPPER?: string
   MEDIA_STORAGE_MODE: 'local' | 's3'
   S3_BUCKET?: string
@@ -53,6 +56,9 @@ export type AcademyEnv = {
   NOTIFICATION_WORKER_SECRET?: string
   NOTIFICATION_WORKER_BATCH_SIZE: number
   NOTIFICATION_MAX_ATTEMPTS: number
+  NOTIFICATION_PROCESSING_STALE_MS?: number
+  NOTIFICATION_LEASE_RENEWAL_MS?: number
+  RESEND_REQUEST_TIMEOUT_MS?: number
   ACADEMY_API_UPSTREAM?: string
 }
 
@@ -184,8 +190,9 @@ export function getEnv(): AcademyEnv {
     PAYMENT_API_KEY: optionalString(process.env.PAYMENT_API_KEY),
     PAYMENT_WEBHOOK_SECRET: optionalString(process.env.PAYMENT_WEBHOOK_SECRET),
     EMAIL_PROVIDER: parseEmailProvider(process.env.EMAIL_PROVIDER),
-    EMAIL_API_KEY: optionalString(process.env.EMAIL_API_KEY),
+    EMAIL_API_KEY: resolveResendApiKey(process.env),
     EMAIL_FROM: optionalString(process.env.EMAIL_FROM),
+    EMAIL_REPLY_TO: optionalString(process.env.EMAIL_REPLY_TO),
     GIFT_CODE_PEPPER: optionalString(process.env.GIFT_CODE_PEPPER),
     MEDIA_STORAGE_MODE,
     S3_BUCKET: optionalString(process.env.S3_BUCKET),
@@ -206,6 +213,23 @@ export function getEnv(): AcademyEnv {
       process.env.NOTIFICATION_MAX_ATTEMPTS,
       8,
     ),
+    NOTIFICATION_PROCESSING_STALE_MS: optionalString(process.env.NOTIFICATION_PROCESSING_STALE_MS)
+      ? parsePositiveInt(
+          'NOTIFICATION_PROCESSING_STALE_MS',
+          process.env.NOTIFICATION_PROCESSING_STALE_MS,
+          15 * 60 * 1000,
+        )
+      : undefined,
+    NOTIFICATION_LEASE_RENEWAL_MS: optionalString(process.env.NOTIFICATION_LEASE_RENEWAL_MS)
+      ? parsePositiveInt(
+          'NOTIFICATION_LEASE_RENEWAL_MS',
+          process.env.NOTIFICATION_LEASE_RENEWAL_MS,
+          5_000,
+        )
+      : undefined,
+    RESEND_REQUEST_TIMEOUT_MS: optionalString(process.env.RESEND_REQUEST_TIMEOUT_MS)
+      ? parsePositiveInt('RESEND_REQUEST_TIMEOUT_MS', process.env.RESEND_REQUEST_TIMEOUT_MS, 120_000)
+      : undefined,
     ACADEMY_API_UPSTREAM: optionalString(process.env.ACADEMY_API_UPSTREAM)?.replace(/\/$/, ''),
   }
 

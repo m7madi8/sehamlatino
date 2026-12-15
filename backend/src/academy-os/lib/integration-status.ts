@@ -1,7 +1,9 @@
 import { getEnv } from '@/lib/env'
+import { getGoogleOAuthConfig } from '@/lib/google-oauth'
 import { emailProviderConfigured } from '@/services/transactional-email'
 import { mediaIntegrationState } from '@/lib/media-storage'
 import { getConfiguredPaymentProvider } from '@/services/payment-provider'
+import { describeHypWebhookResearchStatus } from '@/services/hyp/webhook'
 
 /**
  * `configured` only means the required settings are present. Nothing here performs a live
@@ -30,11 +32,12 @@ export type IntegrationRow = {
 export function buildIntegrationStatus(): IntegrationRow[] {
   const env = getEnv()
   const payment = getConfiguredPaymentProvider()
+  const hypWebhook = describeHypWebhookResearchStatus()
 
   const postgresOk = Boolean(env.DATABASE_URL?.startsWith('postgres'))
   const bunnyMgmt = Boolean(env.BUNNY_LIBRARY_ID && env.BUNNY_API_KEY)
   const bunnySign = Boolean(env.BUNNY_TOKEN_AUTH_KEY)
-  const google = Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET)
+  const google = Boolean(getGoogleOAuthConfig())
   const emailOk = emailProviderConfigured()
   const media = mediaIntegrationState(env)
   const worker = Boolean(env.NOTIFICATION_WORKER_SECRET)
@@ -124,10 +127,15 @@ export function buildIntegrationStatus(): IntegrationRow[] {
       detail:
         payment === 'unconfigured'
           ? { ar: 'لم يُربط مزوّد دفع — لا تُسجَّل مدفوعات حقيقية.', en: 'No payment provider is connected — no real payments are recorded.' }
-          : {
-              ar: `المزوّد المُعرّف: ${payment} — الشراء غير مُفعّل حتى يكتمل التكامل.`,
-              en: `Configured provider: ${payment} — checkout stays disabled until the integration is complete.`,
-            },
+          : payment === 'hyp'
+            ? {
+                ar: `Hyp Pay — التحقق عبر VERIFY بعد الإرجاع؛ لا Webhook رسمي موثّق لمنتج Pay (${hypWebhook.payProductDocumentedWebhook ? 'webhook' : 'VERIFY فقط'}).`,
+                en: `Hyp Pay — VERIFY after redirect; no documented Pay product webhook (rely on ${hypWebhook.payProductDocumentedVerification}).`,
+              }
+            : {
+                ar: `المزوّد المُعرّف: ${payment} — الشراء غير مُفعّل حتى يكتمل التكامل.`,
+                en: `Configured provider: ${payment} — checkout stays disabled until the integration is complete.`,
+              },
       settings: payment === 'unconfigured' ? ['PAYMENT_PROVIDER', 'PAYMENT_API_KEY'] : undefined,
     },
   ]

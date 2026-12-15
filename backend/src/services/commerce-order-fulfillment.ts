@@ -1,0 +1,361 @@
+import type { PoolClient } from 'pg'
+import type { Payload } from 'payload'
+
+import { computeExpiresAtUTC } from '@/lib/access-policy-snapshot'
+import type { AccessDurationPolicy } from '@/lib/catalog-access-duration'
+import { ORDERS_COLLECTION } from '@/lib/constants'
+import { withPgTransaction } from '@/lib/pg-pool'
+import { isSettlementComplete, orderExpired } from '@/services/commerce-payment-state'
+import { ensureCommercePurchaseEmails } from '@/services/commerce-order-notifications'
+import { ensureCommerceInvoiceAfterSettlement } from '@/services/commerce-invoice'
+import { recordSecurityAudit } from '@/services/audit-log'
+import {
+  isEnrollmentUniqueViolation,
+  prepareEnrollmentGrantSlot,
+} from '@/services/enrollment-integrity'
+
+export type CommerceFulfillmentSkipReason =
+  | 'not_settled'
+  | 'checkout_session_expired_unpaid'
+  | 'unsupported_product'
+  | 'no_course_line'
+  | 'already_enrolled_other_source'
+
+export type CommerceFulfillmentResult =
+  | { outcome: 'fulfilled'; enrollmentId: number; orderId: number }
+  | { outcome: 'already_fulfilled'; enrollmentId: number | null; orderId: number }
+  | { outcome: 'skipped'; reason: CommerceFulfillmentSkipReason; orderId: number }
+  | { outcome: 'failed'; orderId: number; message: string }
+
+export function purchaseEnrollmentSourceReference(orderReference: string): string {
+  return `purchase:order:${orderReference}`
+}
+
+type LockedOrderRow = {
+  id: number
+  student_id: number
+  order_reference: string
+  payment_status: string
+  fulfillment_status: string
+  expires_at: Date | null
+  course_id: number | null
+  product_type: string | null
+  access_kind: string | null
+  access_value: number | null
+  course_slug: string | null
+  snapshotted_at: Date | null
+}
+
+type VerifiedPaymentRow = {
+  id: number
+  verification_status: string
+}
+
+async function lockOrderForFulfillment(
+  client: PoolClient,
+  orderReference: string,
+): Promise<LockedOrderRow | null> {
+  const res = await client.query<LockedOrderRow>(
+    `SELECT o.id,
+            o.student_id,
+            o.order_reference,
+            o.payment_status,
+            o.fulfillment_status,
+            o.expires_at,
+            oi.course_id,
+            oi.product_type::text AS product_type,
+            oi.access_policy_snapshot_kind::text AS access_kind,
+            oi.access_policy_snapshot_value AS access_value,
+            oi.access_policy_snapshot_course_slug AS course_slug,
+            oi.access_policy_snapshot_snapshotted_at AS snapshotted_at
+     FROM orders o
+     LEFT JOIN orders_items oi ON oi._parent_id = o.id
+     WHERE o.order_reference = $1
+     ORDER BY oi._order ASC
+     LIMIT 1
+     FOR UPDATE OF o`,
+    [orderReference],
+  )
+  return res.rows[0] ?? null
+}
+
+async function lockVerifiedPayment(
+  client: PoolClient,
+  orderId: number,
+): Promise<VerifiedPaymentRow | null> {
+  const res = await client.query<VerifiedPaymentRow>(
+    `SELECT id, verification_status::text AS verification_status
+     FROM payments
+     WHERE order_id = $1
+       AND verification_status = 'verified'::enum_payments_verification_status
+     ORDER BY verified_at DESC NULLS LAST, created_at DESC
+     LIMIT 1
+     FOR UPDATE`,
+    [orderId],
+  )
+  return res.rows[0] ?? null
+}
+
+function assertSettlement(order: LockedOrderRow, payment: VerifiedPaymentRow | null): boolean {
+  return isSettlementComplete({
+    orderPaymentStatus: order.payment_status,
+    paymentVerificationStatus: payment?.verification_status ?? 'unverified',
+  })
+}
+
+async function markOrderFulfillment(
+  client: PoolClient,
+  orderId: number,
+  status: 'fulfilled' | 'failed' | 'pending',
+  now: Date,
+): Promise<void> {
+  await client.query(
+    `UPDATE orders
+     SET fulfillment_status = $2::enum_orders_fulfillment_status,
+         fulfilled_at = CASE WHEN $2::text = 'fulfilled' THEN $3::timestamptz ELSE fulfilled_at END,
+         updated_at = now()
+     WHERE id = $1`,
+    [orderId, status, now.toISOString()],
+  )
+}
+
+/**
+ * Grant course access after verified payment settlement.
+ * Runs outside payment settlement — failure here does not revert payment state.
+ */
+export async function fulfillCommerceOrderAfterSettlement(
+  payload: Payload,
+  orderReference: string,
+  now = new Date(),
+): Promise<CommerceFulfillmentResult> {
+  const sourceRef = purchaseEnrollmentSourceReference(orderReference)
+
+  try {
+    const tx = await withPgTransaction(async (client) => {
+      await client.query('SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))', [
+        'commerce-fulfillment',
+        orderReference,
+      ])
+
+      const order = await lockOrderForFulfillment(client, orderReference)
+      if (!order) {
+        throw new Error(`Order not found: ${orderReference}`)
+      }
+
+      if (order.fulfillment_status === 'fulfilled') {
+        const existing = await client.query<{ id: number }>(
+          `SELECT id FROM enrollments WHERE source_reference = $1 LIMIT 1`,
+          [sourceRef],
+        )
+        return {
+          outcome: 'already_fulfilled' as const,
+          enrollmentId: existing.rows[0]?.id ?? null,
+          orderId: order.id,
+        }
+      }
+
+      const payment = await lockVerifiedPayment(client, order.id)
+      if (!assertSettlement(order, payment)) {
+        if (
+          order.payment_status !== 'paid' &&
+          orderExpired(order.expires_at, now)
+        ) {
+          return {
+            outcome: 'skipped' as const,
+            reason: 'checkout_session_expired_unpaid' as const,
+            orderId: order.id,
+          }
+        }
+        return { outcome: 'skipped' as const, reason: 'not_settled' as const, orderId: order.id }
+      }
+
+      if (order.product_type !== 'online_course' || !order.course_id) {
+        await markOrderFulfillment(client, order.id, 'failed', now)
+        return {
+          outcome: 'skipped' as const,
+          reason: 'no_course_line' as const,
+          orderId: order.id,
+        }
+      }
+
+      await markOrderFulfillment(client, order.id, 'pending', now)
+
+      const existingByRef = await client.query<{ id: number }>(
+        `SELECT id FROM enrollments WHERE source_reference = $1 LIMIT 1`,
+        [sourceRef],
+      )
+      if (existingByRef.rows[0]) {
+        await markOrderFulfillment(client, order.id, 'fulfilled', now)
+        return {
+          outcome: 'already_fulfilled' as const,
+          enrollmentId: existingByRef.rows[0].id,
+          orderId: order.id,
+        }
+      }
+
+      const { blockingId } = await prepareEnrollmentGrantSlot(
+        client,
+        order.student_id,
+        order.course_id,
+        now,
+      )
+      if (blockingId != null) {
+        await markOrderFulfillment(client, order.id, 'fulfilled', now)
+        return {
+          outcome: 'skipped' as const,
+          reason: 'already_enrolled_other_source' as const,
+          orderId: order.id,
+        }
+      }
+
+      const policy: AccessDurationPolicy = {
+        kind: (order.access_kind as AccessDurationPolicy['kind']) || 'calendar_months',
+        value: order.access_value ?? 12,
+      }
+      const startsAt = now
+      const expiresAt = computeExpiresAtUTC(startsAt, policy)
+
+      let insert
+      try {
+        insert = await client.query<{ id: number }>(
+          `INSERT INTO enrollments (
+            student_id,
+            course_id,
+            status,
+            source,
+            source_reference,
+            starts_at,
+            expires_at,
+            granted_at,
+            access_policy_snapshot_kind,
+            access_policy_snapshot_value,
+            access_policy_snapshot_course_id,
+            access_policy_snapshot_course_slug,
+            access_policy_snapshot_snapshotted_at,
+            updated_at,
+            created_at
+          ) VALUES (
+            $1, $2, 'active', 'purchase', $3, $4, $5, $4,
+            $6::enum_enrollments_access_policy_snapshot_kind,
+            $7, $8, $9, COALESCE($10::timestamptz, $4), now(), now()
+          )
+          ON CONFLICT (source_reference) DO NOTHING
+          RETURNING id`,
+          [
+            order.student_id,
+            order.course_id,
+            sourceRef,
+            startsAt.toISOString(),
+            expiresAt?.toISOString() ?? null,
+            policy.kind,
+            policy.value ?? null,
+            order.course_id,
+            order.course_slug,
+            order.snapshotted_at?.toISOString() ?? null,
+          ],
+        )
+      } catch (err) {
+        if (isEnrollmentUniqueViolation(err)) {
+          await markOrderFulfillment(client, order.id, 'fulfilled', now)
+          const row = await client.query<{ id: number }>(
+            `SELECT id FROM enrollments WHERE source_reference = $1`,
+            [sourceRef],
+          )
+          return {
+            outcome: 'already_fulfilled' as const,
+            enrollmentId: row.rows[0]?.id ?? blockingId,
+            orderId: order.id,
+          }
+        }
+        throw err
+      }
+
+      let enrollmentId: number
+      if ((insert.rowCount ?? 0) === 0) {
+        const row = await client.query<{ id: number }>(
+          `SELECT id FROM enrollments WHERE source_reference = $1`,
+          [sourceRef],
+        )
+        enrollmentId = row.rows[0]!.id
+      } else {
+        enrollmentId = insert.rows[0]!.id
+      }
+
+      await markOrderFulfillment(client, order.id, 'fulfilled', now)
+      return {
+        outcome: 'fulfilled' as const,
+        enrollmentId,
+        orderId: order.id,
+      }
+    })
+
+    if (tx.outcome === 'fulfilled') {
+      await recordSecurityAudit(payload, 'fulfillment_completed', {
+        actorType: 'system',
+        subjectType: 'order',
+        subjectId: tx.orderId,
+        metadata: {
+          orderReference,
+          enrollmentId: tx.enrollmentId,
+          source: 'purchase',
+        },
+      })
+    }
+
+    if (tx.outcome === 'fulfilled' || tx.outcome === 'already_fulfilled') {
+      try {
+        await ensureCommercePurchaseEmails(payload, orderReference)
+      } catch (err) {
+        payload.logger.error({
+          msg: 'commerce_purchase_email_enqueue_failed',
+          orderReference,
+          error: err instanceof Error ? err.message : 'unknown',
+        })
+      }
+      try {
+        await ensureCommerceInvoiceAfterSettlement(payload, orderReference)
+      } catch (err) {
+        payload.logger.error({
+          msg: 'commerce_invoice_issue_failed',
+          orderReference,
+          error: err instanceof Error ? err.message : 'unknown',
+        })
+      }
+    }
+
+    return tx
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'fulfillment_failed'
+    try {
+      await withPgTransaction(async (client) => {
+        const order = await lockOrderForFulfillment(client, orderReference)
+        if (order && order.fulfillment_status !== 'fulfilled') {
+          await markOrderFulfillment(client, order.id, 'failed', now)
+        }
+      })
+    } catch {
+      /* best effort */
+    }
+    const orderId = await resolveOrderId(payload, orderReference)
+    return { outcome: 'failed', orderId: orderId ?? 0, message }
+  }
+}
+
+async function resolveOrderId(payload: Payload, orderReference: string): Promise<number | null> {
+  const rows = await payload.find({
+    collection: ORDERS_COLLECTION,
+    where: { orderReference: { equals: orderReference } },
+    limit: 1,
+    depth: 0,
+    overrideAccess: true,
+  })
+  return rows.docs[0]?.id ?? null
+}
+
+/** Safe replay for paid orders (return retry, ops). */
+export async function retryCommerceOrderFulfillment(
+  payload: Payload,
+  orderReference: string,
+): Promise<CommerceFulfillmentResult> {
+  return fulfillCommerceOrderAfterSettlement(payload, orderReference)
+}

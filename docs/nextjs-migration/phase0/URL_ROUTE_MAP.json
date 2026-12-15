@@ -1,0 +1,316 @@
+[
+  {
+    "slug": "home",
+    "arPath": "/",
+    "enPath": "/en/",
+    "nextJsTarget": "/(studio)/page",
+    "seoIndex": true,
+    "requiresAuth": false,
+    "usesApi": true,
+    "usesHyp": false,
+    "usesBunny": false,
+    "sourceFiles": {
+      "ar": "index.html",
+      "en": "en/index.html"
+    }
+  },
+  {
+    "slug": "about",
+    "arPath": "/about.html",
+    "enPath": "/en/about.html",
+    "nextJsTarget": "/(studio)/about/page",
+    "seoIndex": true,
+    "requiresAuth": false,
+    "usesApi": false,
+    "usesHyp": false,
+    "usesBunny": false,
+    "sourceFiles": {
+      "ar": "about.html",
+      "en": "en/about.html"
+    }
+  },
+  {
+    "slug": "online-course",
+    "arPath": "/online-course.html",
+    "enPath": "/en/online-course.html",
+    "nextJsTarget": "/(studio)/online-course/page",
+    "seoIndex": true,
+    "requiresAuth": false,
+    "usesApi": true,
+    "usesHyp": false,
+    "usesBunny": false,
+    "sourceFiles": {
+      "ar": "online-course.html",
+      "en": "en/online-course.html"
+    }
+  },
+  {
+    "slug": "courses",
+    "arPath": "/courses.html",
+    "enPath": "/en/courses.html",
+    "nextJsTarget": "/(studio)/courses/page",
+    "seoIndex": true,
+    "requiresAuth": false,
+    "usesApi": false,
+    "usesHyp": false,
+    "usesBunny": false,
+    "sourceFiles": {
+      "ar": "courses.html",
+      "en": "en/courses.html"
+    }
+  },
+  {
+    "slug": "classes",
+    "arPath": "/classes.html",
+    "enPath": "/en/classes.html",
+    "nextJsTarget": "/(studio)/classes/page",
+    "seoIndex": true,
+    "requiresAuth": false,
+    "usesApi": false,
+    "usesHyp": false,
+    "usesBunny": false,
+    "sourceFiles": {
+      "ar": "classes.html",
+      "en": "en/classes.html"
+    }
+  },
+  {
+    "slug": "coaching",
+    "arPath": "/coaching.html",
+    "enPath": "/en/coaching.html",
+    "nextJsTarget": "/(studio)/coaching/page",
+    "seoIndex": true,
+    "requiresAuth": false,
+    "usesApi": true,
+    "usesHyp": false,
+    "usesBunny": false,
+    "sourceFiles": {
+      "ar": "coaching.html",
+      "en": "en/coaching.html"
+    }
+  },
+  {
+    "slug": "self-training",
+    "arPath": "/self-training.html",
+    "enPath": "/en/self-training.html",
+    "nextJsTarget": "/(studio)/self-training/page",
+    "seoIndex": true,
+    "requiresAuth": false,
+    "usesApi": false,
+    "usesHyp": false,
+    "usesBunny": false,
+    "sourceFiles": {
+      "ar": "self-training.html",
+      "en": "en/self-training.html"
+    }
+  },
+  {
+    "slug": "faq",
+    "arPath": "/faq.html",
+    "enPath": "/en/faq.html",
+    "nextJsTarget": "/(studio)/faq/page",
+    "seoIndex": true,
+    "requiresAuth": false,
+    "usesApi": false,
+    "usesHyp": false,
+    "usesBunny": false,
+    "sourceFiles": {
+      "ar": "faq.html",
+      "en": "en/faq.html"
+    }
+  },
+  {
+    "slug": "contact",
+    "arPath": "/contact.html",
+    "enPath": "/en/contact.html",
+    "nextJsTarget": "/(studio)/contact/page",
+    "seoIndex": true,
+    "requiresAuth": false,
+    "usesApi": false,
+    "usesHyp": false,
+    "usesBunny": false,
+    "sourceFiles": {
+      "ar": "contact.html",
+      "en": "en/contact.html"
+    }
+  },
+  {
+    "slug": "videos",
+    "arPath": "/videos.html",
+    "enPath": "/en/videos.html",
+    "nextJsTarget": "/(studio)/videos/page",
+    "seoIndex": true,
+    "requiresAuth": false,
+    "usesApi": false,
+    "usesHyp": false,
+    "usesBunny": false,
+    "sourceFiles": {
+      "ar": "videos.html",
+      "en": "en/videos.html"
+    }
+  },
+  {
+    "slug": "privacy",
+    "arPath": "/privacy.html",
+    "enPath": "/en/privacy.html",
+    "nextJsTarget": "/(studio)/privacy/page",
+    "seoIndex": true,
+    "requiresAuth": false,
+    "usesApi": false,
+    "usesHyp": false,
+    "usesBunny": false,
+    "sourceFiles": {
+      "ar": "privacy.html",
+      "en": "en/privacy.html"
+    }
+  },
+  {
+    "slug": "accessibility",
+    "arPath": "/accessibility.html",
+    "enPath": "/en/accessibility.html",
+    "nextJsTarget": "/(studio)/accessibility/page",
+    "seoIndex": true,
+    "requiresAuth": false,
+    "usesApi": false,
+    "usesHyp": false,
+    "usesBunny": false,
+    "sourceFiles": {
+      "ar": "accessibility.html",
+      "en": "en/accessibility.html"
+    }
+  },
+  {
+    "slug": "account",
+    "arPath": "/account.html",
+    "enPath": "/en/account.html",
+    "nextJsTarget": "/(studio)/account/page",
+    "seoIndex": false,
+    "requiresAuth": true,
+    "usesApi": true,
+    "usesHyp": false,
+    "usesBunny": false,
+    "sourceFiles": {
+      "ar": "account.html",
+      "en": "en/account.html"
+    }
+  },
+  {
+    "slug": "library",
+    "arPath": "/library.html",
+    "enPath": "/en/library.html",
+    "nextJsTarget": "/(studio)/library/page",
+    "seoIndex": false,
+    "requiresAuth": true,
+    "usesApi": true,
+    "usesHyp": false,
+    "usesBunny": false,
+    "sourceFiles": {
+      "ar": "library.html",
+      "en": "en/library.html"
+    }
+  },
+  {
+    "slug": "lesson",
+    "arPath": "/lesson.html",
+    "enPath": "/en/lesson.html",
+    "nextJsTarget": "/(studio)/lesson/page",
+    "seoIndex": false,
+    "requiresAuth": true,
+    "usesApi": true,
+    "usesHyp": false,
+    "usesBunny": true,
+    "sourceFiles": {
+      "ar": "lesson.html",
+      "en": "en/lesson.html"
+    }
+  },
+  {
+    "slug": "register",
+    "arPath": "/register.html",
+    "enPath": "/en/register.html",
+    "nextJsTarget": "/(studio)/register/page",
+    "seoIndex": false,
+    "requiresAuth": false,
+    "usesApi": true,
+    "usesHyp": false,
+    "usesBunny": false,
+    "sourceFiles": {
+      "ar": "register.html",
+      "en": "en/register.html"
+    }
+  },
+  {
+    "slug": "checkout",
+    "arPath": "/checkout.html",
+    "enPath": "/en/checkout.html",
+    "nextJsTarget": "/(studio)/checkout/page",
+    "seoIndex": false,
+    "requiresAuth": false,
+    "usesApi": true,
+    "usesHyp": true,
+    "usesBunny": false,
+    "sourceFiles": {
+      "ar": "checkout.html",
+      "en": "en/checkout.html"
+    }
+  },
+  {
+    "slug": "gift",
+    "arPath": "/gift.html",
+    "enPath": "/en/gift.html",
+    "nextJsTarget": "/(studio)/gift/page",
+    "seoIndex": false,
+    "requiresAuth": false,
+    "usesApi": true,
+    "usesHyp": false,
+    "usesBunny": false,
+    "sourceFiles": {
+      "ar": "gift.html",
+      "en": "en/gift.html"
+    }
+  },
+  {
+    "slug": "redeem-gift",
+    "arPath": "/redeem-gift.html",
+    "enPath": "/en/redeem-gift.html",
+    "nextJsTarget": "/(studio)/redeem-gift/page",
+    "seoIndex": false,
+    "requiresAuth": false,
+    "usesApi": true,
+    "usesHyp": false,
+    "usesBunny": false,
+    "sourceFiles": {
+      "ar": "redeem-gift.html",
+      "en": "en/redeem-gift.html"
+    }
+  },
+  {
+    "slug": "membership",
+    "arPath": "/membership.html",
+    "enPath": "/en/membership.html",
+    "nextJsTarget": "/(studio)/membership/page",
+    "seoIndex": false,
+    "requiresAuth": false,
+    "usesApi": false,
+    "usesHyp": false,
+    "usesBunny": false,
+    "sourceFiles": {
+      "ar": "membership.html",
+      "en": "en/membership.html"
+    }
+  },
+  {
+    "slug": "not-found",
+    "arPath": "/404.html",
+    "enPath": null,
+    "nextJsTarget": "/(studio)/404/page",
+    "seoIndex": false,
+    "requiresAuth": false,
+    "usesApi": false,
+    "usesHyp": false,
+    "usesBunny": false,
+    "sourceFiles": {
+      "ar": "404.html"
+    }
+  }
+]

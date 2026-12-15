@@ -6,6 +6,7 @@ import {
   Database,
   Gift,
   GraduationCap,
+  MessageCircle,
   History,
   KeyRound,
   LayoutDashboard,
@@ -54,6 +55,7 @@ const NAV: NavSection[] = [
       { href: '/os/payments', labelKey: 'navPayments', icon: CreditCard },
       { href: '/os/refunds', labelKey: 'navRefunds', icon: Undo2 },
       { href: '/os/gifts', labelKey: 'navGifts', icon: Gift },
+      { href: '/os/private-lessons', labelKey: 'navPrivateLessons', icon: MessageCircle },
     ],
   },
   {
@@ -91,12 +93,14 @@ const DETAIL_ROUTES: { pattern: RegExp; trail: (MessageKey | { key: MessageKey; 
   { pattern: /^\/os\/lessons\/new$/, trail: ['crumbNewLesson'] },
   { pattern: /^\/os\/lessons\/[^/]+\/edit$/, trail: ['crumbEditLesson'] },
   { pattern: /^\/os\/orders\/[^/]+$/, trail: ['crumbOrderDetail'] },
+  { pattern: /^\/os\/payments\/[^/]+$/, trail: ['crumbPaymentDetail'] },
   { pattern: /^\/os\/gifts\/products$/, trail: ['crumbGiftProducts'] },
   {
     pattern: /^\/os\/gifts\/products\/[^/]+\/edit$/,
     trail: [{ key: 'crumbGiftProducts', href: '/os/gifts/products' }, 'crumbEditGiftProduct'],
   },
   { pattern: /^\/os\/gifts\/vouchers\/[^/]+$/, trail: ['crumbVoucher'] },
+  { pattern: /^\/os\/private-lessons\/[^/]+$/, trail: ['crumbPrivateLessonRequest'] },
 ]
 
 export function resolveBreadcrumbs(pathname: string, locale: OsLocale): Crumb[] {

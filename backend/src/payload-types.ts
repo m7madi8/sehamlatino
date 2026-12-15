@@ -76,10 +76,13 @@ export interface Config {
     'lesson-progress': LessonProgress;
     'gift-products': GiftProduct;
     'gift-vouchers': GiftVoucher;
+    'private-lesson-offerings': PrivateLessonOffering;
+    'private-lesson-requests': PrivateLessonRequest;
     'notification-outbox': NotificationOutbox;
     orders: Order;
     payments: Payment;
     refunds: Refund;
+    'commerce-invoices': CommerceInvoice;
     'checkout-idempotency': CheckoutIdempotency;
     'security-audit-logs': SecurityAuditLog;
     media: Media;
@@ -98,10 +101,13 @@ export interface Config {
     'lesson-progress': LessonProgressSelect<false> | LessonProgressSelect<true>;
     'gift-products': GiftProductsSelect<false> | GiftProductsSelect<true>;
     'gift-vouchers': GiftVouchersSelect<false> | GiftVouchersSelect<true>;
+    'private-lesson-offerings': PrivateLessonOfferingsSelect<false> | PrivateLessonOfferingsSelect<true>;
+    'private-lesson-requests': PrivateLessonRequestsSelect<false> | PrivateLessonRequestsSelect<true>;
     'notification-outbox': NotificationOutboxSelect<false> | NotificationOutboxSelect<true>;
     orders: OrdersSelect<false> | OrdersSelect<true>;
     payments: PaymentsSelect<false> | PaymentsSelect<true>;
     refunds: RefundsSelect<false> | RefundsSelect<true>;
+    'commerce-invoices': CommerceInvoicesSelect<false> | CommerceInvoicesSelect<true>;
     'checkout-idempotency': CheckoutIdempotencySelect<false> | CheckoutIdempotencySelect<true>;
     'security-audit-logs': SecurityAuditLogsSelect<false> | SecurityAuditLogsSelect<true>;
     media: MediaSelect<false> | MediaSelect<true>;
@@ -223,8 +229,6 @@ export interface Student {
   salt?: string | null;
   hash?: string | null;
   resetPasswordRequestedAt?: string | null;
-  _verified?: boolean | null;
-  _verificationToken?: string | null;
   loginAttempts?: number | null;
   lockUntil?: string | null;
   sessions?:
@@ -380,9 +384,9 @@ export interface Enrollment {
   student: number | Student;
   course: number | Course;
   /**
-   * Persisted administrative state. `expired` is calculated from expiresAt at request time.
+   * Persisted state. Natural expiry is persisted as `expired` so at most one scheduled/active row exists per student+course; historical expired/revoked rows are retained.
    */
-  status: 'scheduled' | 'active' | 'revoked';
+  status: 'scheduled' | 'active' | 'expired' | 'revoked';
   source: 'manual' | 'purchase' | 'gift' | 'migration';
   /**
    * Idempotency key for future payment/gift fulfillment.
@@ -623,6 +627,100 @@ export interface Order {
   createdAt: string;
 }
 /**
+ * Requestable private lesson packages — public site shows titles only (no list prices).
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "private-lesson-offerings".
+ */
+export interface PrivateLessonOffering {
+  id: number;
+  slug: string;
+  title: string;
+  description?: string | null;
+  /**
+   * Number of sessions in this package.
+   */
+  sessionCount: number;
+  status: 'draft' | 'published' | 'archived';
+  sortOrder?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * Guest private lesson / package requests — staff approval workflow.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "private-lesson-requests".
+ */
+export interface PrivateLessonRequest {
+  id: number;
+  requestReference: string;
+  status:
+    | 'new'
+    | 'under_review'
+    | 'contacted'
+    | 'approved'
+    | 'payment_pending'
+    | 'paid'
+    | 'rejected'
+    | 'expired'
+    | 'cancelled';
+  fullName: string;
+  email: string;
+  /**
+   * E.g. +972
+   */
+  whatsappCountryCode: string;
+  whatsappNationalNumber: string;
+  whatsappE164: string;
+  offering: number | PrivateLessonOffering;
+  offeringSnapshot?: {
+    offeringId?: number | null;
+    slug?: string | null;
+    title?: string | null;
+    sessionCount?: number | null;
+    snapshottedAt?: string | null;
+  };
+  customerNotes?: string | null;
+  preferredLocale: 'ar' | 'en';
+  /**
+   * Optional link when email matches an existing student (no auto profile creation).
+   */
+  linkedStudent?: (number | null) | Student;
+  internalNotes?: string | null;
+  /**
+   * Shown to customer in future rejection email (Phase 2D).
+   */
+  customerRejectionReason?: string | null;
+  /**
+   * Staff-set pricing & agreement — never from public forms.
+   */
+  approvalSnapshot?: {
+    finalPriceMinor?: number | null;
+    currency?: ('ILS' | 'USD' | 'EUR') | null;
+    agreementDetails?: string | null;
+    approvedAt?: string | null;
+    approvedBy?: (number | null) | User;
+  };
+  reviewStartedAt?: string | null;
+  contactedAt?: string | null;
+  rejectedAt?: string | null;
+  rejectedBy?: (number | null) | User;
+  statusHistory?:
+    | {
+        fromStatus?: string | null;
+        toStatus: string;
+        changedAt: string;
+        actorId?: number | null;
+        note?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  idempotencyKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Transactional email outbox — durable delivery state.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -639,7 +737,12 @@ export interface NotificationOutbox {
     | 'gift_purchase_confirmation'
     | 'gift_delivery'
     | 'gift_redemption_confirmation'
-    | 'admin_alert';
+    | 'admin_alert'
+    | 'private_lesson_request_received'
+    | 'private_lesson_request_approved'
+    | 'private_lesson_request_rejected'
+    | 'payment_confirmation'
+    | 'invoice_email';
   recipient: string;
   locale: 'ar' | 'en';
   status: 'queued' | 'processing' | 'sent' | 'failed' | 'not_configured';
@@ -702,6 +805,23 @@ export interface Refund {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "commerce-invoices".
+ */
+export interface CommerceInvoice {
+  id: number;
+  invoiceNumber: string;
+  order: number | Order;
+  accessToken: string;
+  customerEmail?: string | null;
+  customerName?: string | null;
+  amountMinor: number;
+  currency: 'ILS' | 'USD' | 'EUR';
+  issuedAt: string;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "checkout-idempotency".
  */
 export interface CheckoutIdempotency {
@@ -725,7 +845,18 @@ export interface SecurityAuditLog {
   actorType?: ('system' | 'admin' | 'student') | null;
   actorId?: string | null;
   subjectType?:
-    | ('user' | 'student' | 'course' | 'lesson' | 'enrollment' | 'order' | 'payment' | 'gift_voucher' | 'gift_product')
+    | (
+        | 'user'
+        | 'student'
+        | 'course'
+        | 'lesson'
+        | 'enrollment'
+        | 'order'
+        | 'payment'
+        | 'gift_voucher'
+        | 'gift_product'
+        | 'private_lesson_request'
+      )
     | null;
   subjectId?: string | null;
   metadata?:
@@ -797,6 +928,14 @@ export interface PayloadLockedDocument {
         value: number | GiftVoucher;
       } | null)
     | ({
+        relationTo: 'private-lesson-offerings';
+        value: number | PrivateLessonOffering;
+      } | null)
+    | ({
+        relationTo: 'private-lesson-requests';
+        value: number | PrivateLessonRequest;
+      } | null)
+    | ({
         relationTo: 'notification-outbox';
         value: number | NotificationOutbox;
       } | null)
@@ -811,6 +950,10 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'refunds';
         value: number | Refund;
+      } | null)
+    | ({
+        relationTo: 'commerce-invoices';
+        value: number | CommerceInvoice;
       } | null)
     | ({
         relationTo: 'checkout-idempotency';
@@ -921,8 +1064,6 @@ export interface StudentsSelect<T extends boolean = true> {
   salt?: T;
   hash?: T;
   resetPasswordRequestedAt?: T;
-  _verified?: T;
-  _verificationToken?: T;
   loginAttempts?: T;
   lockUntil?: T;
   sessions?:
@@ -1112,6 +1253,74 @@ export interface GiftVouchersSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "private-lesson-offerings_select".
+ */
+export interface PrivateLessonOfferingsSelect<T extends boolean = true> {
+  slug?: T;
+  title?: T;
+  description?: T;
+  sessionCount?: T;
+  status?: T;
+  sortOrder?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "private-lesson-requests_select".
+ */
+export interface PrivateLessonRequestsSelect<T extends boolean = true> {
+  requestReference?: T;
+  status?: T;
+  fullName?: T;
+  email?: T;
+  whatsappCountryCode?: T;
+  whatsappNationalNumber?: T;
+  whatsappE164?: T;
+  offering?: T;
+  offeringSnapshot?:
+    | T
+    | {
+        offeringId?: T;
+        slug?: T;
+        title?: T;
+        sessionCount?: T;
+        snapshottedAt?: T;
+      };
+  customerNotes?: T;
+  preferredLocale?: T;
+  linkedStudent?: T;
+  internalNotes?: T;
+  customerRejectionReason?: T;
+  approvalSnapshot?:
+    | T
+    | {
+        finalPriceMinor?: T;
+        currency?: T;
+        agreementDetails?: T;
+        approvedAt?: T;
+        approvedBy?: T;
+      };
+  reviewStartedAt?: T;
+  contactedAt?: T;
+  rejectedAt?: T;
+  rejectedBy?: T;
+  statusHistory?:
+    | T
+    | {
+        fromStatus?: T;
+        toStatus?: T;
+        changedAt?: T;
+        actorId?: T;
+        note?: T;
+        id?: T;
+      };
+  idempotencyKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "notification-outbox_select".
  */
 export interface NotificationOutboxSelect<T extends boolean = true> {
@@ -1208,6 +1417,22 @@ export interface RefundsSelect<T extends boolean = true> {
   approvedBy?: T;
   providerRefundReference?: T;
   completedAt?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "commerce-invoices_select".
+ */
+export interface CommerceInvoicesSelect<T extends boolean = true> {
+  invoiceNumber?: T;
+  order?: T;
+  accessToken?: T;
+  customerEmail?: T;
+  customerName?: T;
+  amountMinor?: T;
+  currency?: T;
+  issuedAt?: T;
   updatedAt?: T;
   createdAt?: T;
 }

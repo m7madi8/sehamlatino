@@ -19,6 +19,9 @@
     "start": "cross-env NODE_OPTIONS=--no-deprecation next start",
     "test": "pnpm run test:int && pnpm run test:e2e",
     "e2e:prepare": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/e2e-db-prepare.mts",
+    "e2e:preflight": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/e2e-preflight.mts",
+    "ops:verify-hyp-staging-env": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/ops/verify-hyp-staging-env.mts",
+    "test:e2e:fullstack:hyp-return": "cross-env NODE_OPTIONS=\"--no-deprecation --import=tsx/esm\" playwright test --config=playwright.fullstack.config.ts tests/e2e/fullstack-hyp-return.e2e.spec.ts",
     "e2e:bootstrap": "cross-env NODE_OPTIONS=--no-deprecation tsx tests/e2e/global-setup.ts",
     "dev:fullstack-proxy": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/fullstack-static-proxy.mts",
     "test:e2e": "cross-env NODE_OPTIONS=\"--no-deprecation --import=tsx/esm\" playwright test --config=playwright.config.ts",
@@ -26,11 +29,13 @@
     "test:migrations:fresh": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/verify-migrations-fresh.mts",
     "test:int": "cross-env NODE_OPTIONS=--no-deprecation vitest run --config ./vitest.config.mts",
     "seed:catalog": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/seed-catalog.mts",
+    "sync:bachata-bunny": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/sync-bachata-bunny-catalog.mts",
     "seed:gifts": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/seed-gifts.mts",
     "worker:notifications": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/notification-worker.mts",
     "media:migrate:plan": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/migrate-media-to-object-storage.mts",
     "ops:pg-backup": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/ops/pg-backup.mts",
     "ops:pg-restore": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/ops/pg-restore.mts",
+    "ops:provision-test-db": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/ops/provision-test-db.mts",
     "ops:purge-dev-dummy": "cross-env NODE_OPTIONS=--no-deprecation tsx scripts/purge-dev-dummy-data.mts"
   },
   "dependencies": {

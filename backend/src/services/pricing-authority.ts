@@ -2,6 +2,7 @@ import type { DisplayCurrency } from '@/lib/catalog-currency'
 import { isDisplayCurrency, type CoursePriceRow } from '@/lib/catalog-currency'
 import type { Course } from '@/payload-types'
 import type { OrderPricingSnapshot } from '@/lib/commerce-constants'
+import { assertIntegerMinor, MoneyMinorError } from '@/lib/money-minor'
 import { CommerceError } from '@/services/commerce-errors'
 
 export function resolveAuthoritativePrice(
@@ -17,8 +18,13 @@ export function resolveAuthoritativePrice(
   if (!row || !row.enabled) {
     throw new CommerceError('Currency is not offered for this course.', 'currency_not_available', 400)
   }
-  if (!Number.isInteger(row.amountMinor) || row.amountMinor < 0) {
-    throw new CommerceError('Catalog price is invalid.', 'pricing_invalid', 500)
+  try {
+    assertIntegerMinor(row.amountMinor, 'amountMinor')
+  } catch (err) {
+    if (err instanceof MoneyMinorError) {
+      throw new CommerceError('Catalog price is invalid.', 'pricing_invalid', 500)
+    }
+    throw err
   }
 
   const snapshot: OrderPricingSnapshot = {

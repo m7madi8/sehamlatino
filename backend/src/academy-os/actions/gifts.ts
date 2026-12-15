@@ -211,6 +211,13 @@ export async function retryNotification(payloadId: number) {
     })
     const result = await dispatchQueuedEmail(payload, payloadId)
     safeRevalidate('/os/gifts')
+    safeRevalidate('/os/notifications')
+    if (result.status === 'skipped' && result.reason === 'already_sent') {
+      return { ok: false as const, error: 'already_sent' }
+    }
+    if (result.status === 'skipped' && result.reason === 'still_processing') {
+      return { ok: false as const, error: 'still_processing' }
+    }
     return { ok: true as const, delivery: result.status }
   })
 }

@@ -41,6 +41,15 @@ export type AuditEvent =
   | 'gift_manual_fulfillment_started'
   | 'gift_manual_fulfillment_completed'
   | 'notification_retry_requested'
+  | 'private_lesson_request_created'
+  | 'private_lesson_request_review_started'
+  | 'private_lesson_request_contacted'
+  | 'private_lesson_request_status_changed'
+  | 'private_lesson_request_approved'
+  | 'private_lesson_request_rejected'
+  | 'private_lesson_request_internal_notes_updated'
+  | 'private_lesson_request_agreement_updated'
+  | 'private_lesson_request_approval_amended'
 
 export async function recordSecurityAudit(
   payload: Payload,
@@ -58,6 +67,7 @@ export async function recordSecurityAudit(
       | 'payment'
       | 'gift_voucher'
       | 'gift_product'
+      | 'private_lesson_request'
     subjectId?: number | string
     metadata?: Record<string, string | number | boolean | null>
   },

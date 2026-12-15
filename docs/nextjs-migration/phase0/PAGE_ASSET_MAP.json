@@ -1,0 +1,720 @@
+[
+  {
+    "slug": "home",
+    "locale": "ar",
+    "sourceFile": "index.html",
+    "path": "/",
+    "stylesheets": [
+      "css/about-portrait.css",
+      "css/academy-integration.css",
+      "css/auth-gate.css",
+      "css/editorial-story.css",
+      "css/final-gesture.css",
+      "css/first-step.css",
+      "css/gift-experience.css",
+      "css/in-person-chapters.css",
+      "css/in-person-modal.css",
+      "css/life-coaching-signature.css",
+      "css/preloader.css",
+      "css/sl-menu.css",
+      "css/studio.css"
+    ],
+    "scripts": [
+      "js/about-portrait.js",
+      "js/academy-api.js",
+      "js/academy-integration.js",
+      "js/academy-messages.js",
+      "js/gift-experience.js",
+      "js/in-person-modal.js",
+      "js/preloader.js",
+      "js/seham-perf-diag.js",
+      "js/studio.js"
+    ],
+    "robots": "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
+    "canonical": "https://www.sehamlatino.co/"
+  },
+  {
+    "slug": "home",
+    "locale": "en",
+    "sourceFile": "en/index.html",
+    "path": "/en/",
+    "stylesheets": [
+      "css/about-portrait.css",
+      "css/academy-integration.css",
+      "css/auth-gate.css",
+      "css/editorial-story.css",
+      "css/final-gesture.css",
+      "css/first-step.css",
+      "css/gift-experience.css",
+      "css/in-person-chapters.css",
+      "css/in-person-modal.css",
+      "css/life-coaching-signature.css",
+      "css/preloader.css",
+      "css/sl-menu.css",
+      "css/studio.css"
+    ],
+    "scripts": [
+      "js/about-portrait.js",
+      "js/academy-api.js",
+      "js/academy-integration.js",
+      "js/academy-messages.js",
+      "js/gift-experience.js",
+      "js/in-person-modal.js",
+      "js/preloader.js",
+      "js/seham-perf-diag.js",
+      "js/studio.js"
+    ],
+    "robots": "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
+    "canonical": "https://www.sehamlatino.co/en/"
+  },
+  {
+    "slug": "about",
+    "locale": "ar",
+    "sourceFile": "about.html",
+    "path": "/about.html",
+    "stylesheets": [
+      "css/my-story-editorial.css",
+      "css/sl-menu.css",
+      "css/studio.css"
+    ],
+    "scripts": [
+      "js/studio.js"
+    ],
+    "robots": "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
+    "canonical": "https://www.sehamlatino.co/about.html"
+  },
+  {
+    "slug": "about",
+    "locale": "en",
+    "sourceFile": "en/about.html",
+    "path": "/en/about.html",
+    "stylesheets": [
+      "css/my-story-editorial.css",
+      "css/sl-menu.css",
+      "css/studio.css"
+    ],
+    "scripts": [
+      "js/studio.js"
+    ],
+    "robots": "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
+    "canonical": "https://www.sehamlatino.co/en/about.html"
+  },
+  {
+    "slug": "online-course",
+    "locale": "ar",
+    "sourceFile": "online-course.html",
+    "path": "/online-course.html",
+    "stylesheets": [
+      "css/academy-integration.css",
+      "css/auth-gate.css",
+      "css/course-v2.css",
+      "css/sl-menu.css",
+      "css/studio.css"
+    ],
+    "scripts": [
+      "js/academy-api.js",
+      "js/academy-integration.js",
+      "js/academy-messages.js",
+      "js/studio.js"
+    ],
+    "robots": "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
+    "canonical": "https://www.sehamlatino.co/online-course.html"
+  },
+  {
+    "slug": "online-course",
+    "locale": "en",
+    "sourceFile": "en/online-course.html",
+    "path": "/en/online-course.html",
+    "stylesheets": [
+      "css/academy-integration.css",
+      "css/auth-gate.css",
+      "css/course-v2.css",
+      "css/sl-menu.css",
+      "css/studio.css"
+    ],
+    "scripts": [
+      "js/academy-api.js",
+      "js/academy-integration.js",
+      "js/academy-messages.js",
+      "js/studio.js"
+    ],
+    "robots": "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
+    "canonical": "https://www.sehamlatino.co/en/online-course.html"
+  },
+  {
+    "slug": "courses",
+    "locale": "ar",
+    "sourceFile": "courses.html",
+    "path": "/courses.html",
+    "stylesheets": [
+      "css/academy-integration.css",
+      "css/sl-menu.css",
+      "css/studio.css"
+    ],
+    "scripts": [
+      "js/academy-api.js",
+      "js/academy-integration.js",
+      "js/academy-messages.js",
+      "js/studio.js"
+    ],
+    "robots": "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
+    "canonical": "https://www.sehamlatino.co/courses.html"
+  },
+  {
+    "slug": "courses",
+    "locale": "en",
+    "sourceFile": "en/courses.html",
+    "path": "/en/courses.html",
+    "stylesheets": [
+      "css/academy-integration.css",
+      "css/sl-menu.css",
+      "css/studio.css"
+    ],
+    "scripts": [
+      "js/academy-api.js",
+      "js/academy-integration.js",
+      "js/academy-messages.js",
+      "js/studio.js"
+    ],
+    "robots": "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
+    "canonical": "https://www.sehamlatino.co/en/courses.html"
+  },
+  {
+    "slug": "classes",
+    "locale": "ar",
+    "sourceFile": "classes.html",
+    "path": "/classes.html",
+    "stylesheets": [
+      "css/sl-menu.css",
+      "css/studio.css"
+    ],
+    "scripts": [
+      "js/studio.js"
+    ],
+    "robots": "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
+    "canonical": "https://www.sehamlatino.co/classes.html"
+  },
+  {
+    "slug": "classes",
+    "locale": "en",
+    "sourceFile": "en/classes.html",
+    "path": "/en/classes.html",
+    "stylesheets": [
+      "css/sl-menu.css",
+      "css/studio.css"
+    ],
+    "scripts": [
+      "js/studio.js"
+    ],
+    "robots": "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
+    "canonical": "https://www.sehamlatino.co/en/classes.html"
+  },
+  {
+    "slug": "coaching",
+    "locale": "ar",
+    "sourceFile": "coaching.html",
+    "path": "/coaching.html",
+    "stylesheets": [
+      "css/coaching-v2.css",
+      "css/sl-menu.css",
+      "css/studio.css"
+    ],
+    "scripts": [
+      "js/academy-api.js",
+      "js/coaching-request.js",
+      "js/studio.js"
+    ],
+    "robots": "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
+    "canonical": "https://www.sehamlatino.co/coaching.html"
+  },
+  {
+    "slug": "coaching",
+    "locale": "en",
+    "sourceFile": "en/coaching.html",
+    "path": "/en/coaching.html",
+    "stylesheets": [
+      "css/coaching-v2.css",
+      "css/sl-menu.css",
+      "css/studio.css"
+    ],
+    "scripts": [
+      "js/academy-api.js",
+      "js/coaching-request.js",
+      "js/studio.js"
+    ],
+    "robots": "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
+    "canonical": "https://www.sehamlatino.co/en/coaching.html"
+  },
+  {
+    "slug": "self-training",
+    "locale": "ar",
+    "sourceFile": "self-training.html",
+    "path": "/self-training.html",
+    "stylesheets": [
+      "css/coaching-v2.css",
+      "css/sl-menu.css",
+      "css/studio.css"
+    ],
+    "scripts": [
+      "js/studio.js"
+    ],
+    "robots": "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
+    "canonical": "https://www.sehamlatino.co/self-training.html"
+  },
+  {
+    "slug": "self-training",
+    "locale": "en",
+    "sourceFile": "en/self-training.html",
+    "path": "/en/self-training.html",
+    "stylesheets": [
+      "css/coaching-v2.css",
+      "css/sl-menu.css",
+      "css/studio.css"
+    ],
+    "scripts": [
+      "js/studio.js"
+    ],
+    "robots": "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
+    "canonical": "https://www.sehamlatino.co/en/self-training.html"
+  },
+  {
+    "slug": "faq",
+    "locale": "ar",
+    "sourceFile": "faq.html",
+    "path": "/faq.html",
+    "stylesheets": [
+      "css/sl-menu.css",
+      "css/studio.css"
+    ],
+    "scripts": [
+      "js/studio.js"
+    ],
+    "robots": "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
+    "canonical": "https://www.sehamlatino.co/faq.html"
+  },
+  {
+    "slug": "faq",
+    "locale": "en",
+    "sourceFile": "en/faq.html",
+    "path": "/en/faq.html",
+    "stylesheets": [
+      "css/sl-menu.css",
+      "css/studio.css"
+    ],
+    "scripts": [
+      "js/studio.js"
+    ],
+    "robots": "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
+    "canonical": "https://www.sehamlatino.co/en/faq.html"
+  },
+  {
+    "slug": "contact",
+    "locale": "ar",
+    "sourceFile": "contact.html",
+    "path": "/contact.html",
+    "stylesheets": [
+      "css/sl-menu.css",
+      "css/studio.css"
+    ],
+    "scripts": [
+      "js/studio.js"
+    ],
+    "robots": "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
+    "canonical": "https://www.sehamlatino.co/contact.html"
+  },
+  {
+    "slug": "contact",
+    "locale": "en",
+    "sourceFile": "en/contact.html",
+    "path": "/en/contact.html",
+    "stylesheets": [
+      "css/sl-menu.css",
+      "css/studio.css"
+    ],
+    "scripts": [
+      "js/studio.js"
+    ],
+    "robots": "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
+    "canonical": "https://www.sehamlatino.co/en/contact.html"
+  },
+  {
+    "slug": "videos",
+    "locale": "ar",
+    "sourceFile": "videos.html",
+    "path": "/videos.html",
+    "stylesheets": [
+      "css/sl-menu.css",
+      "css/studio.css"
+    ],
+    "scripts": [
+      "js/studio.js"
+    ],
+    "robots": "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
+    "canonical": "https://www.sehamlatino.co/videos.html"
+  },
+  {
+    "slug": "videos",
+    "locale": "en",
+    "sourceFile": "en/videos.html",
+    "path": "/en/videos.html",
+    "stylesheets": [
+      "css/sl-menu.css",
+      "css/studio.css"
+    ],
+    "scripts": [
+      "js/studio.js"
+    ],
+    "robots": "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
+    "canonical": "https://www.sehamlatino.co/en/videos.html"
+  },
+  {
+    "slug": "privacy",
+    "locale": "ar",
+    "sourceFile": "privacy.html",
+    "path": "/privacy.html",
+    "stylesheets": [
+      "css/sl-menu.css",
+      "css/studio.css"
+    ],
+    "scripts": [
+      "js/studio.js"
+    ],
+    "robots": "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
+    "canonical": "https://www.sehamlatino.co/privacy.html"
+  },
+  {
+    "slug": "privacy",
+    "locale": "en",
+    "sourceFile": "en/privacy.html",
+    "path": "/en/privacy.html",
+    "stylesheets": [
+      "css/sl-menu.css",
+      "css/studio.css"
+    ],
+    "scripts": [
+      "js/studio.js"
+    ],
+    "robots": "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
+    "canonical": "https://www.sehamlatino.co/en/privacy.html"
+  },
+  {
+    "slug": "accessibility",
+    "locale": "ar",
+    "sourceFile": "accessibility.html",
+    "path": "/accessibility.html",
+    "stylesheets": [
+      "css/sl-menu.css",
+      "css/studio.css"
+    ],
+    "scripts": [
+      "js/studio.js"
+    ],
+    "robots": "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
+    "canonical": "https://www.sehamlatino.co/accessibility.html"
+  },
+  {
+    "slug": "accessibility",
+    "locale": "en",
+    "sourceFile": "en/accessibility.html",
+    "path": "/en/accessibility.html",
+    "stylesheets": [
+      "css/sl-menu.css",
+      "css/studio.css"
+    ],
+    "scripts": [
+      "js/studio.js"
+    ],
+    "robots": "index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1",
+    "canonical": "https://www.sehamlatino.co/en/accessibility.html"
+  },
+  {
+    "slug": "account",
+    "locale": "ar",
+    "sourceFile": "account.html",
+    "path": "/account.html",
+    "stylesheets": [
+      "css/academy-integration.css",
+      "css/auth-gate.css",
+      "css/sl-menu.css",
+      "css/studio.css"
+    ],
+    "scripts": [
+      "js/academy-api.js",
+      "js/academy-integration.js",
+      "js/academy-messages.js",
+      "js/studio.js"
+    ],
+    "robots": "noindex, nofollow",
+    "canonical": "https://www.sehamlatino.co/"
+  },
+  {
+    "slug": "account",
+    "locale": "en",
+    "sourceFile": "en/account.html",
+    "path": "/en/account.html",
+    "stylesheets": [
+      "css/academy-integration.css",
+      "css/auth-gate.css",
+      "css/sl-menu.css",
+      "css/studio.css"
+    ],
+    "scripts": [
+      "js/academy-api.js",
+      "js/academy-integration.js",
+      "js/academy-messages.js",
+      "js/studio.js"
+    ],
+    "robots": "noindex, nofollow",
+    "canonical": "https://www.sehamlatino.co/"
+  },
+  {
+    "slug": "library",
+    "locale": "ar",
+    "sourceFile": "library.html",
+    "path": "/library.html",
+    "stylesheets": [
+      "css/academy-integration.css",
+      "css/library.css",
+      "css/sl-menu.css",
+      "css/studio.css"
+    ],
+    "scripts": [
+      "js/academy-api.js",
+      "js/academy-integration.js",
+      "js/academy-messages.js",
+      "js/studio.js"
+    ],
+    "robots": "noindex, nofollow",
+    "canonical": "https://www.sehamlatino.co/"
+  },
+  {
+    "slug": "library",
+    "locale": "en",
+    "sourceFile": "en/library.html",
+    "path": "/en/library.html",
+    "stylesheets": [
+      "css/academy-integration.css",
+      "css/library.css",
+      "css/sl-menu.css",
+      "css/studio.css"
+    ],
+    "scripts": [
+      "js/academy-api.js",
+      "js/academy-integration.js",
+      "js/academy-messages.js",
+      "js/studio.js"
+    ],
+    "robots": "noindex, nofollow",
+    "canonical": "https://www.sehamlatino.co/"
+  },
+  {
+    "slug": "lesson",
+    "locale": "ar",
+    "sourceFile": "lesson.html",
+    "path": "/lesson.html",
+    "stylesheets": [
+      "css/academy-integration.css",
+      "css/sl-menu.css",
+      "css/studio.css"
+    ],
+    "scripts": [
+      "js/academy-api.js",
+      "js/academy-integration.js",
+      "js/academy-messages.js",
+      "js/academy-player.js",
+      "js/studio.js"
+    ],
+    "robots": "noindex, nofollow",
+    "canonical": "https://www.sehamlatino.co/"
+  },
+  {
+    "slug": "lesson",
+    "locale": "en",
+    "sourceFile": "en/lesson.html",
+    "path": "/en/lesson.html",
+    "stylesheets": [
+      "css/academy-integration.css",
+      "css/sl-menu.css",
+      "css/studio.css"
+    ],
+    "scripts": [
+      "js/academy-api.js",
+      "js/academy-integration.js",
+      "js/academy-messages.js",
+      "js/academy-player.js",
+      "js/studio.js"
+    ],
+    "robots": "noindex, nofollow",
+    "canonical": "https://www.sehamlatino.co/"
+  },
+  {
+    "slug": "register",
+    "locale": "ar",
+    "sourceFile": "register.html",
+    "path": "/register.html",
+    "stylesheets": [
+      "css/sl-menu.css",
+      "css/studio.css"
+    ],
+    "scripts": [
+      "js/studio.js"
+    ],
+    "robots": "noindex, nofollow",
+    "canonical": "https://www.sehamlatino.co/"
+  },
+  {
+    "slug": "register",
+    "locale": "en",
+    "sourceFile": "en/register.html",
+    "path": "/en/register.html",
+    "stylesheets": [
+      "css/sl-menu.css",
+      "css/studio.css"
+    ],
+    "scripts": [
+      "js/studio.js"
+    ],
+    "robots": "noindex, nofollow",
+    "canonical": "https://www.sehamlatino.co/"
+  },
+  {
+    "slug": "checkout",
+    "locale": "ar",
+    "sourceFile": "checkout.html",
+    "path": "/checkout.html",
+    "stylesheets": [
+      "css/academy-integration.css",
+      "css/auth-gate.css",
+      "css/sl-menu.css",
+      "css/studio.css"
+    ],
+    "scripts": [
+      "js/academy-api.js",
+      "js/academy-integration.js",
+      "js/academy-messages.js",
+      "js/hyp-checkout.js",
+      "js/studio.js"
+    ],
+    "robots": "noindex, nofollow",
+    "canonical": "https://www.sehamlatino.co/"
+  },
+  {
+    "slug": "checkout",
+    "locale": "en",
+    "sourceFile": "en/checkout.html",
+    "path": "/en/checkout.html",
+    "stylesheets": [
+      "css/academy-integration.css",
+      "css/auth-gate.css",
+      "css/sl-menu.css",
+      "css/studio.css"
+    ],
+    "scripts": [
+      "js/academy-api.js",
+      "js/academy-integration.js",
+      "js/academy-messages.js",
+      "js/hyp-checkout.js",
+      "js/studio.js"
+    ],
+    "robots": "noindex, nofollow",
+    "canonical": "https://www.sehamlatino.co/"
+  },
+  {
+    "slug": "gift",
+    "locale": "ar",
+    "sourceFile": "gift.html",
+    "path": "/gift.html",
+    "stylesheets": [
+      "css/sl-menu.css",
+      "css/studio.css"
+    ],
+    "scripts": [
+      "js/studio.js"
+    ],
+    "robots": "noindex, nofollow",
+    "canonical": "https://www.sehamlatino.co/"
+  },
+  {
+    "slug": "gift",
+    "locale": "en",
+    "sourceFile": "en/gift.html",
+    "path": "/en/gift.html",
+    "stylesheets": [
+      "css/sl-menu.css",
+      "css/studio.css"
+    ],
+    "scripts": [
+      "js/studio.js"
+    ],
+    "robots": "noindex, nofollow",
+    "canonical": "https://www.sehamlatino.co/"
+  },
+  {
+    "slug": "redeem-gift",
+    "locale": "ar",
+    "sourceFile": "redeem-gift.html",
+    "path": "/redeem-gift.html",
+    "stylesheets": [
+      "css/academy-integration.css",
+      "css/studio.css"
+    ],
+    "scripts": [
+      "js/academy-api.js",
+      "js/academy-gift-redeem.js",
+      "js/academy-messages.js",
+      "js/seham-numerals.js"
+    ],
+    "robots": "noindex, nofollow",
+    "canonical": "https://www.sehamlatino.co/"
+  },
+  {
+    "slug": "redeem-gift",
+    "locale": "en",
+    "sourceFile": "en/redeem-gift.html",
+    "path": "/en/redeem-gift.html",
+    "stylesheets": [
+      "css/academy-integration.css",
+      "css/studio.css"
+    ],
+    "scripts": [
+      "js/academy-api.js",
+      "js/academy-gift-redeem.js",
+      "js/academy-messages.js",
+      "js/seham-numerals.js"
+    ],
+    "robots": "noindex, nofollow",
+    "canonical": "https://www.sehamlatino.co/"
+  },
+  {
+    "slug": "membership",
+    "locale": "ar",
+    "sourceFile": "membership.html",
+    "path": "/membership.html",
+    "stylesheets": [],
+    "scripts": [],
+    "robots": "noindex, nofollow",
+    "canonical": "https://www.sehamlatino.co/"
+  },
+  {
+    "slug": "membership",
+    "locale": "en",
+    "sourceFile": "en/membership.html",
+    "path": "/en/membership.html",
+    "stylesheets": [],
+    "scripts": [],
+    "robots": "noindex, nofollow",
+    "canonical": "https://www.sehamlatino.co/"
+  },
+  {
+    "slug": "not-found",
+    "locale": "ar",
+    "sourceFile": "404.html",
+    "path": "/404.html",
+    "stylesheets": [
+      "css/studio.css"
+    ],
+    "scripts": [],
+    "robots": "noindex, follow",
+    "canonical": "https://www.sehamlatino.co/404.html"
+  }
+]

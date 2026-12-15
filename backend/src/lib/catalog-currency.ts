@@ -19,8 +19,14 @@ export function validateCoursePricing(rows: CoursePriceRow[]): string | null {
     if (!isDisplayCurrency(row.currency)) return `Invalid currency: ${row.currency}`
     if (seen.has(row.currency)) return `Duplicate currency: ${row.currency}`
     seen.add(row.currency)
-    if (!Number.isInteger(row.amountMinor) || row.amountMinor < 0) {
-      return `${row.currency}: amountMinor must be a non-negative integer.`
+    if (
+      typeof row.amountMinor !== 'number' ||
+      !Number.isFinite(row.amountMinor) ||
+      !Number.isInteger(row.amountMinor) ||
+      row.amountMinor < 0 ||
+      !Number.isSafeInteger(row.amountMinor)
+    ) {
+      return `${row.currency}: amountMinor must be a non-negative integer minor-unit amount.`
     }
   }
   return null

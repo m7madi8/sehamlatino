@@ -2,10 +2,16 @@ import { jsonError, jsonOk } from '@/lib/api-response'
 import { resolveStudentFromRequest } from '@/lib/academy-request'
 import { isDisplayCurrency } from '@/lib/catalog-currency'
 import { isOriginAllowed } from '@/lib/request-security'
+import { attachHostedCheckoutToOrder } from '@/services/checkout-hosted-payment'
 import { assertCheckoutEligibility, createCheckoutOrder, rejectClientTamperedPricing } from '@/services/checkout'
 import { CommerceError } from '@/services/commerce-errors'
 import { EntitlementError, assertActiveStudent } from '@/services/entitlement'
 import { assertPaymentProviderAvailable } from '@/services/payment-provider'
+import {
+  formatCheckoutReturnLocaleCookie,
+  parseCheckoutReturnLocale,
+} from '@/lib/checkout-return-locale'
+import { getEnv } from '@/lib/env'
 import { getPayloadInstance } from '@/lib/payload-proxy'
 
 export const dynamic = 'force-dynamic'
@@ -24,6 +30,7 @@ export async function POST(request: Request) {
   const body = (await request.json().catch(() => ({}))) as {
     courseSlug?: string
     currency?: string
+    returnLocale?: string
     amountMinor?: number
     totalMinor?: number
   }
@@ -54,20 +61,38 @@ export async function POST(request: Request) {
     await assertCheckoutEligibility(payload, active.id, { courseSlug, currency })
     assertPaymentProviderAvailable()
 
+    const returnLocale = parseCheckoutReturnLocale(body.returnLocale)
+
     const checkout = await createCheckoutOrder(payload, active, {
       courseSlug,
       currency,
       idempotencyKey,
+      checkoutLocale: returnLocale,
     })
 
-    return jsonOk(
+    const hosted = await attachHostedCheckoutToOrder(payload, active, checkout)
+
+    const response = jsonOk(
       {
-        ...checkout,
-        checkoutUrl: null,
+        orderReference: hosted.orderReference,
+        orderStatus: hosted.orderStatus,
+        paymentStatus: hosted.paymentStatus,
+        fulfillmentStatus: hosted.fulfillmentStatus,
+        currency: hosted.currency,
+        totalMinor: hosted.totalMinor,
+        expiresAt: hosted.expiresAt,
+        paymentProvider: hosted.paymentProvider,
+        checkoutAvailable: hosted.checkoutAvailable,
+        checkoutUrl: hosted.checkoutUrl,
       },
       200,
       { 'Cache-Control': PRIVATE_CACHE },
     )
+    response.headers.append(
+      'Set-Cookie',
+      formatCheckoutReturnLocaleCookie(returnLocale, getEnv()),
+    )
+    return response
   } catch (err) {
     if (err instanceof EntitlementError) {
       const res = jsonError(err.message, err.status, err.code)

@@ -1,6 +1,7 @@
 import { jsonError, jsonOk } from '@/lib/api-response'
 import { parseCatalogLocale } from '@/lib/catalog-locale'
 import { resolveStudentFromRequest } from '@/lib/academy-request'
+import { isLessonAssetPlayable } from '@/lib/lesson-asset-readiness'
 import { EntitlementError, assertActiveStudent, requireLessonEntitlement } from '@/services/entitlement'
 import { getPayloadInstance } from '@/lib/payload-proxy'
 
@@ -26,12 +27,15 @@ export async function GET(request: Request, { params }: Params) {
       lessonId,
     )
 
+    const assetPlayable = isLessonAssetPlayable(lesson)
+
     return jsonOk(
       {
         locale,
         effectiveStatus: entitlement.effectiveStatus,
         learningAccessAvailable: true,
-        playable: false,
+        // Asset readiness; signed URL still requires GET .../playback (enrollment re-checked).
+        playable: assetPlayable,
         lesson: {
           id: lesson.id,
           sortOrder: lesson.sortOrder,
@@ -43,7 +47,7 @@ export async function GET(request: Request, { params }: Params) {
               : null,
           previewAllowed: lesson.previewAllowed === true,
           videoConfigured: lesson.videoConfigured === true,
-          playable: false,
+          playable: assetPlayable,
         },
         course: {
           id: course.id,

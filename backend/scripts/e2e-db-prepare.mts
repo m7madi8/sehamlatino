@@ -68,6 +68,22 @@ async function main(): Promise<void> {
 }
 
 main().catch((err) => {
-  console.error(err)
+  const msg = err instanceof Error ? err.message : String(err)
+  if (/ECONNREFUSED|connect ENOENT|Connection terminated/i.test(msg)) {
+    console.error(
+      [
+        '[e2e] Cannot reach PostgreSQL for E2E.',
+        'Cause: no server listening (typical: Docker Desktop / postgres container stopped).',
+        'Fix:',
+        '  1. cd backend && docker compose up -d postgres',
+        '  2. docker compose ps   (wait until healthy)',
+        '  3. npm run e2e:prepare',
+        '  4. npm run e2e:preflight',
+        'Database URL host is taken from e2e.env (default 127.0.0.1:55432).',
+      ].join('\n'),
+    )
+  } else {
+    console.error(err)
+  }
   process.exit(1)
 })

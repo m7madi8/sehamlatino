@@ -1,4 +1,7 @@
 import { getEnv } from '@/lib/env'
+import { isHypPayOperational } from '@/services/hyp'
+import { createHypPaymentProviderAdapter } from '@/services/payment-provider-hyp'
+import type { HypFetchFn } from '@/services/hyp'
 import { CommerceError } from '@/services/commerce-errors'
 
 export type PaymentProviderId = 'unconfigured' | 'stripe' | 'paypal' | 'hyp' | 'tranzila' | 'cardcom'
@@ -17,6 +20,9 @@ export interface PaymentProviderAdapter {
     currency: string
     amountMinor: number
     customerEmail: string
+    customerFirstName?: string
+    customerLastName?: string
+    expiresAt: string
   }): Promise<HostedCheckoutIntent>
   verifyProviderEvent(_raw: unknown): Promise<{ verified: boolean }>
 }
@@ -24,14 +30,11 @@ export interface PaymentProviderAdapter {
 export function getConfiguredPaymentProvider(): PaymentProviderId {
   const env = getEnv()
   const id = env.PAYMENT_PROVIDER?.toLowerCase()
+  if (id === 'hyp') {
+    return isHypPayOperational() ? 'hyp' : 'unconfigured'
+  }
   if (!id || !env.PAYMENT_API_KEY) return 'unconfigured'
-  if (
-    id === 'stripe' ||
-    id === 'paypal' ||
-    id === 'hyp' ||
-    id === 'tranzila' ||
-    id === 'cardcom'
-  ) {
+  if (id === 'stripe' || id === 'paypal' || id === 'tranzila' || id === 'cardcom') {
     return id
   }
   return 'unconfigured'
@@ -49,8 +52,13 @@ export function assertPaymentProviderAvailable(): PaymentProviderId {
   return provider
 }
 
-/** Phase 07 — no SDK; Phase 08 attaches real adapters here. */
-export function getPaymentProviderAdapter(): PaymentProviderAdapter | null {
-  if (getConfiguredPaymentProvider() === 'unconfigured') return null
+export function getPaymentProviderAdapter(options?: {
+  hypFetch?: HypFetchFn
+}): PaymentProviderAdapter | null {
+  const provider = getConfiguredPaymentProvider()
+  if (provider === 'hyp') {
+    return createHypPaymentProviderAdapter(options?.hypFetch)
+  }
+  if (provider === 'unconfigured') return null
   return null
 }

@@ -19,4 +19,6 @@ export const paymentsRead: Access = ({ req }) => isPrivilegedStaff(req)
 
 export const refundsRead: Access = ({ req }) => isPrivilegedStaff(req)
 
+export const commerceInvoicesRead: Access = ({ req }) => isPrivilegedStaff(req)
+
 export const idempotencyRead: Access = ({ req }) => isPrivilegedStaff(req)

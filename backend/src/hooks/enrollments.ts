@@ -6,7 +6,7 @@ import { snapshotAccessPolicy } from '@/lib/access-policy-snapshot'
 import { computeExpiresAtUTC } from '@/lib/access-policy-snapshot'
 import { COURSES_COLLECTION, ENROLLMENTS_COLLECTION } from '@/lib/constants'
 import { recordSecurityAudit } from '@/services/audit-log'
-import { findActiveEnrollmentForPair } from '@/services/enrollment-queries'
+import { assertEnrollmentSlotAvailable } from '@/services/enrollment-integrity'
 
 const OPERATIONAL_SOURCES = new Set(['manual', 'gift'])
 
@@ -61,10 +61,9 @@ export const validateEnrollmentChange: CollectionBeforeChangeHook = async ({
   if (!course) throw new Error('Invalid course reference.')
 
   if (operation === 'create') {
-    const existing = await findActiveEnrollmentForPair(req.payload, studentId, courseId)
-    if (existing) {
-      throw new Error('Student already has a scheduled or active enrollment for this course.')
-    }
+    // Expire stale live rows + advisory lock, then refuse if a live slot remains.
+    // Partial unique index enrollments_live_student_course_uidx is the concurrency backstop.
+    await assertEnrollmentSlotAvailable(req.payload, Number(studentId), Number(courseId))
 
     const policy = (course.accessDuration ?? { kind: 'calendar_months', value: 12 }) as AccessDurationPolicy
     const startsAt = data.startsAt ? new Date(String(data.startsAt)) : new Date()

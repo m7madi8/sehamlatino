@@ -1,19 +1,56 @@
 import { CreditCard } from 'lucide-react'
+import Link from 'next/link'
 
 import { requireAdminSession } from '@/academy-os/auth/session'
+import { DataTable } from '@/academy-os/components/ui/DataTable'
 import { PageHeader } from '@/academy-os/components/ui/PageHeader'
 import { SectionPanel } from '@/academy-os/components/ui/SectionPanel'
 import { intlLocale, t, tf } from '@/academy-os/i18n/messages'
-import { formatMinorAmount } from '@/academy-os/lib/format'
+import { formatDateTime, formatMinorAmount } from '@/academy-os/lib/format'
 import { DISPLAY_CURRENCIES } from '@/lib/catalog-currency'
-import { summarizeVerifiedRevenueByCurrency } from '@/services/financial-reporting'
+import {
+  listPendingPaymentsFollowUp,
+  summarizeFinancialBucketsByCurrency,
+  summarizeVerifiedRevenueByCurrency,
+  type FinancialPeriodFilters,
+} from '@/services/financial-reporting'
 import { getConfiguredPaymentProvider } from '@/services/payment-provider'
 
-export default async function ReportsPage() {
+type SearchParams = Promise<{ from?: string; to?: string }>
+
+function parseFilters(sp: { from?: string; to?: string }): FinancialPeriodFilters {
+  const filters: FinancialPeriodFilters = {}
+  if (sp.from) {
+    const d = new Date(sp.from)
+    if (!Number.isNaN(d.getTime())) filters.from = d
+  }
+  if (sp.to) {
+    const d = new Date(sp.to)
+    if (!Number.isNaN(d.getTime())) filters.to = d
+  }
+  return filters
+}
+
+function filterQuery(sp: { from?: string; to?: string }): string {
+  const q = new URLSearchParams()
+  if (sp.from) q.set('from', sp.from)
+  if (sp.to) q.set('to', sp.to)
+  const s = q.toString()
+  return s ? `?${s}` : ''
+}
+
+export default async function ReportsPage({ searchParams }: { searchParams: SearchParams }) {
+  const sp = await searchParams
   const { payload, locale } = await requireAdminSession()
   const intl = intlLocale(locale)
-  const revenue = await summarizeVerifiedRevenueByCurrency(payload)
+  const filters = parseFilters(sp)
+  const [revenue, buckets, pending] = await Promise.all([
+    summarizeVerifiedRevenueByCurrency(payload, filters),
+    summarizeFinancialBucketsByCurrency(payload, filters),
+    listPendingPaymentsFollowUp(payload, 20),
+  ])
   const paymentConfigured = getConfiguredPaymentProvider() !== 'unconfigured'
+  const csvHref = `/os/api/reports/revenue.csv${filterQuery(sp)}`
 
   return (
     <>
@@ -31,9 +68,27 @@ export default async function ReportsPage() {
         ) : null}
 
         <SectionPanel title={t(locale, 'reportsByCurrency')}>
+          <form className="os-filter-bar" method="get" action="/os/reports">
+            <label>
+              <span>{t(locale, 'reportsDateFrom')}</span>
+              <input type="date" name="from" defaultValue={sp.from ?? ''} />
+            </label>
+            <label>
+              <span>{t(locale, 'reportsDateTo')}</span>
+              <input type="date" name="to" defaultValue={sp.to ?? ''} />
+            </label>
+            <button type="submit" className="os-btn os-btn--secondary">
+              {t(locale, 'reportsApplyFilters')}
+            </button>
+            <Link href={csvHref} className="os-btn os-btn--ghost">
+              {t(locale, 'reportsExportCsv')}
+            </Link>
+          </form>
+
           <div className="os-currency-list os-currency-list--detailed">
             {DISPLAY_CURRENCIES.map((currency) => {
               const row = revenue[currency]
+              const bucket = buckets[currency]
               return (
                 <div key={currency} className={`os-currency${row.paidOrders > 0 ? ' has-value' : ''}`}>
                   <span className="os-currency__code">{currency}</span>
@@ -43,6 +98,18 @@ export default async function ReportsPage() {
                     <dd className="os-num">{formatMinorAmount(row.grossMinor, currency, intl)}</dd>
                     <dt>{t(locale, 'reportsNet')}</dt>
                     <dd className="os-num">{formatMinorAmount(row.netMinor, currency, intl)}</dd>
+                    <dt>{t(locale, 'reportsConfirmed')}</dt>
+                    <dd className="os-num">
+                      {formatMinorAmount(bucket.confirmedMinor, currency, intl)} ({bucket.confirmedCount})
+                    </dd>
+                    <dt>{t(locale, 'reportsPending')}</dt>
+                    <dd className="os-num">
+                      {formatMinorAmount(bucket.pendingMinor, currency, intl)} ({bucket.pendingCount})
+                    </dd>
+                    <dt>{t(locale, 'reportsFailed')}</dt>
+                    <dd className="os-num">
+                      {formatMinorAmount(bucket.failedMinor, currency, intl)} ({bucket.failedCount})
+                    </dd>
                   </dl>
                   <span className="os-currency__sub">{tf(locale, 'financePaidOrders', { n: row.paidOrders })}</span>
                 </div>
@@ -50,6 +117,51 @@ export default async function ReportsPage() {
             })}
           </div>
         </SectionPanel>
+
+        {pending.length > 0 ? (
+          <SectionPanel title={t(locale, 'reportsPendingFollowUp')} description={t(locale, 'reportsPendingFollowUpLead')} flush>
+            <DataTable
+              caption={t(locale, 'reportsPendingFollowUp')}
+              rows={pending}
+              rowKey={(r) => r.paymentId}
+              columns={[
+                {
+                  key: 'order',
+                  header: t(locale, 'colReference'),
+                  primary: true,
+                  render: (r) =>
+                    r.orderReference ? (
+                      <Link href={`/os/orders/${r.orderId}`} className="os-table__primary os-mono">
+                        {r.orderReference}
+                      </Link>
+                    ) : (
+                      <span className="os-mono">#{r.orderId}</span>
+                    ),
+                },
+                {
+                  key: 'amount',
+                  header: t(locale, 'colAmount'),
+                  numeric: true,
+                  render: (r) => formatMinorAmount(r.amountMinor, r.currency, intl),
+                },
+                {
+                  key: 'status',
+                  header: t(locale, 'colStatus'),
+                  render: (r) => (
+                    <span>
+                      {r.status} / {r.verificationStatus}
+                    </span>
+                  ),
+                },
+                {
+                  key: 'created',
+                  header: t(locale, 'orderCreatedAt'),
+                  render: (r) => <time dateTime={r.createdAt}>{formatDateTime(r.createdAt, intl)}</time>,
+                },
+              ]}
+            />
+          </SectionPanel>
+        ) : null}
       </div>
     </>
   )

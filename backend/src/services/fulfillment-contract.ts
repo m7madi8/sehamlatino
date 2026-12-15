@@ -1,18 +1,28 @@
 import type { Payload } from 'payload'
 
+import { fulfillCommerceOrderAfterSettlement } from '@/services/commerce-order-fulfillment'
 import { CommerceError } from '@/services/commerce-errors'
 
 /**
- * Phase 08 — verified payment → enrollment (purchase source).
- * Phase 07 defines the contract only; no production fulfillment.
+ * Verified payment → enrollment (purchase source). Phase 2B.
  */
 export async function fulfillPaidOrder(
-  _payload: Payload,
-  _orderReference: string,
+  payload: Payload,
+  orderReference: string,
 ): Promise<{ enrollmentId: number }> {
-  throw new CommerceError(
-    'Order fulfillment requires verified payment (Phase 08).',
-    'fulfillment_unavailable',
-    503,
-  )
+  const result = await fulfillCommerceOrderAfterSettlement(payload, orderReference)
+  if (result.outcome === 'fulfilled' || result.outcome === 'already_fulfilled') {
+    if (result.enrollmentId == null) {
+      throw new CommerceError('Fulfillment completed without enrollment id.', 'fulfillment_incomplete', 500)
+    }
+    return { enrollmentId: result.enrollmentId }
+  }
+  if (result.outcome === 'skipped') {
+    throw new CommerceError(
+      `Order fulfillment skipped (${result.reason}).`,
+      result.reason,
+      409,
+    )
+  }
+  throw new CommerceError(result.message, 'fulfillment_failed', 500)
 }

@@ -151,6 +151,13 @@ export default async function NotificationsPage({ searchParams }: { searchParams
                         {formatDateTime(at, intl)}
                       </time>
                       <span className="os-table__sub">{t(locale, n.sentAt ? 'notificationSentAt' : 'notificationQueuedAt')}</span>
+                      {n.providerReference ? (
+                        <span className="os-table__sub os-ltr" title={n.providerReference}>
+                          {n.providerReference.length > 24
+                            ? `${n.providerReference.slice(0, 24)}…`
+                            : n.providerReference}
+                        </span>
+                      ) : null}
                     </span>
                   )
                 },

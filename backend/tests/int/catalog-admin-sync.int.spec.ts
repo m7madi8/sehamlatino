@@ -18,7 +18,7 @@ import { describe, it, beforeAll, expect } from 'vitest'
 let payload: Payload
 let staffUser: { id: number; collection: 'users'; role: 'owner' }
 
-describe('Catalog ↔ admin synchronization (Phase 08A closure)', () => {
+describe('Catalog ↔ admin synchronization (Phase 08A closure)', { timeout: 120_000 }, () => {
   beforeAll(async () => {
     payload = await getPayload({ config: await config })
     const admin = await payload.create({

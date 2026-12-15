@@ -17,9 +17,27 @@ export function getGoogleOAuthRedirectUri(serverUrl = getEnv().SERVER_URL): stri
   return `${serverUrl.replace(/\/$/, '')}/api/academy/v1/auth/google/callback`
 }
 
+/** True when env values look like Google Cloud OAuth web client credentials. */
+export function isGoogleOAuthCredentialShape(clientId: string, clientSecret: string): boolean {
+  const id = clientId.trim()
+  const secret = clientSecret.trim()
+  return (
+    id.length >= 50 &&
+    id.endsWith('.apps.googleusercontent.com') &&
+    secret.length >= 20 &&
+    !/^(changeme|your-|xxx|todo|replace|example|test)/i.test(id) &&
+    !/^(changeme|your-|xxx|todo|replace|example|test)/i.test(secret)
+  )
+}
+
 export function getGoogleOAuthConfig(): GoogleOAuthConfig | null {
   const env = getEnv()
   if (!env.GOOGLE_CLIENT_ID || !env.GOOGLE_CLIENT_SECRET) return null
+
+  if (!isGoogleOAuthCredentialShape(env.GOOGLE_CLIENT_ID, env.GOOGLE_CLIENT_SECRET)) {
+    // Present but not a Google web client ID/secret — treat as unconfigured for local safety.
+    return null
+  }
 
   return {
     clientId: env.GOOGLE_CLIENT_ID,

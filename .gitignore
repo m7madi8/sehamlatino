@@ -20,3 +20,6 @@ seham-studio/Untitled
 !.env.example
 !**/.env.example
 
+# Local studio archive — use seham-studio/ directory in Git, not this blob
+seham-studio.zip
+

@@ -91,7 +91,7 @@ export function enrollmentRenewalWouldConflict(
       startsAt: enrollment.startsAt,
       expiresAt: enrollment.expiresAt,
       revokedAt: enrollment.revokedAt,
-      status: enrollment.status as 'scheduled' | 'active' | 'revoked',
+      status: enrollment.status as 'scheduled' | 'active' | 'expired' | 'revoked',
       accessPolicySnapshot: enrollment.accessPolicySnapshot ?? null,
     },
     now,

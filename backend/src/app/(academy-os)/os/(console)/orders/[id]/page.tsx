@@ -9,6 +9,11 @@ import { SectionPanel } from '@/academy-os/components/ui/SectionPanel'
 import { EnumBadge } from '@/academy-os/components/ui/StatusBadge'
 import { intlLocale, t, type MessageKey } from '@/academy-os/i18n/messages'
 import { formatDateTime, formatMinorAmount } from '@/academy-os/lib/format'
+import {
+  loadOrderInvoice,
+  loadOrderNotifications,
+  loadPurchaseEnrollment,
+} from '@/academy-os/lib/commerce-os-queries'
 import { ORDERS_COLLECTION } from '@/lib/constants'
 
 type Params = Promise<{ id: string }>
@@ -25,7 +30,9 @@ export default async function OrderDetailPage({ params }: { params: Params }) {
     .catch(() => null)
   if (!order) notFound()
 
-  const [payments, refunds] = await Promise.all([
+  const student = typeof order.student === 'object' ? order.student : null
+  const studentId = student?.id
+  const [payments, refunds, orderEmails, enrollment, invoice] = await Promise.all([
     payload.find({
       collection: 'payments',
       where: { order: { equals: orderId } },
@@ -42,13 +49,18 @@ export default async function OrderDetailPage({ params }: { params: Params }) {
       depth: 0,
       overrideAccess: true,
     }),
+    loadOrderNotifications(payload, order.orderReference),
+    studentId
+      ? loadPurchaseEnrollment(payload, order.orderReference, studentId)
+      : Promise.resolve(null),
+    loadOrderInvoice(payload, orderId),
   ])
 
-  const student = typeof order.student === 'object' ? order.student : null
   const money = (minor: number) => formatMinorAmount(minor, order.currency, intl)
   type Item = (typeof order.items)[number]
   type PaymentRow = (typeof payments.docs)[number]
   type RefundRow = (typeof refunds.docs)[number]
+  type EmailRow = (typeof orderEmails.docs)[number]
 
   const dates: { key: MessageKey; value?: string | null }[] = [
     { key: 'orderCreatedAt', value: order.createdAt },
@@ -159,7 +171,9 @@ export default async function OrderDetailPage({ params }: { params: Params }) {
                       primary: true,
                       render: (p) => (
                         <span>
-                          <span className="os-table__primary">{p.provider}</span>
+                          <Link href={`/os/payments/${p.id}`} className="os-table__primary">
+                            {p.provider}
+                          </Link>
                           {p.providerTransactionReference ? (
                             <span className="os-table__sub os-mono os-ltr">{p.providerTransactionReference}</span>
                           ) : null}
@@ -183,6 +197,63 @@ export default async function OrderDetailPage({ params }: { params: Params }) {
                       header: t(locale, 'colAmount'),
                       numeric: true,
                       render: (p) => formatMinorAmount(p.amountMinor, p.currency, intl),
+                    },
+                  ]}
+                />
+              )}
+            </SectionPanel>
+
+            <SectionPanel title={t(locale, 'orderInvoiceTitle')}>
+              {invoice ? (
+                <dl className="os-kv os-kv--compact">
+                  <dt>{t(locale, 'invoiceNumber')}</dt>
+                  <dd className="os-mono">{invoice.invoiceNumber}</dd>
+                  <dt>{t(locale, 'invoiceIssuedAt')}</dt>
+                  <dd>
+                    <time dateTime={invoice.issuedAt}>{formatDateTime(invoice.issuedAt, intl)}</time>
+                  </dd>
+                  <dt>{t(locale, 'invoiceViewLink')}</dt>
+                  <dd>
+                    <a href={invoice.publicUrl} className="os-ltr" target="_blank" rel="noreferrer">
+                      {invoice.publicUrl}
+                    </a>
+                  </dd>
+                </dl>
+              ) : (
+                <p className="os-muted">{t(locale, 'orderNoInvoice')}</p>
+              )}
+            </SectionPanel>
+
+            <SectionPanel title={t(locale, 'orderEmailsTitle')} flush>
+              {orderEmails.docs.length === 0 ? (
+                <p className="os-panel__empty-line os-muted">{t(locale, 'paymentTimelineEmpty')}</p>
+              ) : (
+                <DataTable<EmailRow>
+                  bare
+                  caption={t(locale, 'orderEmailsTitle')}
+                  rows={orderEmails.docs}
+                  rowKey={(n) => n.id}
+                  columns={[
+                    {
+                      key: 'type',
+                      header: t(locale, 'colStatus'),
+                      primary: true,
+                      render: (n) => (
+                        <Link href="/os/notifications" className="os-table__primary">
+                          {n.notificationType}
+                        </Link>
+                      ),
+                    },
+                    {
+                      key: 'outbox',
+                      header: t(locale, 'colVerification'),
+                      render: (n) => <EnumBadge domain="notificationStatus" value={n.status} locale={locale} />,
+                    },
+                    {
+                      key: 'sent',
+                      header: t(locale, 'colDate'),
+                      render: (n) =>
+                        n.sentAt ? formatDateTime(n.sentAt, intl) : <span className="os-muted">—</span>,
                     },
                   ]}
                 />
@@ -238,6 +309,22 @@ export default async function OrderDetailPage({ params }: { params: Params }) {
                 </div>
               ) : (
                 <p className="os-muted">—</p>
+              )}
+            </SectionPanel>
+            <SectionPanel title={t(locale, 'orderEnrollmentTitle')}>
+              {enrollment ? (
+                <p>
+                  <Link href={`/os/enrollments?student=${studentId}`} className="os-table__primary">
+                    {typeof enrollment.course === 'object'
+                      ? enrollment.course?.title || enrollment.course?.slug
+                      : `#${enrollment.id}`}
+                  </Link>
+                  <span className="os-table__sub">
+                    <EnumBadge domain="enrollmentStatus" value={enrollment.status} locale={locale} />
+                  </span>
+                </p>
+              ) : (
+                <p className="os-muted">{t(locale, 'orderNoEnrollment')}</p>
               )}
             </SectionPanel>
             <SectionPanel title={t(locale, 'orderTimeline')}>

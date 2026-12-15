@@ -24,7 +24,7 @@ export async function GET(request: Request) {
     })
 
     return jsonOk(
-      { orders: orders.docs.map(toStudentOrderSummary) },
+      { orders: orders.docs.map((order) => toStudentOrderSummary(order)) },
       200,
       { 'Cache-Control': PRIVATE_CACHE },
     )

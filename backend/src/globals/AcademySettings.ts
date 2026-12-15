@@ -40,7 +40,7 @@ export const AcademySettings: GlobalConfig = {
     {
       name: 'contactEmail',
       type: 'email',
-      defaultValue: 'info.sehamlatino@gmail.com',
+      defaultValue: 'support@sehamlatino.co',
     },
     {
       name: 'publicSupportNote',

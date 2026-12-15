@@ -1,0 +1,541 @@
+// @vitest-environment node
+import config from '@/payload.config'
+import { POST as checkoutPOST } from '@/app/api/academy/v1/checkout/sessions/route'
+import { GET as hypReturnGET } from '@/app/api/academy/v1/payment/hyp/return/route'
+import {
+  COURSES_COLLECTION,
+  ENROLLMENTS_COLLECTION,
+  ORDERS_COLLECTION,
+  PAYMENTS_COLLECTION,
+  STUDENTS_COLLECTION,
+} from '@/lib/constants'
+import { normalizeEmail } from '@/lib/normalize-email'
+import { resetEnvCacheForTests } from '@/lib/env'
+import { attachHostedCheckoutToOrder } from '@/services/checkout-hosted-payment'
+import { createCheckoutOrder } from '@/services/checkout'
+import { confirmHypPaymentReturn } from '@/services/hyp-return-confirmation'
+import { resetHypConfigCacheForTests } from '@/services/hyp'
+import type { Course } from '@/payload-types'
+import { getPayload, type Payload } from 'payload'
+import { mintStudentSessionCookie } from '../helpers/student-session-cookie'
+
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+
+let payload: Payload
+let staffUser: { id: number; collection: 'users'; role: 'owner' }
+const envSnapshot = { ...process.env }
+
+function mockHypSignFetch(signed = 'action=pay&signature=abc123&Amount=110') {
+  return vi.fn().mockResolvedValue({
+    ok: true,
+    status: 200,
+    text: async () => signed,
+  } as Response)
+}
+
+function enableHypTestEnv() {
+  process.env.PAYMENT_PROVIDER = 'hyp'
+  process.env.APP_ENV = 'test'
+  process.env.HYP_PAYMENTS_ENABLED = 'true'
+  process.env.HYP_TERMINAL_ID = '0010012345'
+  process.env.HYP_API_KEY = 'test-key'
+  process.env.HYP_API_PASSP = 'test-pass'
+  resetHypConfigCacheForTests()
+  resetEnvCacheForTests()
+}
+
+function restoreEnv() {
+  process.env = { ...envSnapshot }
+  resetHypConfigCacheForTests()
+  resetEnvCacheForTests()
+}
+
+async function createCommerceReadyCourse(): Promise<Course> {
+  const created = await payload.create({
+    collection: COURSES_COLLECTION,
+    data: {
+      slug: `hyp-co-${Date.now()}`,
+      title: 'Hyp checkout course',
+      status: 'published',
+      visibility: 'public',
+      purchasable: true,
+      pricing: [
+        { currency: 'USD', amountMinor: 11000, enabled: true, acceptedForPayment: true },
+      ],
+      accessDuration: { kind: 'calendar_months', value: 12 },
+    },
+    locale: 'en',
+    overrideAccess: true,
+    user: staffUser,
+  })
+  return payload.update({
+    collection: COURSES_COLLECTION,
+    id: created.id,
+    data: { commercialReady: true, purchasable: true, title: 'Hyp checkout course' },
+    locale: 'en',
+    overrideAccess: true,
+    user: staffUser,
+    context: { preserveCommercialReady: true },
+  }) as Promise<Course>
+}
+
+async function createActiveStudent(label: string) {
+  const email = normalizeEmail(`${label}-${Date.now()}@example.test`)
+  const student = await payload.create({
+    collection: STUDENTS_COLLECTION,
+    data: {
+      firstName: 'Hyp',
+      lastName: label,
+      email,
+      password: 'SehamTest2026!',
+      accountStatus: 'active',
+    },
+    overrideAccess: true,
+  })
+  const cookie = await mintStudentSessionCookie(payload, { id: student.id, email })
+  return { student, cookie, email }
+}
+
+describe('Hyp checkout + return (Phase 2A)', { timeout: 120_000 }, () => {
+  beforeAll(async () => {
+    payload = await getPayload({ config: await config })
+    const admin = await payload.create({
+      collection: 'users',
+      data: {
+        email: `owner-hyp-co-${Date.now()}@test.seham`,
+        password: 'SehamAdminTest2026!',
+        role: 'owner',
+      },
+      overrideAccess: true,
+    })
+    staffUser = { id: admin.id, collection: 'users', role: 'owner' }
+  })
+
+  afterEach(() => {
+    restoreEnv()
+    vi.restoreAllMocks()
+  })
+
+  it('creates checkout session with checkoutUrl (mock SIGN)', async () => {
+    enableHypTestEnv()
+    const course = await createCommerceReadyCourse()
+    const { cookie } = await createActiveStudent('checkout-ok')
+    vi.stubGlobal('fetch', mockHypSignFetch('action=pay&signature=ok&Amount=110'))
+
+    const res = await checkoutPOST(
+      new Request('http://localhost:3000/api/academy/v1/checkout/sessions', {
+        method: 'POST',
+        headers: {
+          cookie,
+          'Content-Type': 'application/json',
+          'Idempotency-Key': `hyp-ok-${Date.now()}`,
+          origin: process.env.FRONTEND_URL ?? 'http://localhost:3000',
+        },
+        body: JSON.stringify({ courseSlug: course.slug, currency: 'USD' }),
+      }),
+    )
+
+    expect(res.status).toBe(200)
+    const body = (await res.json()) as { checkoutUrl?: string; orderReference?: string }
+    expect(body.checkoutUrl).toMatch(/pay\.hyp\.co\.il/)
+    expect(body.orderReference).toMatch(/^SEA-/)
+
+    const payments = await payload.find({
+      collection: PAYMENTS_COLLECTION,
+      where: { order: { equals: (await loadOrderId(payload, body.orderReference!)) } },
+      overrideAccess: true,
+    })
+    expect(payments.totalDocs).toBe(1)
+    expect(payments.docs[0]?.status).toBe('initiated')
+  })
+
+  it('marks payment failed when SIGN fails and leaves order unpaid', async () => {
+    enableHypTestEnv()
+    const course = await createCommerceReadyCourse()
+    const { student } = await createActiveStudent('sign-fail')
+    const checkout = await createCheckoutOrder(payload, student, {
+      courseSlug: course.slug,
+      currency: 'USD',
+      idempotencyKey: `sign-fail-${Date.now()}`,
+    })
+    const badFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      text: async () => 'CCode=1',
+    } as Response)
+
+    await expect(
+      attachHostedCheckoutToOrder(payload, student, checkout, { hypFetch: badFetch }),
+    ).rejects.toMatchObject({ code: expect.stringMatching(/hyp_sign_failed/i) })
+
+    const order = await payload.find({
+      collection: ORDERS_COLLECTION,
+      where: { orderReference: { equals: checkout.orderReference } },
+      limit: 1,
+      overrideAccess: true,
+    })
+    expect(order.docs[0]?.paymentStatus).toBe('unpaid')
+
+    const payments = await payload.find({
+      collection: PAYMENTS_COLLECTION,
+      where: { order: { equals: order.docs[0]!.id } },
+      overrideAccess: true,
+    })
+    expect(payments.docs[0]?.status).toBe('failed')
+  })
+
+  it('does not duplicate payments on idempotent checkout replay', async () => {
+    enableHypTestEnv()
+    const course = await createCommerceReadyCourse()
+    const { student } = await createActiveStudent('idem-pay')
+    const key = `idem-pay-${Date.now()}`
+    const fetchFn = mockHypSignFetch()
+
+    const first = await createCheckoutOrder(payload, student, {
+      courseSlug: course.slug,
+      currency: 'USD',
+      idempotencyKey: key,
+    })
+    await attachHostedCheckoutToOrder(payload, student, first, { hypFetch: fetchFn })
+
+    const second = await createCheckoutOrder(payload, student, {
+      courseSlug: course.slug,
+      currency: 'USD',
+      idempotencyKey: key,
+    })
+    await attachHostedCheckoutToOrder(payload, student, second, { hypFetch: fetchFn })
+
+    const order = await payload.find({
+      collection: ORDERS_COLLECTION,
+      where: { orderReference: { equals: first.orderReference } },
+      limit: 1,
+      overrideAccess: true,
+    })
+    const payments = await payload.find({
+      collection: PAYMENTS_COLLECTION,
+      where: {
+        and: [
+          { order: { equals: order.docs[0]!.id } },
+          { status: { equals: 'initiated' } },
+        ],
+      },
+      overrideAccess: true,
+    })
+    expect(payments.totalDocs).toBe(1)
+    expect(second.orderReference).toBe(first.orderReference)
+  })
+
+  it('rejects client price tampering on checkout route', async () => {
+    enableHypTestEnv()
+    const { cookie } = await createActiveStudent('tamper')
+    const res = await checkoutPOST(
+      new Request('http://localhost:3000/api/academy/v1/checkout/sessions', {
+        method: 'POST',
+        headers: {
+          cookie,
+          'Content-Type': 'application/json',
+          'Idempotency-Key': `tamper-${Date.now()}`,
+          origin: process.env.FRONTEND_URL ?? 'http://localhost:3000',
+        },
+        body: JSON.stringify({ courseSlug: 'bachata-lady-style', currency: 'USD', totalMinor: 1 }),
+      }),
+    )
+    expect(res.status).toBe(400)
+  })
+
+  it('confirm return: VERIFY paid settles payment and fulfills enrollment', async () => {
+    enableHypTestEnv()
+    const course = await createCommerceReadyCourse()
+    const { student } = await createActiveStudent('verify-paid')
+    const checkout = await createCheckoutOrder(payload, student, {
+      courseSlug: course.slug,
+      currency: 'USD',
+      idempotencyKey: `verify-${Date.now()}`,
+    })
+    await attachHostedCheckoutToOrder(payload, student, checkout, {
+      hypFetch: mockHypSignFetch(),
+    })
+
+    const raw = `Id=hyp-txn-${Date.now()}&CCode=0&Amount=110&Coin=2&Order=${checkout.orderReference}&Sign=fakesign`
+    const verifyMock = vi.fn().mockResolvedValue({
+      verified: true,
+      outcome: 'paid' as const,
+      ccode: '0',
+      raw: 'CCode=0',
+    })
+
+    const result = await confirmHypPaymentReturn(payload, raw, {
+      verifyHypRedirect: verifyMock,
+    })
+    expect(result.paid).toBe(true)
+
+    const order = await payload.find({
+      collection: ORDERS_COLLECTION,
+      where: { orderReference: { equals: checkout.orderReference } },
+      limit: 1,
+      overrideAccess: true,
+    })
+    expect(order.docs[0]?.paymentStatus).toBe('paid')
+    expect(order.docs[0]?.fulfillmentStatus).toBe('fulfilled')
+
+    const enrollments = await payload.count({
+      collection: ENROLLMENTS_COLLECTION,
+      where: {
+        and: [
+          { student: { equals: student.id } },
+          { source: { equals: 'purchase' } },
+        ],
+      },
+      overrideAccess: true,
+    })
+    expect(enrollments.totalDocs).toBe(1)
+  })
+
+  it('does not trust browser CCode when VERIFY declines', async () => {
+    enableHypTestEnv()
+    const course = await createCommerceReadyCourse()
+    const { student } = await createActiveStudent('fake-ccode')
+    const checkout = await createCheckoutOrder(payload, student, {
+      courseSlug: course.slug,
+      currency: 'USD',
+      idempotencyKey: `fake-${Date.now()}`,
+    })
+    await attachHostedCheckoutToOrder(payload, student, checkout, {
+      hypFetch: mockHypSignFetch(),
+    })
+
+    const raw = `Id=hyp-fake-${Date.now()}&CCode=0&Amount=110&Coin=2&Order=${checkout.orderReference}`
+    const result = await confirmHypPaymentReturn(payload, raw, {
+      verifyHypRedirect: vi.fn().mockResolvedValue({
+        verified: false,
+        outcome: 'declined',
+        ccode: '1',
+        raw: 'CCode=1',
+      }),
+    })
+    expect(result.paid).toBe(false)
+    expect(result.declined).toBe(true)
+
+    const order = await payload.find({
+      collection: ORDERS_COLLECTION,
+      where: { orderReference: { equals: checkout.orderReference } },
+      limit: 1,
+      overrideAccess: true,
+    })
+    expect(order.docs[0]?.paymentStatus).toBe('failed')
+  })
+
+  it('sets processing on VERIFY unavailable (no paid)', async () => {
+    enableHypTestEnv()
+    const course = await createCommerceReadyCourse()
+    const { student } = await createActiveStudent('unavail')
+    const checkout = await createCheckoutOrder(payload, student, {
+      courseSlug: course.slug,
+      currency: 'USD',
+      idempotencyKey: `unavail-${Date.now()}`,
+    })
+    await attachHostedCheckoutToOrder(payload, student, checkout, {
+      hypFetch: mockHypSignFetch(),
+    })
+
+    const raw = `Id=hyp-pend-${Date.now()}&CCode=0&Amount=110&Coin=2&Order=${checkout.orderReference}`
+    const result = await confirmHypPaymentReturn(payload, raw, {
+      verifyHypRedirect: vi.fn().mockResolvedValue({
+        verified: false,
+        outcome: 'unavailable',
+        ccode: null,
+        raw: '',
+      }),
+    })
+    expect(result.pending).toBe(true)
+    expect(result.paid).toBe(false)
+
+    const order = await payload.find({
+      collection: ORDERS_COLLECTION,
+      where: { orderReference: { equals: checkout.orderReference } },
+      limit: 1,
+      overrideAccess: true,
+    })
+    expect(order.docs[0]?.paymentStatus).toBe('processing')
+  })
+
+  it('rejects invalid amount format (M3)', async () => {
+    enableHypTestEnv()
+    const course = await createCommerceReadyCourse()
+    const { student } = await createActiveStudent('invamt')
+    const checkout = await createCheckoutOrder(payload, student, {
+      courseSlug: course.slug,
+      currency: 'USD',
+      idempotencyKey: `invamt-${Date.now()}`,
+    })
+    await attachHostedCheckoutToOrder(payload, student, checkout, {
+      hypFetch: mockHypSignFetch(),
+    })
+
+    const raw = `Id=hyp-inv-${Date.now()}&CCode=0&Amount=not-a-number&Coin=2&Order=${checkout.orderReference}`
+    const result = await confirmHypPaymentReturn(payload, raw, {
+      verifyHypRedirect: vi.fn().mockResolvedValue({
+        verified: true,
+        outcome: 'paid',
+        ccode: '0',
+        raw: 'CCode=0',
+      }),
+    })
+    expect(result.invalid).toBe(true)
+    expect(result.code).toBe('INVALID_AMOUNT')
+  })
+
+  it('rejects conflicting Order and Fild1 (L1)', async () => {
+    enableHypTestEnv()
+    const course = await createCommerceReadyCourse()
+    const { student } = await createActiveStudent('fild1')
+    const checkout = await createCheckoutOrder(payload, student, {
+      courseSlug: course.slug,
+      currency: 'USD',
+      idempotencyKey: `fild1-${Date.now()}`,
+    })
+    await attachHostedCheckoutToOrder(payload, student, checkout, {
+      hypFetch: mockHypSignFetch(),
+    })
+
+    const raw = `Id=hyp-f1-${Date.now()}&Amount=110&Coin=2&Order=${checkout.orderReference}&Fild1=SEA-WRONG-REF`
+    const result = await confirmHypPaymentReturn(payload, raw, {
+      verifyHypRedirect: vi.fn().mockResolvedValue({
+        verified: true,
+        outcome: 'paid',
+        ccode: '0',
+        raw: 'CCode=0',
+      }),
+    })
+    expect(result.invalid).toBe(true)
+    expect(result.code).toBe('ORDER_REFERENCE_MISMATCH')
+  })
+
+  it('rejects amount mismatch after VERIFY paid', async () => {
+    enableHypTestEnv()
+    const course = await createCommerceReadyCourse()
+    const { student } = await createActiveStudent('amt')
+    const checkout = await createCheckoutOrder(payload, student, {
+      courseSlug: course.slug,
+      currency: 'USD',
+      idempotencyKey: `amt-${Date.now()}`,
+    })
+    await attachHostedCheckoutToOrder(payload, student, checkout, {
+      hypFetch: mockHypSignFetch(),
+    })
+
+    const raw = `Id=hyp-amt-${Date.now()}&CCode=0&Amount=1&Coin=2&Order=${checkout.orderReference}`
+    const result = await confirmHypPaymentReturn(payload, raw, {
+      verifyHypRedirect: vi.fn().mockResolvedValue({
+        verified: true,
+        outcome: 'paid',
+        ccode: '0',
+        raw: 'CCode=0',
+      }),
+    })
+    expect(result.invalid).toBe(true)
+    expect(result.code).toBe('AMOUNT_MISMATCH')
+  })
+
+  it('duplicate return is idempotent for same transaction id', async () => {
+    enableHypTestEnv()
+    const course = await createCommerceReadyCourse()
+    const { student } = await createActiveStudent('dup')
+    const checkout = await createCheckoutOrder(payload, student, {
+      courseSlug: course.slug,
+      currency: 'USD',
+      idempotencyKey: `dup-${Date.now()}`,
+    })
+    await attachHostedCheckoutToOrder(payload, student, checkout, {
+      hypFetch: mockHypSignFetch(),
+    })
+
+    const txn = `hyp-dup-${Date.now()}`
+    const raw = `Id=${txn}&CCode=0&Amount=110&Coin=2&Order=${checkout.orderReference}`
+    const verifyOk = vi.fn().mockResolvedValue({
+      verified: true,
+      outcome: 'paid' as const,
+      ccode: '0',
+      raw: 'CCode=0',
+    })
+
+    const first = await confirmHypPaymentReturn(payload, raw, { verifyHypRedirect: verifyOk })
+    expect(first.paid).toBe(true)
+
+    const second = await confirmHypPaymentReturn(payload, raw, { verifyHypRedirect: verifyOk })
+    expect(second.paid).toBe(true)
+    expect(second.alreadyConfirmed).toBe(true)
+
+    const payments = await payload.find({
+      collection: PAYMENTS_COLLECTION,
+      where: { providerTransactionReference: { equals: txn } },
+      overrideAccess: true,
+    })
+    expect(payments.totalDocs).toBe(1)
+  })
+
+  it('return route redirects to frontend without exposing secrets', async () => {
+    enableHypTestEnv()
+    const course = await createCommerceReadyCourse()
+    const { student } = await createActiveStudent('route')
+    const checkout = await createCheckoutOrder(payload, student, {
+      courseSlug: course.slug,
+      currency: 'USD',
+      idempotencyKey: `route-${Date.now()}`,
+    })
+    await attachHostedCheckoutToOrder(payload, student, checkout, {
+      hypFetch: mockHypSignFetch(),
+    })
+
+    const txn = `hyp-route-${Date.now()}`
+    const url = `http://localhost:3000/api/academy/v1/payment/hyp/return?Id=${txn}&CCode=0&Amount=110&Coin=2&Order=${checkout.orderReference}&KEY=secret&PassP=secret`
+
+    vi.stubGlobal(
+      'fetch',
+      vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        text: async () => 'CCode=0',
+      } as Response),
+    )
+
+    const res = await hypReturnGET(
+      new Request(url, {
+        headers: { Cookie: 'seham_checkout_return_locale=en' },
+      }),
+    )
+    expect(res.status).toBe(302)
+    const location = res.headers.get('Location') ?? ''
+    expect(location).toContain('/en/checkout.html')
+    expect(location).toContain('payment=success')
+    expect(location).not.toContain('secret')
+  })
+
+  it('student cannot create verified payment via Local API', async () => {
+    await expect(
+      payload.create({
+        collection: PAYMENTS_COLLECTION,
+        data: {
+          order: 1,
+          provider: 'hyp',
+          currency: 'USD',
+          amountMinor: 100,
+          status: 'succeeded',
+          verificationStatus: 'verified',
+        },
+        overrideAccess: false,
+        user: { id: 999_999, collection: 'students', email: 'x@test' } as never,
+      }),
+    ).rejects.toThrow()
+  })
+})
+
+async function loadOrderId(payload: Payload, orderReference: string): Promise<number> {
+  const rows = await payload.find({
+    collection: ORDERS_COLLECTION,
+    where: { orderReference: { equals: orderReference } },
+    limit: 1,
+    overrideAccess: true,
+  })
+  return rows.docs[0]!.id
+}

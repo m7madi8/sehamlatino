@@ -18,7 +18,7 @@ Pass `?locale=ar` or `?locale=en` on all catalog reads. Default server behavior:
 |--------|------|---------|
 | GET | `/courses` | Public catalog list (published + coming soon, `visibility=public`) |
 | GET | `/courses/:slug` | Course detail + display prices (minor units) + access duration |
-| GET | `/courses/:slug/syllabus` | Published lesson metadata only (no Bunny IDs, `playable: false`) |
+| GET | `/courses/:slug/syllabus` | Published lesson metadata only (no Bunny IDs; `playable` = asset readiness) |
 
 ## Mapping to static pages
 
@@ -48,4 +48,4 @@ Public catalog responses use short shared cache (`max-age=60`). Do not cache aut
 
 ## Bunny / playback
 
-Syllabus responses never include `bunnyVideoId`. `playable` is always `false` until Phase 06 signed playback.
+Syllabus responses never include `bunnyVideoId`. `playable` reflects whether a stream asset is configured; authorization and signed URLs remain on the student playback API.

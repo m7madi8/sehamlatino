@@ -4,6 +4,7 @@ import { serializeAccessDuration } from '@/lib/catalog-access-duration'
 import { serializePublicPrice, type CoursePriceRow } from '@/lib/catalog-currency'
 import type { CourseDurationSummary } from '@/lib/course-duration'
 import { PUBLIC_CATALOG_STATUSES } from '@/lib/constants'
+import { isLessonAssetPlayable } from '@/lib/lesson-asset-readiness'
 
 export type CatalogLocale = 'ar' | 'en'
 
@@ -99,7 +100,8 @@ export function toPublicSyllabusLesson(lesson: Lesson, locale: CatalogLocale) {
     durationSeconds: lesson.durationSeconds ?? null,
     previewAllowed: lesson.previewAllowed === true,
     videoConfigured: lesson.videoConfigured === true,
-    playable: false,
+    // Asset readiness only — not authorization. Signed URLs require /playback + enrollment.
+    playable: isLessonAssetPlayable(lesson),
     thumbnail: mediaPublicRef(lesson.thumbnail),
   }
 }

@@ -1,10 +1,19 @@
 import type { Payload } from 'payload'
 
 import { NOTIFICATION_OUTBOX_COLLECTION } from '@/lib/constants'
+import { NOTIFICATION_CLAIM_PREFIX } from '@/lib/notification-outbox-claim'
 import { getEnv } from '@/lib/env'
 import { getPgPool } from '@/lib/pg-pool'
-import { markNotificationFailed } from '@/lib/notification-outbox-state'
-import { dispatchQueuedEmail } from '@/services/transactional-email'
+import {
+  promoteNotConfiguredWhenProviderReady,
+  reclaimStaleProcessingRows,
+} from '@/lib/notification-processing-reclaim'
+import { markNotificationFailed, markNotificationFailedForClaim } from '@/lib/notification-outbox-state'
+import {
+  reconcileCommercePurchaseNotifications,
+  reconcilePrivateLessonReceivedNotifications,
+} from '@/services/notification-reconciliation'
+import { dispatchQueuedEmail, emailProviderConfigured } from '@/services/transactional-email'
 
 export type WorkerRunSummary = {
   claimed: number
@@ -14,13 +23,18 @@ export type WorkerRunSummary = {
   skipped: number
 }
 
-type ClaimedRow = {
+export type ClaimedNotificationRow = {
   id: number
+  claimToken: string
 }
 
-export async function claimNotificationBatch(workerId: string, limit: number): Promise<ClaimedRow[]> {
+export async function claimNotificationBatch(
+  workerId: string,
+  limit: number,
+): Promise<ClaimedNotificationRow[]> {
   const pool = getPgPool()
-  const { rows } = await pool.query<ClaimedRow>(
+  const workerPrefix = `${NOTIFICATION_CLAIM_PREFIX}${workerId.replace(/[^a-zA-Z0-9._-]/g, '_').slice(0, 64)}:`
+  const { rows } = await pool.query<{ id: number; claim_token: string }>(
     `
     WITH picked AS (
       SELECT id
@@ -32,15 +46,19 @@ export async function claimNotificationBatch(workerId: string, limit: number): P
       LIMIT $1
     )
     UPDATE notification_outbox AS n
-    SET status = 'processing', updated_at = NOW()
+    SET status = 'processing',
+        updated_at = NOW(),
+        provider_reference = $2 || gen_random_uuid()::text
     FROM picked
     WHERE n.id = picked.id
-    RETURNING n.id
+    RETURNING n.id, n.provider_reference AS claim_token
     `,
-    [limit],
+    [limit, workerPrefix],
   )
-  void workerId
-  return rows
+  return rows.map((row) => ({
+    id: row.id,
+    claimToken: row.claim_token,
+  }))
 }
 
 export async function runNotificationWorker(
@@ -59,18 +77,28 @@ export async function runNotificationWorker(
     skipped: 0,
   }
 
+  await reclaimStaleProcessingRows(payload)
+  if (emailProviderConfigured()) {
+    await promoteNotConfiguredWhenProviderReady(payload)
+  }
+
+  await reconcilePrivateLessonReceivedNotifications(payload)
+  await reconcileCommercePurchaseNotifications(payload)
+
   const claimed = await claimNotificationBatch(workerId, limit)
   summary.claimed = claimed.length
 
   for (const row of claimed) {
     try {
-      const result = await dispatchQueuedEmail(payload, row.id)
+      const result = await dispatchQueuedEmail(payload, row.id, { claimToken: row.claimToken })
       if (result.status === 'sent') {
         summary.sent += 1
       } else if (result.status === 'not_configured') {
         summary.notConfigured += 1
       } else if (result.status === 'failed') {
         summary.failed += 1
+      } else if (result.status === 'skipped') {
+        summary.skipped += 1
       } else {
         summary.skipped += 1
       }
@@ -81,7 +109,13 @@ export async function runNotificationWorker(
         overrideAccess: true,
       })
       const reason = err instanceof Error ? err.message : 'dispatch_error'
-      await markNotificationFailed(payload, row.id, reason, rowDoc.attemptCount ?? 0)
+      await markNotificationFailedForClaim(
+        payload,
+        row.id,
+        row.claimToken,
+        reason,
+        rowDoc.attemptCount ?? 0,
+      )
       summary.failed += 1
     }
   }

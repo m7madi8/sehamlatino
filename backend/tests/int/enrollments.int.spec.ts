@@ -95,9 +95,13 @@ describe('Enrollments & entitlements (Phase 05)', () => {
     const libBody = (await lib.json()) as {
       library: { course: { slug: string; durationCompleteness: string } }[]
     }
-    const row = libBody.library.find((x) => x.course.slug === 'bachata-lady-style')
+    const row = libBody.library.find((x) => x.course.slug === 'bachata-lady-style') as
+      | { course: { slug: string; durationCompleteness: string; totalDurationSeconds?: number } }
+      | undefined
     expect(row).toBeTruthy()
-    expect(row!.course.durationCompleteness).toBe('unknown')
+    // After Bunny catalog sync, all ten lessons have durations → verified.
+    expect(row!.course.durationCompleteness).toBe('verified')
+    expect(row!.course.totalDurationSeconds).toBe(10714)
 
     const allowed = await courseAccessGET(
       new Request('http://localhost:3000/api/academy/v1/me/courses/bachata-lady-style?locale=en', {
@@ -119,7 +123,9 @@ describe('Enrollments & entitlements (Phase 05)', () => {
     expect(lessonRes.status).toBe(200)
     const lessonBody = (await lessonRes.json()) as Record<string, unknown>
     expect(lessonBody).not.toHaveProperty('bunnyVideoId')
-    expect((lessonBody.lesson as { playable: boolean }).playable).toBe(false)
+    const lessonMeta = lessonBody.lesson as { playable: boolean; videoConfigured: boolean }
+    expect(lessonMeta.playable).toBe(lessonMeta.videoConfigured)
+    expect(lessonBody.playable).toBe(lessonMeta.videoConfigured)
 
     const enrollments = await payload.find({
       collection: ENROLLMENTS_COLLECTION,

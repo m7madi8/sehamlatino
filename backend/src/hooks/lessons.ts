@@ -12,8 +12,12 @@ export const syncLessonVideoFlags: CollectionBeforeChangeHook = ({ data, origina
     data.videoVerificationStatus = 'unverified'
     data.videoVerifiedAt = null
   } else if (originalDoc && originalDoc.bunnyVideoId !== data.bunnyVideoId) {
-    data.videoVerificationStatus = 'unverified'
-    data.videoVerifiedAt = null
+    // Reset verification when the video id changes, unless this write already sets it
+    // (e.g. catalog sync that verified durations against Bunny in the same update).
+    if (!Object.prototype.hasOwnProperty.call(data, 'videoVerificationStatus')) {
+      data.videoVerificationStatus = 'unverified'
+      data.videoVerifiedAt = null
+    }
   }
   return data
 }

@@ -11,6 +11,7 @@ import {
 import { getPayloadInstance } from '@/lib/payload-proxy'
 import { mediaPublicRef } from '@/lib/catalog-dto'
 import { LESSONS_COLLECTION } from '@/lib/constants'
+import { isLessonAssetPlayable } from '@/lib/lesson-asset-readiness'
 import { findProgressRow, lessonVideoRevision } from '@/services/learning-progress'
 import type { ProgressCompletionStatus } from '@/lib/learning-progress-policy'
 
@@ -96,7 +97,7 @@ export async function GET(request: Request, { params }: Params) {
               : null,
           previewAllowed: lesson.previewAllowed === true,
           learningAccessAvailable: true,
-          playable: false,
+          playable: isLessonAssetPlayable(lesson),
           videoConfigured: lesson.videoConfigured === true,
           videoRevision: lessonVideoRevision(lesson),
           completionStatus: progressByLesson.get(lesson.id) ?? 'not_started',

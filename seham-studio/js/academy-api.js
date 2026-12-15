@@ -174,11 +174,23 @@
     getOrder(reference) {
       return request(`/me/orders/${encodeURIComponent(reference)}`);
     },
+    getPrivateLessonOfferings(locale) {
+      return request(`/private-lesson-offerings${qs({ locale: locale || pageLocale() })}`);
+    },
+    submitPrivateLessonRequest(body, idempotencyKey) {
+      return request("/private-lesson-requests", {
+        method: "POST",
+        headers: idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {},
+        body: JSON.stringify(body),
+      });
+    },
     checkoutSession(body, idempotencyKey) {
+      const payload = Object.assign({}, body || {});
+      if (!payload.returnLocale) payload.returnLocale = pageLocale();
       return request("/checkout/sessions", {
         method: "POST",
         headers: { "Idempotency-Key": idempotencyKey },
-        body: JSON.stringify(body),
+        body: JSON.stringify(payload),
       });
     },
   };

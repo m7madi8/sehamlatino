@@ -1,6 +1,7 @@
 services:
   postgres:
-    image: postgres:16-alpine
+    # Prefer PostgreSQL 18 to match Neon (seham_latino / seham_latino_test are local disposable only).
+    image: postgres:18-alpine
     restart: unless-stopped
     ports:
       - '${POSTGRES_PORT:-55432}:5432'
@@ -9,7 +10,8 @@ services:
       POSTGRES_PASSWORD: '${POSTGRES_PASSWORD:-seham_dev_change_me}'
       POSTGRES_DB: '${POSTGRES_DB:-seham_latino}'
     volumes:
-      - pgdata:/var/lib/postgresql/data
+      # Postgres 18+ image expects the mount at /var/lib/postgresql (versioned data dir inside).
+      - pgdata18:/var/lib/postgresql
     healthcheck:
       test:
         [
@@ -22,4 +24,4 @@ services:
       start_period: 10s
 
 volumes:
-  pgdata:
+  pgdata18:

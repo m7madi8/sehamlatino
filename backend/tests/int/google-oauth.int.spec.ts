@@ -1,11 +1,17 @@
+// @vitest-environment node
+/**
+ * jose JWT signing requires Node's Uint8Array realm (fails under Vitest/jsdom).
+ * Exercise production session mint via issueStudentSessionCookie.
+ */
 import config from '@/payload.config'
 import { GET as googleAuthGET } from '@/app/api/academy/v1/auth/google/route'
 import { GET as googleCallbackGET } from '@/app/api/academy/v1/auth/google/callback/route'
+import { GET as libraryGET } from '@/app/api/academy/v1/me/library/route'
+import { issueStudentSessionCookie } from '@/lib/academy-auth'
 import { getGoogleOAuthConfig, getGoogleOAuthRedirectUri } from '@/lib/google-oauth'
-import { STUDENTS_COLLECTION, STUDENT_COOKIE_PREFIX } from '@/lib/constants'
+import { STUDENTS_COLLECTION } from '@/lib/constants'
 import { normalizeEmail } from '@/lib/normalize-email'
-import { getPayload, type Payload, getFieldsToSign, jwtSign } from 'payload'
-import { generatePayloadCookie } from 'payload/shared'
+import { getPayload, type Payload } from 'payload'
 
 import { describe, it, beforeAll, expect } from 'vitest'
 
@@ -75,31 +81,33 @@ describe('Google OAuth (student)', () => {
       overrideAccess: true,
     })
 
-    const collection = payload.collections[STUDENTS_COLLECTION].config
-    const fieldsToSign = getFieldsToSign({
-      collectionConfig: collection,
-      email: student.email,
-      user: student,
-    })
-    const { token } = await jwtSign({
-      fieldsToSign,
-      secret: payload.secret,
-      tokenExpiration: collection.auth.tokenExpiration,
-    })
-    const sessionCookie = generatePayloadCookie({
-      collectionAuthConfig: collection.auth,
-      cookiePrefix: STUDENT_COOKIE_PREFIX,
-      token,
-    })
+    const session = await issueStudentSessionCookie(payload, student)
+    expect(session).not.toBeNull()
+    expect(session!.cookie.toLowerCase()).toContain('seham-student-token')
+    expect(session!.cookie.toLowerCase()).toContain('httponly')
 
-    expect(sessionCookie.toLowerCase()).toContain('seham-student-token')
-    expect(sessionCookie.toLowerCase()).toContain('httponly')
+    const lib = await libraryGET(
+      new Request('http://localhost:3000/api/academy/v1/me/library', {
+        headers: { cookie: session!.cookie },
+      }),
+    )
+    expect(lib.status).toBe(200)
 
     const login = await payload.login({
       collection: STUDENTS_COLLECTION,
       data: { email, password },
     })
     expect(login.token).toBeTruthy()
+  })
+
+  it('creates Google-linked accounts only in the students collection shape', async () => {
+    expect(payload.collections[STUDENTS_COLLECTION]).toBeTruthy()
+    expect(payload.collections.users).toBeTruthy()
+    const studentsAuth = payload.collections[STUDENTS_COLLECTION].config.auth
+    const usersAuth = payload.collections.users.config.auth
+    expect(studentsAuth).toBeTruthy()
+    expect(usersAuth).toBeTruthy()
+    expect(STUDENTS_COLLECTION).toBe('students')
   })
 
   it('aligns configured redirect URI with SERVER_URL when credentials exist', () => {

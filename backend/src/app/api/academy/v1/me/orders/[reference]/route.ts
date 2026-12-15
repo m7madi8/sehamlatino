@@ -2,6 +2,7 @@ import { jsonError, jsonOk } from '@/lib/api-response'
 import { resolveStudentFromRequest } from '@/lib/academy-request'
 import { ORDERS_COLLECTION } from '@/lib/constants'
 import { toStudentOrderSummary } from '@/lib/order-dto'
+import { resolveStudentOrderPaymentState } from '@/lib/student-order-payment-state'
 import { EntitlementError, assertActiveStudent } from '@/services/entitlement'
 import { getPayloadInstance } from '@/lib/payload-proxy'
 
@@ -33,7 +34,8 @@ export async function GET(request: Request, { params }: Params) {
       return jsonError('Order not found.', 404, 'not_found')
     }
 
-    return jsonOk({ order: toStudentOrderSummary(order) }, 200, {
+    const paymentState = await resolveStudentOrderPaymentState(payload, order)
+    return jsonOk({ order: toStudentOrderSummary(order, paymentState) }, 200, {
       'Cache-Control': PRIVATE_CACHE,
     })
   } catch (err) {

@@ -40,7 +40,7 @@ Use `course.durationCompleteness`:
 
 - Public syllabus remains static or catalog API until entitled
 - Protected metadata from `/me/courses/:slug` and `/me/lessons/:id`
-- `playable` is always **false** until Phase 06 Bunny signing
+- `playable` means the lesson has a configured stream asset; signed playback still requires enrollment + `/playback`
 - Never render Bunny IDs in HTML
 
 ## Account page

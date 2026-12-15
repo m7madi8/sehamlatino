@@ -12,6 +12,7 @@ import {
   GIFT_TYPES,
 } from '@/lib/gift-constants'
 import { auditGiftProductChange } from '@/hooks/gift-audit'
+import { assertGiftPricingMinorInteger } from '@/hooks/money-minor'
 
 export const GiftProducts: CollectionConfig = {
   slug: 'gift-products',
@@ -31,6 +32,7 @@ export const GiftProducts: CollectionConfig = {
   timestamps: true,
   graphQL: { disableMutations: true },
   hooks: {
+    beforeChange: [assertGiftPricingMinorInteger],
     afterChange: [auditGiftProductChange],
   },
   fields: [
