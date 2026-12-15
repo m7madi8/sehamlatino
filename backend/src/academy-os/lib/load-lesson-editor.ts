@@ -19,7 +19,6 @@ export async function loadLessonEditorState(payload: Payload, lessonId: number):
     durationSeconds: ar.durationSeconds,
     bunnyVideoId: ar.bunnyVideoId ?? '',
     bunnyLibraryId: ar.bunnyLibraryId ?? '',
-    thumbnailId: typeof ar.thumbnail === 'object' && ar.thumbnail ? ar.thumbnail.id : (ar.thumbnail as number | null),
     contentAr: { title: ar.title, description: ar.description ?? '' },
     contentEn: { title: en.title ?? '', description: en.description ?? '' },
   }

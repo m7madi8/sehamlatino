@@ -68,16 +68,6 @@ export const Courses: CollectionConfig = {
               defaultValue: 'Seham Latino',
             },
             {
-              name: 'coverImage',
-              type: 'upload',
-              relationTo: 'media',
-            },
-            {
-              name: 'promotionalMedia',
-              type: 'upload',
-              relationTo: 'media',
-            },
-            {
               name: 'sortOrder',
               type: 'number',
               defaultValue: 100,

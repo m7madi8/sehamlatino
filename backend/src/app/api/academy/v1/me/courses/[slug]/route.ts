@@ -9,7 +9,7 @@ import {
   requireCourseEntitlement,
 } from '@/services/entitlement'
 import { getPayloadInstance } from '@/lib/payload-proxy'
-import { mediaPublicRef } from '@/lib/catalog-dto'
+import { courseCoverForCatalog } from '@/lib/catalog-dto'
 import { LESSONS_COLLECTION } from '@/lib/constants'
 import { isLessonAssetPlayable } from '@/lib/lesson-asset-readiness'
 import { findProgressRow, lessonVideoRevision } from '@/services/learning-progress'
@@ -71,7 +71,7 @@ export async function GET(request: Request, { params }: Params) {
           slug: entitlement.course.slug,
           title: entitlement.course.title,
           shortDescription: entitlement.course.shortDescription,
-          coverImage: mediaPublicRef(entitlement.course.coverImage),
+          coverImage: courseCoverForCatalog(entitlement.course),
           lessonCount: duration.lessonCount,
           totalDurationSeconds: duration.totalDurationSeconds,
           durationCompleteness: duration.durationCompleteness,

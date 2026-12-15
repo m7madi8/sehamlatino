@@ -22,10 +22,14 @@ mkdirSync(outDir, { recursive: true })
 const stamp = new Date().toISOString().replace(/[:.]/g, '-')
 const outFile = path.join(outDir, `seham-academy-${stamp}.dump`)
 
-const child = spawn('pg_dump', ['--format=custom', '--file', outFile, databaseUrl], {
-  stdio: ['ignore', 'pipe', 'pipe'],
-  shell: process.platform === 'win32',
-})
+const child = spawn(
+  'pg_dump',
+  ['--format=custom', '--file', outFile, '--dbname', databaseUrl],
+  {
+    stdio: ['ignore', 'pipe', 'pipe'],
+    shell: false,
+  },
+)
 
 child.stderr.on('data', (chunk) => process.stderr.write(sanitizeDatabaseError(String(chunk))))
 child.on('close', (code) => {

@@ -41,7 +41,7 @@ export type CheckoutResult = {
   checkoutAvailable: boolean
 }
 
-type CheckoutOrderRow = {
+export type CheckoutOrderRow = {
   id: number
   order_reference: string
   order_status: string
@@ -58,7 +58,7 @@ function fingerprintRequest(input: CheckoutRequest): string {
     .digest('hex')
 }
 
-function isUniqueViolation(err: unknown, constraintHint?: string): boolean {
+export function isUniqueViolation(err: unknown, constraintHint?: string): boolean {
   if (!err || typeof err !== 'object') return false
   const code = 'code' in err ? String((err as { code?: unknown }).code ?? '') : ''
   const constraint =
@@ -79,7 +79,7 @@ export async function assertCheckoutEligibility(
   await assertNoBlockingOwnership(payload, studentId, course.id)
 }
 
-async function loadIdempotentCheckout(
+export async function loadIdempotentCheckout(
   client: PoolClient,
   studentId: number,
   idemKey: string,
@@ -311,7 +311,7 @@ export async function createCheckoutOrder(
   return result
 }
 
-function presentCheckout(order: CheckoutOrderRow): CheckoutResult {
+export function presentCheckout(order: CheckoutOrderRow): CheckoutResult {
   const provider = getConfiguredPaymentProvider()
   const totalMinor = assertIntegerMinor(Number(order.total_minor), 'totalMinor')
   const expiresAt =

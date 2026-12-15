@@ -8,6 +8,7 @@ import { EmptyState } from '@/academy-os/components/ui/EmptyState'
 import { countActive, FilterBar, SelectFilter } from '@/academy-os/components/ui/FilterBar'
 import { PageHeader } from '@/academy-os/components/ui/PageHeader'
 import { Pagination } from '@/academy-os/components/ui/Pagination'
+import { NotificationRetryButton } from '@/academy-os/components/NotificationRetryButton'
 import { EnumBadge } from '@/academy-os/components/ui/StatusBadge'
 import { intlLocale, t } from '@/academy-os/i18n/messages'
 import { formatDateTime } from '@/academy-os/lib/format'
@@ -57,7 +58,7 @@ export default async function NotificationsPage({ searchParams }: { searchParams
               <strong>{t(locale, 'emailNotConfiguredTitle')}</strong>
               <p>
                 {t(locale, 'emailNotConfiguredText')}{' '}
-                <Link href="/os/integrations">{t(locale, 'navIntegrations')}</Link>
+                <Link href="/os/settings?tab=integrations">{t(locale, 'navIntegrations')}</Link>
               </p>
             </div>
           </div>
@@ -141,23 +142,26 @@ export default async function NotificationsPage({ searchParams }: { searchParams
                 render: (n) => <span className="os-num">{n.attemptCount ?? 0}</span>,
               },
               {
+                key: 'action',
+                header: t(locale, 'colActions'),
+                render: (n) =>
+                  n.status === 'failed' || n.status === 'not_configured' ? (
+                    <NotificationRetryButton id={n.id} locale={locale} />
+                  ) : (
+                    <span className="os-muted">—</span>
+                  ),
+              },
+              {
                 key: 'when',
                 header: t(locale, 'colWhen'),
                 render: (n) => {
                   const at = n.sentAt ?? n.createdAt
                   return (
                     <span>
-                      <time dateTime={at} className="os-num">
-                        {formatDateTime(at, intl)}
-                      </time>
-                      <span className="os-table__sub">{t(locale, n.sentAt ? 'notificationSentAt' : 'notificationQueuedAt')}</span>
-                      {n.providerReference ? (
-                        <span className="os-table__sub os-ltr" title={n.providerReference}>
-                          {n.providerReference.length > 24
-                            ? `${n.providerReference.slice(0, 24)}…`
-                            : n.providerReference}
-                        </span>
-                      ) : null}
+                      <time dateTime={at}>{formatDateTime(at, intl)}</time>
+                      <span className="os-table__sub">
+                        {t(locale, n.sentAt ? 'notificationSentAt' : 'notificationQueuedAt')}
+                      </span>
                     </span>
                   )
                 },

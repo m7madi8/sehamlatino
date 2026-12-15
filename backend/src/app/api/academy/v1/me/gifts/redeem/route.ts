@@ -3,7 +3,7 @@ import { checkPgRateLimit, studentActionRateLimitKey } from '@/lib/rate-limit-pg
 import { resolveStudentFromRequest } from '@/lib/academy-request'
 import { EntitlementError, assertActiveStudent } from '@/services/entitlement'
 import { GiftRedemptionError, redeemGiftVoucher } from '@/services/gift-redemption'
-import { enqueueNotification } from '@/services/transactional-email'
+import { enqueueGiftRedemptionConfirmation } from '@/services/gift-notifications'
 import { getPayloadInstance } from '@/lib/payload-proxy'
 import { parseCatalogLocale } from '@/lib/catalog-locale'
 
@@ -46,15 +46,14 @@ export async function POST(request: Request) {
 
     const result = await redeemGiftVoucher(payload, active, code)
 
-    if (result.enrollmentId && result.courseSlug) {
-      await enqueueNotification(payload, {
-        eventReference: `gift-redeem-${result.voucherId}-${active.id}`,
-        notificationType: 'gift_redemption_confirmation',
-        recipient: active.email,
-        locale,
-        payloadSummary: { courseTitle: result.courseSlug },
-      })
-    }
+    await enqueueGiftRedemptionConfirmation(payload, {
+      voucherId: result.voucherId,
+      studentId: active.id,
+      studentEmail: active.email,
+      courseSlug: result.courseSlug,
+      enrollmentId: result.enrollmentId,
+      locale,
+    })
 
     return jsonOk(
       {

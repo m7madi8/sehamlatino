@@ -14,7 +14,12 @@ const ALLOWED_PATHS = new Set([
   '/en/online-course.html',
   '/courses.html',
   '/en/courses.html',
+  '/redeem-gift.html',
+  '/en/redeem-gift.html',
 ])
+
+/** Private gift landing pages: `/gift/<43-char base64url token>` (token charset only, no traversal). */
+const GIFT_LANDING_PATH = /^\/gift\/[A-Za-z0-9_-]{43}$/
 
 export const OAUTH_NEXT_COOKIE = 'seham-oauth-next'
 export const DEFAULT_OAUTH_LANDING = '/account.html'
@@ -38,7 +43,7 @@ export function sanitizeOAuthContinuePath(raw: string | null | undefined): strin
   }
 
   if (url.username || url.password || url.host !== 'sehamlatino.invalid') return null
-  if (!ALLOWED_PATHS.has(url.pathname)) return null
+  if (!ALLOWED_PATHS.has(url.pathname) && !GIFT_LANDING_PATH.test(url.pathname)) return null
 
   // Drop query/hash for continue destinations (course slug is implied by checkout page).
   return url.pathname

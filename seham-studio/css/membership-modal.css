@@ -223,7 +223,7 @@
 }
 
 .seham-membership-modal .slm-number {
-  font: 600 28px/1 var(--sl-numeral-font, "Jost", "Helvetica Neue", Arial, sans-serif);
+  font: 400 28px/1 var(--sl-numeral-font, "Autour One", "Jost", "Helvetica Neue", Arial, sans-serif);
   font-synthesis: none;
   color: #9f7d4a;
   padding-top: 4px;

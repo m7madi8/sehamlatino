@@ -84,8 +84,9 @@ export interface Config {
     refunds: Refund;
     'commerce-invoices': CommerceInvoice;
     'checkout-idempotency': CheckoutIdempotency;
+    'promo-codes': PromoCode;
+    'promo-redemptions': PromoRedemption;
     'security-audit-logs': SecurityAuditLog;
-    media: Media;
     'payload-kv': PayloadKv;
     'payload-locked-documents': PayloadLockedDocument;
     'payload-preferences': PayloadPreference;
@@ -109,8 +110,9 @@ export interface Config {
     refunds: RefundsSelect<false> | RefundsSelect<true>;
     'commerce-invoices': CommerceInvoicesSelect<false> | CommerceInvoicesSelect<true>;
     'checkout-idempotency': CheckoutIdempotencySelect<false> | CheckoutIdempotencySelect<true>;
+    'promo-codes': PromoCodesSelect<false> | PromoCodesSelect<true>;
+    'promo-redemptions': PromoRedemptionsSelect<false> | PromoRedemptionsSelect<true>;
     'security-audit-logs': SecurityAuditLogsSelect<false> | SecurityAuditLogsSelect<true>;
-    media: MediaSelect<false> | MediaSelect<true>;
     'payload-kv': PayloadKvSelect<false> | PayloadKvSelect<true>;
     'payload-locked-documents': PayloadLockedDocumentsSelect<false> | PayloadLockedDocumentsSelect<true>;
     'payload-preferences': PayloadPreferencesSelect<false> | PayloadPreferencesSelect<true>;
@@ -211,12 +213,16 @@ export interface User {
  */
 export interface Student {
   id: number;
-  firstName: string;
-  lastName: string;
+  firstName?: string | null;
+  lastName?: string | null;
   phone?: string | null;
   preferredLanguage?: ('ar' | 'en') | null;
   accountStatus: 'active' | 'suspended';
   lastLoginAt?: string | null;
+  /**
+   * HTTPS profile image URL (typically Google). Not an uploaded file.
+   */
+  avatarUrl?: string | null;
   /**
    * Stable Google `sub` identifier — not an email address.
    */
@@ -256,8 +262,6 @@ export interface Course {
   level?: ('beginner' | 'intermediate' | 'advanced') | null;
   courseType?: ('online_program' | 'combination') | null;
   instructor?: string | null;
-  coverImage?: (number | null) | Media;
-  promotionalMedia?: (number | null) | Media;
   sortOrder?: number | null;
   featured?: boolean | null;
   title: string;
@@ -305,31 +309,6 @@ export interface Course {
   createdAt: string;
 }
 /**
- * Public marketing and admin assets only. Recorded lesson video is hosted on Bunny Stream — do not upload paid lesson footage here.
- *
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "media".
- */
-export interface Media {
-  id: number;
-  alt: string;
-  /**
-   * Helps operators avoid mixing public assets with future private content.
-   */
-  usage?: ('marketing' | 'course-cover' | 'internal') | null;
-  updatedAt: string;
-  createdAt: string;
-  url?: string | null;
-  thumbnailURL?: string | null;
-  filename?: string | null;
-  mimeType?: string | null;
-  filesize?: number | null;
-  width?: number | null;
-  height?: number | null;
-  focalX?: number | null;
-  focalY?: number | null;
-}
-/**
  * Lessons belong to exactly one course. Video playback is configured on Bunny Stream (Phase 06).
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -353,7 +332,6 @@ export interface Lesson {
    * Future marketing previews only — does not grant paid playback.
    */
   previewAllowed?: boolean | null;
-  thumbnail?: (number | null) | Media;
   videoProvider?: ('unconfigured' | 'bunny') | null;
   /**
    * Bunny video GUID — never exposed on public catalog APIs.
@@ -463,7 +441,6 @@ export interface GiftProduct {
    * Required for digital_course gifts (online course enrollment).
    */
   relatedCourse?: (number | null) | Course;
-  coverImage?: (number | null) | Media;
   /**
    * Minor units — authoritative server pricing only.
    */
@@ -501,7 +478,7 @@ export interface GiftProduct {
   createdAt: string;
 }
 /**
- * Issued gifts — redemption secrets are hashed; never expose raw codes in lists.
+ * Issued gifts — redemption codes are hashed (and encrypted server-side for the recipient reveal); never exposed in lists.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "gift-vouchers".
@@ -558,6 +535,45 @@ export interface GiftVoucher {
     | number
     | boolean
     | null;
+  /**
+   * Customer/staff reference (GF-…). Not a secret.
+   */
+  giftReference?: string | null;
+  senderName?: string | null;
+  senderEmail?: string | null;
+  /**
+   * Recipient WhatsApp number (E.164-style, e.g. +972501234567).
+   */
+  recipientWhatsappE164?: string | null;
+  giftTokenHash?: string | null;
+  giftTokenCipher?: string | null;
+  /**
+   * AES-256-GCM envelope of the redemption code.
+   */
+  codeCipher?: string | null;
+  /**
+   * Recipient first loaded the gift landing page.
+   */
+  giftPageOpenedAt?: string | null;
+  /**
+   * Recipient opened (unwrapped) the gift.
+   */
+  giftOpenedAt?: string | null;
+  /**
+   * Recipient revealed the redemption code.
+   */
+  couponRevealedAt?: string | null;
+  whatsappStatus?: ('pending' | 'queued' | 'sent' | 'failed' | 'disabled' | 'skipped' | 'not_configured') | null;
+  whatsappMessageId?: string | null;
+  whatsappSentAt?: string | null;
+  /**
+   * Sanitised provider failure reason (no secrets).
+   */
+  whatsappError?: string | null;
+  /**
+   * Optional staff note about delivery / recipient support.
+   */
+  journeyNote?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -834,6 +850,41 @@ export interface CheckoutIdempotency {
   createdAt: string;
 }
 /**
+ * Checkout promo codes. 100% codes settle internally without Hyp.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "promo-codes".
+ */
+export interface PromoCode {
+  id: number;
+  code: string;
+  courseSlug: string;
+  percentOff: number;
+  enabled: boolean;
+  maxRedemptionsPerStudent: number;
+  /**
+   * Empty means no global cap.
+   */
+  maxTotalRedemptions?: number | null;
+  notes?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * One row per student per promo code. Written only by checkout settlement.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "promo-redemptions".
+ */
+export interface PromoRedemption {
+  id: number;
+  promo: number | PromoCode;
+  student: number | Student;
+  order: number | Order;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Immutable security and administration events.
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -960,12 +1011,16 @@ export interface PayloadLockedDocument {
         value: number | CheckoutIdempotency;
       } | null)
     | ({
-        relationTo: 'security-audit-logs';
-        value: number | SecurityAuditLog;
+        relationTo: 'promo-codes';
+        value: number | PromoCode;
       } | null)
     | ({
-        relationTo: 'media';
-        value: number | Media;
+        relationTo: 'promo-redemptions';
+        value: number | PromoRedemption;
+      } | null)
+    | ({
+        relationTo: 'security-audit-logs';
+        value: number | SecurityAuditLog;
       } | null);
   globalSlug?: string | null;
   user:
@@ -1055,6 +1110,7 @@ export interface StudentsSelect<T extends boolean = true> {
   preferredLanguage?: T;
   accountStatus?: T;
   lastLoginAt?: T;
+  avatarUrl?: T;
   googleSubject?: T;
   updatedAt?: T;
   createdAt?: T;
@@ -1083,8 +1139,6 @@ export interface CoursesSelect<T extends boolean = true> {
   level?: T;
   courseType?: T;
   instructor?: T;
-  coverImage?: T;
-  promotionalMedia?: T;
   sortOrder?: T;
   featured?: T;
   title?: T;
@@ -1127,7 +1181,6 @@ export interface LessonsSelect<T extends boolean = true> {
   durationSeconds?: T;
   status?: T;
   previewAllowed?: T;
-  thumbnail?: T;
   videoProvider?: T;
   bunnyVideoId?: T;
   bunnyLibraryId?: T;
@@ -1197,7 +1250,6 @@ export interface GiftProductsSelect<T extends boolean = true> {
   description?: T;
   giftType?: T;
   relatedCourse?: T;
-  coverImage?: T;
   pricing?:
     | T
     | {
@@ -1248,6 +1300,21 @@ export interface GiftVouchersSelect<T extends boolean = true> {
   serviceScheduledAt?: T;
   fulfillmentEnrollment?: T;
   commercialSnapshot?: T;
+  giftReference?: T;
+  senderName?: T;
+  senderEmail?: T;
+  recipientWhatsappE164?: T;
+  giftTokenHash?: T;
+  giftTokenCipher?: T;
+  codeCipher?: T;
+  giftPageOpenedAt?: T;
+  giftOpenedAt?: T;
+  couponRevealedAt?: T;
+  whatsappStatus?: T;
+  whatsappMessageId?: T;
+  whatsappSentAt?: T;
+  whatsappError?: T;
+  journeyNote?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1450,6 +1517,32 @@ export interface CheckoutIdempotencySelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "promo-codes_select".
+ */
+export interface PromoCodesSelect<T extends boolean = true> {
+  code?: T;
+  courseSlug?: T;
+  percentOff?: T;
+  enabled?: T;
+  maxRedemptionsPerStudent?: T;
+  maxTotalRedemptions?: T;
+  notes?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "promo-redemptions_select".
+ */
+export interface PromoRedemptionsSelect<T extends boolean = true> {
+  promo?: T;
+  student?: T;
+  order?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "security-audit-logs_select".
  */
 export interface SecurityAuditLogsSelect<T extends boolean = true> {
@@ -1461,25 +1554,6 @@ export interface SecurityAuditLogsSelect<T extends boolean = true> {
   metadata?: T;
   updatedAt?: T;
   createdAt?: T;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "media_select".
- */
-export interface MediaSelect<T extends boolean = true> {
-  alt?: T;
-  usage?: T;
-  updatedAt?: T;
-  createdAt?: T;
-  url?: T;
-  thumbnailURL?: T;
-  filename?: T;
-  mimeType?: T;
-  filesize?: T;
-  width?: T;
-  height?: T;
-  focalX?: T;
-  focalY?: T;
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema

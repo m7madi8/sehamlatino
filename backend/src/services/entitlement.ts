@@ -13,7 +13,7 @@ import {
   STUDENTS_COLLECTION,
 } from '@/lib/constants'
 import type { CatalogLocale } from '@/lib/catalog-dto'
-import { mediaPublicRef } from '@/lib/catalog-dto'
+import { courseCoverForCatalog } from '@/lib/catalog-dto'
 import type { Course, Enrollment, Lesson, Student } from '@/payload-types'
 
 import { findEnrollmentsForStudent } from './enrollment-queries'
@@ -163,16 +163,18 @@ export async function getStudentLibrary(
 
   const items = []
   for (const enrollment of enrollments) {
-    const course =
+    const courseId =
       typeof enrollment.course === 'object'
-        ? enrollment.course
-        : await payload.findByID({
-            collection: COURSES_COLLECTION,
-            id: enrollment.course as number,
-            locale,
-            fallbackLocale: locale === 'ar' ? 'en' : 'ar',
-            overrideAccess: true,
-          })
+        ? enrollment.course.id
+        : (enrollment.course as number)
+    const course = (await payload.findByID({
+      collection: COURSES_COLLECTION,
+      id: courseId,
+      locale,
+      fallbackLocale: locale === 'ar' ? 'en' : 'ar',
+      depth: 1,
+      overrideAccess: true,
+    })) as Course | null
 
     if (!course) continue
 
@@ -188,6 +190,8 @@ export async function getStudentLibrary(
       now,
     )
 
+    if (!hasLearningAccess(effectiveStatus)) continue
+
     items.push({
       enrollmentId: enrollment.id,
       effectiveStatus,
@@ -201,7 +205,7 @@ export async function getStudentLibrary(
         slug: course.slug,
         title: course.title,
         shortDescription: course.shortDescription,
-        coverImage: mediaPublicRef(course.coverImage),
+        coverImage: courseCoverForCatalog(course),
         lessonCount: stats.lessonCount,
         totalDurationSeconds: stats.totalDurationSeconds,
         durationCompleteness: stats.durationCompleteness,

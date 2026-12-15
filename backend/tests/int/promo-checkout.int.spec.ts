@@ -1,0 +1,424 @@
+// @vitest-environment node
+import config from '@/payload.config'
+import { GET as libraryGET } from '@/app/api/academy/v1/me/library/route'
+import { POST as checkoutPOST } from '@/app/api/academy/v1/checkout/sessions/route'
+import {
+  COURSES_COLLECTION,
+  ENROLLMENTS_COLLECTION,
+  ORDERS_COLLECTION,
+  PAYMENTS_COLLECTION,
+  PROMO_CODES_COLLECTION,
+  PROMO_REDEMPTIONS_COLLECTION,
+  STUDENTS_COLLECTION,
+} from '@/lib/constants'
+import { normalizeEmail } from '@/lib/normalize-email'
+import { withPgTransaction } from '@/lib/pg-pool'
+import { isPromoCodeInput, normalizePromoCode } from '@/lib/promo-code'
+import type { Course, Student } from '@/payload-types'
+import { getPayload, type Payload } from 'payload'
+import { mintStudentSessionCookie } from '../helpers/student-session-cookie'
+
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
+
+let payload: Payload
+let staffUser: { id: number; collection: 'users'; role: 'owner' }
+
+function origin() {
+  return process.env.FRONTEND_URL ?? 'http://localhost:3000'
+}
+
+async function createLockedCourse(label: string): Promise<Course> {
+  const created = await payload.create({
+    collection: COURSES_COLLECTION,
+    data: {
+      slug: `promo-${label}-${Date.now()}`,
+      title: `Promo ${label}`,
+      status: 'published',
+      visibility: 'public',
+      purchasable: false,
+      pricing: [
+        { currency: 'USD', amountMinor: 33500, enabled: true, acceptedForPayment: false },
+        { currency: 'ILS', amountMinor: 33500, enabled: true, acceptedForPayment: false },
+      ],
+      accessDuration: { kind: 'calendar_months', value: 12 },
+    },
+    locale: 'en',
+    overrideAccess: true,
+    user: staffUser,
+  })
+  return created as Course
+}
+
+async function createPromo(input: {
+  courseSlug: string
+  code?: string
+  percentOff?: number
+  enabled?: boolean
+  maxRedemptionsPerStudent?: number
+  maxTotalRedemptions?: number | null
+}) {
+  return payload.create({
+    collection: PROMO_CODES_COLLECTION,
+    data: {
+      code: input.code ?? `P${Date.now()}${Math.floor(Math.random() * 1000)}`,
+      courseSlug: input.courseSlug,
+      percentOff: input.percentOff ?? 100,
+      enabled: input.enabled ?? true,
+      maxRedemptionsPerStudent: input.maxRedemptionsPerStudent ?? 1,
+      ...(input.maxTotalRedemptions != null ? { maxTotalRedemptions: input.maxTotalRedemptions } : {}),
+      notes: 'integration test promo',
+    },
+    overrideAccess: true,
+  })
+}
+
+async function createStudent(label: string): Promise<{ student: Student; cookie: string }> {
+  const email = normalizeEmail(`${label}-${Date.now()}@example.test`)
+  const student = await payload.create({
+    collection: STUDENTS_COLLECTION,
+    data: {
+      firstName: 'Promo',
+      lastName: label,
+      email,
+      password: 'SehamTest2026!',
+      accountStatus: 'active',
+    },
+    overrideAccess: true,
+  })
+  const cookie = await mintStudentSessionCookie(payload, { id: student.id, email })
+  return { student: student as Student, cookie }
+}
+
+function checkoutRequest(
+  cookie: string,
+  body: Record<string, unknown>,
+  idempotencyKey: string,
+) {
+  return new Request('http://localhost:3000/api/academy/v1/checkout/sessions', {
+    method: 'POST',
+    headers: {
+      cookie,
+      'Content-Type': 'application/json',
+      'Idempotency-Key': idempotencyKey,
+      origin: origin(),
+    },
+    body: JSON.stringify(body),
+  })
+}
+
+describe('Promo checkout (MOHAMED100 path)', { timeout: 120_000 }, () => {
+  beforeAll(async () => {
+    payload = await getPayload({ config: await config })
+    const admin = await payload.create({
+      collection: 'users',
+      data: {
+        email: `owner-promo-${Date.now()}@test.seham`,
+        password: 'SehamAdminTest2026!',
+        role: 'owner',
+      },
+      overrideAccess: true,
+    })
+    staffUser = { id: admin.id, collection: 'users', role: 'owner' }
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  it('normalizes promo codes', () => {
+    expect(normalizePromoCode(' mohamed 100 ')).toBe('MOHAMED100')
+    expect(isPromoCodeInput('')).toBe(false)
+    expect(isPromoCodeInput('  ')).toBe(false)
+    expect(isPromoCodeInput('mohamed100')).toBe(true)
+  })
+
+  it('seeds MOHAMED100 for Bachata Lady Style', async () => {
+    const seeded = await payload.find({
+      collection: PROMO_CODES_COLLECTION,
+      where: { code: { equals: 'MOHAMED100' } },
+      limit: 1,
+      overrideAccess: true,
+    })
+    expect(seeded.totalDocs).toBe(1)
+    const promo = seeded.docs[0]
+    expect(promo.courseSlug).toBe('bachata-lady-style')
+    expect(Number(promo.percentOff)).toBe(100)
+    expect(promo.enabled).toBe(true)
+    expect(Number(promo.maxRedemptionsPerStudent)).toBe(1)
+    expect(promo.maxTotalRedemptions == null || promo.maxTotalRedemptions === undefined).toBe(true)
+  })
+
+  it('rejects unpaid checkout without a promo on a commercially locked course', async () => {
+    const course = await createLockedCourse('locked')
+    const { cookie } = await createStudent('locked')
+    const res = await checkoutPOST(
+      checkoutRequest(cookie, { courseSlug: course.slug, currency: 'USD' }, `no-promo-${Date.now()}`),
+    )
+    expect(res.status).toBe(403)
+    const body = (await res.json()) as { code?: string }
+    expect(['commerce_not_ready', 'commerce_disabled', 'payment_currency_disabled']).toContain(
+      body.code,
+    )
+  })
+
+  it('redeems a 100% promo without Hyp and grants library access', async () => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+
+    const course = await createLockedCourse('ok')
+    const promo = await createPromo({ courseSlug: course.slug, code: `OK${Date.now()}` })
+    const { student, cookie } = await createStudent('ok')
+    const key = `promo-ok-${Date.now()}`
+
+    const res = await checkoutPOST(
+      checkoutRequest(
+        cookie,
+        { courseSlug: course.slug, currency: 'USD', promoCode: String(promo.code).toLowerCase() },
+        key,
+      ),
+    )
+    expect(res.status).toBe(200)
+    const body = (await res.json()) as {
+      orderReference: string
+      totalMinor: number
+      discountMinor: number
+      paymentProvider: string
+      paymentSettled: boolean
+      paymentStatus: string
+      fulfillmentStatus: string
+      checkoutUrl: string
+    }
+    expect(body.paymentProvider).toBe('promo')
+    expect(body.paymentSettled).toBe(true)
+    expect(body.totalMinor).toBe(0)
+    expect(body.discountMinor).toBe(33500)
+    expect(body.paymentStatus).toBe('paid')
+    expect(body.fulfillmentStatus).toBe('fulfilled')
+    expect(body.checkoutUrl).toMatch(/library\.html/)
+    expect(fetchMock).not.toHaveBeenCalled()
+
+    const replay = await checkoutPOST(
+      checkoutRequest(
+        cookie,
+        { courseSlug: course.slug, currency: 'USD', promoCode: promo.code },
+        key,
+      ),
+    )
+    expect(replay.status).toBe(200)
+    const replayed = (await replay.json()) as { orderReference: string }
+    expect(replayed.orderReference).toBe(body.orderReference)
+
+    const order = await payload.find({
+      collection: ORDERS_COLLECTION,
+      where: { orderReference: { equals: body.orderReference } },
+      limit: 1,
+      overrideAccess: true,
+    })
+    expect(order.docs[0]?.paymentStatus).toBe('paid')
+    expect(order.docs[0]?.fulfillmentStatus).toBe('fulfilled')
+    expect(order.docs[0]?.totalMinor).toBe(0)
+
+    const payments = await payload.find({
+      collection: PAYMENTS_COLLECTION,
+      where: { order: { equals: order.docs[0]!.id } },
+      overrideAccess: true,
+    })
+    expect(payments.totalDocs).toBe(1)
+    expect(payments.docs[0]?.provider).toBe('promo')
+    expect(payments.docs[0]?.amountMinor).toBe(0)
+    expect(payments.docs[0]?.status).toBe('succeeded')
+    expect(payments.docs[0]?.verificationStatus).toBe('verified')
+
+    const redemptions = await payload.find({
+      collection: PROMO_REDEMPTIONS_COLLECTION,
+      where: {
+        and: [{ promo: { equals: promo.id } }, { student: { equals: student.id } }],
+      },
+      overrideAccess: true,
+    })
+    expect(redemptions.totalDocs).toBe(1)
+
+    const enrollments = await payload.find({
+      collection: ENROLLMENTS_COLLECTION,
+      where: {
+        and: [{ student: { equals: student.id } }, { course: { equals: course.id } }],
+      },
+      overrideAccess: true,
+    })
+    expect(enrollments.totalDocs).toBe(1)
+    expect(enrollments.docs[0]?.source).toBe('purchase')
+    expect(enrollments.docs[0]?.status).toBe('active')
+
+    const library = await libraryGET(
+      new Request('http://localhost/api/academy/v1/me/library?locale=en', { headers: { cookie } }),
+    )
+    expect(library.status).toBe(200)
+    const libraryBody = (await library.json()) as { library: { course: { slug: string } }[] }
+    expect(libraryBody.library.some((row) => row.course.slug === course.slug)).toBe(true)
+  })
+
+  it('allows one redemption per student', async () => {
+    const course = await createLockedCourse('once')
+    const promo = await createPromo({ courseSlug: course.slug })
+    const { student, cookie } = await createStudent('once')
+
+    const first = await checkoutPOST(
+      checkoutRequest(
+        cookie,
+        { courseSlug: course.slug, currency: 'USD', promoCode: promo.code },
+        `once-a-${Date.now()}`,
+      ),
+    )
+    expect(first.status).toBe(200)
+
+    const whileEnrolled = await checkoutPOST(
+      checkoutRequest(
+        cookie,
+        { courseSlug: course.slug, currency: 'USD', promoCode: promo.code },
+        `once-b-${Date.now()}`,
+      ),
+    )
+    expect(whileEnrolled.status).toBe(409)
+    expect(((await whileEnrolled.json()) as { code?: string }).code).toBe('already_enrolled')
+
+    const enrollment = await payload.find({
+      collection: ENROLLMENTS_COLLECTION,
+      where: {
+        and: [{ student: { equals: student.id } }, { course: { equals: course.id } }],
+      },
+      limit: 1,
+      overrideAccess: true,
+    })
+    await withPgTransaction(async (client) => {
+      await client.query(
+        `UPDATE enrollments
+         SET status = 'revoked'::enum_enrollments_status,
+             revoked_at = now(),
+             updated_at = now()
+         WHERE id = $1`,
+        [enrollment.docs[0]!.id],
+      )
+    })
+
+    const afterRevoke = await checkoutPOST(
+      checkoutRequest(
+        cookie,
+        { courseSlug: course.slug, currency: 'USD', promoCode: promo.code },
+        `once-c-${Date.now()}`,
+      ),
+    )
+    expect(afterRevoke.status).toBe(409)
+    expect(((await afterRevoke.json()) as { code?: string }).code).toBe('promo_already_used')
+  })
+
+  it('rejects a disabled, mismatched, invalid, or non-100% promo', async () => {
+    const course = await createLockedCourse('reject')
+    const other = await createLockedCourse('other')
+    const { cookie } = await createStudent('reject')
+
+    const invalid = await checkoutPOST(
+      checkoutRequest(
+        cookie,
+        { courseSlug: course.slug, currency: 'USD', promoCode: 'NO-SUCH-CODE' },
+        `rej-invalid-${Date.now()}`,
+      ),
+    )
+    expect(invalid.status).toBe(400)
+    expect(((await invalid.json()) as { code?: string }).code).toBe('promo_invalid')
+
+    const disabled = await createPromo({ courseSlug: course.slug, enabled: false })
+    const disabledRes = await checkoutPOST(
+      checkoutRequest(
+        cookie,
+        { courseSlug: course.slug, currency: 'USD', promoCode: disabled.code },
+        `rej-disabled-${Date.now()}`,
+      ),
+    )
+    expect(disabledRes.status).toBe(403)
+    expect(((await disabledRes.json()) as { code?: string }).code).toBe('promo_disabled')
+
+    const mismatch = await createPromo({ courseSlug: other.slug })
+    const mismatchRes = await checkoutPOST(
+      checkoutRequest(
+        cookie,
+        { courseSlug: course.slug, currency: 'USD', promoCode: mismatch.code },
+        `rej-mismatch-${Date.now()}`,
+      ),
+    )
+    expect(mismatchRes.status).toBe(403)
+    expect(((await mismatchRes.json()) as { code?: string }).code).toBe('promo_course_mismatch')
+
+    const fifty = await createPromo({ courseSlug: course.slug, percentOff: 50 })
+    const fiftyRes = await checkoutPOST(
+      checkoutRequest(
+        cookie,
+        { courseSlug: course.slug, currency: 'USD', promoCode: fifty.code },
+        `rej-fifty-${Date.now()}`,
+      ),
+    )
+    expect(fiftyRes.status).toBe(400)
+    expect(((await fiftyRes.json()) as { code?: string }).code).toBe('promo_unsupported')
+  })
+
+  it('enforces a global redemption cap', async () => {
+    const course = await createLockedCourse('cap')
+    const promo = await createPromo({ courseSlug: course.slug, maxTotalRedemptions: 1 })
+    const a = await createStudent('cap-a')
+    const b = await createStudent('cap-b')
+
+    const first = await checkoutPOST(
+      checkoutRequest(
+        a.cookie,
+        { courseSlug: course.slug, currency: 'USD', promoCode: promo.code },
+        `cap-a-${Date.now()}`,
+      ),
+    )
+    expect(first.status).toBe(200)
+
+    const second = await checkoutPOST(
+      checkoutRequest(
+        b.cookie,
+        { courseSlug: course.slug, currency: 'USD', promoCode: promo.code },
+        `cap-b-${Date.now()}`,
+      ),
+    )
+    expect(second.status).toBe(403)
+    expect(((await second.json()) as { code?: string }).code).toBe('promo_exhausted')
+  })
+
+  it('lets staff disable a code but not rewrite its rules', async () => {
+    const course = await createLockedCourse('staff')
+    const promo = await createPromo({ courseSlug: course.slug })
+
+    await expect(
+      payload.update({
+        collection: PROMO_CODES_COLLECTION,
+        id: promo.id,
+        data: { courseSlug: 'something-else' },
+        overrideAccess: true,
+        user: staffUser,
+      }),
+    ).rejects.toThrow(/cannot be changed/i)
+
+    const disabled = await payload.update({
+      collection: PROMO_CODES_COLLECTION,
+      id: promo.id,
+      data: { enabled: false },
+      overrideAccess: false,
+      user: staffUser,
+    })
+    expect(disabled.enabled).toBe(false)
+
+    const { cookie } = await createStudent('staff')
+    const res = await checkoutPOST(
+      checkoutRequest(
+        cookie,
+        { courseSlug: course.slug, currency: 'USD', promoCode: promo.code },
+        `staff-${Date.now()}`,
+      ),
+    )
+    expect(res.status).toBe(403)
+    expect(((await res.json()) as { code?: string }).code).toBe('promo_disabled')
+  })
+})

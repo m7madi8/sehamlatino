@@ -16,7 +16,7 @@ export async function GET() {
       namespace: '/api/academy/v1',
       documentation: `${SERVER_URL}/api/academy/v1`,
       payloadRest: `${SERVER_URL}/api`,
-      admin: `${SERVER_URL}/admin`,
+      admin: `${SERVER_URL}/os`,
       auth: `${SERVER_URL}/api/academy/v1/auth`,
       note: 'Student auth under /api/academy/v1/auth/*; Payload admin auth remains under /api/users.',
     },

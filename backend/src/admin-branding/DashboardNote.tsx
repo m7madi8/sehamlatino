@@ -4,13 +4,13 @@ import React from 'react'
 export default function SehamDashboardNote() {
   return (
     <div className="seham-dashboard-note" dir="rtl" lang="ar">
-      <p className="seham-dashboard-note__title">إدارة المحتوى المتقدمة</p>
+      <p className="seham-dashboard-note__title">لوحة التحكم الأساسية هي Academy OS</p>
       <p className="seham-dashboard-note__lead">
-        العمليات اليومية تتم عبر{' '}
+        إدارة الأكاديمية اليومية تتم من{' '}
         <a href="/os" style={{ color: 'var(--seham-burgundy)', fontWeight: 600 }}>
-          SEHAM Academy OS
+          /os
         </a>
-        . هذه الواجهة مخصّصة للإدارة التقنية للمجموعات والحقول.
+        . هذه الواجهة تقنية ولا تظهر داخل لوحة تحكم الأكاديمية.
       </p>
     </div>
   )

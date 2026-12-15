@@ -3,7 +3,9 @@ import type { Payload } from 'payload'
 
 import { computeExpiresAtUTC } from '@/lib/access-policy-snapshot'
 import type { AccessDurationPolicy } from '@/lib/catalog-access-duration'
+import { isDisplayCurrency } from '@/lib/catalog-currency'
 import { ORDERS_COLLECTION } from '@/lib/constants'
+import { GIFT_FULFILLMENT_MODES } from '@/lib/gift-constants'
 import { withPgTransaction } from '@/lib/pg-pool'
 import { isSettlementComplete, orderExpired } from '@/services/commerce-payment-state'
 import { ensureCommercePurchaseEmails } from '@/services/commerce-order-notifications'
@@ -13,16 +15,22 @@ import {
   isEnrollmentUniqueViolation,
   prepareEnrollmentGrantSlot,
 } from '@/services/enrollment-integrity'
+import type { GiftOrderSnapshot } from '@/services/gift-checkout'
+import { issueGiftVoucherAfterPayment, type IssueGiftVoucherParams } from '@/services/gift-issuance'
+import { afterGiftPaid } from '@/services/gift-notifications'
 
 export type CommerceFulfillmentSkipReason =
   | 'not_settled'
   | 'checkout_session_expired_unpaid'
   | 'unsupported_product'
   | 'no_course_line'
+  | 'no_gift_line'
   | 'already_enrolled_other_source'
 
 export type CommerceFulfillmentResult =
   | { outcome: 'fulfilled'; enrollmentId: number; orderId: number }
+  /** Gift orders never create an enrollment for the purchaser — a voucher is issued instead. */
+  | { outcome: 'gift_issued'; orderId: number; voucherId: number; issuedNow: boolean }
   | { outcome: 'already_fulfilled'; enrollmentId: number | null; orderId: number }
   | { outcome: 'skipped'; reason: CommerceFulfillmentSkipReason; orderId: number }
   | { outcome: 'failed'; orderId: number; message: string }
@@ -44,6 +52,10 @@ type LockedOrderRow = {
   access_value: number | null
   course_slug: string | null
   snapshotted_at: Date | null
+  gift_product_id: number | null
+  order_currency: string | null
+  total_minor: string | number | null
+  customer_snapshot: unknown
 }
 
 type VerifiedPaymentRow = {
@@ -67,7 +79,11 @@ async function lockOrderForFulfillment(
             oi.access_policy_snapshot_kind::text AS access_kind,
             oi.access_policy_snapshot_value AS access_value,
             oi.access_policy_snapshot_course_slug AS course_slug,
-            oi.access_policy_snapshot_snapshotted_at AS snapshotted_at
+            oi.access_policy_snapshot_snapshotted_at AS snapshotted_at,
+            oi.gift_product_id,
+            o.currency::text AS order_currency,
+            o.total_minor,
+            o.customer_snapshot
      FROM orders o
      LEFT JOIN orders_items oi ON oi._parent_id = o.id
      WHERE o.order_reference = $1
@@ -119,6 +135,106 @@ async function markOrderFulfillment(
   )
 }
 
+function planGiftIssuance(order: LockedOrderRow, now: Date): IssueGiftVoucherParams | null {
+  if (order.gift_product_id == null) return null
+  const snapshot = order.customer_snapshot as { gift?: Partial<GiftOrderSnapshot> } | null
+  const gift = snapshot?.gift
+  if (!gift || !gift.recipientName || !gift.recipientWhatsappE164) return null
+  if (!gift.senderName || !gift.senderEmail) return null
+  if (!order.order_currency || !isDisplayCurrency(order.order_currency)) return null
+  const amountMinor = Number(order.total_minor)
+  if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0) return null
+  const mode = GIFT_FULFILLMENT_MODES.find((m) => m === gift.fulfillmentMode)
+  if (!mode) return null
+
+  return {
+    orderId: order.id,
+    orderReference: order.order_reference,
+    giftProductId: order.gift_product_id,
+    purchaserStudentId: order.student_id,
+    recipientName: gift.recipientName,
+    recipientWhatsappE164: gift.recipientWhatsappE164,
+    recipientEmail: gift.recipientEmail ?? null,
+    senderName: gift.senderName,
+    senderEmail: gift.senderEmail,
+    message: gift.message ?? null,
+    currency: order.order_currency,
+    amountMinor,
+    fulfillmentMode: mode,
+    now,
+  }
+}
+
+/**
+ * Gift path (outside the lock transaction): issue voucher → mark order fulfilled → notify.
+ * The order stays `pending` fulfillment until the voucher exists, so a crash is repairable by retry
+ * (issuance is idempotent per order). No enrollment is ever created for the purchaser.
+ */
+async function completeGiftFulfillment(
+  payload: Payload,
+  orderReference: string,
+  plan: IssueGiftVoucherParams,
+  now: Date,
+): Promise<CommerceFulfillmentResult> {
+  const issued = await issueGiftVoucherAfterPayment(payload, plan)
+
+  const transitioned = await withPgTransaction(async (client) => {
+    const res = await client.query(
+      `UPDATE orders
+       SET fulfillment_status = 'fulfilled'::enum_orders_fulfillment_status,
+           fulfilled_at = $2::timestamptz,
+           updated_at = now()
+       WHERE id = $1 AND fulfillment_status <> 'fulfilled'::enum_orders_fulfillment_status`,
+      [plan.orderId, now.toISOString()],
+    )
+    return (res.rowCount ?? 0) > 0
+  })
+
+  if (transitioned) {
+    await recordSecurityAudit(payload, 'fulfillment_completed', {
+      actorType: 'system',
+      subjectType: 'order',
+      subjectId: plan.orderId,
+      metadata: { orderReference, voucherId: issued.voucherId, source: 'gift_purchase' },
+    })
+  }
+
+  await runGiftPostFulfillment(payload, orderReference, issued.voucherId)
+
+  return {
+    outcome: 'gift_issued',
+    orderId: plan.orderId,
+    voucherId: issued.voucherId,
+    issuedNow: issued.created,
+  }
+}
+
+/** Notifications + invoice for gift orders. Every step is isolated and idempotent. */
+async function runGiftPostFulfillment(
+  payload: Payload,
+  orderReference: string,
+  voucherId: number,
+): Promise<void> {
+  try {
+    await afterGiftPaid(payload, { orderReference, voucherId })
+  } catch (err) {
+    payload.logger.error({
+      msg: 'gift_after_paid_failed',
+      orderReference,
+      error: err instanceof Error ? err.message : 'unknown',
+    })
+  }
+  try {
+    await ensureCommerceInvoiceAfterSettlement(payload, orderReference)
+  } catch (err) {
+    payload.logger.error({
+      msg: 'commerce_invoice_issue_failed',
+      orderReference,
+      error: err instanceof Error ? err.message : 'unknown',
+    })
+  }
+}
+
 /**
  * Grant course access after verified payment settlement.
  * Runs outside payment settlement — failure here does not revert payment state.
@@ -142,7 +258,21 @@ export async function fulfillCommerceOrderAfterSettlement(
         throw new Error(`Order not found: ${orderReference}`)
       }
 
-      if (order.fulfillment_status === 'fulfilled') {
+      if (order.fulfillment_status === 'fulfilled' && order.product_type === 'gift_product') {
+        const voucher = await client.query<{ id: number }>(
+          `SELECT id FROM gift_vouchers WHERE related_order_id = $1 LIMIT 1`,
+          [order.id],
+        )
+        if (voucher.rows[0]) {
+          return {
+            outcome: 'gift_issued' as const,
+            orderId: order.id,
+            voucherId: voucher.rows[0].id,
+            issuedNow: false,
+          }
+        }
+        // Fulfilled without a voucher is inconsistent — fall through and repair via idempotent issuance.
+      } else if (order.fulfillment_status === 'fulfilled') {
         const existing = await client.query<{ id: number }>(
           `SELECT id FROM enrollments WHERE source_reference = $1 LIMIT 1`,
           [sourceRef],
@@ -167,6 +297,20 @@ export async function fulfillCommerceOrderAfterSettlement(
           }
         }
         return { outcome: 'skipped' as const, reason: 'not_settled' as const, orderId: order.id }
+      }
+
+      if (order.product_type === 'gift_product') {
+        const plan = planGiftIssuance(order, now)
+        if (!plan) {
+          await markOrderFulfillment(client, order.id, 'failed', now)
+          return {
+            outcome: 'skipped' as const,
+            reason: 'no_gift_line' as const,
+            orderId: order.id,
+          }
+        }
+        await markOrderFulfillment(client, order.id, 'pending', now)
+        return { outcome: 'gift_pending' as const, orderId: order.id, plan }
       }
 
       if (order.product_type !== 'online_course' || !order.course_id) {
@@ -288,6 +432,16 @@ export async function fulfillCommerceOrderAfterSettlement(
         orderId: order.id,
       }
     })
+
+    if (tx.outcome === 'gift_pending') {
+      return await completeGiftFulfillment(payload, orderReference, tx.plan, now)
+    }
+
+    if (tx.outcome === 'gift_issued') {
+      // Replay (payment return retry / ops): re-run idempotent notifications for pending deliveries.
+      await runGiftPostFulfillment(payload, orderReference, tx.voucherId)
+      return tx
+    }
 
     if (tx.outcome === 'fulfilled') {
       await recordSecurityAudit(payload, 'fulfillment_completed', {

@@ -1,23 +1,7 @@
-import { Info } from 'lucide-react'
+import { redirect } from 'next/navigation'
 
-import { requireAdminSession } from '@/academy-os/auth/session'
-import { IntegrationsPanel } from '@/academy-os/components/settings/IntegrationsPanel'
-import { PageHeader } from '@/academy-os/components/ui/PageHeader'
-import { t } from '@/academy-os/i18n/messages'
+import { settingsHref } from '@/academy-os/lib/os-routes'
 
-export default async function IntegrationsPage() {
-  const { locale } = await requireAdminSession()
-
-  return (
-    <>
-      <PageHeader title={t(locale, 'navIntegrations')} description={t(locale, 'integrationsLead')} />
-      <div className="os-stack">
-        <p className="os-note">
-          <Info size={16} aria-hidden />
-          <span>{t(locale, 'integrationsNote')}</span>
-        </p>
-        <IntegrationsPanel locale={locale} />
-      </div>
-    </>
-  )
+export default function IntegrationsRedirect() {
+  redirect(settingsHref('integrations'))
 }

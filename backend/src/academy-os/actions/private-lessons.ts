@@ -36,6 +36,7 @@ export async function plrTransitionStatus(
       staffError(e)
     }
     safeRevalidate('/os/private-lessons')
+    safeRevalidate('/os/services')
     safeRevalidate(`/os/private-lessons/${requestId}`)
     return { ok: true as const }
   })
@@ -60,6 +61,7 @@ export async function plrApprove(
       staffError(e)
     }
     safeRevalidate('/os/private-lessons')
+    safeRevalidate('/os/services')
     safeRevalidate(`/os/private-lessons/${requestId}`)
     return { ok: true as const }
   })
@@ -76,6 +78,7 @@ export async function plrReject(
       staffError(e)
     }
     safeRevalidate('/os/private-lessons')
+    safeRevalidate('/os/services')
     safeRevalidate(`/os/private-lessons/${requestId}`)
     return { ok: true as const }
   })
@@ -112,6 +115,7 @@ export async function plrAmendApproval(
       staffError(e)
     }
     safeRevalidate('/os/private-lessons')
+    safeRevalidate('/os/services')
     safeRevalidate(`/os/private-lessons/${requestId}`)
     return { ok: true as const }
   })

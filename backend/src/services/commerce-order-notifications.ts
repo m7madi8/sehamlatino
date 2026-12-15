@@ -53,6 +53,11 @@ export async function ensureCommercePurchaseEmails(
   const order = rows.docs[0]
   if (!order) return { enqueued: false, reason: 'order_not_found' }
 
+  // Gift orders have their own confirmation flow (gift-notifications.ts) — never "your course is ready".
+  if (order.items?.[0]?.productType === 'gift_product') {
+    return { enqueued: false, reason: 'gift_order' }
+  }
+
   const paymentState = await resolveStudentOrderPaymentState(payload, order)
   if (!paymentState.paymentSettled) {
     return { enqueued: false, reason: 'not_settled' }

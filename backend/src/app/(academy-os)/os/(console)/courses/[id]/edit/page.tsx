@@ -64,10 +64,6 @@ export default async function EditCoursePage({ params }: { params: Params }) {
         ])
       : [{ totalDocs: 0 }, { totalDocs: 0 }]
 
-  const cover =
-    typeof course.coverImage === 'object' && course.coverImage
-      ? (course.coverImage.thumbnailURL ?? course.coverImage.url)
-      : null
   const nf = (n: number) => formatNumber(n, intl)
   const displayTitle = locale === 'en' && initial.contentEn.title ? initial.contentEn.title : course.title
 
@@ -88,7 +84,6 @@ export default async function EditCoursePage({ params }: { params: Params }) {
         locale={locale}
         courseId={courseId}
         initial={initial}
-        coverPreviewUrl={cover}
         lessons={lessonsResult.docs.map((l) => ({
           id: l.id,
           title: l.title,

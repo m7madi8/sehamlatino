@@ -90,7 +90,54 @@ export default async function OrderDetailPage({ params }: { params: Params }) {
           <span>{t(locale, 'orderReadOnlyNote')}</span>
         </p>
 
-        <div className="os-grid-2 os-grid-main-side">
+        <div className="os-ops">
+          <aside className="os-ops__aside os-stack">
+            <SectionPanel title={t(locale, 'orderCustomer')} priority>
+              {student ? (
+                <div className="os-table__person">
+                  <span>
+                    <Link href={`/os/students/${student.id}`} className="os-table__primary">
+                      {[student.firstName, student.lastName].filter(Boolean).join(' ') || student.email}
+                    </Link>
+                    <span className="os-table__sub os-ltr">{student.email}</span>
+                  </span>
+                </div>
+              ) : (
+                <p className="os-muted">—</p>
+              )}
+            </SectionPanel>
+            <SectionPanel title={t(locale, 'orderEnrollmentTitle')}>
+              {enrollment ? (
+                <p>
+                  <Link href={`/os/students?tab=access&student=${studentId}`} className="os-table__primary">
+                    {typeof enrollment.course === 'object'
+                      ? enrollment.course?.title || enrollment.course?.slug
+                      : `#${enrollment.id}`}
+                  </Link>
+                  <span className="os-table__sub">
+                    <EnumBadge domain="enrollmentStatus" value={enrollment.status} locale={locale} />
+                  </span>
+                </p>
+              ) : (
+                <p className="os-muted">{t(locale, 'orderNoEnrollment')}</p>
+              )}
+            </SectionPanel>
+            <SectionPanel title={t(locale, 'orderTimeline')}>
+              <dl className="os-kv os-kv--compact">
+                {dates
+                  .filter((d) => d.value)
+                  .map((d) => (
+                    <div key={d.key} className="os-kv__row">
+                      <dt>{t(locale, d.key)}</dt>
+                      <dd>
+                        <time dateTime={d.value!}>{formatDateTime(d.value!, intl)}</time>
+                      </dd>
+                    </div>
+                  ))}
+              </dl>
+            </SectionPanel>
+          </aside>
+
           <div className="os-stack">
             <SectionPanel
               title={t(locale, 'orderItems')}
@@ -294,53 +341,6 @@ export default async function OrderDetailPage({ params }: { params: Params }) {
                 />
               </SectionPanel>
             ) : null}
-          </div>
-
-          <div className="os-stack">
-            <SectionPanel title={t(locale, 'orderCustomer')}>
-              {student ? (
-                <div className="os-table__person">
-                  <span>
-                    <Link href={`/os/students/${student.id}`} className="os-table__primary">
-                      {[student.firstName, student.lastName].filter(Boolean).join(' ') || student.email}
-                    </Link>
-                    <span className="os-table__sub os-ltr">{student.email}</span>
-                  </span>
-                </div>
-              ) : (
-                <p className="os-muted">—</p>
-              )}
-            </SectionPanel>
-            <SectionPanel title={t(locale, 'orderEnrollmentTitle')}>
-              {enrollment ? (
-                <p>
-                  <Link href={`/os/enrollments?student=${studentId}`} className="os-table__primary">
-                    {typeof enrollment.course === 'object'
-                      ? enrollment.course?.title || enrollment.course?.slug
-                      : `#${enrollment.id}`}
-                  </Link>
-                  <span className="os-table__sub">
-                    <EnumBadge domain="enrollmentStatus" value={enrollment.status} locale={locale} />
-                  </span>
-                </p>
-              ) : (
-                <p className="os-muted">{t(locale, 'orderNoEnrollment')}</p>
-              )}
-            </SectionPanel>
-            <SectionPanel title={t(locale, 'orderTimeline')}>
-              <dl className="os-kv os-kv--compact">
-                {dates
-                  .filter((d) => d.value)
-                  .map((d) => (
-                    <div key={d.key} className="os-kv__row">
-                      <dt>{t(locale, d.key)}</dt>
-                      <dd>
-                        <time dateTime={d.value!}>{formatDateTime(d.value!, intl)}</time>
-                      </dd>
-                    </div>
-                  ))}
-              </dl>
-            </SectionPanel>
           </div>
         </div>
       </div>

@@ -40,7 +40,6 @@ export default async function NewLessonPage({ searchParams }: { searchParams: Se
           durationSeconds: null,
           bunnyVideoId: '',
           bunnyLibraryId: '',
-          thumbnailId: null,
           contentAr: { title: '', description: '' },
           contentEn: { title: '', description: '' },
         }}

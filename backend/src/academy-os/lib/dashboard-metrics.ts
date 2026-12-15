@@ -1,14 +1,26 @@
+import { unstable_cache } from 'next/cache'
 import type { Payload } from 'payload'
 
+import type { NavBadges } from '@/academy-os/config/navigation'
 import {
   COURSES_COLLECTION,
   ENROLLMENTS_COLLECTION,
   LESSON_PROGRESS_COLLECTION,
   LESSONS_COLLECTION,
+  ORDERS_COLLECTION,
+  PRIVATE_LESSON_REQUESTS_COLLECTION,
   STUDENTS_COLLECTION,
 } from '@/lib/constants'
+import { getPayloadInstance } from '@/lib/payload-proxy'
 import { NOTIFICATION_OUTBOX_COLLECTION } from '@/lib/gift-constants'
-import { countPendingOrders, summarizeVerifiedRevenueByCurrency } from '@/services/financial-reporting'
+import {
+  countPendingOrders,
+  listPendingPaymentsFollowUp,
+  summarizeVerifiedRevenueByCurrency,
+  type PendingPaymentFollowUp,
+} from '@/services/financial-reporting'
+
+const PLR_ACTION_STATUSES = ['new', 'under_review', 'contacted'] as const
 
 export type OverviewMetrics = {
   activeStudents: number
@@ -42,7 +54,66 @@ export type OverviewMetrics = {
     studentLabel: string
     courseLabel: string
   }[]
+  pendingPrivateLessons: number
+  privateLessonQueue: {
+    id: string | number
+    reference: string
+    customer: string
+    status: string
+    createdAt: string
+  }[]
+  orderQueue: {
+    id: string | number
+    reference: string
+    customer: string
+    status: string
+    paymentStatus?: string | null
+    createdAt: string
+    totalMinor: number
+    currency: string
+  }[]
+  paymentFollowUp: PendingPaymentFollowUp[]
 }
+
+export async function loadNavBadges(payload: Payload): Promise<NavBadges> {
+  const [privateLessons, notifications, orders, payments] = await Promise.all([
+    payload.count({
+      collection: PRIVATE_LESSON_REQUESTS_COLLECTION,
+      where: { status: { in: [...PLR_ACTION_STATUSES] } },
+      overrideAccess: true,
+    }),
+    payload.count({
+      collection: NOTIFICATION_OUTBOX_COLLECTION,
+      where: { status: { in: ['failed', 'not_configured'] } },
+      overrideAccess: true,
+    }),
+    countPendingOrders(payload),
+    payload.count({
+      collection: 'payments',
+      where: {
+        and: [{ verificationStatus: { equals: 'unverified' } }, { status: { not_equals: 'cancelled' } }],
+      },
+      overrideAccess: true,
+    }),
+  ])
+
+  return {
+    privateLessons: privateLessons.totalDocs,
+    notifications: notifications.totalDocs,
+    orders,
+    payments: payments.totalDocs,
+  }
+}
+
+/** Shared staff counts — short TTL so chrome does not wait on four live queries per click. */
+export const loadNavBadgesCached = unstable_cache(
+  async (): Promise<NavBadges> => {
+    const payload = await getPayloadInstance()
+    return loadNavBadges(payload)
+  },
+  ['academy-os-nav-badges'],
+  { revalidate: 15 },
+)
 
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000
 
@@ -74,6 +145,10 @@ export async function loadOverviewMetrics(payload: Payload): Promise<OverviewMet
     recentProgress,
     audit,
     recentEnrollments,
+    privateLessonQueue,
+    orderQueue,
+    paymentFollowUp,
+    pendingPrivateLessons,
   ] = await Promise.all([
     payload.count({
       collection: STUDENTS_COLLECTION,
@@ -157,6 +232,28 @@ export async function loadOverviewMetrics(payload: Payload): Promise<OverviewMet
       depth: 1,
       overrideAccess: true,
     }),
+    payload.find({
+      collection: PRIVATE_LESSON_REQUESTS_COLLECTION,
+      where: { status: { in: [...PLR_ACTION_STATUSES] } },
+      sort: '-createdAt',
+      limit: 6,
+      depth: 0,
+      overrideAccess: true,
+    }),
+    payload.find({
+      collection: ORDERS_COLLECTION,
+      where: { orderStatus: { equals: 'pending' } },
+      sort: '-createdAt',
+      limit: 6,
+      depth: 1,
+      overrideAccess: true,
+    }),
+    listPendingPaymentsFollowUp(payload, 6),
+    payload.count({
+      collection: PRIVATE_LESSON_REQUESTS_COLLECTION,
+      where: { status: { in: [...PLR_ACTION_STATUSES] } },
+      overrideAccess: true,
+    }),
   ])
 
   return {
@@ -199,5 +296,30 @@ export async function loadOverviewMetrics(payload: Payload): Promise<OverviewMet
         courseLabel,
       }
     }),
+    pendingPrivateLessons: pendingPrivateLessons.totalDocs,
+    privateLessonQueue: privateLessonQueue.docs.map((row) => ({
+      id: row.id,
+      reference: row.requestReference,
+      customer: row.fullName || row.email,
+      status: row.status,
+      createdAt: row.createdAt,
+    })),
+    orderQueue: orderQueue.docs.map((row) => {
+      const student = typeof row.student === 'object' ? row.student : null
+      const customer = student
+        ? [student.firstName, student.lastName].filter(Boolean).join(' ') || student.email
+        : '—'
+      return {
+        id: row.id,
+        reference: row.orderReference,
+        customer,
+        status: row.orderStatus,
+        paymentStatus: row.paymentStatus,
+        createdAt: row.createdAt,
+        totalMinor: row.totalMinor,
+        currency: row.currency,
+      }
+    }),
+    paymentFollowUp,
   }
 }

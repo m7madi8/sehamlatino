@@ -24,6 +24,12 @@ export const metadata = {
   },
 }
 
+export const viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover' as const,
+}
+
 export default async function AcademyOsRootLayout({ children }: { children: React.ReactNode }) {
   const locale = await getOsLocale()
   const direction = dir(locale)

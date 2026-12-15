@@ -86,6 +86,7 @@ export function GiftVoucherOpsForm({ voucherId, isManual, revocable, locale, ini
         <SectionPanel
           title={t(locale, 'coordinationTitle')}
           description={t(locale, 'coordinationLead')}
+          priority
           footer={
             <div className="os-cluster os-cluster--end">
               <Button variant="secondary" onClick={() => setDialog('fulfill')} disabled={pending}>

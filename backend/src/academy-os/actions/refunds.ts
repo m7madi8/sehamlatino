@@ -31,6 +31,7 @@ export async function refundCreateRequest(input: {
       staffError(e)
     }
     safeRevalidate('/os/refunds')
+    safeRevalidate('/os/orders')
     safeRevalidate(`/os/orders/${input.orderId}`)
     return { ok: true as const, refundId: id }
   })
@@ -44,6 +45,7 @@ export async function refundApprove(refundId: number) {
       staffError(e)
     }
     safeRevalidate('/os/refunds')
+    safeRevalidate('/os/orders')
     safeRevalidate(`/os/refunds/${refundId}`)
     return { ok: true as const }
   })
@@ -57,6 +59,7 @@ export async function refundReject(refundId: number) {
       staffError(e)
     }
     safeRevalidate('/os/refunds')
+    safeRevalidate('/os/orders')
     safeRevalidate(`/os/refunds/${refundId}`)
     return { ok: true as const }
   })
@@ -70,6 +73,7 @@ export async function refundMarkSubmitted(refundId: number) {
       staffError(e)
     }
     safeRevalidate('/os/refunds')
+    safeRevalidate('/os/orders')
     safeRevalidate(`/os/refunds/${refundId}`)
     return { ok: true as const }
   })

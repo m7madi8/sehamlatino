@@ -9,7 +9,7 @@ const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
  * existing vouchers remain valid (stored hash unchanged). New codes issued after rotation
  * use the new pepper; verify both peppers during migration if you re-hash (not automatic).
  */
-function codePepper(): string {
+export function codePepper(): string {
   const env = getEnv()
   return env.GIFT_CODE_PEPPER || 'seham-dev-only-gift-pepper-not-for-production'
 }
@@ -37,4 +37,14 @@ export function generateGiftRedemptionCode(): { plain: string; hash: string; suf
   }
   const plain = `SEHAM-${body.slice(0, 5)}-${body.slice(5)}`
   return { plain, hash: hashGiftCode(plain), suffix: body.slice(-4) }
+}
+
+/** Human-friendly staff/customer reference, e.g. `GF-7K2M-9PQX`. Not a secret. */
+export function generateGiftReference(): string {
+  const bytes = randomBytes(8)
+  let body = ''
+  for (let i = 0; i < 8; i += 1) {
+    body += ALPHABET[bytes[i]! % ALPHABET.length]
+  }
+  return `GF-${body.slice(0, 4)}-${body.slice(4)}`
 }

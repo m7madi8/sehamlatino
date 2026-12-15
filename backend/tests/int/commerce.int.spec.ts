@@ -11,10 +11,31 @@ import type { Course } from '@/payload-types'
 import { getPayload, type Payload } from 'payload'
 import { mintStudentSessionCookie } from '../helpers/student-session-cookie'
 
-import { describe, it, beforeAll, expect } from 'vitest'
+import { resetEnvCacheForTests } from '@/lib/env'
+import { resetHypConfigCacheForTests } from '@/services/hyp'
+import { afterEach, describe, it, beforeAll, expect } from 'vitest'
 
 let payload: Payload
 let staffUser: { id: number; collection: 'users'; role: 'owner' }
+
+const envSnapshot = { ...process.env }
+
+function restoreEnv(): void {
+  process.env = { ...envSnapshot }
+  resetHypConfigCacheForTests()
+  resetEnvCacheForTests()
+}
+
+/** Mimics deployment where Hyp env vars exist but hosted checkout is not operational. */
+function withPaymentProviderUnconfigured(): void {
+  process.env.PAYMENT_PROVIDER = 'hyp'
+  process.env.HYP_PAYMENTS_ENABLED = 'false'
+  delete process.env.HYP_TERMINAL_ID
+  delete process.env.HYP_API_KEY
+  delete process.env.HYP_API_PASSP
+  resetHypConfigCacheForTests()
+  resetEnvCacheForTests()
+}
 
 async function createCommerceReadyCourse(): Promise<Course> {
   const created = await payload.create({
@@ -50,6 +71,10 @@ async function createCommerceReadyCourse(): Promise<Course> {
 }
 
 describe('Commerce engine (Phase 07)', () => {
+  afterEach(() => {
+    restoreEnv()
+  })
+
   beforeAll(async () => {
     payload = await getPayload({ config: await config })
     const admin = await payload.create({
@@ -129,70 +154,75 @@ describe('Commerce engine (Phase 07)', () => {
   })
 
   it('HTTP checkout rejects before order when provider is unconfigured', async () => {
-    const course = await createCommerceReadyCourse()
-    const email = normalizeEmail(`pending-${Date.now()}@example.test`)
-    const student = await payload.create({
-      collection: STUDENTS_COLLECTION,
-      data: {
-        firstName: 'Pending',
-        lastName: 'Order',
-        email,
-        password: 'SehamTest2026!',
-        accountStatus: 'active',
-      },
-      overrideAccess: true,
-    })
-
-    const before = await payload.count({
-      collection: ORDERS_COLLECTION,
-      where: { student: { equals: student.id } },
-      overrideAccess: true,
-    })
-
-    const cookie = await mintStudentSessionCookie(payload, { id: student.id, email })
-    const res = await checkoutPOST(
-      new Request('http://localhost:3000/api/academy/v1/checkout/sessions', {
-        method: 'POST',
-        headers: {
-          cookie,
-          'Content-Type': 'application/json',
-          'Idempotency-Key': `no-orphan-${Date.now()}`,
-          origin: process.env.FRONTEND_URL ?? 'http://localhost:3000',
+    withPaymentProviderUnconfigured()
+    try {
+      const course = await createCommerceReadyCourse()
+      const email = normalizeEmail(`pending-${Date.now()}@example.test`)
+      const student = await payload.create({
+        collection: STUDENTS_COLLECTION,
+        data: {
+          firstName: 'Pending',
+          lastName: 'Order',
+          email,
+          password: 'SehamTest2026!',
+          accountStatus: 'active',
         },
-        body: JSON.stringify({ courseSlug: course.slug, currency: 'USD' }),
-      }),
-    )
-    expect(res.status).toBe(503)
-    const body = (await res.json()) as { code?: string; orderReference?: string }
-    expect(body.code).toBe('payment_provider_unavailable')
-    expect(body.orderReference).toBeUndefined()
+        overrideAccess: true,
+      })
 
-    const after = await payload.count({
-      collection: ORDERS_COLLECTION,
-      where: { student: { equals: student.id } },
-      overrideAccess: true,
-    })
-    expect(after.totalDocs).toBe(before.totalDocs)
+      const before = await payload.count({
+        collection: ORDERS_COLLECTION,
+        where: { student: { equals: student.id } },
+        overrideAccess: true,
+      })
 
-    const repeat = await checkoutPOST(
-      new Request('http://localhost:3000/api/academy/v1/checkout/sessions', {
-        method: 'POST',
-        headers: {
-          cookie,
-          'Content-Type': 'application/json',
-          'Idempotency-Key': `no-orphan-repeat-${Date.now()}`,
-          origin: process.env.FRONTEND_URL ?? 'http://localhost:3000',
-        },
-        body: JSON.stringify({ courseSlug: course.slug, currency: 'USD' }),
-      }),
-    )
-    expect(repeat.status).toBe(503)
-    const afterRepeat = await payload.count({
-      collection: ORDERS_COLLECTION,
-      where: { student: { equals: student.id } },
-      overrideAccess: true,
-    })
-    expect(afterRepeat.totalDocs).toBe(before.totalDocs)
+      const cookie = await mintStudentSessionCookie(payload, { id: student.id, email })
+      const res = await checkoutPOST(
+        new Request('http://localhost:3000/api/academy/v1/checkout/sessions', {
+          method: 'POST',
+          headers: {
+            cookie,
+            'Content-Type': 'application/json',
+            'Idempotency-Key': `no-orphan-${Date.now()}`,
+            origin: process.env.FRONTEND_URL ?? 'http://localhost:3000',
+          },
+          body: JSON.stringify({ courseSlug: course.slug, currency: 'USD' }),
+        }),
+      )
+      expect(res.status).toBe(503)
+      const body = (await res.json()) as { code?: string; orderReference?: string }
+      expect(body.code).toBe('payment_provider_unavailable')
+      expect(body.orderReference).toBeUndefined()
+
+      const after = await payload.count({
+        collection: ORDERS_COLLECTION,
+        where: { student: { equals: student.id } },
+        overrideAccess: true,
+      })
+      expect(after.totalDocs).toBe(before.totalDocs)
+
+      const repeat = await checkoutPOST(
+        new Request('http://localhost:3000/api/academy/v1/checkout/sessions', {
+          method: 'POST',
+          headers: {
+            cookie,
+            'Content-Type': 'application/json',
+            'Idempotency-Key': `no-orphan-repeat-${Date.now()}`,
+            origin: process.env.FRONTEND_URL ?? 'http://localhost:3000',
+          },
+          body: JSON.stringify({ courseSlug: course.slug, currency: 'USD' }),
+        }),
+      )
+      expect(repeat.status).toBe(503)
+      const afterRepeat = await payload.count({
+        collection: ORDERS_COLLECTION,
+        where: { student: { equals: student.id } },
+        overrideAccess: true,
+      })
+      expect(afterRepeat.totalDocs).toBe(before.totalDocs)
+    } finally {
+      restoreEnv()
+    }
   })
 
   it('service createCheckoutOrder still builds immutable snapshots (internal)', async () => {

@@ -1,5 +1,6 @@
 import { invoiceEmailTemplate } from '@/email/templates/invoice-email'
 import { giftDeliveryTemplate } from '@/email/templates/gift-delivery'
+import { giftPurchaseConfirmationTemplate } from '@/email/templates/gift-purchase-confirmation'
 import { giftRedemptionTemplate } from '@/email/templates/gift-redemption'
 import { orderConfirmationTemplate } from '@/email/templates/order-confirmation'
 import { paymentConfirmationTemplate } from '@/email/templates/payment-confirmation'
@@ -35,7 +36,29 @@ export function renderNotificationEmail(
     case 'gift_delivery':
       return {
         ok: true,
-        email: giftDeliveryTemplate(locale, payload as { recipientName?: string }),
+        email: giftDeliveryTemplate(
+          locale,
+          {
+            recipientName: payload.recipientName as string | undefined,
+            senderName: payload.senderName as string | undefined,
+            giftUrl: payload.giftUrl as string | undefined,
+            giftMessage: payload.giftMessage as string | undefined,
+          },
+          ctx.allowedOrigins,
+        ),
+      }
+    case 'gift_purchase_confirmation':
+      return {
+        ok: true,
+        email: giftPurchaseConfirmationTemplate(locale, {
+          customerName: payload.customerName as string | undefined,
+          recipientName: payload.recipientName as string | undefined,
+          giftTitle: payload.giftTitle as string | undefined,
+          orderReference: payload.orderReference as string | undefined,
+          giftReference: payload.giftReference as string | undefined,
+          deliveredViaWhatsApp: payload.deliveredViaWhatsApp === true,
+          deliveredViaEmail: payload.deliveredViaEmail === true,
+        }),
       }
     case 'gift_redemption_confirmation':
       return {
@@ -125,7 +148,6 @@ export function renderNotificationEmail(
     }
     case 'email_verify':
     case 'password_reset':
-    case 'gift_purchase_confirmation':
     case 'admin_alert':
       return { ok: false, reason: 'template_not_implemented' }
     default:

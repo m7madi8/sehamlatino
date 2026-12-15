@@ -19,6 +19,7 @@
 # production
 /build
 /backups/
+/studio-html-mirror/
 
 # misc
 .DS_Store

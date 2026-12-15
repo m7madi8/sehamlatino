@@ -74,9 +74,21 @@ html[lang="en"] .sip {
 
 .sip h1,
 .sip h2 {
+  /* Official Seham display face (Aref Ruqaa / artistic headline) */
   font: 400 clamp(52px, 6vw, 96px) / 1.24 var(--sip-display);
   color: var(--sip-wine);
   letter-spacing: 0;
+}
+
+.sip .studio h2 {
+  font-family: var(--arabic-display, var(--sip-display));
+}
+
+html[lang="en"] .sip .studio h2 {
+  font-family: var(--english-display, var(--sip-display));
+  font-weight: 300;
+  letter-spacing: 0.04em;
+  text-transform: none;
 }
 
 .sip .sub {
@@ -105,6 +117,8 @@ html[lang="en"] .sip {
   min-height: 52px;
   font-size: 17px;
   font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
   transition: background 0.2s, transform 0.2s;
 }
 
@@ -128,13 +142,14 @@ html[lang="en"] .sip {
   direction: ltr;
 }
 
-.sip .studio-art img {
+.sip .studio-art img,
+.sip .studio-art .sip-slide {
   width: 100%;
   height: 100%;
   position: absolute;
   inset: 0;
   object-fit: cover;
-  object-position: 50% 35%;
+  object-position: 50% 42%;
   mask-image:
     linear-gradient(to right, transparent 0%, #000 19%, #000 77%, transparent 100%),
     linear-gradient(to bottom, transparent 0%, #000 13%, #000 72%, transparent 100%);
@@ -143,6 +158,27 @@ html[lang="en"] .sip {
     linear-gradient(to right, transparent 0%, #000 19%, #000 77%, transparent 100%),
     linear-gradient(to bottom, transparent 0%, #000 13%, #000 72%, transparent 100%);
   -webkit-mask-composite: source-in;
+}
+
+.sip .studio-art[data-sip-slides] .sip-slide {
+  opacity: 0;
+  transition: opacity 0.9s ease;
+  pointer-events: none;
+}
+
+.sip .studio-art[data-sip-slides] .sip-slide.is-active {
+  opacity: 1;
+  z-index: 1;
+}
+
+.sip .studio-art[data-sip-slides] .sip-slide[data-sip-focus="private"] {
+  object-position: 42% 28%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sip .studio-art[data-sip-slides] .sip-slide {
+    transition: none;
+  }
 }
 
 .sip .studio {
@@ -184,6 +220,8 @@ html[lang="en"] .sip {
 
 .sip .couple .intro h2 {
   font-size: clamp(56px, 6.6vw, 104px);
+  color: #5a1428;
+  background: none;
 }
 
 .sip .couple .sub {
@@ -204,6 +242,8 @@ html[lang="en"] .sip {
 
 .sip .couple .bodycopy {
   max-width: 32rem;
+  color: #5a1428;
+  background: none;
 }
 
 .sip .couple .cta {

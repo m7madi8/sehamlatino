@@ -22,10 +22,14 @@ function href(basePath: string, query: Record<string, string | undefined>, page:
   return s ? `${basePath}?${s}` : basePath
 }
 
+function pad2(n: number): string {
+  return String(n).padStart(2, '0')
+}
+
 export function Pagination({ locale, basePath, page, totalPages, totalDocs, query = {} }: Props) {
   if (totalPages <= 1) {
     return totalDocs ? (
-      <p className="os-pagination" aria-live="polite">
+      <p className="os-pagination os-pagination--count" aria-live="polite">
         {tf(locale, 'recordsCount', { n: totalDocs })}
       </p>
     ) : null
@@ -34,37 +38,44 @@ export function Pagination({ locale, basePath, page, totalPages, totalDocs, quer
   const NextIcon = locale === 'ar' ? ChevronLeft : ChevronRight
   const hasPrev = page > 1
   const hasNext = page < totalPages
+  const status = `${pad2(page)} / ${pad2(totalPages)}`
 
   return (
     <nav className="os-pagination" aria-label={t(locale, 'paginationLabel')}>
-      <span>
-        {tf(locale, 'pageOf', { page, total: totalPages })}
-        {totalDocs ? ` · ${tf(locale, 'recordsCount', { n: totalDocs })}` : ''}
+      {hasPrev ? (
+        <Link
+          className="os-page-btn"
+          href={href(basePath, query, page - 1)}
+          prefetch
+          rel="prev"
+          aria-label={t(locale, 'pagePrevious')}
+        >
+          <PrevIcon size={16} aria-hidden />
+        </Link>
+      ) : (
+        <span className="os-page-btn" aria-disabled="true" aria-label={t(locale, 'pagePrevious')}>
+          <PrevIcon size={16} aria-hidden />
+        </span>
+      )}
+      <span className="os-pagination__status" aria-live="polite">
+        {status}
+        {totalDocs ? <span className="os-visually-hidden"> · {tf(locale, 'recordsCount', { n: totalDocs })}</span> : null}
       </span>
-      <div className="os-pagination__links">
-        {hasPrev ? (
-          <Link className="os-btn os-btn--secondary os-btn--sm" href={href(basePath, query, page - 1)} rel="prev">
-            <PrevIcon size={16} aria-hidden />
-            {t(locale, 'pagePrevious')}
-          </Link>
-        ) : (
-          <span className="os-btn os-btn--secondary os-btn--sm" aria-disabled="true">
-            <PrevIcon size={16} aria-hidden />
-            {t(locale, 'pagePrevious')}
-          </span>
-        )}
-        {hasNext ? (
-          <Link className="os-btn os-btn--secondary os-btn--sm" href={href(basePath, query, page + 1)} rel="next">
-            {t(locale, 'pageNext')}
-            <NextIcon size={16} aria-hidden />
-          </Link>
-        ) : (
-          <span className="os-btn os-btn--secondary os-btn--sm" aria-disabled="true">
-            {t(locale, 'pageNext')}
-            <NextIcon size={16} aria-hidden />
-          </span>
-        )}
-      </div>
+      {hasNext ? (
+        <Link
+          className="os-page-btn"
+          href={href(basePath, query, page + 1)}
+          prefetch
+          rel="next"
+          aria-label={t(locale, 'pageNext')}
+        >
+          <NextIcon size={16} aria-hidden />
+        </Link>
+      ) : (
+        <span className="os-page-btn" aria-disabled="true" aria-label={t(locale, 'pageNext')}>
+          <NextIcon size={16} aria-hidden />
+        </span>
+      )}
     </nav>
   )
 }

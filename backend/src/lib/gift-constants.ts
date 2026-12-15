@@ -33,6 +33,21 @@ export const GIFT_VOUCHER_STATUSES = [
 ] as const
 export type GiftVoucherStatus = (typeof GIFT_VOUCHER_STATUSES)[number]
 
+/** WhatsApp delivery lifecycle for the recipient gift link (Meta Cloud API template). */
+export const GIFT_WHATSAPP_STATUSES = [
+  'pending',
+  'queued',
+  'sent',
+  'failed',
+  'disabled',
+  'skipped',
+  'not_configured',
+] as const
+export type GiftWhatsAppStatus = (typeof GIFT_WHATSAPP_STATUSES)[number]
+
+/** Default voucher validity after paid issuance. */
+export const GIFT_VOUCHER_VALIDITY_DAYS = 365
+
 export const GIFT_COORDINATION_STATUSES = ['pending', 'coordinating', 'scheduled'] as const
 export type GiftCoordinationStatus = (typeof GIFT_COORDINATION_STATUSES)[number]
 

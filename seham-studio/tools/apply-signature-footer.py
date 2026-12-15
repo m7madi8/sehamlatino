@@ -37,7 +37,7 @@ def footer_ar(link_prefix: str, asset_prefix: str) -> str:
     <div class="sl-footer__main">
       <div class="sl-footer__brand">
         <img alt="Seham Latino — Dance, Love, Grow" class="sl-footer__logo" height="150" src="{asset_prefix}img/brand/seham-footer-logo-gold.png" width="243"/>
-        <h2 class="sl-footer__headline">خذي مساحتك.<br/>وارقصي بطريقتك.</h2>
+        <h2 class="sl-footer__headline">اكتشفي نفسك<br/>من خلال الرقص</h2>
         <a class="sl-footer__mail" dir="ltr" href="mailto:support@sehamlatino.co">support@sehamlatino.co</a>
         <div class="sl-footer__social">
           <a aria-label="إنستغرام" href="https://www.instagram.com/sehamlatin/" rel="noopener noreferrer" target="_blank">{ICO_IG}</a>
@@ -82,7 +82,7 @@ def footer_en(asset_prefix: str) -> str:
     <div class="sl-footer__main">
       <div class="sl-footer__brand">
         <img alt="Seham Latino — Dance, Love, Grow" class="sl-footer__logo" height="150" src="{asset_prefix}img/brand/seham-footer-logo-gold.png" width="243"/>
-        <h2 class="sl-footer__headline">Take up space.<br/>Dance your way.</h2>
+        <h2 class="sl-footer__headline">Discover yourself<br/>through dance</h2>
         <a class="sl-footer__mail" href="mailto:support@sehamlatino.co">support@sehamlatino.co</a>
         <div class="sl-footer__social">
           <a aria-label="Instagram" href="https://www.instagram.com/sehamlatin/" rel="noopener noreferrer" target="_blank">{ICO_IG}</a>

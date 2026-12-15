@@ -6,6 +6,7 @@
 
   const metaBase = document.querySelector('meta[name="seham-api-base"]');
   const API_BASE = (metaBase && metaBase.content.trim()) || "/api/academy/v1";
+  const metaBackend = document.querySelector('meta[name="seham-backend-origin"]');
 
   function pageLocale() {
     const lang = (document.documentElement.lang || "ar").toLowerCase();
@@ -14,6 +15,45 @@
 
   function pageOrigin() {
     return global.location.origin;
+  }
+
+  /** Hosts that serve static HTML only (no /api proxy). OAuth must hit Next backend. */
+  function isFileProtocolPreview() {
+    return global.location.protocol === "file:";
+  }
+
+  function isLocalStaticPreviewHost() {
+    const host = global.location.hostname;
+    if (host !== "localhost" && host !== "127.0.0.1") return false;
+    const port = global.location.port;
+    return port === "4173" || port === "3333" || port === "8080" || port === "5500";
+  }
+
+  /**
+   * Local Google OAuth redirect_uri is tied to SERVER_URL (localhost:3000 in .env).
+   * Starting OAuth on 127.0.0.1 drops state cookies on the wrong host → auth_error.
+   */
+  function localOAuthBackendOrigin() {
+    const host = global.location.hostname;
+  const port = global.location.port || (global.location.protocol === "https:" ? "443" : "80");
+    if (isFileProtocolPreview()) return "http://localhost:3000";
+    if (host !== "localhost" && host !== "127.0.0.1") return null;
+    if (isLocalStaticPreviewHost() || port === "3000") return "http://localhost:3000";
+    return null;
+  }
+
+  function academyBackendOrigin() {
+    const fromMeta = metaBackend && metaBackend.content.trim();
+    if (fromMeta) return fromMeta.replace(/\/$/, "");
+    if (isFileProtocolPreview()) return "http://localhost:3000";
+    const oauthLocal = localOAuthBackendOrigin();
+    if (oauthLocal) return oauthLocal;
+    return pageOrigin();
+  }
+
+  function resolveApiRoot() {
+    if (/^https?:\/\//i.test(API_BASE)) return API_BASE.replace(/\/$/, "");
+    return `${academyBackendOrigin()}${API_BASE.startsWith("/") ? API_BASE : `/${API_BASE}`}`.replace(/\/$/, "");
   }
 
   function qs(params) {
@@ -103,6 +143,9 @@
     patchMe(body) {
       return request("/auth/me", { method: "PATCH", body: JSON.stringify(body) });
     },
+    changePassword(body) {
+      return request("/auth/me/password", { method: "POST", body: JSON.stringify(body) });
+    },
     register(body) {
       return request("/auth/register", { method: "POST", body: JSON.stringify(body) });
     },
@@ -123,6 +166,19 @@
       if (!next) return base;
       return `${base}?next=${encodeURIComponent(String(next))}`;
     },
+    /** Absolute URL when HTML is served without /api (local static preview). */
+    googleStartNavigateUrl(next) {
+      const base = `${API_BASE}/auth/google`;
+      const rel = next
+        ? `${base}?next=${encodeURIComponent(String(next))}`
+        : base;
+      if (/^https?:\/\//i.test(rel)) return rel;
+      if (academyBackendOrigin() === pageOrigin()) return rel;
+      const path = rel.startsWith("/") ? rel : `/${rel}`;
+      return `${academyBackendOrigin()}${path}`;
+    },
+    pageOrigin,
+    academyBackendOrigin,
     getLibrary(locale) {
       return request(`/me/library${qs({ locale: locale || pageLocale() })}`);
     },
@@ -166,6 +222,16 @@
       return request("/me/gifts/redeem", {
         method: "POST",
         body: JSON.stringify({ code }),
+      });
+    },
+    /** Probe for a gift bound to this browser by the landing page (HttpOnly cookie; no code exposed). */
+    getGiftRedeemSession(locale) {
+      return request(`/me/gifts/redeem-session${qs({ locale: locale || pageLocale() })}`);
+    },
+    redeemGiftSession() {
+      return request(`/me/gifts/redeem-session${qs({ locale: pageLocale() })}`, {
+        method: "POST",
+        body: "{}",
       });
     },
     getOrders() {

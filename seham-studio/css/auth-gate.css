@@ -1,13 +1,18 @@
-/* Approved Seham Latino auth experience — adapted from seham-auth-official-photo.html */
+/* Seham Latino — Premium Editorial Auth Gate */
 
 .seham-auth-gate {
   --sag-wine: #5a1428;
   --sag-ink: #49352f;
+  --sag-ink-soft: color-mix(in srgb, var(--sag-ink) 78%, transparent);
   --sag-gold: #a8875f;
-  --sag-muted: #756057;
+  --sag-gold-line: color-mix(in srgb, var(--sag-gold) 42%, transparent);
+  --sag-muted: color-mix(in srgb, var(--sag-ink) 55%, transparent);
   --sag-cream: #f1eadc;
+  --sag-cream-deep: #ebe3d2;
+  --sag-error: #5a1428;
   --sag-display: var(--arabic-headline, "Artistic Ruqaa", "Aref Ruqaa", "Noto Naskh Arabic", serif);
   --sag-body: var(--body-ar, Tajawal, "Noto Sans Arabic", "Segoe UI", Tahoma, Arial, sans-serif);
+  --sag-ease: cubic-bezier(0.22, 0.8, 0.24, 1);
   box-sizing: border-box;
   border: 0;
   padding: 0;
@@ -18,7 +23,7 @@
   max-height: none;
   background: var(--sag-cream);
   color: var(--sag-ink);
-  overflow: auto;
+  overflow: hidden;
   z-index: 2200;
 }
 
@@ -29,11 +34,35 @@
 }
 
 .seham-auth-gate::backdrop {
-  background: #2a1016b8;
+  background: color-mix(in srgb, #2a1016 72%, transparent);
 }
 
 .seham-auth-gate[open] {
-  animation: seham-auth-gate-in 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  animation: seham-auth-gate-in 0.42s var(--sag-ease) both;
+}
+
+.seham-auth-gate[open] .sag-panel-inner > * {
+  animation: sag-rise 0.55s var(--sag-ease) both;
+}
+
+.seham-auth-gate[open] .sag-brand {
+  animation-delay: 0.04s;
+}
+
+.seham-auth-gate[open] .sag-intro {
+  animation-delay: 0.1s;
+}
+
+.seham-auth-gate[open] .sag-actions {
+  animation-delay: 0.16s;
+}
+
+.seham-auth-gate[open] .sag-note {
+  animation-delay: 0.22s;
+}
+
+.seham-auth-gate[open] .sag-visual {
+  animation: sag-visual-in 0.7s var(--sag-ease) both;
 }
 
 @keyframes seham-auth-gate-in {
@@ -45,9 +74,31 @@
   }
 }
 
+@keyframes sag-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sag-visual-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .seham-auth-gate[open],
-  .seham-auth-gate .sag-form.change {
+  .seham-auth-gate[open] .sag-panel-inner > *,
+  .seham-auth-gate[open] .sag-visual,
+  .seham-auth-gate .sag-photo {
     animation: none !important;
   }
 
@@ -62,74 +113,169 @@
   --sag-body: var(--body-en, "Cormorant Garamond", Georgia, serif);
 }
 
+/* ── Scene: full-viewport editorial split ───────────────── */
+
 .sag-scene {
   display: grid;
-  grid-template-columns: minmax(0, 1.85fr) minmax(320px, 1fr);
+  grid-template-columns: minmax(0, 1.08fr) minmax(340px, 0.92fr);
   direction: ltr;
+  width: 100%;
+  height: 100%;
   min-height: 100%;
   min-height: 100svh;
-  align-items: center;
+  min-height: 100dvh;
+  align-items: stretch;
   gap: 0;
-  padding: clamp(20px, 3vw, 48px) clamp(20px, 3vw, 52px) clamp(20px, 3vw, 48px) 0;
+  padding: 0;
   background: var(--sag-cream);
   isolation: isolate;
+  overflow: hidden;
 }
 
+/* ── Visual column ──────────────────────────────────────── */
+
 .sag-visual {
+  position: relative;
+  min-width: 0;
   min-height: 0;
   height: 100%;
-  min-width: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  place-items: center;
   overflow: hidden;
   isolation: isolate;
+  padding: clamp(8px, 1.5vh, 20px) 0 clamp(8px, 1.5vh, 20px) clamp(8px, 1.5vw, 24px);
+}
+
+.sag-visual::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background:
+    linear-gradient(
+      to right,
+      transparent 0%,
+      transparent 72%,
+      color-mix(in srgb, var(--sag-cream) 45%, transparent) 90%,
+      var(--sag-cream) 100%
+    ),
+    linear-gradient(
+      to bottom,
+      color-mix(in srgb, var(--sag-cream) 70%, transparent) 0%,
+      transparent 8%,
+      transparent 84%,
+      color-mix(in srgb, var(--sag-cream) 55%, transparent) 94%,
+      var(--sag-cream) 100%
+    ),
+    radial-gradient(
+      ellipse 92% 72% at 44% 46%,
+      transparent 48%,
+      color-mix(in srgb, var(--sag-wine) 4%, transparent) 100%
+    );
 }
 
 .sag-photo {
   display: block;
   width: 100%;
-  height: auto;
+  height: 100%;
   max-width: none;
   object-fit: contain;
-  mask-image: linear-gradient(to bottom, #000 0%, #000 82%, transparent 100%);
-  -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 82%, transparent 100%);
+  object-position: center 40%;
+  user-select: none;
+  pointer-events: none;
+  mask-image:
+    linear-gradient(to bottom, transparent 0%, #000 6%, #000 88%, transparent 100%),
+    linear-gradient(to right, transparent 0%, #000 4%, #000 90%, transparent 100%);
+  mask-composite: intersect;
+  -webkit-mask-image:
+    linear-gradient(to bottom, transparent 0%, #000 6%, #000 88%, transparent 100%),
+    linear-gradient(to right, transparent 0%, #000 4%, #000 90%, transparent 100%);
+  -webkit-mask-composite: source-in;
 }
+
+@media (prefers-reduced-motion: no-preference) {
+  .seham-auth-gate[open] .sag-photo {
+    animation: sag-photo-breathe 28s ease-in-out both;
+  }
+}
+
+@keyframes sag-photo-breathe {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.012);
+  }
+}
+
+/* ── Panel: open editorial column (not a floating card) ─── */
 
 .sag-panel {
   direction: rtl;
   position: relative;
   z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 100%;
-  max-width: 510px;
-  margin: auto;
-  padding: clamp(24px, 3vw, 48px);
-  border: 1px solid #c9a46c38;
-  border-radius: 32px;
-  background: linear-gradient(150deg, #fffaf2b8, #f5e8db80);
-  box-shadow: 0 12px 40px #5a142809;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  margin: 0;
+  padding: clamp(36px, 7vh, 72px) clamp(28px, 5.5vw, 80px) clamp(36px, 7vh, 72px)
+    clamp(20px, 3vw, 48px);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
   text-align: center;
+}
+
+.sag-panel::before {
+  content: "";
+  position: absolute;
+  inset-inline-start: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 1px;
+  height: min(58%, 360px);
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    var(--sag-gold-line) 18%,
+    var(--sag-gold-line) 82%,
+    transparent
+  );
+  pointer-events: none;
 }
 
 .seham-auth-gate[dir="ltr"] .sag-panel {
   direction: ltr;
 }
 
+.sag-panel-inner {
+  width: 100%;
+  max-width: 420px;
+  margin: 0 auto;
+}
+
 .sag-close {
   position: absolute;
-  inset-inline-end: 14px;
-  top: 14px;
+  inset-inline-end: clamp(12px, 2vw, 24px);
+  top: clamp(12px, 2vw, 24px);
   width: 44px;
   height: 44px;
-  border: 1px solid #bb998585;
+  border: 0;
   border-radius: 50%;
-  background: #fff9f1a8;
+  background: transparent;
   color: var(--sag-wine);
   display: grid;
   place-items: center;
   cursor: pointer;
   padding: 0;
-  transition: background 0.2s, box-shadow 0.2s;
+  transition: background 0.2s var(--sag-ease), color 0.2s var(--sag-ease);
 }
 
 .sag-close svg {
@@ -138,185 +284,500 @@
 }
 
 .sag-close:hover {
-  background: #fff8ee;
+  background: color-mix(in srgb, var(--sag-wine) 6%, transparent);
 }
 
 .sag-close:focus-visible,
 .sag-google:focus-visible {
-  outline: 2px solid #97703c;
-  outline-offset: 4px;
+  outline: 2px solid color-mix(in srgb, var(--sag-gold) 70%, transparent);
+  outline-offset: 3px;
 }
 
 .sag-brand {
   display: block;
-  width: clamp(112px, 10vw, 155px);
+  width: clamp(108px, 11vw, 148px);
   height: auto;
-  margin: 0 auto 22px;
+  margin: 0 auto 28px;
 }
 
 .sag-intro h2 {
-  margin: 0 0 10px;
-  padding-inline: 36px;
+  margin: 0 0 14px;
+  padding-inline: 8px;
   font-family: var(--sag-display);
   font-weight: 500;
-  font-size: clamp(34px, 4vw, 52px);
-  line-height: 1.25;
+  font-size: clamp(1.85rem, 2.8vw + 0.6rem, 2.65rem);
+  line-height: 1.35;
   color: var(--sag-wine);
+  letter-spacing: 0;
+}
+
+.seham-auth-gate[dir="ltr"] .sag-intro h2 {
+  letter-spacing: -0.02em;
+  font-weight: 500;
 }
 
 .sag-intro p {
-  margin: 0 0 26px;
-  font: 400 16px / 1.7 var(--sag-body);
-  color: var(--sag-ink);
+  margin: 0 0 36px;
+  max-width: 36ch;
+  margin-inline: auto;
+  font: 400 1.05rem / 1.7 var(--sag-body);
+  color: var(--sag-ink-soft);
+}
+
+.seham-auth-gate[dir="ltr"] .sag-intro p {
+  font-size: 1.12rem;
+  line-height: 1.55;
+  max-width: 34ch;
+}
+
+.sag-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+  width: 100%;
 }
 
 .sag-google {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 14px;
+  gap: 12px;
   width: 100%;
   min-height: 54px;
-  padding: 12px 18px;
-  border: 1px solid #bb998585;
+  padding: 13px 20px;
+  border: 1px solid color-mix(in srgb, var(--sag-ink) 22%, transparent);
   border-radius: 999px;
-  background: transparent;
+  background: color-mix(in srgb, #fffaf4 70%, var(--sag-cream));
   color: var(--sag-ink);
-  font: 600 16px / 1.2 var(--sag-body);
+  font: 600 1rem / 1.25 var(--sag-body);
   text-decoration: none;
   cursor: pointer;
-  transition: background 0.2s, box-shadow 0.2s, transform 0.2s;
+  transition:
+    background 0.18s var(--sag-ease),
+    border-color 0.18s var(--sag-ease),
+    transform 0.18s var(--sag-ease),
+    box-shadow 0.18s var(--sag-ease);
 }
 
 .sag-google:hover {
-  background: #fff8ee85;
+  border-color: color-mix(in srgb, var(--sag-gold) 75%, transparent);
+  background: #fffaf4;
+  transform: translateY(-1px);
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--sag-wine) 6%, transparent);
 }
 
 .sag-google:active {
-  transform: scale(0.99);
+  transform: translateY(0);
+  box-shadow: none;
 }
 
-.sag-google[disabled] {
-  opacity: 0.65;
+.sag-google[disabled],
+.sag-google.is-loading {
+  opacity: 0.68;
   pointer-events: none;
+  transform: none;
+  box-shadow: none;
 }
 
 .sag-google-icon {
-  width: 29px;
-  height: 29px;
+  width: 22px;
+  height: 22px;
   flex: 0 0 auto;
 }
 
-.sag-note {
-  margin: 18px 0 0;
-  font: 400 13px / 1.65 var(--sag-body);
-  color: var(--sag-muted);
-}
-
 .sag-status {
-  margin: 14px 0 0;
-  font: 400 14px / 1.5 var(--sag-body);
+  margin: 0;
+  min-height: 1.4em;
+  padding: 0 4px;
+  font: 500 0.95rem / 1.55 var(--sag-body);
   color: var(--sag-muted);
+  text-wrap: pretty;
 }
 
 .sag-status.is-error {
-  color: #8b3a3a;
+  color: var(--sag-error);
+  font-weight: 600;
 }
 
 .sag-status[hidden] {
-  display: none !important;
+  display: block !important;
+  visibility: hidden;
 }
 
-@media (min-width: 1000px) {
-  .sag-visual {
-    overflow: visible;
-  }
-
-  .sag-photo {
-    width: 115%;
-    margin-left: -15%;
-    max-width: none;
-    mask-image: linear-gradient(to bottom, #000 0%, #000 83%, transparent 100%);
-    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 83%, transparent 100%);
-  }
+.sag-status:not([hidden]) {
+  visibility: visible;
 }
 
-@media (max-width: 999px) and (min-width: 701px) and (orientation: landscape) {
+.sag-note {
+  margin: 22px 0 0;
+  max-width: 38ch;
+  margin-inline: auto;
+  font: 400 0.875rem / 1.65 var(--sag-body);
+  color: var(--sag-muted);
+  text-wrap: pretty;
+}
+
+/* ── Large desktop: give the portrait more presence ─────── */
+
+@media (min-width: 1280px) {
   .sag-scene {
-    grid-template-columns: minmax(0, 1.15fr) minmax(300px, 1fr);
-    padding: 24px 20px 24px 0;
-  }
-
-  .sag-panel {
-    padding: 24px;
-  }
-
-  .sag-brand {
-    width: 110px;
-  }
-
-  .sag-intro h2 {
-    font-size: 36px;
-  }
-}
-
-@media (max-width: 900px) and (orientation: portrait), (max-width: 700px) {
-  .sag-scene {
-    display: flex;
-    flex-direction: column;
-    padding: 0 0 28px;
-    gap: 0;
+    grid-template-columns: minmax(0, 1.15fr) minmax(380px, 0.85fr);
   }
 
   .sag-visual {
+    padding-inline-start: clamp(20px, 3vw, 48px);
+  }
+
+  .sag-panel-inner {
+    max-width: 440px;
+  }
+}
+
+@media (min-width: 1600px) {
+  .sag-scene {
+    grid-template-columns: minmax(0, 1.2fr) minmax(400px, 0.8fr);
+  }
+}
+
+/* ── Checkout · large screens: hero image fills viewport height ── */
+
+@media (min-width: 640px) {
+  .page-checkout .seham-auth-gate .sag-scene {
+    grid-template-columns: minmax(0, 1.28fr) minmax(300px, 0.72fr);
+  }
+
+  .page-checkout .seham-auth-gate .sag-visual {
+    position: relative;
+    padding: 0;
+    display: block;
+    height: 100%;
+    min-height: 100dvh;
+  }
+
+  .page-checkout .seham-auth-gate .sag-photo {
+    position: absolute;
+    inset: 0;
     width: 100%;
-    height: auto;
-    min-height: 0;
+    height: 100%;
+    min-height: 100%;
+    object-fit: cover;
+    object-position: center 36%;
+    transform: scale(1.06);
+    transform-origin: center center;
+    mask-image:
+      linear-gradient(to bottom, transparent 0%, #000 4%, #000 96%, transparent 100%),
+      linear-gradient(to right, transparent 0%, #000 2%, #000 78%, transparent 100%);
+    -webkit-mask-image:
+      linear-gradient(to bottom, transparent 0%, #000 4%, #000 96%, transparent 100%),
+      linear-gradient(to right, transparent 0%, #000 2%, #000 78%, transparent 100%);
+  }
+
+  .page-checkout .seham-auth-gate .sag-visual::after {
+    background:
+      linear-gradient(
+        to right,
+        transparent 0%,
+        transparent 58%,
+        color-mix(in srgb, var(--sag-cream) 35%, transparent) 82%,
+        var(--sag-cream) 100%
+      ),
+      linear-gradient(
+        to bottom,
+        var(--sag-cream) 0%,
+        transparent 6%,
+        transparent 94%,
+        var(--sag-cream) 100%
+      );
+  }
+
+  .page-checkout .seham-auth-gate .sag-panel::before {
+    height: min(52%, 320px);
+  }
+}
+
+@media (min-width: 1440px) {
+  .page-checkout .seham-auth-gate .sag-scene {
+    grid-template-columns: minmax(0, 1.38fr) minmax(320px, 0.62fr);
+  }
+
+  .page-checkout .seham-auth-gate .sag-photo {
+    transform: scale(1.08);
+    object-position: center 34%;
+  }
+}
+
+@media (min-width: 1920px) {
+  .page-checkout .seham-auth-gate .sag-scene {
+    grid-template-columns: minmax(0, 1.45fr) minmax(340px, 0.55fr);
+  }
+
+  .page-checkout .seham-auth-gate .sag-photo {
+    transform: scale(1.1);
+  }
+}
+
+/* ── Tablet (iPad): same split as desktop, tuned spacing ─── */
+
+@media (min-width: 640px) and (max-width: 1100px) {
+  .sag-scene {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(300px, 0.95fr);
+    min-height: 100dvh;
+    height: 100%;
     overflow: hidden;
   }
 
-  .sag-photo {
-    width: 100%;
-    height: auto;
-    margin: 0;
-    max-width: none;
+  .sag-visual {
+    order: unset;
+    flex: unset;
+    width: auto;
+    height: 100%;
+    min-height: 0;
+    max-height: none;
+    flex: unset;
   }
 
   .sag-panel {
-    width: calc(100% - 32px);
-    max-width: 520px;
-    margin: 0 auto;
-    padding: 28px clamp(18px, 5vw, 36px);
-    border-radius: 26px;
+    order: unset;
+    flex: unset;
+    height: 100%;
+    justify-content: center;
+  }
+
+  .sag-panel::before {
+    display: block;
+  }
+
+  .sag-photo {
+    position: relative;
+    inset: unset;
+    height: 100%;
+    object-fit: contain;
+    transform: none;
+    mask-composite: intersect;
+    -webkit-mask-composite: source-in;
+  }
+
+  .sag-panel {
+    padding: clamp(28px, 5vh, 48px) clamp(22px, 3.5vw, 40px);
   }
 
   .sag-brand {
-    width: 120px;
-    margin-bottom: 20px;
+    width: 112px;
+    margin-bottom: 22px;
   }
 
   .sag-intro h2 {
-    font-size: 36px;
+    font-size: clamp(1.7rem, 2.4vw + 0.5rem, 2.2rem);
   }
 
   .sag-intro p {
-    font-size: 15px;
+    margin-bottom: 28px;
+    font-size: 1rem;
+  }
+}
+
+/* ── Phones only: stacked form-first (iPad keeps desktop split) ── */
+
+@media (max-width: 639px) {
+  .seham-auth-gate {
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .sag-scene {
+    display: flex;
+    flex-direction: column;
+    min-height: 100svh;
+    min-height: 100dvh;
+    height: auto;
+    overflow: visible;
+  }
+
+  .sag-visual {
+    order: -1;
+    position: relative;
+    width: 100%;
+    flex: 0 0 clamp(220px, 44svh, 400px);
+    height: clamp(220px, 44svh, 400px);
+    min-height: 220px;
+    max-height: min(48svh, 420px);
+    padding: 0;
+    overflow: hidden;
+  }
+
+  .sag-visual::after {
+    background:
+      linear-gradient(
+        to bottom,
+        color-mix(in srgb, var(--sag-cream) 35%, transparent) 0%,
+        transparent 22%,
+        transparent 48%,
+        var(--sag-cream) 100%
+      ),
+      radial-gradient(
+        ellipse 80% 90% at 50% 36%,
+        transparent 35%,
+        color-mix(in srgb, var(--sag-wine) 4%, transparent) 100%
+      );
+  }
+
+  .sag-photo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 26%;
+    transform: scale(1.14);
+    transform-origin: center 22%;
+    mask-image: linear-gradient(to bottom, transparent 0%, #000 6%, #000 72%, transparent 100%);
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      transparent 0%,
+      #000 6%,
+      #000 72%,
+      transparent 100%
+    );
+    mask-composite: unset;
+    -webkit-mask-composite: unset;
+  }
+
+  .seham-auth-gate[open] .sag-photo {
+    animation: none;
+  }
+
+  .sag-panel {
+    order: 0;
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: flex-start;
+    width: 100%;
+    height: auto;
+    padding: clamp(8px, 2.5vw, 16px) clamp(22px, 6vw, 36px)
+      max(32px, env(safe-area-inset-bottom, 0px));
+  }
+
+  .sag-panel::before {
+    display: none;
+  }
+
+  .sag-panel-inner {
+    max-width: min(100%, 28rem);
+    padding-top: 4px;
+  }
+
+  .sag-close {
+    inset-inline-end: 10px;
+    top: 10px;
+    z-index: 5;
+  }
+
+  .sag-brand {
+    width: clamp(132px, 36vw, 168px);
+    margin-bottom: clamp(18px, 4.5vw, 24px);
+  }
+
+  .sag-intro h2 {
+    font-size: clamp(2.05rem, 8.2vw, 2.55rem);
+    margin-bottom: clamp(10px, 2.8vw, 14px);
+  }
+
+  .sag-intro p {
+    margin-bottom: clamp(22px, 5.5vw, 30px);
+    font-size: clamp(1rem, 3.8vw, 1.08rem);
+    max-width: 38ch;
   }
 
   .sag-google {
-    min-height: 53px;
-    font-size: 16px;
+    min-height: 56px;
+    font-size: 1.04rem;
+    padding: 14px 22px;
+  }
+
+  .sag-status {
+    font-size: 0.92rem;
+  }
+
+  .sag-note {
+    margin-top: clamp(16px, 4vw, 22px);
+    font-size: 0.88rem;
+    max-width: 40ch;
+    margin-inline: auto;
+  }
+}
+
+/* Short phones / keyboard open: keep a larger visual, slightly reduced */
+
+@media (max-width: 639px) and (max-height: 720px) {
+  .sag-visual {
+    flex: 0 0 clamp(180px, 34svh, 300px);
+    height: clamp(180px, 34svh, 300px);
+    min-height: 180px;
+    max-height: min(38svh, 320px);
+  }
+
+  .sag-photo {
+    transform: scale(1.1);
+  }
+
+  .sag-brand {
+    width: clamp(120px, 32vw, 148px);
+    margin-bottom: 16px;
+  }
+
+  .sag-intro h2 {
+    font-size: clamp(1.85rem, 7.5vw, 2.15rem);
+    margin-bottom: 8px;
+  }
+
+  .sag-intro p {
+    margin-bottom: 18px;
+    font-size: 0.92rem;
+    line-height: 1.55;
+  }
+
+  .sag-note {
+    margin-top: 14px;
+  }
+}
+
+@media (max-width: 639px) and (max-height: 560px) {
+  .sag-visual {
+    display: block;
+    flex: 0 0 clamp(140px, 28svh, 200px);
+    height: clamp(140px, 28svh, 200px);
+    min-height: 140px;
+    max-height: 200px;
+  }
+
+  .sag-photo {
+    transform: scale(1.08);
+  }
+
+  .sag-panel {
+    align-items: center;
+    justify-content: center;
+    min-height: 0;
+    padding-top: 12px;
   }
 }
 
 @media (max-width: 380px) {
   .sag-panel {
-    width: calc(100% - 22px);
-    padding: 24px 17px;
+    padding-inline: 16px;
   }
 
   .sag-intro h2 {
-    font-size: 32px;
+    font-size: 1.55rem;
+    padding-inline: 4px;
+  }
+
+  .sag-google {
+    gap: 10px;
+    padding-inline: 14px;
+    font-size: 0.95rem;
   }
 }
 

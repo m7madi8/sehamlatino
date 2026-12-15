@@ -17,6 +17,13 @@ export async function fulfillPaidOrder(
     }
     return { enrollmentId: result.enrollmentId }
   }
+  if (result.outcome === 'gift_issued') {
+    throw new CommerceError(
+      'Gift orders issue a voucher, not an enrollment.',
+      'gift_order_no_enrollment',
+      409,
+    )
+  }
   if (result.outcome === 'skipped') {
     throw new CommerceError(
       `Order fulfillment skipped (${result.reason}).`,

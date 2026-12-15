@@ -117,14 +117,45 @@ export default async function StudentProfilePage({ params }: { params: Params })
           </>
         }
         actions={
-          <ButtonLink href={`/os/enrollments?student=${student.id}`} variant="secondary">
+          <ButtonLink href={`/os/students?tab=access&student=${student.id}`} variant="secondary">
             <KeyRound size={16} aria-hidden />
             {t(locale, 'grantAccess')}
           </ButtonLink>
         }
       />
 
-      <div className="os-grid-2 os-grid-main-side">
+      <div className="os-ops">
+        <aside className="os-ops__aside os-stack">
+          <SectionPanel title={t(locale, 'profileAccount')} priority>
+            <div className="os-stack">
+              <dl className="os-kv os-kv--stacked">
+                <dt>{t(locale, 'email')}</dt>
+                <dd className="os-ltr">{student.email}</dd>
+                <dt>{t(locale, 'profilePhone')}</dt>
+                <dd className="os-ltr">{student.phone || t(locale, 'notSet')}</dd>
+                <dt>{t(locale, 'profileLastLogin')}</dt>
+                <dd>
+                  {student.lastLoginAt ? (
+                    <time dateTime={student.lastLoginAt}>{formatDateTime(student.lastLoginAt, intl)}</time>
+                  ) : (
+                    t(locale, 'neverSignedIn')
+                  )}
+                </dd>
+                <dt>{t(locale, 'registeredOn')}</dt>
+                <dd>
+                  <time dateTime={student.createdAt}>{formatDate(student.createdAt, intl)}</time>
+                </dd>
+                <dt>{t(locale, 'profileLanguage')}</dt>
+                <dd>{student.preferredLanguage === 'en' ? t(locale, 'localeEn') : t(locale, 'localeAr')}</dd>
+                <dt>{t(locale, 'profileGoogle')}</dt>
+                <dd>{t(locale, student.googleSubject ? 'profileGoogleLinked' : 'profileGoogleNotLinked')}</dd>
+              </dl>
+              <hr className="os-divider" />
+              <StudentAccountActions studentId={student.id} accountStatus={student.accountStatus} locale={locale} />
+            </div>
+          </SectionPanel>
+        </aside>
+
         <div className="os-stack">
           <SectionPanel title={t(locale, 'profileAccess')} flush>
             {enrollments.docs.length === 0 ? (
@@ -132,7 +163,7 @@ export default async function StudentProfilePage({ params }: { params: Params })
                 compact
                 icon={KeyRound}
                 title={t(locale, 'noAccessYet')}
-                action={{ href: `/os/enrollments?student=${student.id}`, label: t(locale, 'grantAccess') }}
+                action={{ href: `/os/students?tab=access&student=${student.id}`, label: t(locale, 'grantAccess') }}
               />
             ) : (
               <DataTable<Enrollment>
@@ -185,6 +216,137 @@ export default async function StudentProfilePage({ params }: { params: Params })
                           />
                         </span>
                       ) : null,
+                  },
+                ]}
+              />
+            )}
+          </SectionPanel>
+
+          <SectionPanel title={t(locale, 'profilePrivateLessons')} flush>
+            {privateLessons.docs.length === 0 ? (
+              <p className="os-panel__empty-line os-muted">{t(locale, 'paymentTimelineEmpty')}</p>
+            ) : (
+              <DataTable<Plr>
+                bare
+                caption={t(locale, 'profilePrivateLessons')}
+                rows={privateLessons.docs}
+                rowKey={(r) => r.id}
+                columns={[
+                  {
+                    key: 'ref',
+                    header: t(locale, 'colReference'),
+                    primary: true,
+                    render: (r) => (
+                      <Link href={`/os/private-lessons/${r.id}`} className="os-table__primary os-mono">
+                        {r.requestReference}
+                      </Link>
+                    ),
+                  },
+                  {
+                    key: 'status',
+                    header: t(locale, 'colStatus'),
+                    render: (r) => (
+                      <EnumBadge domain="privateLessonRequestStatus" value={r.status} locale={locale} />
+                    ),
+                  },
+                  {
+                    key: 'date',
+                    header: t(locale, 'colDate'),
+                    render: (r) => formatDate(r.createdAt, intl),
+                  },
+                ]}
+              />
+            )}
+          </SectionPanel>
+
+          <SectionPanel title={t(locale, 'profileOrders')} flush>
+            {orders.docs.length === 0 ? (
+              <p className="os-panel__empty-line os-muted">{t(locale, 'noOrdersYet')}</p>
+            ) : (
+              <DataTable<Order>
+                bare
+                caption={t(locale, 'profileOrders')}
+                rows={orders.docs}
+                rowKey={(o) => o.id}
+                columns={[
+                  {
+                    key: 'ref',
+                    header: t(locale, 'colReference'),
+                    primary: true,
+                    render: (o) => (
+                      <Link href={`/os/orders/${o.id}`} className="os-table__primary os-mono">
+                        {o.orderReference}
+                      </Link>
+                    ),
+                  },
+                  {
+                    key: 'payment',
+                    header: t(locale, 'colPaymentStatus'),
+                    render: (o) => <EnumBadge domain="paymentStatus" value={o.paymentStatus} locale={locale} />,
+                  },
+                  {
+                    key: 'total',
+                    header: t(locale, 'colAmount'),
+                    numeric: true,
+                    render: (o) => formatMinorAmount(o.totalMinor, o.currency, intl),
+                  },
+                  {
+                    key: 'date',
+                    header: t(locale, 'colDate'),
+                    nowrap: true,
+                    render: (o) => formatDate(o.createdAt, intl),
+                  },
+                ]}
+              />
+            )}
+          </SectionPanel>
+
+          <SectionPanel title={t(locale, 'profilePayments')} flush>
+            {paymentRows.docs.length === 0 ? (
+              <p className="os-panel__empty-line os-muted">{t(locale, 'noPaymentsYet')}</p>
+            ) : (
+              <DataTable<Payment>
+                bare
+                caption={t(locale, 'profilePayments')}
+                rows={paymentRows.docs}
+                rowKey={(p) => p.id}
+                columns={[
+                  {
+                    key: 'ref',
+                    header: t(locale, 'colReference'),
+                    primary: true,
+                    render: (p) => (
+                      <Link href={`/os/payments/${p.id}`} className="os-table__primary os-mono">
+                        {p.providerTransactionReference || `#${p.id}`}
+                      </Link>
+                    ),
+                  },
+                  {
+                    key: 'order',
+                    header: t(locale, 'navOrders'),
+                    render: (p) => {
+                      const order = typeof p.order === 'object' ? p.order : null
+                      return order ? (
+                        <Link href={`/os/orders/${order.id}`} className="os-mono">
+                          {order.orderReference}
+                        </Link>
+                      ) : (
+                        '—'
+                      )
+                    },
+                  },
+                  {
+                    key: 'verification',
+                    header: t(locale, 'colVerification'),
+                    render: (p) => (
+                      <EnumBadge domain="paymentVerification" value={p.verificationStatus} locale={locale} />
+                    ),
+                  },
+                  {
+                    key: 'amount',
+                    header: t(locale, 'colAmount'),
+                    numeric: true,
+                    render: (p) => formatMinorAmount(p.amountMinor, p.currency, intl),
                   },
                 ]}
               />
@@ -251,162 +413,6 @@ export default async function StudentProfilePage({ params }: { params: Params })
                 ) : null}
               </div>
             )}
-          </SectionPanel>
-
-          <SectionPanel title={t(locale, 'profilePayments')} flush>
-            {paymentRows.docs.length === 0 ? (
-              <p className="os-panel__empty-line os-muted">{t(locale, 'noPaymentsYet')}</p>
-            ) : (
-              <DataTable<Payment>
-                bare
-                caption={t(locale, 'profilePayments')}
-                rows={paymentRows.docs}
-                rowKey={(p) => p.id}
-                columns={[
-                  {
-                    key: 'ref',
-                    header: t(locale, 'colReference'),
-                    primary: true,
-                    render: (p) => (
-                      <Link href={`/os/payments/${p.id}`} className="os-table__primary os-mono">
-                        {p.providerTransactionReference || `#${p.id}`}
-                      </Link>
-                    ),
-                  },
-                  {
-                    key: 'order',
-                    header: t(locale, 'navOrders'),
-                    render: (p) => {
-                      const order = typeof p.order === 'object' ? p.order : null
-                      return order ? (
-                        <Link href={`/os/orders/${order.id}`} className="os-mono">
-                          {order.orderReference}
-                        </Link>
-                      ) : (
-                        '—'
-                      )
-                    },
-                  },
-                  {
-                    key: 'verification',
-                    header: t(locale, 'colVerification'),
-                    render: (p) => (
-                      <EnumBadge domain="paymentVerification" value={p.verificationStatus} locale={locale} />
-                    ),
-                  },
-                  {
-                    key: 'amount',
-                    header: t(locale, 'colAmount'),
-                    numeric: true,
-                    render: (p) => formatMinorAmount(p.amountMinor, p.currency, intl),
-                  },
-                ]}
-              />
-            )}
-          </SectionPanel>
-
-          <SectionPanel title={t(locale, 'profilePrivateLessons')} flush>
-            {privateLessons.docs.length === 0 ? (
-              <p className="os-panel__empty-line os-muted">{t(locale, 'paymentTimelineEmpty')}</p>
-            ) : (
-              <DataTable<Plr>
-                bare
-                caption={t(locale, 'profilePrivateLessons')}
-                rows={privateLessons.docs}
-                rowKey={(r) => r.id}
-                columns={[
-                  {
-                    key: 'ref',
-                    header: t(locale, 'colReference'),
-                    primary: true,
-                    render: (r) => (
-                      <Link href={`/os/private-lessons/${r.id}`} className="os-table__primary os-mono">
-                        {r.requestReference}
-                      </Link>
-                    ),
-                  },
-                  {
-                    key: 'status',
-                    header: t(locale, 'colStatus'),
-                    render: (r) => (
-                      <EnumBadge domain="privateLessonRequestStatus" value={r.status} locale={locale} />
-                    ),
-                  },
-                  {
-                    key: 'date',
-                    header: t(locale, 'colDate'),
-                    render: (r) => formatDate(r.createdAt, intl),
-                  },
-                ]}
-              />
-            )}
-          </SectionPanel>
-
-          <SectionPanel title={t(locale, 'profileOrders')} flush>
-            {orders.docs.length === 0 ? (
-              <p className="os-panel__empty-line os-muted">{t(locale, 'noOrdersYet')}</p>
-            ) : (
-              <DataTable<Order>
-                bare
-                caption={t(locale, 'profileOrders')}
-                rows={orders.docs}
-                rowKey={(o) => o.id}
-                columns={[
-                  {
-                    key: 'ref',
-                    header: t(locale, 'colReference'),
-                    primary: true,
-                    render: (o) => (
-                      <Link href={`/os/orders/${o.id}`} className="os-table__primary os-mono">
-                        {o.orderReference}
-                      </Link>
-                    ),
-                  },
-                  {
-                    key: 'date',
-                    header: t(locale, 'colDate'),
-                    nowrap: true,
-                    render: (o) => formatDate(o.createdAt, intl),
-                  },
-                  {
-                    key: 'payment',
-                    header: t(locale, 'colPaymentStatus'),
-                    render: (o) => <EnumBadge domain="paymentStatus" value={o.paymentStatus} locale={locale} />,
-                  },
-                  {
-                    key: 'total',
-                    header: t(locale, 'colAmount'),
-                    numeric: true,
-                    render: (o) => formatMinorAmount(o.totalMinor, o.currency, intl),
-                  },
-                ]}
-              />
-            )}
-          </SectionPanel>
-        </div>
-
-        <div className="os-stack">
-          <SectionPanel title={t(locale, 'profileAccount')}>
-            <div className="os-stack">
-              <dl className="os-kv os-kv--stacked">
-                <dt>{t(locale, 'email')}</dt>
-                <dd className="os-ltr">{student.email}</dd>
-                <dt>{t(locale, 'profilePhone')}</dt>
-                <dd className="os-ltr">{student.phone || t(locale, 'notSet')}</dd>
-                <dt>{t(locale, 'profileLanguage')}</dt>
-                <dd>{student.preferredLanguage === 'en' ? t(locale, 'localeEn') : t(locale, 'localeAr')}</dd>
-                <dt>{t(locale, 'registeredOn')}</dt>
-                <dd>{formatDate(student.createdAt, intl)}</dd>
-                <dt>{t(locale, 'profileLastLogin')}</dt>
-                <dd>
-                  {student.lastLoginAt ? formatDateTime(student.lastLoginAt, intl) : t(locale, 'neverSignedIn')}
-                </dd>
-                <dt>{t(locale, 'profileGoogle')}</dt>
-                <dd>{t(locale, student.googleSubject ? 'profileGoogleLinked' : 'profileGoogleNotLinked')}</dd>
-              </dl>
-              <hr className="os-divider" />
-              <StudentAccountActions studentId={student.id} accountStatus={student.accountStatus} locale={locale} />
-            </div>
           </SectionPanel>
         </div>
       </div>

@@ -40,11 +40,12 @@ test.describe('SEHAM Academy OS (E2E)', () => {
 
   test('admin can sign in and browse core modules', async ({ page, baseURL }) => {
     const serverURL = baseURL!
-    await page.goto(`${serverURL}/os/login`)
-    await page.fill('input[name="email"]', testUser.email)
-    await page.fill('input[name="password"]', testUser.password)
-    await page.click('button[type="submit"]')
-    await page.waitForURL(`${serverURL}/os`)
+    const login = await page.request.post(`${serverURL}/os/api/auth/login`, {
+      headers: { origin: serverURL, 'Content-Type': 'application/json' },
+      data: { email: testUser.email, password: testUser.password },
+    })
+    expect(login.ok()).toBe(true)
+    await page.goto(`${serverURL}/os`)
 
     await expect(page.locator('.os-metric, .os-welcome__title').first()).toBeVisible({ timeout: 15000 })
     await page.screenshot({ path: path.join(screenshotDir, 'overview.png'), fullPage: true })
@@ -66,6 +67,9 @@ test.describe('SEHAM Academy OS (E2E)', () => {
       '/os/activity',
       '/os/gifts',
       '/os/gifts/products',
+      '/os/promos',
+      '/os/services',
+      '/os/private-lessons',
     ]
 
     for (const route of routes) {

@@ -5,10 +5,8 @@ import { lexicalEditor } from '@payloadcms/richtext-lexical'
 import path from 'path'
 import { buildConfig } from 'payload'
 import { fileURLToPath } from 'url'
-import sharp from 'sharp'
 
 import { Users } from './collections/Users'
-import { Media } from './collections/Media'
 import { Students } from './collections/Students'
 import { SecurityAuditLogs } from './collections/SecurityAuditLogs'
 import { Courses } from './collections/Courses'
@@ -19,6 +17,8 @@ import { Payments } from './collections/Payments'
 import { Refunds } from './collections/Refunds'
 import { CommerceInvoices } from './collections/CommerceInvoices'
 import { CheckoutIdempotency } from './collections/CheckoutIdempotency'
+import { PromoCodes } from './collections/PromoCodes'
+import { PromoRedemptions } from './collections/PromoRedemptions'
 import { LessonProgress } from './collections/LessonProgress'
 import { GiftProducts } from './collections/GiftProducts'
 import { GiftVouchers } from './collections/GiftVouchers'
@@ -28,7 +28,6 @@ import { PrivateLessonRequests } from './collections/PrivateLessonRequests'
 import { AcademySettings } from './globals/AcademySettings'
 import { ADMIN_COOKIE_PREFIX } from './lib/constants'
 import { buildPgPoolConfig, isLocalDatabaseUrl, sanitizeDatabaseError } from './lib/database-connection'
-import { buildPayloadStoragePlugins } from './lib/media-storage'
 import { getAllowedOrigins, getEnv } from './lib/env'
 
 const filename = fileURLToPath(import.meta.url)
@@ -49,9 +48,9 @@ export default buildConfig({
   admin: {
     user: Users.slug,
     meta: {
-      title: 'SEHAM Academy OS',
-      titleSuffix: ' — نظام إدارة أكاديمية سهام',
-      description: 'Seham Latino Academy management platform',
+      title: 'SEHAM',
+      titleSuffix: ' — إدارة تقنية',
+      description: 'Technical CMS for Seham Latino Academy. Daily operations live in Academy OS.',
       defaultOGImageType: 'off',
       icons: [
         {
@@ -91,8 +90,9 @@ export default buildConfig({
     Refunds,
     CommerceInvoices,
     CheckoutIdempotency,
+    PromoCodes,
+    PromoRedemptions,
     SecurityAuditLogs,
-    Media,
   ],
   cors: getAllowedOrigins(),
   csrf: getAllowedOrigins(),
@@ -120,6 +120,5 @@ export default buildConfig({
     push: env.DATABASE_SCHEMA_PUSH,
     disableCreateDatabase: !isLocalDatabaseUrl(env.DATABASE_URL),
   }),
-  sharp,
-  plugins: [...buildPayloadStoragePlugins(env)],
+  plugins: [],
 })

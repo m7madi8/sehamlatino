@@ -10,10 +10,30 @@ const appEnv = process.env.APP_ENV ?? 'development'
 const dockerStandalone = process.env.NEXT_OUTPUT_STANDALONE === 'true'
 
 const nextConfig: NextConfig = {
+  serverExternalPackages: ['react-dom'],
+  experimental: {
+    staleTimes: {
+      dynamic: 30,
+      static: 180,
+    },
+  },
   ...(dockerStandalone ? { output: 'standalone' as const } : {}),
+  /** Populated at build time by studio:sync-public; must ship inside serverless traces. */
+  outputFileTracingIncludes: {
+    '/**': ['./studio-html-mirror/**/*'],
+  },
   async headers() {
+    /** Gift links are private bearer URLs: no Referer leakage, no caching, no indexing (all envs). */
+    const giftLandingHeaders = {
+      source: '/gift/:token',
+      headers: [
+        { key: 'Referrer-Policy', value: 'no-referrer' },
+        { key: 'Cache-Control', value: 'private, no-store, max-age=0' },
+        { key: 'X-Robots-Tag', value: 'noindex, nofollow, noarchive' },
+      ],
+    }
     if (appEnv !== 'production' && appEnv !== 'staging') {
-      return []
+      return [giftLandingHeaders]
     }
     const { buildProductionSecurityHeaders } = await import('./src/lib/security-headers')
     const securityHeaders = buildProductionSecurityHeaders(
@@ -24,6 +44,8 @@ const nextConfig: NextConfig = {
         source: '/:path*',
         headers: securityHeaders,
       },
+      // Declared last so its Referrer-Policy wins over the global one.
+      giftLandingHeaders,
     ]
   },
   images: {

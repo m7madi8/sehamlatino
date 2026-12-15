@@ -1,37 +1,38 @@
 import type { LucideIcon } from 'lucide-react'
 import {
-  BookOpenCheck,
   ChartColumn,
-  CreditCard,
-  Database,
   Gift,
   GraduationCap,
-  MessageCircle,
-  History,
-  KeyRound,
   LayoutDashboard,
   MailCheck,
+  MessageCircle,
   MonitorPlay,
-  Plug,
   ReceiptText,
   Settings,
   ShieldCheck,
-  Undo2,
+  TicketPercent,
   Users,
 } from 'lucide-react'
 
 import { t, type MessageKey, type OsLocale } from '@/academy-os/i18n/messages'
+
+export type NavBadgeKey = 'privateLessons' | 'notifications' | 'orders' | 'payments'
 
 export type NavItem = {
   href: string
   labelKey: MessageKey
   icon: LucideIcon
   external?: boolean
+  badgeKey?: NavBadgeKey
+  badgeKeys?: NavBadgeKey[]
+  aliases?: string[]
 }
 
 export type NavSection = { sectionKey: MessageKey; items: NavItem[] }
 
 export type Crumb = { label: string; href?: string }
+
+export type NavBadges = Partial<Record<NavBadgeKey, number>>
 
 const NAV: NavSection[] = [
   {
@@ -43,34 +44,57 @@ const NAV: NavSection[] = [
     items: [
       { href: '/os/courses', labelKey: 'navCourses', icon: GraduationCap },
       { href: '/os/lessons', labelKey: 'navLessons', icon: MonitorPlay },
-      { href: '/os/students', labelKey: 'navStudents', icon: Users },
-      { href: '/os/enrollments', labelKey: 'navAccess', icon: KeyRound },
-      { href: '/os/learning-progress', labelKey: 'navLearningProgress', icon: BookOpenCheck },
+      {
+        href: '/os/students',
+        labelKey: 'navStudents',
+        icon: Users,
+        aliases: ['/os/enrollments', '/os/learning-progress'],
+      },
+    ],
+  },
+  {
+    sectionKey: 'sectionServices',
+    items: [
+      {
+        href: '/os/services',
+        labelKey: 'navServices',
+        icon: MessageCircle,
+        badgeKey: 'privateLessons',
+        aliases: ['/os/private-lessons'],
+      },
     ],
   },
   {
     sectionKey: 'sectionCommerce',
     items: [
-      { href: '/os/orders', labelKey: 'navOrders', icon: ReceiptText },
-      { href: '/os/payments', labelKey: 'navPayments', icon: CreditCard },
-      { href: '/os/refunds', labelKey: 'navRefunds', icon: Undo2 },
+      {
+        href: '/os/orders',
+        labelKey: 'navOrdersPayments',
+        icon: ReceiptText,
+        badgeKeys: ['orders', 'payments'],
+        aliases: ['/os/payments', '/os/refunds'],
+      },
       { href: '/os/gifts', labelKey: 'navGifts', icon: Gift },
-      { href: '/os/private-lessons', labelKey: 'navPrivateLessons', icon: MessageCircle },
+      { href: '/os/promos', labelKey: 'navPromos', icon: TicketPercent },
+      { href: '/os/reports', labelKey: 'navReports', icon: ChartColumn },
     ],
-  },
-  {
-    sectionKey: 'sectionInsights',
-    items: [{ href: '/os/reports', labelKey: 'navReports', icon: ChartColumn }],
   },
   {
     sectionKey: 'sectionSystem',
     items: [
-      { href: '/os/notifications', labelKey: 'navNotifications', icon: MailCheck },
-      { href: '/os/integrations', labelKey: 'navIntegrations', icon: Plug },
-      { href: '/os/settings', labelKey: 'navSettings', icon: Settings },
-      { href: '/os/admins', labelKey: 'navAdmins', icon: ShieldCheck },
-      { href: '/os/activity', labelKey: 'navActivity', icon: History },
-      { href: '/admin', labelKey: 'navPayloadAdvanced', icon: Database, external: true },
+      { href: '/os/notifications', labelKey: 'navNotifications', icon: MailCheck, badgeKey: 'notifications' },
+      {
+        href: '/os/settings',
+        labelKey: 'navSettingsIntegrations',
+        icon: Settings,
+        aliases: ['/os/integrations'],
+      },
+      {
+        href: '/os/admins',
+        labelKey: 'navAdminsActivity',
+        icon: ShieldCheck,
+        aliases: ['/os/activity'],
+      },
     ],
   },
 ]
@@ -79,10 +103,32 @@ export function academyNav(): NavSection[] {
   return NAV
 }
 
+export function navItemBadgeCount(item: NavItem, badges?: NavBadges): number {
+  const keys = item.badgeKeys ?? (item.badgeKey ? [item.badgeKey] : [])
+  return keys.reduce((sum, key) => sum + (badges?.[key] ?? 0), 0)
+}
+
+function pathMatches(href: string, pathname: string): boolean {
+  if (href === '/os') return pathname === '/os'
+  return pathname === href || pathname.startsWith(`${href}/`)
+}
+
 export function isNavItemActive(item: NavItem, pathname: string): boolean {
   if (item.external) return false
-  if (item.href === '/os') return pathname === '/os'
-  return pathname === item.href || pathname.startsWith(`${item.href}/`)
+  if (pathMatches(item.href, pathname)) return true
+  return Boolean(item.aliases?.some((alias) => pathMatches(alias, pathname)))
+}
+
+export function resolveActiveSection(pathname: string): NavSection | undefined {
+  return NAV.find((section) => section.items.some((item) => isNavItemActive(item, pathname)))
+}
+
+export function sectionEntryHref(section: NavSection): string {
+  return section.items[0]?.href ?? '/os'
+}
+
+export function sectionBadgeCount(section: NavSection, badges?: NavBadges): number {
+  return section.items.reduce((sum, item) => sum + navItemBadgeCount(item, badges), 0)
 }
 
 /** Third-level crumbs for detail routes; the first match wins. */
@@ -94,6 +140,7 @@ const DETAIL_ROUTES: { pattern: RegExp; trail: (MessageKey | { key: MessageKey; 
   { pattern: /^\/os\/lessons\/[^/]+\/edit$/, trail: ['crumbEditLesson'] },
   { pattern: /^\/os\/orders\/[^/]+$/, trail: ['crumbOrderDetail'] },
   { pattern: /^\/os\/payments\/[^/]+$/, trail: ['crumbPaymentDetail'] },
+  { pattern: /^\/os\/refunds\/[^/]+$/, trail: ['navRefunds'] },
   { pattern: /^\/os\/gifts\/products$/, trail: ['crumbGiftProducts'] },
   {
     pattern: /^\/os\/gifts\/products\/[^/]+\/edit$/,

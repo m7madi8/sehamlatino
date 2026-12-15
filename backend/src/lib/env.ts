@@ -10,7 +10,6 @@ import {
   shouldPushDatabaseSchema,
 } from '@/lib/database-connection'
 import { resolveResendApiKey } from '@/lib/email-credentials'
-import { parseMediaStorageMode } from '@/lib/media-storage'
 import { assertProductionSafeEnv } from '@/lib/production-validation'
 
 export type AppEnv = 'development' | 'test' | 'staging' | 'production'
@@ -45,14 +44,16 @@ export type AcademyEnv = {
   EMAIL_FROM?: string
   EMAIL_REPLY_TO?: string
   GIFT_CODE_PEPPER?: string
-  MEDIA_STORAGE_MODE: 'local' | 's3'
-  S3_BUCKET?: string
-  S3_ACCESS_KEY_ID?: string
-  S3_SECRET_ACCESS_KEY?: string
-  S3_ENDPOINT?: string
-  S3_REGION?: string
-  S3_PUBLIC_BASE_URL?: string
-  S3_MEDIA_PREFIX?: string
+  /** 32-byte hex (64 chars). AES-256-GCM key for recoverable gift secrets. Falls back to a derived key when unset. */
+  GIFT_CODE_ENCRYPTION_KEY?: string
+  /** Meta WhatsApp Cloud API — all three of token/phone-id/template are required to send gift links. */
+  WHATSAPP_ACCESS_TOKEN?: string
+  WHATSAPP_PHONE_NUMBER_ID?: string
+  WHATSAPP_GIFT_TEMPLATE_NAME?: string
+  /** Template language code (e.g. `ar`, `en_US`). Defaults to `ar`. */
+  WHATSAPP_GIFT_TEMPLATE_LANGUAGE?: string
+  /** Graph API version, e.g. `v21.0`. */
+  WHATSAPP_GRAPH_API_VERSION?: string
   NOTIFICATION_WORKER_SECRET?: string
   NOTIFICATION_WORKER_BATCH_SIZE: number
   NOTIFICATION_MAX_ATTEMPTS: number
@@ -121,6 +122,17 @@ function parseEmailProvider(raw: string | undefined): EmailProviderName | undefi
   throw new Error('[Seham Academy OS] EMAIL_PROVIDER must be resend, console, or stub.')
 }
 
+function parseGiftEncryptionKey(raw: string | undefined): string | undefined {
+  const value = optionalString(raw)
+  if (!value) return undefined
+  if (!/^[0-9a-fA-F]{64}$/.test(value)) {
+    throw new Error(
+      '[Seham Academy OS] GIFT_CODE_ENCRYPTION_KEY must be 32 bytes as 64 hex characters. Generate one with: openssl rand -hex 32',
+    )
+  }
+  return value.toLowerCase()
+}
+
 let cached: AcademyEnv | null = null
 
 /** Test-only: reload env after `process.env` mutation (integration tests). */
@@ -168,8 +180,6 @@ export function getEnv(): AcademyEnv {
     throw new Error('[Seham Academy OS] COOKIE_DOMAIN must not include path segments.')
   }
 
-  const MEDIA_STORAGE_MODE = parseMediaStorageMode(process.env.MEDIA_STORAGE_MODE, APP_ENV)
-
   const env: AcademyEnv = {
     APP_ENV,
     DATABASE_URL,
@@ -194,14 +204,12 @@ export function getEnv(): AcademyEnv {
     EMAIL_FROM: optionalString(process.env.EMAIL_FROM),
     EMAIL_REPLY_TO: optionalString(process.env.EMAIL_REPLY_TO),
     GIFT_CODE_PEPPER: optionalString(process.env.GIFT_CODE_PEPPER),
-    MEDIA_STORAGE_MODE,
-    S3_BUCKET: optionalString(process.env.S3_BUCKET),
-    S3_ACCESS_KEY_ID: optionalString(process.env.S3_ACCESS_KEY_ID),
-    S3_SECRET_ACCESS_KEY: optionalString(process.env.S3_SECRET_ACCESS_KEY),
-    S3_ENDPOINT: optionalString(process.env.S3_ENDPOINT),
-    S3_REGION: optionalString(process.env.S3_REGION) ?? 'auto',
-    S3_PUBLIC_BASE_URL: optionalString(process.env.S3_PUBLIC_BASE_URL),
-    S3_MEDIA_PREFIX: optionalString(process.env.S3_MEDIA_PREFIX),
+    GIFT_CODE_ENCRYPTION_KEY: parseGiftEncryptionKey(process.env.GIFT_CODE_ENCRYPTION_KEY),
+    WHATSAPP_ACCESS_TOKEN: optionalString(process.env.WHATSAPP_ACCESS_TOKEN),
+    WHATSAPP_PHONE_NUMBER_ID: optionalString(process.env.WHATSAPP_PHONE_NUMBER_ID),
+    WHATSAPP_GIFT_TEMPLATE_NAME: optionalString(process.env.WHATSAPP_GIFT_TEMPLATE_NAME),
+    WHATSAPP_GIFT_TEMPLATE_LANGUAGE: optionalString(process.env.WHATSAPP_GIFT_TEMPLATE_LANGUAGE),
+    WHATSAPP_GRAPH_API_VERSION: optionalString(process.env.WHATSAPP_GRAPH_API_VERSION),
     NOTIFICATION_WORKER_SECRET: optionalString(process.env.NOTIFICATION_WORKER_SECRET),
     NOTIFICATION_WORKER_BATCH_SIZE: parsePositiveInt(
       'NOTIFICATION_WORKER_BATCH_SIZE',

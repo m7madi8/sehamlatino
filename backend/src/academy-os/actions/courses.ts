@@ -25,7 +25,6 @@ export type CourseEditorInput = {
   instructor?: string
   sortOrder: number
   featured: boolean
-  coverImageId?: number | null
   pricing: CoursePriceInput[]
   accessDuration: {
     kind: 'calendar_months' | 'fixed_days' | 'lifetime'
@@ -54,7 +53,6 @@ function baseCourseData(input: CourseEditorInput) {
     instructor: input.instructor ?? 'Seham Latino',
     sortOrder: input.sortOrder,
     featured: input.featured,
-    coverImage: input.coverImageId ?? null,
     pricing: pricingForSave(input.pricing),
     accessDuration: input.accessDuration,
     status: input.status,

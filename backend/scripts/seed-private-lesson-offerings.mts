@@ -2,10 +2,36 @@ import config from '../src/payload.config'
 import { PRIVATE_LESSON_OFFERINGS_COLLECTION } from '@/lib/constants'
 import { getPayload } from 'payload'
 
+/** Online / individual offerings only — no couples (couples are in-person). */
 const OFFERINGS = [
-  { slug: 'private-intro', sessionCount: 1, sortOrder: 10, titleAr: 'درس خاص واحد', titleEn: 'Single private lesson' },
-  { slug: 'private-pack-5', sessionCount: 5, sortOrder: 20, titleAr: 'رزمة 5 دروس', titleEn: '5-lesson package' },
-  { slug: 'private-path-12', sessionCount: 12, sortOrder: 30, titleAr: 'مسار 12 جلسة', titleEn: '12-session path' },
+  {
+    slug: 'lady-style-single',
+    sessionCount: 1,
+    sortOrder: 10,
+    titleAr: 'درس ليدي ستايل — درس واحد',
+    titleEn: 'Lady Style — single lesson',
+  },
+  {
+    slug: 'lady-style-pack-5',
+    sessionCount: 5,
+    sortOrder: 20,
+    titleAr: 'رزمة 5 دروس — ليدي ستايل',
+    titleEn: 'Lady Style — 5-lesson package',
+  },
+  {
+    slug: 'lady-style-pack-10',
+    sessionCount: 10,
+    sortOrder: 30,
+    titleAr: 'رزمة 10 دروس — ليدي ستايل',
+    titleEn: 'Lady Style — 10-lesson package',
+  },
+  {
+    slug: 'friends-workshop',
+    sessionCount: 1,
+    sortOrder: 40,
+    titleAr: 'ورشة لصديقتين',
+    titleEn: 'Workshop for two friends',
+  },
 ]
 
 async function main() {

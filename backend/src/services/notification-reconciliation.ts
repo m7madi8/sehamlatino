@@ -78,6 +78,7 @@ export async function reconcileCommercePurchaseNotifications(
   for (const order of orders.docs) {
     const ref = order.orderReference
     if (!ref) continue
+    if (order.items?.[0]?.productType === 'gift_product') continue
 
     const confirmations = await payload.find({
       collection: NOTIFICATION_OUTBOX_COLLECTION,

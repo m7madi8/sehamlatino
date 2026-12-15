@@ -12,6 +12,9 @@ import * as migration_20261203_200000_phase13_database_integrity from './2026120
 import * as migration_20261211_233104_phase2c_private_lessons from './20261211_233104_phase2c_private_lessons';
 import * as migration_20261212_020000_phase2d_resend_email from './20261212_020000_phase2d_resend_email';
 import * as migration_20261212_120000_phase2f_commerce_invoices from './20261212_120000_phase2f_commerce_invoices';
+import * as migration_20261213_194500_student_avatar_url from './20261213_194500_student_avatar_url';
+import * as migration_20261215_120000_gift_delivery_pipeline from './20261215_120000_gift_delivery_pipeline';
+import * as migration_20261215_163000_promo_checkout from './20261215_163000_promo_checkout';
 
 export const migrations = [
   {
@@ -83,5 +86,20 @@ export const migrations = [
     up: migration_20261212_120000_phase2f_commerce_invoices.up,
     down: migration_20261212_120000_phase2f_commerce_invoices.down,
     name: '20261212_120000_phase2f_commerce_invoices',
+  },
+  {
+    up: migration_20261213_194500_student_avatar_url.up,
+    down: migration_20261213_194500_student_avatar_url.down,
+    name: '20261213_194500_student_avatar_url',
+  },
+  {
+    up: migration_20261215_120000_gift_delivery_pipeline.up,
+    down: migration_20261215_120000_gift_delivery_pipeline.down,
+    name: '20261215_120000_gift_delivery_pipeline',
+  },
+  {
+    up: migration_20261215_163000_promo_checkout.up,
+    down: migration_20261215_163000_promo_checkout.down,
+    name: '20261215_163000_promo_checkout',
   },
 ];

@@ -1,9 +1,11 @@
 import type { Payload } from 'payload'
 
 import type { CatalogLocale } from '@/lib/catalog-dto'
-import { mediaPublicRef } from '@/lib/catalog-dto'
+import { resolveGiftCoverImage, type PublicImageRef } from '@/lib/static-marketing-assets'
 import { GIFT_PRODUCTS_COLLECTION } from '@/lib/constants'
+import { formatMinorDisplay } from '@/lib/money-minor'
 import type { GiftProduct } from '@/payload-types'
+import { getConfiguredPaymentProvider } from '@/services/payment-provider'
 
 export type GiftProductPublicDto = {
   slug: string
@@ -13,7 +15,7 @@ export type GiftProductPublicDto = {
   description: string | null
   fulfillmentMode: string
   relatedCourseSlug: string | null
-  coverImage: ReturnType<typeof mediaPublicRef>
+  coverImage: PublicImageRef
   displayPrices: {
     currency: string
     amountMinor: number
@@ -26,18 +28,11 @@ export type GiftProductPublicDto = {
   sortOrder: number
 }
 
-function formatMinor(amountMinor: number, currency: string): string {
-  const major = amountMinor / 100
-  if (currency === 'ILS') return `₪${Number.isInteger(major) ? major : major.toFixed(2)}`
-  if (currency === 'USD') return `$${Number.isInteger(major) ? major : major.toFixed(2)}`
-  return `${major.toFixed(2)} ${currency}`
-}
-
 export function mapGiftProductDto(row: GiftProduct, locale: CatalogLocale): GiftProductPublicDto {
   const prices = (row.pricing || []).map((p) => ({
     currency: p.currency,
     amountMinor: p.amountMinor,
-    displayAmount: formatMinor(p.amountMinor, p.currency),
+    displayAmount: formatMinorDisplay(p.amountMinor, p.currency),
     purchasable: p.purchasable === true && row.availability?.commercialReady === true,
   }))
 
@@ -54,11 +49,11 @@ export function mapGiftProductDto(row: GiftProduct, locale: CatalogLocale): Gift
     description: row.description ?? null,
     fulfillmentMode: row.fulfillmentMode,
     relatedCourseSlug: course,
-    coverImage: mediaPublicRef(row.coverImage),
+    coverImage: resolveGiftCoverImage(row.slug, course, row.title),
     displayPrices: prices,
     status: row.status,
     commercialReady: row.availability?.commercialReady === true,
-    checkoutAvailable: false,
+    checkoutAvailable: purchasable && getConfiguredPaymentProvider() !== 'unconfigured',
     sortOrder: row.sortOrder ?? 0,
   }
 }

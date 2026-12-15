@@ -2,7 +2,6 @@ import { isDeployedEnvironment } from '@/lib/app-env'
 import { isLocalDatabaseUrl, remoteSslModeAllowed } from '@/lib/database-connection'
 import type { AcademyEnv } from '@/lib/env'
 import { SEHAM_EMAIL } from '@/lib/email-identity'
-import { isObjectStorageConfigured } from '@/lib/media-storage'
 
 const DEV_DB_MARKERS = ['seham_dev_change_me', '@127.0.0.1:55432/', 'localhost:55432']
 
@@ -40,18 +39,6 @@ export function assertProductionSafeEnv(env: AcademyEnv): void {
   if (!isLocalDatabaseUrl(env.DATABASE_URL) && !remoteSslModeAllowed(env.DATABASE_URL)) {
     throw new Error(
       '[Seham Academy OS] Remote databases in staging/production must use sslmode=require or sslmode=verify-full.',
-    )
-  }
-
-  if (env.MEDIA_STORAGE_MODE === 'local') {
-    throw new Error(
-      '[Seham Academy OS] MEDIA_STORAGE_MODE=local is not permitted in staging/production. Configure S3-compatible object storage.',
-    )
-  }
-
-  if (env.MEDIA_STORAGE_MODE === 's3' && !isObjectStorageConfigured(env)) {
-    throw new Error(
-      '[Seham Academy OS] MEDIA_STORAGE_MODE=s3 requires S3_BUCKET, S3_ACCESS_KEY_ID, and S3_SECRET_ACCESS_KEY.',
     )
   }
 

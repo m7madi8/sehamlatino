@@ -1,7 +1,6 @@
 import { getEnv } from '@/lib/env'
 import { getGoogleOAuthConfig } from '@/lib/google-oauth'
 import { emailProviderConfigured } from '@/services/transactional-email'
-import { mediaIntegrationState } from '@/lib/media-storage'
 import { getConfiguredPaymentProvider } from '@/services/payment-provider'
 import { describeHypWebhookResearchStatus } from '@/services/hyp/webhook'
 
@@ -39,7 +38,6 @@ export function buildIntegrationStatus(): IntegrationRow[] {
   const bunnySign = Boolean(env.BUNNY_TOKEN_AUTH_KEY)
   const google = Boolean(getGoogleOAuthConfig())
   const emailOk = emailProviderConfigured()
-  const media = mediaIntegrationState(env)
   const worker = Boolean(env.NOTIFICATION_WORKER_SECRET)
 
   return [
@@ -52,19 +50,6 @@ export function buildIntegrationStatus(): IntegrationRow[] {
         ? { ar: 'PostgreSQL مُعرّفة — هذه الصفحة تُقرأ منها الآن.', en: 'PostgreSQL is set — this page is reading from it now.' }
         : { ar: 'لا يوجد رابط لقاعدة البيانات.', en: 'No database connection string is set.' },
       settings: postgresOk ? undefined : ['DATABASE_URI', 'DATABASE_URL'],
-    },
-    {
-      id: 'media',
-      name: { ar: 'تخزين الوسائط', en: 'Media storage' },
-      purpose: { ar: 'صور الأغلفة والملفات المرفوعة.', en: 'Course covers and uploaded files.' },
-      state: media === 'configured' ? 'configured' : media === 'local_only' ? 'local_validated' : 'not_configured',
-      detail:
-        media === 'configured'
-          ? { ar: 'تخزين كائنات مُعرّف — لم يُختبر الرفع من هنا.', en: 'Object storage is set — uploads were not tested from here.' }
-          : media === 'local_only'
-            ? { ar: 'تخزين محلي للتطوير فقط — غير مناسب للإنتاج.', en: 'Local disk storage for development only — not suitable for production.' }
-            : { ar: 'لم يُهيّأ تخزين متوافق مع S3.', en: 'No S3-compatible storage is set up.' },
-      settings: media === 'configured' ? undefined : ['MEDIA_STORAGE_MODE=s3', 'S3_BUCKET', 'S3_ACCESS_KEY_ID', 'S3_SECRET_ACCESS_KEY'],
     },
     {
       id: 'bunny-mgmt',

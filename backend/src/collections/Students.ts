@@ -50,12 +50,12 @@ export const Students: CollectionConfig = {
     {
       name: 'firstName',
       type: 'text',
-      required: true,
+      required: false,
     },
     {
       name: 'lastName',
       type: 'text',
-      required: true,
+      required: false,
     },
     {
       name: 'phone',
@@ -92,6 +92,16 @@ export const Students: CollectionConfig = {
       },
       access: {
         update: () => false,
+      },
+    },
+    {
+      name: 'avatarUrl',
+      type: 'text',
+      admin: {
+        description: 'HTTPS profile image URL (typically Google). Not an uploaded file.',
+      },
+      access: {
+        update: ({ req }) => isPrivilegedStaff(req),
       },
     },
     {

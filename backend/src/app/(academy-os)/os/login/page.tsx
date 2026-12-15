@@ -16,19 +16,10 @@ export default async function AcademyOsLoginPage() {
 
   return (
     <div className="os-login">
-      <aside className="os-login__brand" aria-hidden>
-        <Image src="/brand/seham-logo-champagne.png" alt="" width={90} height={56} priority />
-        <div className="os-login__brand-copy">
-          <h2>{t(locale, 'loginBrandTitle')}</h2>
-          <p>{t(locale, 'loginBrandText')}</p>
-        </div>
-        <p className="os-login__brand-foot">{t(locale, 'loginProduct')}</p>
-      </aside>
-
+      <div className="os-login__locale">
+        <LocaleSwitch locale={locale} />
+      </div>
       <main className="os-login__main">
-        <div className="os-login__locale">
-          <LocaleSwitch locale={locale} />
-        </div>
         <div className="os-login__card">
           <Image
             className="os-login__mobile-logo"
@@ -40,9 +31,7 @@ export default async function AcademyOsLoginPage() {
           />
           <p className="os-login__kicker">{t(locale, 'loginProduct')}</p>
           <h1 className="os-login__title">{t(locale, 'loginTitle')}</h1>
-          <p className="os-login__lead">{t(locale, 'loginSubtitle')}</p>
           <LoginForm locale={locale} />
-          <p className="os-login__foot">{t(locale, 'loginFoot')}</p>
         </div>
       </main>
     </div>

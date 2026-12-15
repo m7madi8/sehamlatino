@@ -1,6 +1,7 @@
 import { createHash, randomBytes, timingSafeEqual } from 'crypto'
 
 import { getEnv } from '@/lib/env'
+import { pickLatestGooglePhotoUrl } from '@/lib/google-profile'
 
 const GOOGLE_AUTH = 'https://accounts.google.com/o/oauth2/v2/auth'
 const GOOGLE_TOKEN = 'https://oauth2.googleapis.com/token'
@@ -79,14 +80,28 @@ export function buildGoogleAuthorizeUrl(state: string, challenge: string, config
   return `${GOOGLE_AUTH}?${params.toString()}`
 }
 
-type GoogleIdTokenPayload = {
+/** Google may send `aud` as a string or an array of client IDs. */
+export function googleIdTokenAudienceMatches(
+  aud: string | string[] | undefined,
+  clientId: string,
+): boolean {
+  if (!aud) return false
+  if (Array.isArray(aud)) return aud.includes(clientId)
+  return aud === clientId
+}
+
+export type GoogleIdTokenPayload = {
   iss: string
-  aud: string
+  aud: string | string[]
   sub: string
   email?: string
   email_verified?: boolean
   exp: number
   nonce?: string
+  given_name?: string
+  family_name?: string
+  name?: string
+  picture?: string
 }
 
 let jwksCache: { keys: JsonWebKey[]; fetchedAt: number } | null = null
@@ -127,19 +142,26 @@ async function verifyGoogleIdToken(idToken: string, config: GoogleOAuthConfig): 
     ['verify'],
   )
 
-  const data = Buffer.from(`${headerB64}.${payloadB64}`)
+  const data = new TextEncoder().encode(`${headerB64}.${payloadB64}`)
   const signature = Buffer.from(signatureB64, 'base64url')
-  const valid = await crypto.subtle.verify('RSASSA-PKCS1-v1_5', key, signature, data)
+  const valid = await crypto.subtle.verify(
+    'RSASSA-PKCS1-v1_5',
+    key,
+    new Uint8Array(signature),
+    data,
+  )
   if (!valid) throw new Error('Invalid ID token signature')
 
   const payload = decodeJwtPart(payloadB64) as GoogleIdTokenPayload
   if (payload.iss !== 'https://accounts.google.com' && payload.iss !== 'accounts.google.com') {
     throw new Error('Invalid token issuer')
   }
-  if (payload.aud !== config.clientId) throw new Error('Invalid token audience')
+  if (!googleIdTokenAudienceMatches(payload.aud, config.clientId)) {
+    throw new Error('Invalid token audience')
+  }
   if (payload.exp * 1000 < Date.now()) throw new Error('Token expired')
   if (!payload.sub) throw new Error('Missing subject')
-  if (!payload.email_verified) throw new Error('Email not verified by Google')
+  if (payload.email_verified === false) throw new Error('Email not verified by Google')
 
   return payload
 }
@@ -165,10 +187,70 @@ export async function exchangeGoogleCode(
     cache: 'no-store',
   })
 
-  if (!res.ok) throw new Error('OAuth token exchange failed')
+  if (!res.ok) {
+    const detail = await res.text().catch(() => '')
+    throw new Error(
+      `OAuth token exchange failed (${res.status})${detail ? `: ${detail.slice(0, 280)}` : ''}`,
+    )
+  }
 
-  const json = (await res.json()) as { id_token?: string }
+  const json = (await res.json()) as { id_token?: string; access_token?: string }
   if (!json.id_token) throw new Error('Missing id_token')
 
-  return verifyGoogleIdToken(json.id_token, config)
+  const payload = await verifyGoogleIdToken(json.id_token, config)
+  if (!json.access_token) {
+    if (!payload.email) throw new Error('Missing email claim and access_token')
+    return payload
+  }
+
+  const userinfoRes = await fetch('https://openidconnect.googleapis.com/v1/userinfo', {
+    headers: { Authorization: `Bearer ${json.access_token}` },
+    cache: 'no-store',
+  })
+  if (!userinfoRes.ok) {
+    if (!payload.email) throw new Error('Failed to load Google userinfo')
+    return payload
+  }
+
+  const userinfo = (await userinfoRes.json()) as {
+    sub?: string
+    email?: string
+    email_verified?: boolean
+    given_name?: string
+    family_name?: string
+    name?: string
+    picture?: string
+  }
+  if (userinfo.sub && userinfo.sub !== payload.sub) throw new Error('Userinfo subject mismatch')
+  const email = payload.email || userinfo.email
+  if (!email) throw new Error('Google account has no email')
+  if (userinfo.email_verified === false && payload.email_verified === false) {
+    throw new Error('Email not verified by Google')
+  }
+
+  const peoplePhoto = await fetchLatestGooglePeoplePhoto(json.access_token)
+
+  return {
+    ...payload,
+    email,
+    email_verified: userinfo.email_verified ?? payload.email_verified ?? true,
+    given_name: userinfo.given_name || payload.given_name,
+    family_name: userinfo.family_name || payload.family_name,
+    name: userinfo.name || payload.name,
+    picture: peoplePhoto || userinfo.picture || payload.picture,
+  }
+}
+
+async function fetchLatestGooglePeoplePhoto(accessToken: string): Promise<string | undefined> {
+  try {
+    const res = await fetch('https://people.googleapis.com/v1/people/me?personFields=photos', {
+      headers: { Authorization: `Bearer ${accessToken}` },
+      cache: 'no-store',
+    })
+    if (!res.ok) return undefined
+    const body = (await res.json()) as { photos?: Array<{ url?: string; default?: boolean; metadata?: { primary?: boolean; source?: { type?: string } } }> }
+    return pickLatestGooglePhotoUrl(body.photos) || undefined
+  } catch {
+    return undefined
+  }
 }

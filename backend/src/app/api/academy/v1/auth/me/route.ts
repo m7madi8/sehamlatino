@@ -1,4 +1,5 @@
 import { jsonError, jsonOk } from '@/lib/api-response'
+import { isPlaceholderName } from '@/lib/google-profile'
 import { toStudentPublic } from '@/lib/student-dto'
 import { requireActiveStudent } from '@/auth/policies'
 import { isOriginAllowed } from '@/lib/request-security'
@@ -25,7 +26,16 @@ export async function PATCH(request: Request) {
   const data: Record<string, unknown> = {}
 
   for (const key of STUDENT_SELF_FIELDS) {
-    if (body[key] != null) data[key] = body[key]
+    if (body[key] == null) continue
+    if (key === 'firstName' || key === 'lastName') {
+      const raw = String(body[key]).trim()
+      if (isPlaceholderName(raw)) {
+        return jsonError('Please enter your real name.', 400, 'validation_error')
+      }
+      data[key] = raw
+      continue
+    }
+    data[key] = body[key]
   }
 
   if (Object.keys(data).length === 0) {

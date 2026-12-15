@@ -34,6 +34,7 @@ export async function revokeEnrollment(enrollmentId: number, reason: string) {
       overrideAccess: false,
     })
     safeRevalidate('/os/enrollments')
+    safeRevalidate('/os/students')
     return { ok: true as const }
   })
 }
@@ -48,6 +49,7 @@ export async function extendEnrollment(enrollmentId: number, expiresAtIso: strin
       overrideAccess: false,
     })
     safeRevalidate('/os/enrollments')
+    safeRevalidate('/os/students')
     return { ok: true as const }
   })
 }

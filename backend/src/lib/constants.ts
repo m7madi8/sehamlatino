@@ -27,6 +27,8 @@ export const PAYMENTS_COLLECTION = 'payments' as const
 export const REFUNDS_COLLECTION = 'refunds' as const
 export const COMMERCE_INVOICES_COLLECTION = 'commerce-invoices' as const
 export const CHECKOUT_IDEMPOTENCY_COLLECTION = 'checkout-idempotency' as const
+export const PROMO_CODES_COLLECTION = 'promo-codes' as const
+export const PROMO_REDEMPTIONS_COLLECTION = 'promo-redemptions' as const
 export const PRIVATE_LESSON_OFFERINGS_COLLECTION = 'private-lesson-offerings' as const
 export const PRIVATE_LESSON_REQUESTS_COLLECTION = 'private-lesson-requests' as const
 

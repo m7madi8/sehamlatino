@@ -23,14 +23,13 @@ export function LoginForm({ locale }: { locale: OsLocale }) {
         setError(null)
         setBusy(true)
         const fd = new FormData(e.currentTarget)
-        const email = String(fd.get('email') ?? '')
         const password = String(fd.get('password') ?? '')
         let failed = true
         try {
           const res = await fetch('/os/api/auth/login', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ email, password }),
+            body: JSON.stringify({ password }),
           })
           if (!res.ok) {
             setError(t(locale, 'invalidCredentials'))
@@ -57,20 +56,6 @@ export function LoginForm({ locale }: { locale: OsLocale }) {
           </p>
         ) : null}
       </div>
-
-      <Field id="login-email" label={t(locale, 'email')}>
-        <input
-          className="os-input"
-          name="email"
-          type="email"
-          dir="ltr"
-          autoComplete="username"
-          autoFocus
-          required
-          readOnly={busy}
-          aria-invalid={error ? true : undefined}
-        />
-      </Field>
 
       <Field id="login-password" label={t(locale, 'password')}>
         <PasswordInput
@@ -125,6 +110,7 @@ function PasswordInput({
         type={visible ? 'text' : 'password'}
         dir="ltr"
         autoComplete="current-password"
+        autoFocus
         required
         readOnly={readOnly}
       />

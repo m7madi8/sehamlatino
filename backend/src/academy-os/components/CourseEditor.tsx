@@ -1,6 +1,6 @@
 'use client'
 
-import { Check, ImagePlus, Lock, Plus } from 'lucide-react'
+import { Check, Lock, Plus } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import React, { useCallback, useState, useTransition } from 'react'
@@ -18,7 +18,7 @@ import { dir, intlLocale, t, type OsLocale } from '@/academy-os/i18n/messages'
 import { courseReadiness } from '@/academy-os/lib/course-readiness'
 import { formatMinorAmount } from '@/academy-os/lib/format'
 
-type Tab = 'overview' | 'ar' | 'en' | 'media' | 'pricing' | 'lessons' | 'publication'
+type Tab = 'overview' | 'ar' | 'en' | 'pricing' | 'lessons' | 'publication'
 type MarkDirty = <K extends keyof CourseEditorInput>(key: K, value: CourseEditorInput[K]) => void
 type LessonRow = { id: number; title: string; sortOrder: number; status: string }
 
@@ -29,14 +29,12 @@ export function CourseEditor({
   courseId,
   initial,
   lessons,
-  coverPreviewUrl,
   aside,
 }: {
   locale: OsLocale
   courseId: number | null
   initial: CourseEditorInput
   lessons?: LessonRow[]
-  coverPreviewUrl?: string | null
   /** Server-rendered panels shown under the readiness checklist. */
   aside?: React.ReactNode
 }) {
@@ -47,8 +45,6 @@ export function CourseEditor({
   const [result, setResult] = useState<'saved' | 'error' | null>(null)
   const [feedback, setFeedback] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null)
   const [pending, start] = useTransition()
-  const [coverUrl, setCoverUrl] = useState(coverPreviewUrl ?? '')
-  const [uploading, setUploading] = useState(false)
   useUnsavedGuard(dirty)
 
   const markDirty: MarkDirty = useCallback((key, value) => {
@@ -61,7 +57,6 @@ export function CourseEditor({
     { id: 'overview', label: t(locale, 'tabOverview') },
     { id: 'ar', label: t(locale, 'tabContentAr') },
     { id: 'en', label: t(locale, 'tabContentEn') },
-    { id: 'media', label: t(locale, 'tabMedia') },
     { id: 'pricing', label: t(locale, 'tabPricing') },
     { id: 'lessons', label: t(locale, 'navLessons') },
     { id: 'publication', label: t(locale, 'tabPublication') },
@@ -86,33 +81,11 @@ export function CourseEditor({
     })
   }
 
-  const uploadCover = async (file: File) => {
-    setUploading(true)
-    setFeedback(null)
-    try {
-      const body = new FormData()
-      body.set('file', file)
-      body.set('usage', 'course-cover')
-      body.set('alt', form.contentAr.title || form.slug || 'cover')
-      const res = await fetch('/os/api/media', { method: 'POST', body })
-      if (!res.ok) throw new Error(t(locale, 'coverUploadFailed'))
-      const json = (await res.json()) as { id: number; url?: string; thumbnailURL?: string }
-      markDirty('coverImageId', json.id)
-      setCoverUrl(json.thumbnailURL ?? json.url ?? '')
-      setFeedback({ tone: 'ok', text: t(locale, 'coverUploaded') })
-    } catch (err) {
-      setFeedback({ tone: 'error', text: err instanceof Error ? err.message : t(locale, 'coverUploadFailed') })
-    } finally {
-      setUploading(false)
-    }
-  }
-
   const publishedLessons = (lessons ?? []).filter((l) => l.status === 'published').length
   const readiness = courseReadiness({
     titleAr: form.contentAr.title,
     titleEn: form.contentEn.title,
     shortDescriptionAr: form.contentAr.shortDescription,
-    hasCover: Boolean(form.coverImageId),
     publishedLessons,
     pricing: form.pricing,
   })
@@ -142,31 +115,6 @@ export function CourseEditor({
         <TabPanel idBase={ID_BASE} id="en" hidden={tab !== 'en'}>
           <ContentFields locale={locale} which="contentEn" form={form} markDirty={markDirty} />
         </TabPanel>
-        <TabPanel idBase={ID_BASE} id="media" hidden={tab !== 'media'}>
-          <div className="os-stack os-stack--sm">
-            {coverUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={coverUrl} alt="" className="os-cover-preview" />
-            ) : (
-              <div className="os-cover-preview os-cover-preview--empty">
-                <ImagePlus size={22} aria-hidden />
-                <span>{t(locale, 'noCoverYet')}</span>
-              </div>
-            )}
-            <Field id="course-cover" label={t(locale, 'fieldCoverImage')} hint={t(locale, 'coverHint')}>
-              <input
-                type="file"
-                accept="image/*"
-                className="os-input"
-                disabled={uploading}
-                onChange={(e) => {
-                  const f = e.target.files?.[0]
-                  if (f) void uploadCover(f)
-                }}
-              />
-            </Field>
-          </div>
-        </TabPanel>
         <TabPanel idBase={ID_BASE} id="pricing" hidden={tab !== 'pricing'}>
           <PricingFields locale={locale} form={form} markDirty={markDirty} />
         </TabPanel>
@@ -183,7 +131,7 @@ export function CourseEditor({
             <ButtonLink href="/os/courses" variant="quiet">
               {t(locale, 'cancel')}
             </ButtonLink>
-            <Button onClick={onSave} loading={pending} disabled={uploading} data-testid="course-save">
+            <Button onClick={onSave} loading={pending} disabled={pending} data-testid="course-save">
               {t(locale, 'save')}
             </Button>
           </div>

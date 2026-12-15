@@ -1,55 +1,45 @@
 /*
- * SEHAM Academy OS 2.0 — design tokens.
- * Scoped to .aos-root so nothing leaks into the public site or Payload admin.
- * Contrast ratios (WCAG 2.x) are recorded in SEHAM_ACADEMY_OS_V2_DESIGN_REPORT.md.
+ * SEHAM Academy OS — TIX-inspired operations surface.
+ * Soft mist canvas, white islands, ink type. Status color only.
  */
 .aos-root {
-  /* Official brand palette */
-  --os-brand-cream: #f0e8d8;
-  --os-brand-satin: #dcc9be;
-  --os-brand-champagne: #c9a46c;
-  --os-brand-burgundy: #5a1428;
-  --os-brand-wine: #2c000e;
-  --os-brand-ink: #14100f;
+  --os-bg: #eceef2;
+  --os-surface: #ffffff;
+  --os-surface-2: #f6f7f9;
+  --os-surface-hover: #f3f4f7;
+  --os-border: #e6e7ec;
+  --os-border-strong: #d5d7de;
 
-  /* Operational surfaces */
-  --os-bg: #f5f2ee;
-  --os-surface: #fffdfa;
-  --os-surface-2: #f0ebe5;
-  --os-surface-hover: #f7f3ee;
-  --os-border: #e5ddd5;
-  --os-border-strong: #d6cbc1;
+  --os-rail-bg: #ffffff;
+  --os-rail-hover: #f4f5f8;
+  --os-rail-active: #111113;
+  --os-rail-active-ink: #ffffff;
 
-  /* Text */
-  --os-text: #21191c;
-  --os-text-2: #70666a;
-  --os-placeholder: #7c7276;
-  --os-text-inverse: #fffdfa;
+  --os-text: #111113;
+  --os-text-2: #6a6b73;
+  --os-placeholder: #9a9ba3;
+  --os-text-inverse: #ffffff;
 
-  /* Brand roles */
-  --os-primary: #5a1428;
-  --os-primary-hover: #48101f;
-  --os-primary-ink: #2c000e;
-  --os-primary-soft: #f4e9ec;
-  --os-accent: #c9a46c;
-  /* #96703B is 4.42:1 on surface — large text (≥18px semibold) and icons only. */
-  --os-accent-text: #96703b;
-  --os-accent-text-strong: #7a5a2e;
-  --os-accent-soft: #f6eedf;
+  --os-primary: #111113;
+  --os-primary-hover: #2a2a2e;
+  --os-primary-ink: #ffffff;
+  --os-primary-soft: #f4f5f8;
+  --os-accent: #111113;
+  --os-accent-text: #111113;
+  --os-accent-text-strong: #111113;
+  --os-accent-soft: #f4f5f8;
 
-  /* Status — text colour on its own tint is ≥ 5:1 */
-  --os-success: #2f6b4f;
-  --os-success-soft: #e8f2ec;
+  --os-success: #1f7a4d;
+  --os-success-soft: #e8f6ee;
   --os-warning: #8a5a12;
-  --os-warning-soft: #fbf1df;
-  --os-danger: #a3302f;
-  --os-danger-soft: #fae9e7;
-  --os-neutral: #5e5559;
-  --os-neutral-soft: #f0ebe5;
-  --os-info: #5a1428;
-  --os-info-soft: #f4e9ec;
+  --os-warning-soft: #f7f1e4;
+  --os-danger: #c2410c;
+  --os-danger-soft: #f8eee8;
+  --os-neutral: #6a6b73;
+  --os-neutral-soft: #f1f2f5;
+  --os-info: #3f3f46;
+  --os-info-soft: #f1f2f5;
 
-  /* Spacing scale (4 → 64) */
   --os-space-1: 4px;
   --os-space-2: 8px;
   --os-space-3: 12px;
@@ -61,42 +51,39 @@
   --os-space-12: 48px;
   --os-space-16: 64px;
 
-  /* Radii */
-  --os-radius-sm: 8px;
-  --os-radius-md: 10px;
-  --os-radius-lg: 14px;
-  --os-radius-xl: 18px;
+  --os-radius-sm: 12px;
+  --os-radius-md: 16px;
+  --os-radius-lg: 24px;
+  --os-radius-xl: 28px;
   --os-radius-pill: 999px;
 
-  /* Elevation: one shadow, reserved for menus and dialogs */
-  --os-shadow-pop: 0 12px 32px rgba(20, 16, 15, 0.12), 0 2px 6px rgba(20, 16, 15, 0.06);
+  --os-shadow-pop: 0 18px 40px rgba(17, 17, 19, 0.1), 0 2px 8px rgba(17, 17, 19, 0.05);
+  --os-shadow-card: 0 1px 0 rgba(17, 17, 19, 0.04);
 
-  /* Focus */
-  --os-focus-ring: 0 0 0 2px var(--os-surface), 0 0 0 4px var(--os-primary);
+  --os-focus-ring: 0 0 0 2px var(--os-bg), 0 0 0 4px var(--os-text);
 
-  /* Motion */
-  --os-dur: 150ms;
-  --os-dur-slow: 200ms;
+  --os-dur: 160ms;
+  --os-dur-slow: 220ms;
   --os-ease: cubic-bezier(0.2, 0, 0, 1);
 
-  /* Type */
   --os-font: var(--os-font-plex, 'IBM Plex Sans Arabic'), system-ui, 'Segoe UI', Tahoma, Arial, sans-serif;
   --os-fs-xs: 12px;
   --os-fs-sm: 13px;
-  --os-fs-base: 14px;
-  --os-fs-md: 15px;
+  --os-fs-base: 15px;
+  --os-fs-md: 16px;
   --os-fs-lg: 18px;
-  --os-fs-xl: 24px;
-  --os-fs-2xl: 28px;
-  --os-fs-3xl: 32px;
-  --os-lh-tight: 1.25;
-  --os-lh: 1.55;
+  --os-fs-xl: 32px;
+  --os-fs-2xl: 36px;
+  --os-fs-3xl: 42px;
+  --os-lh-tight: 1.2;
+  --os-lh: 1.5;
 
-  /* Layout */
-  --os-sidebar-w: 240px;
-  --os-sidebar-collapsed-w: 68px;
-  --os-topbar-h: 56px;
+  --os-sidebar-w: 288px;
+  --os-sidebar-collapsed-w: 76px;
+  --os-topbar-h: 88px;
+  --os-subnav-h: 64px;
+  --os-chrome-sticky: var(--os-topbar-h);
   --os-content-max: 1360px;
-  --os-control-h: 38px;
-  --os-control-h-sm: 32px;
+  --os-control-h: 44px;
+  --os-control-h-sm: 36px;
 }

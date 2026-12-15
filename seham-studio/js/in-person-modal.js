@@ -15,34 +15,37 @@
   const copy = isEn
     ? {
         close: "Close the in-person programs window",
-        kicker: "In person",
-        title: "In-person programs",
-        lede: "Four ways to meet the movement face to face.",
+        kicker: "In person · Haifa",
+        title: "Group programs in the studio",
+        lede: "Three ways to meet the movement face to face — in Haifa.",
         promise:
-          "In-person dance lives in shared space — for you alone, for teams, for couples, and by the sea.",
+          "Bachata Lady Style for beginners, company workshops, and a couples group course — shared space, no prior experience needed.",
         perksLabel: "Programs included",
         perks: [
-          ["Private sessions", "One-to-one time with Seham — your pace, your movement."],
-          ["Groups & companies", "Shared programs for teams, gatherings, and workplaces."],
-          ["Couples groups", "Move together — closeness, harmony, and a language without words."],
-          ["By the sea", "Sessions on the beach — movement, air, and open space."],
+          ["Beginners course", "8 Friday sessions in Haifa — foundations, style, and full dances."],
+          ["Company workshop", "90 minutes for teams: hi-tech, factories, and workplaces."],
+          ["Couples group", "8 sessions together — trust, harmony, and a dance that tells your story."],
         ],
-        note: "Details and booking open soon. There is no payment or commitment now.",
+        note: "Full details on the in-person page. Private lessons live on a separate page.",
+        cta: "Open the in-person page",
+        ctaHref: "en/classes.html",
       }
     : {
         close: "إغلاق نافذة البرامج الوجاهية",
-        kicker: "وجاهي",
-        title: "البرامج الوجاهية",
-        lede: "أربع طرق نلتقي فيها بالحركة وجهاً لوجه.",
-        promise: "الرقص الوجاهي يعيش في مساحة مشتركة — لكِ وحدكِ، للمجموعات، للكبلز، وعلى البحر.",
+        kicker: "وجاهي · حيفا",
+        title: "برامج جماعية في الاستوديو",
+        lede: "ثلاث طرق نلتقي فيها بالحركة وجهاً لوجه — في حيفا.",
+        promise:
+          "دورة باتشاتا ليدي ستايل للمبتدئات، ورشة للشركات، ودورة أزواج جماعية — مساحة مشتركة، بدون خبرة مسبقة.",
         perksLabel: "البرامج المتوفرة",
         perks: [
-          ["فردية", "جلسات خاصة مع سهام — على إيقاعكِ وحركتكِ."],
-          ["للمجموعات والشركات", "برامج مشتركة للفرق والتجمعات وأماكن العمل."],
-          ["مجموعات كبلز", "تحركان معاً — قرب، انسجام، ولغة بلا كلمات."],
-          ["على البحر", "جلسات على الشاطئ — حركة، هواء، ومساحة مفتوحة."],
+          ["دورة المبتدئات", "٨ لقاءات يوم الجمعة في حيفا — أساسيات، ستايل، ورقصات كاملة."],
+          ["ورشة الشركات", "ساعة ونصف للفرق: هايتك، مصانع، وأماكن العمل."],
+          ["دورة الأزواج", "٨ لقاءات سوا — ثقة، انسجام، ورقصة بتحكي قصتكم."],
         ],
-        note: "التفاصيل والحجز يفتحان قريباً. ما في أي دفع أو التزام الآن.",
+        note: "التفاصيل الكاملة بصفحة الوجاهي. الدروس الخصوصية بصفحة منفصلة.",
+        cta: "افتحي صفحة الوجاهي",
+        ctaHref: "classes.html",
       };
 
   const root = siteRoot();
@@ -106,6 +109,12 @@
     '<p class="sipm-note">' +
     copy.note +
     "</p>" +
+    '<a class="sipm-cta" href="' +
+    root +
+    copy.ctaHref +
+    '">' +
+    copy.cta +
+    "</a>" +
     "</div></div>";
 
   document.body.appendChild(dialog);

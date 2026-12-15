@@ -98,6 +98,26 @@
     }
   })();
 
+  (function loadCookieConsent() {
+    const src = [...document.scripts].map((s) => s.src).find((u) => /studio\.js/.test(u));
+    if (!src) return;
+    const root = siteRootFromScript(src);
+    if (!document.getElementById("seham-cookie-consent-css")) {
+      const css = document.createElement("link");
+      css.id = "seham-cookie-consent-css";
+      css.rel = "stylesheet";
+      css.href = root + "css/cookie-consent.css?v=consent-1";
+      document.head.appendChild(css);
+    }
+    if (!document.getElementById("seham-cookie-consent-js")) {
+      const tag = document.createElement("script");
+      tag.id = "seham-cookie-consent-js";
+      tag.src = root + "js/cookie-consent.js?v=consent-1";
+      tag.defer = true;
+      document.head.appendChild(tag);
+    }
+  })();
+
   /* Soft cross-page fade. Same-page anchors stay instant. */
   (function initPageFade() {
     if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
@@ -620,6 +640,12 @@
     const scroller = menu.querySelector(".sl-menu__inner");
     if (scroller) scroller.setAttribute("data-lenis-prevent", "");
 
+    /* Prefer cream wordmark on the deep-wine panel */
+    const menuLogo = menu.querySelector(".sl-menu__logo");
+    if (menuLogo && /logo-ink/i.test(menuLogo.getAttribute("src") || "")) {
+      menuLogo.src = menuLogo.src.replace(/logo-ink/i, "logo-white");
+    }
+
     const path = (location.pathname.split("/").pop() || "index.html").toLowerCase();
     const currentFile = path === "" ? "index.html" : path;
     function syncMenuCurrent() {
@@ -707,12 +733,21 @@
       if (menu.open) menu.close();
     }
 
+    function restartMenuEnter() {
+      menu.classList.remove("is-closing");
+      /* Retrigger panel + stagger enter when reopening mid-close */
+      void menu.offsetWidth;
+      menu.classList.remove("is-entering");
+      void menu.offsetWidth;
+      menu.classList.add("is-entering");
+    }
+
     function openMenu() {
       if (closing) {
         clearTimeout(closeTimer);
         closeTimer = 0;
         closing = false;
-        menu.classList.remove("is-closing");
+        restartMenuEnter();
         if (!scrollLocked) {
           lockScroll();
           scrollLocked = true;
@@ -729,6 +764,7 @@
         scrollLocked = true;
       }
       menu.showModal();
+      restartMenuEnter();
       trigger.setAttribute("aria-expanded", "true");
       focusCloseSafe();
     }
@@ -736,6 +772,7 @@
     function closeMenu() {
       if (!menu.open || closing) return;
       closing = true;
+      menu.classList.remove("is-entering");
       if (reduceMotion) {
         finishClose();
         return;
@@ -748,7 +785,7 @@
         finishClose();
       };
       menu.addEventListener("animationend", onEnd);
-      closeTimer = setTimeout(finishClose, 320);
+      closeTimer = setTimeout(finishClose, 450);
     }
 
     trigger.addEventListener("click", openMenu);
@@ -763,7 +800,7 @@
       clearTimeout(closeTimer);
       closeTimer = 0;
       closing = false;
-      menu.classList.remove("is-closing");
+      menu.classList.remove("is-closing", "is-entering");
       releaseMenuScrollLock();
       restoreFocus();
     });
@@ -807,7 +844,7 @@
               }
               syncMenuCurrent();
             };
-            window.setTimeout(scrollToSection, closing || !menu.open ? 0 : reduceMotion ? 0 : 260);
+            window.setTimeout(scrollToSection, closing || !menu.open ? 0 : reduceMotion ? 0 : 340);
             return;
           }
         }
@@ -1211,7 +1248,9 @@
     const lazySrc = video.getAttribute("data-src");
     const inlineSrc = video.getAttribute("src");
     const lazyMarked = Boolean(lazySrc) && !inlineSrc;
-    const eager = media.hasAttribute("data-living-eager") || (!hasPoster && !lazyMarked);
+    const alwaysOn = media.hasAttribute("data-living-always");
+    const eager =
+      alwaysOn || media.hasAttribute("data-living-eager") || (!hasPoster && !lazyMarked);
     const perfDiag = window.__sehamPerfDiag || null;
     const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
     const saveData =
@@ -1219,7 +1258,8 @@
       matchMedia("(prefers-reduced-data: reduce)").matches;
     const coarsePointer = matchMedia("(pointer: coarse)").matches;
     const narrowView = matchMedia("(max-width: 760px)").matches;
-    const needsGesture = coarsePointer && narrowView && !reduceMotion && !saveData;
+    const needsGesture =
+      !alwaysOn && coarsePointer && narrowView && !reduceMotion && !saveData;
     const viewPlayRatio = eager
       ? 0.06
       : needsGesture
@@ -1228,7 +1268,7 @@
           ? 0.22
           : 0.12;
 
-    let shouldPlay = false;
+    let shouldPlay = alwaysOn && !reduceMotion && !saveData;
     let userPaused = reduceMotion || saveData || needsGesture;
     let sourceArmed = false;
     let playPending = false;
@@ -1237,9 +1277,16 @@
 
     video.removeAttribute("controls");
     video.controls = false;
+    video.muted = true;
+    video.defaultMuted = true;
+    video.playsInline = true;
+    video.loop = true;
+    video.autoplay = alwaysOn;
     video.setAttribute("playsinline", "");
+    video.setAttribute("webkit-playsinline", "");
     video.setAttribute("muted", "");
     video.setAttribute("loop", "");
+    if (alwaysOn) video.setAttribute("autoplay", "");
     video.setAttribute("disablepictureinpicture", "");
     video.setAttribute("controlslist", "nodownload nofullscreen noremoteplayback");
 
@@ -1266,7 +1313,7 @@
         source.type = "video/mp4";
         video.appendChild(source);
       }
-      video.preload = eager && !saveData ? "auto" : "metadata";
+      video.preload = (eager || alwaysOn) && !saveData ? "auto" : "metadata";
       try {
         video.load();
       } catch (_) {
@@ -1281,7 +1328,9 @@
       playPending = true;
       armSource();
       video.muted = true;
+      video.defaultMuted = true;
       video.playsInline = true;
+      video.loop = true;
       video.controls = false;
       try {
         const playPromise = video.play();
@@ -1296,6 +1345,7 @@
     };
 
     const pauseSoftly = () => {
+      if (alwaysOn) return;
       shouldPlay = false;
       if (!video.paused) video.pause();
       concealLive();
@@ -1303,10 +1353,35 @@
 
     video.addEventListener("loadeddata", revealLive, { once: false });
     video.addEventListener("playing", revealLive);
+    video.addEventListener("ended", () => {
+      /* Loop fallback for browsers that drop the loop attribute mid-stream */
+      if (userPaused || document.hidden) return;
+      try {
+        video.currentTime = 0;
+      } catch (_) {
+        /* ignore */
+      }
+      shouldPlay = true;
+      tryPlay();
+    });
     video.addEventListener("error", () => {
       concealLive();
       userPaused = true;
     });
+
+    if (alwaysOn) {
+      shouldPlay = !reduceMotion && !saveData;
+      armSource();
+      tryPlay();
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) {
+          if (!video.paused) video.pause();
+        } else if (shouldPlay) {
+          tryPlay();
+        }
+      });
+      return;
+    }
 
     if ("IntersectionObserver" in window) {
       const prepMargin = eager

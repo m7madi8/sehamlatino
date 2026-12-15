@@ -32,7 +32,6 @@ export function assertIntegerMinor(
   if (!options?.allowNegative && value < 0) {
     throw new MoneyMinorError(`${fieldName} must be >= 0.`)
   }
-  // Stay within numeric(20,0) / safe JS integer range for application math.
   if (!Number.isSafeInteger(value)) {
     throw new MoneyMinorError(`${fieldName} exceeds safe integer range.`)
   }
@@ -47,4 +46,13 @@ export function assertIntegerMinorFields(
     if (value === undefined || value === null) continue
     assertIntegerMinor(value, name, options)
   }
+}
+
+/** Human display for a minor-unit amount. Display only, never parse it back. */
+export function formatMinorDisplay(amountMinor: number, currency: string): string {
+  const major = amountMinor / 100
+  const text = Number.isInteger(major) ? String(major) : major.toFixed(2)
+  if (currency === 'ILS') return '\u20AA' + text
+  if (currency === 'USD') return `$${text}`
+  return `${major.toFixed(2)} ${currency}`
 }

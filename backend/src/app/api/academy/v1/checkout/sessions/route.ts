@@ -12,7 +12,9 @@ import {
   parseCheckoutReturnLocale,
 } from '@/lib/checkout-return-locale'
 import { getEnv } from '@/lib/env'
+import { isPromoCodeInput, normalizePromoCode } from '@/lib/promo-code'
 import { getPayloadInstance } from '@/lib/payload-proxy'
+import { checkoutWithPromo } from '@/services/promo-checkout'
 
 export const dynamic = 'force-dynamic'
 const PRIVATE_CACHE = 'private, no-store, max-age=0'
@@ -31,6 +33,7 @@ export async function POST(request: Request) {
     courseSlug?: string
     currency?: string
     returnLocale?: string
+    promoCode?: string
     amountMinor?: number
     totalMinor?: number
   }
@@ -58,10 +61,44 @@ export async function POST(request: Request) {
     const student = await resolveStudentFromRequest(payload, request)
     const active = await assertActiveStudent(student)
 
+    const returnLocale = parseCheckoutReturnLocale(body.returnLocale)
+    const promoCode = isPromoCodeInput(body.promoCode) ? normalizePromoCode(body.promoCode) : ''
+
+    if (promoCode) {
+      const redeemed = await checkoutWithPromo(payload, active, {
+        courseSlug,
+        currency,
+        promoCode,
+        idempotencyKey,
+        checkoutLocale: returnLocale,
+      })
+      const response = jsonOk(
+        {
+          orderReference: redeemed.orderReference,
+          orderStatus: redeemed.orderStatus,
+          paymentStatus: redeemed.paymentStatus,
+          fulfillmentStatus: redeemed.fulfillmentStatus,
+          currency: redeemed.currency,
+          totalMinor: redeemed.totalMinor,
+          discountMinor: redeemed.discountMinor,
+          expiresAt: redeemed.expiresAt,
+          paymentProvider: redeemed.paymentProvider,
+          checkoutAvailable: true,
+          paymentSettled: true,
+          checkoutUrl: redeemed.checkoutUrl,
+        },
+        200,
+        { 'Cache-Control': PRIVATE_CACHE },
+      )
+      response.headers.append(
+        'Set-Cookie',
+        formatCheckoutReturnLocaleCookie(returnLocale, getEnv()),
+      )
+      return response
+    }
+
     await assertCheckoutEligibility(payload, active.id, { courseSlug, currency })
     assertPaymentProviderAvailable()
-
-    const returnLocale = parseCheckoutReturnLocale(body.returnLocale)
 
     const checkout = await createCheckoutOrder(payload, active, {
       courseSlug,

@@ -17,6 +17,7 @@ import { parsePageParam } from '@/academy-os/lib/pagination'
 import { statusOptions } from '@/academy-os/lib/status-labels'
 import type { DisplayCurrency } from '@/lib/catalog-currency'
 import { COURSES_COLLECTION, LESSONS_COLLECTION } from '@/lib/constants'
+import { resolveCourseCoverImage } from '@/lib/static-marketing-assets'
 
 const LIMIT = 25
 const STATUSES = ['draft', 'coming_soon', 'published', 'archived']
@@ -94,7 +95,6 @@ export default async function CoursesPage({ searchParams }: { searchParams: Sear
     <>
       <PageHeader
         title={t(locale, 'navCourses')}
-        description={t(locale, 'coursesLead')}
         actions={
           <ButtonLink href="/os/courses/new">
             <Plus size={16} aria-hidden />
@@ -141,10 +141,7 @@ export default async function CoursesPage({ searchParams }: { searchParams: Sear
                 header: t(locale, 'colCourse'),
                 primary: true,
                 render: (c) => {
-                  const thumb =
-                    typeof c.coverImage === 'object' && c.coverImage
-                      ? (c.coverImage.thumbnailURL ?? c.coverImage.url)
-                      : null
+                  const thumb = resolveCourseCoverImage(c.slug, c.title)?.url ?? null
                   return (
                     <span className="os-table__person">
                       {thumb ? (
@@ -192,7 +189,6 @@ export default async function CoursesPage({ searchParams }: { searchParams: Sear
                     titleAr: arById.get(c.id)?.title,
                     titleEn: enById.get(c.id)?.title,
                     shortDescriptionAr: arById.get(c.id)?.shortDescription,
-                    hasCover: Boolean(c.coverImage),
                     publishedLessons: lessonCounts.get(c.id)?.published ?? 0,
                     pricing: c.pricing ?? [],
                   }).filter((item) => !item.done).length

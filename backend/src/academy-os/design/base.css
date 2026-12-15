@@ -6,8 +6,17 @@
   font-size: var(--os-fs-base);
   line-height: var(--os-lh);
   min-height: 100vh;
+  min-height: 100dvh;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+}
+
+.aos-root button,
+.aos-root a,
+.aos-root input,
+.aos-root select,
+.aos-root textarea {
+  touch-action: manipulation;
 }
 
 .aos-root *,
@@ -29,7 +38,7 @@
 }
 
 :where(.aos-root) :where(a) {
-  color: var(--os-primary);
+  color: var(--os-text);
   text-decoration: none;
   text-underline-offset: 3px;
 }
@@ -49,7 +58,7 @@
 }
 
 .aos-root ::selection {
-  background: var(--os-brand-satin);
+  background: #e4e4e7;
   color: var(--os-text);
 }
 
@@ -63,9 +72,14 @@
   font-variant-numeric: tabular-nums;
 }
 
-.aos-root .os-ltr {
+.aos-root .os-ltr,
+.aos-root time {
   direction: ltr;
   unicode-bidi: isolate;
+}
+
+.aos-root time {
+  white-space: nowrap;
 }
 
 .aos-root .os-visually-hidden {

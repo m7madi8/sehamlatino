@@ -33,6 +33,15 @@ export default [
       'src/payload-generated-schema.ts',
       'src/migrations/**/*.json',
       'src/migrations/sql/**',
+      /** Third-party minified bundles (not lintable source; synced from seham-studio). */
+      'public/vendor/**/*.min.js',
     ],
+  },
+  {
+    files: ['scripts/_bunny-*.cjs'],
+    rules: {
+      /** Node diagnostic scripts intentionally use CommonJS require(). */
+      '@typescript-eslint/no-require-imports': 'off',
+    },
   },
 ]

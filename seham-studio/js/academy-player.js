@@ -66,7 +66,6 @@
   }
 
   SehamLessonPlayer.prototype.mount = async function (embedUrl) {
-    const self = this
     this.host.textContent = ""
     this.iframe = document.createElement("iframe")
     const bust = `${embedUrl}${embedUrl.includes("?") ? "&" : "?"}_seham=${Date.now()}`
@@ -85,40 +84,40 @@
     try {
       const playerjs = await loadPlayerJs()
       this.player = new playerjs.Player(this.iframe)
-      this.player.on("ready", function () {
-        self._maybeResume()
+      this.player.on("ready", () => {
+        this._maybeResume()
       })
-      this.player.on("play", function () {
-        self.playing = true
-        self.lastSampleAt = Date.now()
-        self.lastSamplePosition = self.lastPosition
-        self._armPersistTimer()
+      this.player.on("play", () => {
+        this.playing = true
+        this.lastSampleAt = Date.now()
+        this.lastSamplePosition = this.lastPosition
+        this._armPersistTimer()
       })
-      this.player.on("pause", function () {
-        self.playing = false
-        self._sampleWatch()
-        self.persist("pause")
+      this.player.on("pause", () => {
+        this.playing = false
+        this._sampleWatch()
+        this.persist("pause")
       })
-      this.player.on("timeupdate", function (data) {
+      this.player.on("timeupdate", (data) => {
         const timing = typeof data === "string" ? JSON.parse(data) : data
         if (!timing || typeof timing.seconds !== "number") return
-        self.lastPosition = timing.seconds
+        this.lastPosition = timing.seconds
         if (typeof timing.duration === "number" && timing.duration > 0) {
-          self.lastDuration = timing.duration
+          this.lastDuration = timing.duration
         }
-        self._sampleWatch()
+        this._sampleWatch()
       })
-      this.player.on("seeked", function () {
-        self._sampleWatch()
-        self.persist("seeked")
+      this.player.on("seeked", () => {
+        this._sampleWatch()
+        this.persist("seeked")
       })
-      this.player.on("ended", function () {
-        self.playing = false
-        self._sampleWatch()
-        self.persist("ended")
+      this.player.on("ended", () => {
+        this.playing = false
+        this._sampleWatch()
+        this.persist("ended")
       })
-      this.player.on("error", function () {
-        self.onStatus("playback_error", true)
+      this.player.on("error", () => {
+        this.onStatus("playback_error", true)
       })
     } catch {
       this.onStatus("player_unavailable", true)
@@ -133,7 +132,6 @@
   }
 
   SehamLessonPlayer.prototype._wireFixture = function () {
-    const self = this
     const panel = document.createElement("div")
     panel.className = "academy-player-fixture"
     panel.dataset.sehamFixture = "1"
@@ -141,24 +139,24 @@
       '<p data-fixture-label>Fixture player</p><button type="button" data-fixture-play>Play</button>'
     this.host.appendChild(panel)
     let tick = null
-    panel.querySelector("[data-fixture-play]").addEventListener("click", function () {
-      self.playing = true
-      self.lastDuration = self.lastDuration || 120
-      self._armPersistTimer()
+    panel.querySelector("[data-fixture-play]").addEventListener("click", () => {
+      this.playing = true
+      this.lastDuration = this.lastDuration || 120
+      this._armPersistTimer()
       if (tick) return
-      tick = setInterval(function () {
-        if (!self.playing) return
-        self.lastPosition = Math.min((self.lastPosition || 0) + 1, self.lastDuration)
-        self._sampleWatch()
-        if (self.lastPosition >= self.lastDuration) {
+      tick = setInterval(() => {
+        if (!this.playing) return
+        this.lastPosition = Math.min((this.lastPosition || 0) + 1, this.lastDuration)
+        this._sampleWatch()
+        if (this.lastPosition >= this.lastDuration) {
           clearInterval(tick)
           tick = null
-          self.playing = false
-          self.persist("ended")
+          this.playing = false
+          this.persist("ended")
         }
       }, 1000)
     })
-    self._maybeResume()
+    this._maybeResume()
   }
 
   SehamLessonPlayer.prototype._maybeResume = function () {
@@ -187,10 +185,9 @@
   }
 
   SehamLessonPlayer.prototype._armPersistTimer = function () {
-    const self = this
     if (this.persistTimer) return
-    this.persistTimer = setInterval(function () {
-      if (self.playing) self.persist("heartbeat")
+    this.persistTimer = setInterval(() => {
+      if (this.playing) this.persist("heartbeat")
     }, PERSIST_INTERVAL_MS)
   }
 
@@ -226,17 +223,16 @@
       reason: reason,
     }
     this.inFlight = true
-    const self = this
     this.api
       .putLessonProgress(this.lessonId, body)
-      .then(function (res) {
-        if (res && res.progress) self.savedProgress = res.progress
+      .then((res) => {
+        if (res && res.progress) this.savedProgress = res.progress
       })
-      .catch(function () {
+      .catch(() => {
         /* keep local playback; server remains authoritative on next read */
       })
-      .finally(function () {
-        self.inFlight = false
+      .finally(() => {
+        this.inFlight = false
       })
   }
 

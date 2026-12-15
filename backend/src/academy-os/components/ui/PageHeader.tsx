@@ -15,7 +15,7 @@ export function PageHeader({ title, description, back, meta, actions }: Props) {
     <header className="os-page-header">
       <div className="os-page-header__main">
         {back ? (
-          <Link href={back.href} className="os-page-header__back">
+          <Link href={back.href} prefetch className="os-page-header__back">
             <ChevronLeft size={16} aria-hidden />
             {back.label}
           </Link>

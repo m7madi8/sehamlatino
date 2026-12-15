@@ -1,3 +1,4 @@
+import Form from 'next/form'
 import Link from 'next/link'
 import React from 'react'
 
@@ -10,29 +11,43 @@ type Props = {
   activeCount: number
   /** False when the unfiltered collection is empty — there is nothing to narrow down. */
   hasRecords?: boolean
+  hiddenFields?: Record<string, string | undefined>
   children: React.ReactNode
 }
 
-/** A plain GET form so filters live in the URL and work without JavaScript. */
-export function FilterBar({ locale, action, label, activeCount, hasRecords = true, children }: Props) {
+/** Client GET navigation so filters stay in the URL without a full document reload. */
+export function FilterBar({
+  locale,
+  action,
+  label,
+  activeCount,
+  hasRecords = true,
+  hiddenFields,
+  children,
+}: Props) {
   if (!hasRecords && activeCount === 0) return null
   return (
-    <form method="get" action={action} className="os-filter-bar" role="search" aria-label={label}>
+    <Form action={action} className="os-filter-bar" role="search" aria-label={label}>
+      {hiddenFields
+        ? Object.entries(hiddenFields).map(([name, value]) =>
+            value ? <input key={name} type="hidden" name={name} value={value} /> : null,
+          )
+        : null}
       {children}
       <div className="os-filter-bar__actions">
-        <button type="submit" className="os-btn os-btn--secondary">
+        <button type="submit" className="os-btn">
           {t(locale, 'apply')}
         </button>
         {activeCount > 0 ? (
           <>
-            <Link href={action} className="os-btn os-btn--quiet">
+            <Link href={action} prefetch className="os-btn os-btn--quiet">
               {t(locale, 'clearFilters')}
             </Link>
             <span className="os-filter-bar__count">{tf(locale, 'filtersActive', { n: activeCount })}</span>
           </>
         ) : null}
       </div>
-    </form>
+    </Form>
   )
 }
 

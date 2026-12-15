@@ -69,11 +69,6 @@ export const GiftProducts: CollectionConfig = {
       admin: { description: 'Required for digital_course gifts (online course enrollment).' },
     },
     {
-      name: 'coverImage',
-      type: 'upload',
-      relationTo: 'media',
-    },
-    {
       name: 'pricing',
       type: 'array',
       admin: { description: 'Minor units — authoritative server pricing only.' },

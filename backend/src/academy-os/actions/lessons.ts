@@ -16,7 +16,6 @@ export type LessonEditorInput = {
   durationSeconds?: number | null
   bunnyVideoId?: string | null
   bunnyLibraryId?: string | null
-  thumbnailId?: number | null
   contentAr: LessonContentInput
   contentEn: LessonContentInput
 }
@@ -31,7 +30,6 @@ export async function saveLesson(lessonId: number | null, input: LessonEditorInp
       durationSeconds: input.durationSeconds ?? undefined,
       bunnyVideoId: input.bunnyVideoId?.trim() || undefined,
       bunnyLibraryId: input.bunnyLibraryId?.trim() || undefined,
-      thumbnail: input.thumbnailId ?? undefined,
     }
 
     let id = lessonId

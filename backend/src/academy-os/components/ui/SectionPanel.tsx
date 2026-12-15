@@ -6,14 +6,17 @@ type Props = {
   action?: React.ReactNode
   footer?: React.ReactNode
   flush?: boolean
+  /** Marks the panel Seham should act on first. */
+  priority?: boolean
   className?: string
   children: React.ReactNode
 }
 
-export function SectionPanel({ title, description, action, footer, flush, className, children }: Props) {
+export function SectionPanel({ title, description, action, footer, flush, priority, className, children }: Props) {
   const headingId = useId()
+  const classes = ['os-panel', priority ? 'os-panel--priority' : '', className].filter(Boolean).join(' ')
   return (
-    <section className={`os-panel${className ? ` ${className}` : ''}`} aria-labelledby={title ? headingId : undefined}>
+    <section className={classes} aria-labelledby={title ? headingId : undefined}>
       {title || action ? (
         <div className="os-panel__head">
           <div>

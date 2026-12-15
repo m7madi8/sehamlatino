@@ -57,7 +57,6 @@ export default async function GiftsConsolePage({ searchParams }: { searchParams:
     <>
       <PageHeader
         title={t(locale, 'navGifts')}
-        description={t(locale, 'giftsLead')}
         actions={
           <ButtonLink href="/os/gifts/products" variant="secondary">
             <Package size={16} aria-hidden />

@@ -116,7 +116,7 @@ html[dir="rtl"] .seham-first-step__title em {
 .seham-first-step__num {
   display: block;
   margin-bottom: clamp(0.55rem, 1.5vw, 1.125rem);
-  font: 600 clamp(3.25rem, 6vw, 5.625rem) / 1 var(--sl-numeral-font, "Jost", "Helvetica Neue", Arial, sans-serif);
+  font: 400 clamp(3.25rem, 6vw, 5.625rem) / 1 var(--sl-numeral-font, "Autour One", "Jost", "Helvetica Neue", Arial, sans-serif);
   font-synthesis: none;
   letter-spacing: -0.07em;
   color: #9f7d4a;

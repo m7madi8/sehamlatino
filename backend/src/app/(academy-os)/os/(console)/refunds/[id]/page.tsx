@@ -30,7 +30,7 @@ export default async function RefundDetailPage({ params }: { params: Params }) {
   return (
     <>
       <PageHeader
-        back={{ href: '/os/refunds', label: t(locale, 'navRefunds') }}
+        back={{ href: '/os/orders?tab=refunds', label: t(locale, 'navRefunds') }}
         title={t(locale, 'refundDetailTitle')}
         meta={<EnumBadge domain="refundStatus" value={refund.status} locale={locale} />}
       />
@@ -41,39 +41,45 @@ export default async function RefundDetailPage({ params }: { params: Params }) {
           <span>{t(locale, 'refundsHypNote')}</span>
         </p>
 
-        <SectionPanel title={t(locale, 'colAmount')}>
-          <dl className="os-kv os-kv--compact">
-            <dt>{t(locale, 'colAmount')}</dt>
-            <dd className="os-num">{formatMinorAmount(refund.amountMinor, refund.currency, intl)}</dd>
-            <dt>{t(locale, 'colReference')}</dt>
-            <dd>
-              {order ? (
-                <Link href={`/os/orders/${order.id}`} className="os-mono">
-                  {order.orderReference}
-                </Link>
-              ) : (
-                '—'
-              )}
-            </dd>
-            <dt>{t(locale, 'colReason')}</dt>
-            <dd>{refund.reason || '—'}</dd>
-            <dt>{t(locale, 'colStatus')}</dt>
-            <dd>
-              <EnumBadge domain="refundStatus" value={refund.status} locale={locale} />
-            </dd>
-            <dt>{t(locale, 'orderCreatedAt')}</dt>
-            <dd>
-              <time dateTime={refund.createdAt}>{formatDateTime(refund.createdAt, intl)}</time>
-            </dd>
-            {refund.providerRefundReference ? (
-              <>
-                <dt>{t(locale, 'paymentTxnRef')}</dt>
-                <dd className="os-mono">{refund.providerRefundReference}</dd>
-              </>
-            ) : null}
-          </dl>
-          <RefundReviewForm locale={locale} refundId={refund.id} status={refund.status} />
-        </SectionPanel>
+        <div className="os-ops">
+          <aside className="os-ops__aside">
+            <SectionPanel title={t(locale, 'colActions')} priority>
+              <RefundReviewForm locale={locale} refundId={refund.id} status={refund.status} />
+            </SectionPanel>
+          </aside>
+          <SectionPanel title={t(locale, 'colAmount')}>
+            <dl className="os-kv os-kv--compact">
+              <dt>{t(locale, 'colAmount')}</dt>
+              <dd className="os-num">{formatMinorAmount(refund.amountMinor, refund.currency, intl)}</dd>
+              <dt>{t(locale, 'colReference')}</dt>
+              <dd>
+                {order ? (
+                  <Link href={`/os/orders/${order.id}`} className="os-mono">
+                    {order.orderReference}
+                  </Link>
+                ) : (
+                  '—'
+                )}
+              </dd>
+              <dt>{t(locale, 'colReason')}</dt>
+              <dd>{refund.reason || '—'}</dd>
+              <dt>{t(locale, 'colStatus')}</dt>
+              <dd>
+                <EnumBadge domain="refundStatus" value={refund.status} locale={locale} />
+              </dd>
+              <dt>{t(locale, 'orderCreatedAt')}</dt>
+              <dd>
+                <time dateTime={refund.createdAt}>{formatDateTime(refund.createdAt, intl)}</time>
+              </dd>
+              {refund.providerRefundReference ? (
+                <>
+                  <dt>{t(locale, 'paymentTxnRef')}</dt>
+                  <dd className="os-mono">{refund.providerRefundReference}</dd>
+                </>
+              ) : null}
+            </dl>
+          </SectionPanel>
+        </div>
       </div>
     </>
   )

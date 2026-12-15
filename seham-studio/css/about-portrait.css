@@ -152,7 +152,7 @@ html[dir="ltr"] .about-portrait .ap-photo {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 50% 34%;
+  object-position: 52% 28%;
 }
 
 /* Contour — desktop only */
@@ -422,7 +422,7 @@ html[dir="ltr"] .about-portrait .ap-cta {
   }
 
   .about-portrait .ap-photo img {
-    object-position: 48% 26%;
+    object-position: 50% 22%;
     transform: scale(1.1);
     transform-origin: 50% 30%;
   }

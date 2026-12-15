@@ -68,11 +68,12 @@ test.describe('Gift commerce (API + Academy OS)', () => {
   })
 
   test('staff can browse gifts console', async ({ page, baseURL }) => {
-    await page.goto(`${baseURL}/os/login`)
-    await page.fill('input[name="email"]', testUser.email)
-    await page.fill('input[name="password"]', testUser.password)
-    await page.click('button[type="submit"]')
-    await page.waitForURL(`${baseURL}/os`)
+    const login = await page.request.post(`${baseURL}/os/api/auth/login`, {
+      headers: { origin: String(baseURL), 'Content-Type': 'application/json' },
+      data: { email: testUser.email, password: testUser.password },
+    })
+    expect(login.ok()).toBe(true)
+    await page.goto(`${baseURL}/os`)
 
     await page.goto(`${baseURL}/os/gifts`)
     await expect(page.locator('.aos-workspace, .os-workspace').first()).toBeVisible()

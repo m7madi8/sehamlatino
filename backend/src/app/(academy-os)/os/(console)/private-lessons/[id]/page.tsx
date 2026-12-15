@@ -7,7 +7,10 @@ import { PageHeader } from '@/academy-os/components/ui/PageHeader'
 import { SectionPanel } from '@/academy-os/components/ui/SectionPanel'
 import { EnumBadge } from '@/academy-os/components/ui/StatusBadge'
 import { intlLocale, t } from '@/academy-os/i18n/messages'
-import { formatDateTime } from '@/academy-os/lib/format'
+import { formatDateTime, formatMinorAmount } from '@/academy-os/lib/format'
+import { plrFlowSteps, plrNextActionKey } from '@/academy-os/lib/plr-next-action'
+import { statusLabel } from '@/academy-os/lib/status-labels'
+import { isDisplayCurrency } from '@/lib/catalog-currency'
 import { whatsAppChatUrl } from '@/lib/whatsapp-phone'
 import { PRIVATE_LESSON_REQUESTS_COLLECTION } from '@/lib/constants'
 import type { PrivateLessonRequestStatus } from '@/lib/private-lesson-constants'
@@ -28,42 +31,78 @@ export default async function PrivateLessonRequestDetailPage({ params }: { param
   const waUrl = whatsAppChatUrl(doc.whatsappE164)
   const linked =
     doc.linkedStudent && typeof doc.linkedStudent === 'object' ? doc.linkedStudent : null
+  const next = plrNextActionKey(doc.status)
+  const flow = plrFlowSteps()
+  const currentIndex = flow.indexOf(doc.status as (typeof flow)[number])
+  const approvalPrice = doc.approvalSnapshot?.finalPriceMinor
+  const approvalCurrency = doc.approvalSnapshot?.currency
 
   return (
     <>
       <PageHeader
-        back={{ href: '/os/private-lessons', label: t(locale, 'navPrivateLessons') }}
+        back={{ href: '/os/services', label: t(locale, 'navServices') }}
         title={doc.requestReference}
-        meta={<EnumBadge domain="privateLessonRequestStatus" value={doc.status} locale={locale} />}
+        meta={
+          <>
+            <EnumBadge domain="privateLessonRequestStatus" value={doc.status} locale={locale} />
+            {next ? <span className="os-muted">{t(locale, next)}</span> : null}
+          </>
+        }
       />
 
-      <div className="os-grid-2 os-grid-main-side">
+      <div className="os-flow" aria-label={t(locale, 'plrStatusHistory')}>
+        {flow.map((step, i) => (
+          <span key={step} className="os-cluster" style={{ gap: 6 }}>
+            {i > 0 ? <span className="os-flow__sep" aria-hidden /> : null}
+            <span
+              className={`os-flow__step${currentIndex > i ? ' is-done' : ''}${currentIndex === i ? ' is-current' : ''}`}
+            >
+              {statusLabel('privateLessonRequestStatus', step, locale).label}
+            </span>
+          </span>
+        ))}
+      </div>
+
+      <div className="os-ops">
+        <aside className="os-ops__aside">
+          <SectionPanel title={next ? t(locale, next) : t(locale, 'navPrivateLessons')} priority>
+            <PrivateLessonRequestOpsForm
+              requestId={requestId}
+              locale={locale}
+              status={doc.status as PrivateLessonRequestStatus}
+              internalNotes={doc.internalNotes}
+              agreementDetails={doc.approvalSnapshot?.agreementDetails}
+              approvedPriceMinor={doc.approvalSnapshot?.finalPriceMinor ?? null}
+              currencyDefault={doc.approvalSnapshot?.currency ?? 'ILS'}
+            />
+          </SectionPanel>
+        </aside>
+
         <div className="os-stack">
-          <SectionPanel title={t(locale, 'plrReference')}>
+          <SectionPanel title={doc.fullName}>
             <dl className="os-kv">
-              <dt>{t(locale, 'colCustomer')}</dt>
-              <dd>{doc.fullName}</dd>
               <dt>{t(locale, 'email')}</dt>
               <dd className="os-ltr">{doc.email}</dd>
               <dt>{t(locale, 'plrWhatsApp')}</dt>
               <dd>
-                <a href={waUrl} className="os-link os-ltr" target="_blank" rel="noopener noreferrer">
-                  {doc.whatsappE164}
+                <a href={waUrl} className="os-btn os-btn--secondary os-btn--sm os-ltr" target="_blank" rel="noopener noreferrer">
+                  {t(locale, 'plrOpenWhatsApp')}
                 </a>
-                <span className="os-table__sub">
-                  <a href={waUrl} className="os-btn os-btn--secondary os-btn--sm" target="_blank" rel="noopener noreferrer">
-                    {t(locale, 'plrOpenWhatsApp')}
-                  </a>
-                </span>
+                <span className="os-table__sub os-ltr">{doc.whatsappE164}</span>
               </dd>
               <dt>{t(locale, 'plrOffering')}</dt>
               <dd>
-                {doc.offeringSnapshot?.title} ({doc.offeringSnapshot?.sessionCount} sessions)
+                {doc.offeringSnapshot?.title}
+                {doc.offeringSnapshot?.sessionCount
+                  ? ` · ${doc.offeringSnapshot.sessionCount}`
+                  : null}
               </dd>
               <dt>{t(locale, 'plrCustomerNotes')}</dt>
               <dd>{doc.customerNotes || t(locale, 'notSet')}</dd>
               <dt>{t(locale, 'orderCreatedAt')}</dt>
-              <dd>{formatDateTime(doc.createdAt, intl)}</dd>
+              <dd>
+                <time dateTime={doc.createdAt}>{formatDateTime(doc.createdAt, intl)}</time>
+              </dd>
               {linked ? (
                 <>
                   <dt>{t(locale, 'navStudents')}</dt>
@@ -74,12 +113,10 @@ export default async function PrivateLessonRequestDetailPage({ params }: { param
                   </dd>
                 </>
               ) : null}
-              {doc.approvalSnapshot?.finalPriceMinor ? (
+              {approvalPrice && approvalCurrency && isDisplayCurrency(approvalCurrency) ? (
                 <>
                   <dt>{t(locale, 'plrFinalPrice')}</dt>
-                  <dd>
-                    {doc.approvalSnapshot.finalPriceMinor} {doc.approvalSnapshot.currency}
-                  </dd>
+                  <dd>{formatMinorAmount(approvalPrice, approvalCurrency, intl)}</dd>
                 </>
               ) : null}
             </dl>
@@ -90,27 +127,19 @@ export default async function PrivateLessonRequestDetailPage({ params }: { param
               {(doc.statusHistory ?? []).map((row, i) => (
                 <li key={row.id ?? i}>
                   <span>
-                    {row.fromStatus ? `${row.fromStatus} → ` : ''}
-                    {row.toStatus}
+                    {row.fromStatus
+                      ? `${statusLabel('privateLessonRequestStatus', row.fromStatus, locale).label} → `
+                      : ''}
+                    {statusLabel('privateLessonRequestStatus', row.toStatus, locale).label}
                   </span>
-                  <span className="os-table__sub">{formatDateTime(row.changedAt, intl)}</span>
+                  <span className="os-table__sub">
+                    <time dateTime={row.changedAt}>{formatDateTime(row.changedAt, intl)}</time>
+                  </span>
                 </li>
               ))}
             </ul>
           </SectionPanel>
         </div>
-
-        <SectionPanel title={t(locale, 'navPrivateLessons')}>
-          <PrivateLessonRequestOpsForm
-            requestId={requestId}
-            locale={locale}
-            status={doc.status as PrivateLessonRequestStatus}
-            internalNotes={doc.internalNotes}
-            agreementDetails={doc.approvalSnapshot?.agreementDetails}
-            approvedPriceMinor={doc.approvalSnapshot?.finalPriceMinor ?? null}
-            currencyDefault={doc.approvalSnapshot?.currency ?? 'ILS'}
-          />
-        </SectionPanel>
       </div>
     </>
   )

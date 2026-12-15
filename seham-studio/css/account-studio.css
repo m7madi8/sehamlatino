@@ -1,0 +1,456 @@
+/* Account — quiet editorial studio. No side photo. */
+
+.page-account {
+  --acct-wine: var(--garnet, #5a1428);
+  --acct-ink: var(--ink, #14100f);
+  --acct-muted: var(--muted, #6a4f4d);
+  --acct-ivory: var(--ivory, #faf4ed);
+  --acct-paper: var(--paper, #f6eee6);
+  --acct-line: color-mix(in srgb, var(--acct-wine) 16%, transparent);
+  --acct-gold: #c4a574;
+  background: var(--acct-paper);
+}
+
+.page-account .account-page {
+  padding-block: 0;
+}
+
+.page-account .sl-footer {
+  display: none !important;
+}
+
+.page-account .acct {
+  width: min(920px, calc(100% - 2 * clamp(20px, 5vw, 88px)));
+  margin-inline: auto;
+  padding-block: clamp(28px, 5vw, 56px) clamp(48px, 8vw, 88px);
+  color: var(--acct-ink);
+}
+
+.page-account .acct-kicker {
+  margin: 0 0 0.85rem;
+  font-size: 0.72rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--acct-wine);
+  font-family: var(--body-ar, Tajawal, "Noto Sans Arabic", sans-serif);
+}
+
+html[dir="ltr"] .page-account .acct-kicker,
+html[dir="ltr"] .page-account .acct-member,
+html[dir="ltr"] .page-account .acct-guest {
+  font-family: var(--english-body, "Jost", sans-serif);
+}
+
+html[dir="rtl"] .page-account .acct-kicker {
+  letter-spacing: 0.14em;
+}
+
+.page-account .acct-intro h1 {
+  margin: 0 0 0.65rem;
+  font-family: var(--arabic-headline);
+  font-weight: 400;
+  font-size: clamp(2.1rem, 5.5vw, 3.2rem);
+  line-height: 1.15;
+  color: var(--acct-wine);
+}
+
+html[dir="ltr"] .page-account .acct-intro h1 {
+  font-family: var(--english-display, "Jost", sans-serif);
+  max-width: 14ch;
+}
+
+.page-account .acct-lead {
+  margin: 0 0 1.6rem;
+  max-width: 34rem;
+  color: var(--acct-muted);
+  font-size: 1.02rem;
+  line-height: 1.7;
+}
+
+.page-account .acct-skel {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.page-account .acct-skel[hidden] {
+  display: none !important;
+}
+
+.page-account .acct-skel-line,
+.page-account .acct-skel-card {
+  border-radius: 18px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--acct-wine) 6%, var(--acct-ivory)) 0%,
+    color-mix(in srgb, var(--acct-wine) 12%, var(--acct-ivory)) 50%,
+    color-mix(in srgb, var(--acct-wine) 6%, var(--acct-ivory)) 100%
+  );
+  background-size: 200% 100%;
+  animation: acct-skel 1.2s ease-in-out infinite;
+}
+
+.page-account .acct-skel-line--title {
+  height: 2.4rem;
+  width: min(16rem, 70%);
+}
+
+.page-account .acct-skel-card {
+  height: 16rem;
+  border-radius: 28px;
+}
+
+@keyframes acct-skel {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.page-account .acct-guest[hidden],
+.page-account .acct-member[hidden] {
+  display: none !important;
+}
+
+.page-account .academy-auth-panel {
+  margin: 0;
+  max-width: none;
+  gap: 1.15rem;
+  padding: clamp(1.35rem, 3vw, 2rem);
+  border: 1px solid var(--acct-line);
+  border-radius: var(--radius-2xl, 32px);
+  background: var(--acct-ivory);
+}
+
+.page-account .academy-auth-actions {
+  display: flex;
+  gap: 0.35rem;
+  padding: 0.2rem;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--acct-wine) 6%, transparent);
+  width: fit-content;
+}
+
+.page-account .academy-auth-actions .text-link {
+  margin: 0;
+  padding: 0.45rem 1rem;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--acct-muted);
+  text-decoration: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.page-account .academy-auth-actions .text-link.is-active,
+.page-account .academy-auth-actions .text-link:hover {
+  background: var(--acct-ivory);
+  color: var(--acct-wine);
+}
+
+.page-account .academy-auth-panel form,
+.page-account .academy-profile,
+.page-account .acct-form {
+  display: grid;
+  gap: 0.85rem;
+}
+
+.page-account [hidden] {
+  display: none !important;
+}
+
+.page-account label {
+  display: grid;
+  gap: 0.4rem;
+  font-size: 0.82rem;
+  color: var(--acct-wine);
+}
+
+.page-account input {
+  appearance: none;
+  width: 100%;
+  padding: 0.85rem 1rem;
+  border: 1px solid var(--acct-line);
+  border-radius: 14px;
+  background: #fff;
+  color: var(--acct-ink);
+  font: inherit;
+}
+
+.page-account input:disabled {
+  background: color-mix(in srgb, var(--acct-ivory) 70%, #fff);
+  color: var(--acct-muted);
+}
+
+.page-account input:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--acct-wine) 32%, transparent);
+}
+
+.page-account input:focus-visible,
+.page-account .btn:focus-visible,
+.page-account .acct-tab:focus-visible,
+.page-account .acct-logout:focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--acct-wine) 45%, transparent);
+  outline-offset: 2px;
+}
+
+.page-account .btn {
+  appearance: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.page-account .btn:hover:not(:disabled) {
+  filter: brightness(1.06);
+}
+
+.page-account .btn:disabled,
+.page-account .btn.is-loading {
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+.page-account .acct-google {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+
+.page-account .acct-forgot {
+  justify-self: start;
+  border: 0;
+  background: none;
+  padding: 0;
+  color: var(--acct-muted);
+  font: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
+}
+
+.page-account .acct-hello {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin: 0 0 1.5rem;
+}
+
+.page-account .acct-hello h1 {
+  margin: 0;
+  font-family: var(--arabic-headline);
+  font-weight: 400;
+  font-size: clamp(1.7rem, 4vw, 2.35rem);
+  color: var(--acct-wine);
+  line-height: 1.25;
+}
+
+html[dir="ltr"] .page-account .acct-hello h1 {
+  font-family: var(--english-display, "Jost", sans-serif);
+}
+
+.page-account .acct-hello-name,
+.page-account .acct-hello-mail,
+.page-account .acct-tab,
+.page-account .acct-form,
+.page-account .acct-order,
+.page-account .acct-lib-title {
+  font-family: var(--body-ar, Tajawal, "Noto Sans Arabic", sans-serif);
+}
+
+html[dir="ltr"] .page-account .acct-hello-name,
+html[dir="ltr"] .page-account .acct-hello-mail,
+html[dir="ltr"] .page-account .acct-tab,
+html[dir="ltr"] .page-account .acct-form,
+html[dir="ltr"] .page-account .acct-order,
+html[dir="ltr"] .page-account .acct-lib-title {
+  font-family: var(--english-body, "Jost", sans-serif);
+}
+
+.page-account .acct-hello-name {
+  font-style: normal;
+  font-weight: 500;
+}
+
+.page-account .acct-hello-mail {
+  margin: 0.2rem 0 0;
+  color: var(--acct-muted);
+  font-size: 0.92rem;
+}
+
+.page-account .acct-avatar {
+  flex: 0 0 auto;
+  width: 72px;
+  height: 72px;
+  overflow: hidden;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--acct-gold) 50%, var(--acct-line));
+  background: color-mix(in srgb, var(--acct-wine) 10%, var(--acct-ivory));
+  box-shadow: 0 8px 22px color-mix(in srgb, var(--acct-wine) 12%, transparent);
+}
+
+.page-account .acct-avatar img,
+.page-account .acct-avatar .academy-avatar {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+}
+
+.page-account .acct-avatar .academy-avatar--initial {
+  font-size: 1.35rem;
+  font-weight: 500;
+}
+
+.page-account .acct-layout {
+  display: grid;
+  grid-template-columns: 11.5rem minmax(0, 1fr);
+  gap: 1.5rem 2rem;
+  align-items: start;
+}
+
+.page-account .acct-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.35rem;
+  border-radius: 22px;
+  background: color-mix(in srgb, var(--acct-wine) 5%, var(--acct-ivory));
+}
+
+.page-account .acct-tab {
+  appearance: none;
+  border: 0;
+  background: transparent;
+  color: var(--acct-muted);
+  text-align: start;
+  padding: 0.7rem 0.9rem;
+  border-radius: 16px;
+  font: inherit;
+  cursor: pointer;
+}
+
+.page-account .acct-tab:hover {
+  color: var(--acct-wine);
+}
+
+.page-account .acct-tab.is-active {
+  background: #fff;
+  color: var(--acct-wine);
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--acct-wine) 8%, transparent);
+}
+
+.page-account .acct-panel {
+  min-width: 0;
+}
+
+.page-account .acct-lib-card {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  gap: 1rem;
+  padding: 0.9rem;
+  margin: 0 0 0.85rem;
+  border: 1px solid var(--acct-line);
+  border-radius: 22px;
+  background: var(--acct-ivory);
+}
+
+.page-account .acct-lib-cover {
+  width: 7.5rem;
+  height: 5.6rem;
+  border-radius: 14px;
+  object-fit: cover;
+  background: color-mix(in srgb, var(--acct-wine) 10%, var(--acct-ivory));
+}
+
+.page-account .acct-lib-title {
+  margin: 0 0 0.25rem;
+  font-size: 1.05rem;
+  color: var(--acct-wine);
+}
+
+.page-account .acct-lib-meta {
+  margin: 0 0 0.65rem;
+  color: var(--acct-muted);
+  font-size: 0.88rem;
+}
+
+.page-account .acct-empty {
+  padding: 1.4rem;
+  border: 1px dashed var(--acct-line);
+  border-radius: 22px;
+  color: var(--acct-muted);
+}
+
+.page-account .acct-order {
+  display: grid;
+  gap: 0.2rem;
+  padding: 0.85rem 0;
+  border-bottom: 1px solid var(--acct-line);
+  font-size: 0.92rem;
+}
+
+.page-account .acct-order:last-child {
+  border-bottom: 0;
+}
+
+.page-account .acct-logout {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  margin-top: 1.75rem;
+  min-height: 3.15rem;
+  padding: 0.9rem 1.25rem;
+  appearance: none;
+  border: 0;
+  border-radius: 14px;
+  background: var(--acct-wine);
+  color: var(--acct-ivory);
+  font: inherit;
+  font-size: 1.05rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  text-decoration: none;
+  box-shadow: 0 10px 22px color-mix(in srgb, var(--acct-wine) 22%, transparent);
+}
+
+.page-account .acct-logout:hover {
+  background: color-mix(in srgb, #8f2438 55%, var(--acct-wine));
+  filter: none;
+}
+
+.page-account .acct-logout:focus-visible {
+  outline-color: var(--acct-wine);
+}
+
+.page-account .acct-hint {
+  margin: 0 0 0.75rem;
+  color: var(--acct-wine);
+  font-size: 0.92rem;
+}
+
+@media (max-width: 720px) {
+  .page-account .acct-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .page-account .acct-tabs {
+    flex-direction: row;
+    overflow-x: auto;
+    width: 100%;
+  }
+
+  .page-account .acct-tab {
+    white-space: nowrap;
+  }
+
+  .page-account .acct-lib-card {
+    grid-template-columns: 1fr;
+  }
+
+  .page-account .acct-lib-cover {
+    width: 100%;
+    height: 8.5rem;
+  }
+}

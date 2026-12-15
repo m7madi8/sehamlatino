@@ -14,10 +14,6 @@ function baseEnv(overrides: Partial<AcademyEnv> = {}): AcademyEnv {
     FRONTEND_URL: 'https://sehamlatino.com',
     TRUSTED_ORIGINS: ['https://admin.sehamlatino.com', 'https://sehamlatino.com'],
     DATABASE_POOL_MAX: 12,
-    MEDIA_STORAGE_MODE: 's3',
-    S3_BUCKET: 'bucket',
-    S3_ACCESS_KEY_ID: 'key',
-    S3_SECRET_ACCESS_KEY: 'secret',
     GIFT_CODE_PEPPER: 'pepper-with-enough-length',
     EMAIL_PROVIDER: 'resend',
     EMAIL_API_KEY: 're_test',
@@ -46,10 +42,6 @@ describe('production environment validation', () => {
         baseEnv({ DATABASE_URL: 'postgresql://user:pass@db.example.com:5432/seham_prod' }),
       ),
     ).toThrow(/sslmode=require/)
-  })
-
-  it('rejects local media mode in production', () => {
-    expect(() => assertProductionSafeEnv(baseEnv({ MEDIA_STORAGE_MODE: 'local' }))).toThrow(/MEDIA_STORAGE_MODE=local/)
   })
 
   it('rejects console email provider in production', () => {

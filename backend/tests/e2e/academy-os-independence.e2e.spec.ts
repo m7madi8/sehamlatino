@@ -55,7 +55,8 @@ test.describe('Academy OS owner journey (Phase 09.5)', () => {
     await page.screenshot({ path: path.join(screenshotDir, 'settings.png'), fullPage: true })
 
     await page.goto(`${serverURL}/os/activity`)
-    await expect(page.locator('.aos-table')).toBeVisible()
+    await expect(page).toHaveURL(/\/os\/admins/)
+    await expect(page.locator('.os-workspace')).toBeVisible()
     await page.screenshot({ path: path.join(screenshotDir, 'activity.png'), fullPage: true })
 
     await page.goto(`${serverURL}/os/courses/new`)

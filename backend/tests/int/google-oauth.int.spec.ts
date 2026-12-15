@@ -8,7 +8,17 @@ import { GET as googleAuthGET } from '@/app/api/academy/v1/auth/google/route'
 import { GET as googleCallbackGET } from '@/app/api/academy/v1/auth/google/callback/route'
 import { GET as libraryGET } from '@/app/api/academy/v1/me/library/route'
 import { issueStudentSessionCookie } from '@/lib/academy-auth'
-import { getGoogleOAuthConfig, getGoogleOAuthRedirectUri } from '@/lib/google-oauth'
+import {
+  getGoogleOAuthConfig,
+  getGoogleOAuthRedirectUri,
+  googleIdTokenAudienceMatches,
+} from '@/lib/google-oauth'
+import {
+  googleProfileFill,
+  namesFromGoogleProfile,
+  pickLatestGooglePhotoUrl,
+  sanitizeGooglePictureUrl,
+} from '@/lib/google-profile'
 import { STUDENTS_COLLECTION } from '@/lib/constants'
 import { normalizeEmail } from '@/lib/normalize-email'
 import { getPayload, type Payload } from 'payload'
@@ -108,6 +118,61 @@ describe('Google OAuth (student)', () => {
     expect(studentsAuth).toBeTruthy()
     expect(usersAuth).toBeTruthy()
     expect(STUDENTS_COLLECTION).toBe('students')
+  })
+
+  it('parses Google names and fills only placeholder student fields', () => {
+    expect(namesFromGoogleProfile({ given_name: 'Lina', family_name: 'Haddad' })).toEqual({
+      firstName: 'Lina',
+      lastName: 'Haddad',
+    })
+    expect(namesFromGoogleProfile({ given_name: 'عبد الرحمن', family_name: 'الخالدي' })).toEqual({
+      firstName: 'عبد الرحمن',
+      lastName: 'الخالدي',
+    })
+    expect(namesFromGoogleProfile({ name: 'Mona Ali Hassan' })).toEqual({
+      firstName: 'Mona',
+      lastName: 'Ali Hassan',
+    })
+    expect(namesFromGoogleProfile({ name: 'عبد الرحمن الخالدي' })).toEqual({
+      firstName: 'عبد الرحمن',
+      lastName: 'الخالدي',
+    })
+    expect(namesFromGoogleProfile({ name: 'user@example.com' })).toEqual({
+      firstName: '',
+      lastName: '',
+    })
+    expect(namesFromGoogleProfile({})).toEqual({ firstName: '', lastName: '' })
+    expect(sanitizeGooglePictureUrl('https://lh3.googleusercontent.com/a/photo=s96-c')).toContain(
+      '=s256-c',
+    )
+    expect(sanitizeGooglePictureUrl('https://evil.example/x.png')).toBeNull()
+    expect(sanitizeGooglePictureUrl('https://lh3.googleusercontent.com/a/default-user')).toBeNull()
+    expect(
+      pickLatestGooglePhotoUrl([
+        { url: 'https://lh3.googleusercontent.com/a/old=s96-c', default: true },
+        {
+          url: 'https://lh3.googleusercontent.com/a/latest=s96-c',
+          metadata: { primary: true, source: { type: 'PROFILE' } },
+        },
+      ]),
+    ).toContain('/a/latest=s256-c')
+    const fill = googleProfileFill(
+      { firstName: 'Student', lastName: 'Edited', avatarUrl: null },
+      { firstName: 'Lina', lastName: 'Haddad' },
+      'https://lh3.googleusercontent.com/a/photo',
+    )
+    expect(fill.firstName).toBe('Lina')
+    expect(fill.lastName).toBeUndefined()
+    expect(fill.avatarUrl).toContain('googleusercontent.com')
+  })
+
+  it('matches Google ID token audience as string or array', () => {
+    const clientId = '123456789012-abcdefghijklmnopqrstuvwxyz123456.apps.googleusercontent.com'
+    expect(googleIdTokenAudienceMatches(clientId, clientId)).toBe(true)
+    expect(googleIdTokenAudienceMatches([clientId, 'other.apps.googleusercontent.com'], clientId)).toBe(
+      true,
+    )
+    expect(googleIdTokenAudienceMatches('other.apps.googleusercontent.com', clientId)).toBe(false)
   })
 
   it('aligns configured redirect URI with SERVER_URL when credentials exist', () => {

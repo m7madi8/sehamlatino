@@ -1,6 +1,8 @@
 import { jsonError, jsonOk } from '@/lib/api-response'
 import { resolveStudentFromRequest } from '@/lib/academy-request'
 import { GIFT_VOUCHERS_COLLECTION } from '@/lib/constants'
+import { decryptGiftPageToken } from '@/lib/gift-code-cipher'
+import { buildGiftPageUrl } from '@/services/gift-notifications'
 import { EntitlementError, assertActiveStudent } from '@/services/entitlement'
 import { getPayloadInstance } from '@/lib/payload-proxy'
 
@@ -33,15 +35,31 @@ export async function GET(request: Request) {
 
     return jsonOk(
       {
-        purchased: purchased.docs.map((v) => ({
-          id: v.id,
-          status: v.status,
-          fulfillmentMode: v.fulfillmentMode,
-          issuedAt: v.issuedAt ?? null,
-          recipientEmail: null,
-          giftMessage: null,
-          codeSuffix: v.codeSuffix,
-        })),
+        purchased: purchased.docs.map((v) => {
+          // If automatic delivery did not succeed, the buyer can hand the (secret) link over themselves.
+          // The redemption code itself is never returned here.
+          const needsManualShare =
+            v.status === 'issued' &&
+            (v.whatsappStatus === 'failed' ||
+              v.whatsappStatus === 'not_configured' ||
+              v.whatsappStatus === 'skipped')
+          const token = needsManualShare ? decryptGiftPageToken(v.giftTokenCipher) : null
+          return {
+            id: v.id,
+            status: v.status,
+            fulfillmentMode: v.fulfillmentMode,
+            issuedAt: v.issuedAt ?? null,
+            recipientEmail: null,
+            giftMessage: null,
+            codeSuffix: v.codeSuffix,
+            giftReference: v.giftReference ?? null,
+            recipientName: v.recipientName ?? null,
+            whatsappStatus: v.whatsappStatus ?? null,
+            giftOpenedAt: v.giftOpenedAt ?? null,
+            couponRevealedAt: v.couponRevealedAt ?? null,
+            shareUrl: token ? buildGiftPageUrl(token) : null,
+          }
+        }),
         redeemed: redeemed.docs.map((v) => ({
           id: v.id,
           status: v.status,

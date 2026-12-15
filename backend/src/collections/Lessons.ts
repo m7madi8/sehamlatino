@@ -77,11 +77,6 @@ export const Lessons: CollectionConfig = {
       admin: { description: 'Future marketing previews only — does not grant paid playback.' },
     },
     {
-      name: 'thumbnail',
-      type: 'upload',
-      relationTo: 'media',
-    },
-    {
       type: 'collapsible',
       label: 'Bunny Stream (Phase 06 playback)',
       fields: [

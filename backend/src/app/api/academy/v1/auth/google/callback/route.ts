@@ -6,6 +6,7 @@ import { jsonError } from '@/lib/api-response'
 import { STUDENTS_COLLECTION } from '@/lib/constants'
 import { getEnv } from '@/lib/env'
 import { exchangeGoogleCode, getGoogleOAuthConfig, oauthTokensEqual } from '@/lib/google-oauth'
+import { googleProfileFill, namesFromGoogleProfile, sanitizeGooglePictureUrl } from '@/lib/google-profile'
 import { normalizeEmail } from '@/lib/normalize-email'
 import {
   OAUTH_PKCE_COOKIE,
@@ -106,12 +107,23 @@ export async function GET(request: Request) {
   let profile
   try {
     profile = await exchangeGoogleCode(code, verifier, config)
-  } catch {
+  } catch (err) {
+    const isDev = getEnv().APP_ENV === 'development'
+    if (isDev) {
+      const hint = err instanceof Error ? err.message : String(err)
+      console.error('[academy/google/callback] token exchange or verify failed:', hint)
+    }
     return oauthErrorRedirect('oauth_failed', continuePath)
   }
 
   const email = profile.email ? normalizeEmail(profile.email) : ''
   if (!email) {
+    if (getEnv().APP_ENV === 'development') {
+      console.error('[academy/google/callback] Google profile missing email', {
+        sub: profile.sub,
+        email_verified: profile.email_verified,
+      })
+    }
     return oauthErrorRedirect('oauth_failed', continuePath)
   }
 
@@ -167,22 +179,28 @@ export async function GET(request: Request) {
         student = existing
       }
     } else {
+      const names = namesFromGoogleProfile(profile)
+      const picture = sanitizeGooglePictureUrl(profile.picture)
       const created = await payload.create({
         collection: STUDENTS_COLLECTION,
         data: {
-          firstName: 'Student',
-          lastName: 'Account',
+          firstName: names.firstName,
+          lastName: names.lastName,
           email,
           password: randomBytes(32).toString('base64url'),
-          googleSubject: profile.sub,
           accountStatus: 'active',
         },
         overrideAccess: true,
       })
+      // googleSubject is field-create denied — persist via direct DB write (same as link flow).
       await payload.db.updateOne({
         collection: STUDENTS_COLLECTION,
         where: { id: { equals: created.id } },
-        data: { _verified: true },
+        data: {
+          googleSubject: profile.sub,
+          _verified: true,
+          ...(picture ? { avatarUrl: picture } : {}),
+        },
       })
       student = (await payload.findByID({
         collection: STUDENTS_COLLECTION,
@@ -202,6 +220,22 @@ export async function GET(request: Request) {
 
   if (student.accountStatus === 'suspended') {
     return oauthErrorRedirect('account_suspended', continuePath)
+  }
+
+  const names = namesFromGoogleProfile(profile)
+  const picture = sanitizeGooglePictureUrl(profile.picture)
+  const fill = googleProfileFill(student, names, picture)
+  if (Object.keys(fill).length > 0) {
+    await payload.db.updateOne({
+      collection: STUDENTS_COLLECTION,
+      where: { id: { equals: student.id } },
+      data: fill,
+    })
+    student = (await payload.findByID({
+      collection: STUDENTS_COLLECTION,
+      id: student.id,
+      overrideAccess: true,
+    })) as Student
   }
 
   return finishOAuthLogin(student, continuePath)

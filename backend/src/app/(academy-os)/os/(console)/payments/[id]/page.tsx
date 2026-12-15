@@ -39,7 +39,7 @@ export default async function PaymentDetailPage({ params }: { params: Params }) 
   return (
     <>
       <PageHeader
-        back={{ href: '/os/payments', label: t(locale, 'navPayments') }}
+        back={{ href: '/os/orders?tab=payments', label: t(locale, 'navPayments') }}
         title={
           <span className="os-mono">
             {payment.providerTransactionReference || `#${payment.id}`}
@@ -60,34 +60,9 @@ export default async function PaymentDetailPage({ params }: { params: Params }) 
           <span>{t(locale, 'paymentReadOnlyNote')}</span>
         </p>
 
-        <div className="os-grid-2 os-grid-main-side">
-          <SectionPanel title={t(locale, 'paymentTimelineTitle')}>
-            {timeline.length === 0 ? (
-              <p className="os-muted">{t(locale, 'paymentTimelineEmpty')}</p>
-            ) : (
-              <ul className="os-feed os-feed--inset">
-                {timeline.map((entry, index) => (
-                  <li key={`${entry.at}-${index}`} className="os-feed__item">
-                    <div className="os-feed__body">
-                      <p className="os-feed__title">{t(locale, entry.labelKey as MessageKey)}</p>
-                      <p className="os-feed__meta">
-                        <time dateTime={entry.at}>{formatDateTime(entry.at, intl)}</time>
-                        {entry.detail ? (
-                          <>
-                            {' · '}
-                            <span className="os-mono os-ltr">{entry.detail}</span>
-                          </>
-                        ) : null}
-                      </p>
-                    </div>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </SectionPanel>
-
-          <div className="os-stack">
-            <SectionPanel title={t(locale, 'paymentAmountTitle')}>
+        <div className="os-ops">
+          <aside className="os-ops__aside os-stack">
+            <SectionPanel title={t(locale, 'paymentAmountTitle')} priority>
               <dl className="os-kv os-kv--stacked">
                 <dt>{t(locale, 'colAmount')}</dt>
                 <dd className="os-num">{formatMinorAmount(payment.amountMinor, payment.currency, intl)}</dd>
@@ -131,7 +106,32 @@ export default async function PaymentDetailPage({ params }: { params: Params }) 
                 <p className="os-table__sub os-ltr">{student.email}</p>
               </SectionPanel>
             ) : null}
-          </div>
+          </aside>
+
+          <SectionPanel title={t(locale, 'paymentTimelineTitle')}>
+            {timeline.length === 0 ? (
+              <p className="os-muted">{t(locale, 'paymentTimelineEmpty')}</p>
+            ) : (
+              <ul className="os-feed os-feed--inset">
+                {timeline.map((entry, index) => (
+                  <li key={`${entry.at}-${index}`} className="os-feed__item">
+                    <div className="os-feed__body">
+                      <p className="os-feed__title">{t(locale, entry.labelKey as MessageKey)}</p>
+                      <p className="os-feed__meta">
+                        <time dateTime={entry.at}>{formatDateTime(entry.at, intl)}</time>
+                        {entry.detail ? (
+                          <>
+                            {' · '}
+                            <span className="os-mono os-ltr">{entry.detail}</span>
+                          </>
+                        ) : null}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </SectionPanel>
         </div>
       </div>
     </>

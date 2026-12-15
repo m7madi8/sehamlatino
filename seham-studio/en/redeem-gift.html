@@ -3,30 +3,44 @@
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<!-- SEO:BEGIN -->
 <meta name="robots" content="noindex, nofollow"/>
-<link rel="canonical" href="https://www.sehamlatino.co/"/>
-<!-- SEO:END -->
+<link rel="canonical" href="https://www.sehamlatino.co/en/"/>
 <link href="../img/brand/favicon.png" rel="icon"/>
-<link href="../css/studio.css?v=numeral-ltr-1" rel="stylesheet"/>
+<link href="../css/studio.css?v=en-upright-1" rel="stylesheet"/>
 <link href="../css/academy-integration.css?v=11g1" rel="stylesheet"/>
+<link href="../css/gift-redeem.css?v=gift-redeem-1" rel="stylesheet"/>
 <meta name="seham-api-base" content="/api/academy/v1"/>
-<script defer src="../js/academy-api.js?v=11g1"></script>
+<script defer src="../js/academy-api.js?v=11g2"></script>
 <script defer src="../js/academy-messages.js?v=11g1"></script>
-<script defer src="../js/academy-gift-redeem.js?v=11g1"></script>
+<script defer src="../js/academy-gift-redeem.js?v=11g2"></script>
 <script defer src="../js/seham-numerals.js?v=champagne-1"></script>
 </head>
-<body class="page-gift">
-<main class="wrap" id="main-content" style="max-width:28rem;margin:3rem auto">
-  <h1 style="font-size:1.6rem">Redeem a gift</h1>
-  <p class="academy-status" data-gift-redeem-status hidden></p>
-  <form data-gift-redeem-form>
-    <label>Gift code
-      <input name="code" type="text" required autocomplete="off"/>
+<body class="page-gift page-gift-redeem">
+<main class="gr" id="main-content">
+  <p class="gr-eyebrow">SEHAM LATINO</p>
+  <h1 class="gr-title">Claim your gift</h1>
+  <p class="gr-lead">Redeem your gift code to add the experience to your library — no payment required.</p>
+
+  <section class="gr-summary" data-gift-redeem-summary hidden aria-live="polite">
+    <p class="gr-badge">Your gift was applied successfully</p>
+    <h2 class="gr-package" data-gift-redeem-title></h2>
+    <dl class="gr-lines">
+      <div><dt>Package price</dt><dd data-gift-redeem-price>—</dd></div>
+      <div><dt>Gift discount</dt><dd data-gift-redeem-discount class="gr-discount">−100%</dd></div>
+      <div class="gr-total"><dt>Amount due</dt><dd>₪0</dd></div>
+    </dl>
+  </section>
+
+  <p class="academy-status gr-status" data-gift-redeem-status hidden></p>
+
+  <form class="gr-form" data-gift-redeem-form>
+    <label class="gr-code-label">Gift code
+      <input name="code" type="text" required autocomplete="off" spellcheck="false" dir="ltr" placeholder="SEHAM-XXXXX-XXXXX"/>
     </label>
-    <button class="btn" type="submit">Redeem</button>
+    <button class="gr-submit" type="submit">Redeem gift for free</button>
   </form>
-  <p><a href="library.html">Go to My Library</a></p>
+
+  <p class="gr-foot"><a href="library.html">Go to library</a> · <a href="account.html">Account</a></p>
 </main>
 </body>
 </html>

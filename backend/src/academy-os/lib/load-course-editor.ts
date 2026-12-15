@@ -22,9 +22,6 @@ export async function loadCourseEditorState(payload: Payload, courseId: number):
     payload.findByID({ collection: COURSES_COLLECTION, id: courseId, depth: 0, locale: 'en', overrideAccess: true }),
   ])
 
-  const coverImageId =
-    typeof ar.coverImage === 'object' && ar.coverImage ? ar.coverImage.id : (ar.coverImage as number | null)
-
   return {
     slug: ar.slug,
     level: (ar.level ?? 'beginner') as CourseEditorInput['level'],
@@ -32,7 +29,6 @@ export async function loadCourseEditorState(payload: Payload, courseId: number):
     instructor: ar.instructor ?? 'Seham Latino',
     sortOrder: ar.sortOrder ?? 100,
     featured: ar.featured ?? false,
-    coverImageId: coverImageId ?? null,
     pricing: defaultPricing(
       (ar.pricing ?? []).map((p) => ({
         currency: p.currency as DisplayCurrency,
@@ -69,7 +65,6 @@ export function emptyCourseEditorInput(): CourseEditorInput {
     instructor: 'Seham Latino',
     sortOrder: 100,
     featured: false,
-    coverImageId: null,
     pricing: defaultPricing(),
     accessDuration: { kind: 'calendar_months', value: 12 },
     status: 'draft',

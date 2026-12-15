@@ -12,15 +12,16 @@
 
 
 <link href="../img/brand/favicon.png" rel="icon"/>
-<link href="../css/studio.css?v=numeral-ltr-1" rel="stylesheet"/>
-<link href="../css/sl-menu.css?v=sl-menu-refined-2" rel="stylesheet"/>
-<script defer src="../js/studio.js?v=membership-modal-2"></script>
+<link href="../css/studio.css?v=en-upright-1" rel="stylesheet"/>
+<link href="../css/sl-menu.css?v=sl-menu-wine-3" rel="stylesheet"/>
+<script defer src="../js/studio.js?v=consent-1"></script>
 <meta name="seham-api-base" content="/api/academy/v1"/>
-<link href="../css/library.css?v=library-space-2" rel="stylesheet"/>
-<link href="../css/academy-integration.css?v=08a1" rel="stylesheet"/>
+<title>My library — Seham Latino</title>
+<link href="../css/library.css?v=lib-surface-2" rel="stylesheet"/>
+<link href="../css/academy-integration.css?v=acct-sheet-1" rel="stylesheet"/>
 <script defer src="../js/academy-api.js?v=10a1"></script>
-<script defer src="../js/academy-messages.js?v=10a1"></script>
-<script defer src="../js/academy-integration.js?v=library-space-1"></script>
+<script defer src="../js/academy-messages.js?v=acct-sheet-1"></script>
+<script defer src="../js/academy-integration.js?v=lib-surface-2"></script>
 </head>
 <body class="page-library">
 <a class="skip" href="#main-content">Skip to content</a>
@@ -46,8 +47,8 @@
       <a class="sl-menu__link" href="index.html#home"><span>Home</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7M5 9v12h14V9M9 21v-8h6v8"/></svg></a>
       <a class="sl-menu__link" href="online-course.html"><span>Bachata course</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 8 9-5 9 5-9 5-9-5Zm0 5 9 5 9-5M3 18l9 5 9-5"/></svg></a>
       <a class="sl-menu__link" href="index.html#classes"><span>Haifa classes</span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v5M17 3v5M3 11h18"/></svg></a>
-      <a class="sl-menu__link" href="coaching.html"><span>Private lessons</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21S3 15 3 9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6-9 12-9 12Z"/></svg></a>
-      <a class="sl-menu__link" href="self-training.html"><span>Life coaching</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21S3 15 3 9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6-9 12-9 12Z"/></svg></a>
+      <a class="sl-menu__link" href="coaching.html"><span>Private Lessons Online</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21S3 15 3 9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6-9 12-9 12Z"/></svg></a>
+      <a class="sl-menu__link" href="self-training.html"><span>Self development</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21S3 15 3 9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6-9 12-9 12Z"/></svg></a>
             <a class="sl-menu__link sl-menu__link--membership" href="membership.html"><span>Membership</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 14.2 8.2 20.5 8.5 15.5 12.5 17 19 12 15.5 7 19 8.5 12.5 3.5 8.5 9.8 8.2Z"/></svg></a>
 <a class="sl-menu__link" href="about.html"><span>My story</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 21c0-9 16-9 16 0"/></svg></a>
     </nav>
@@ -62,136 +63,79 @@
 </dialog>
 
 <main class="mlib" id="main-content">
-  <section class="mlib-open">
-    <p class="mlib-kicker">Your space</p>
-    <h1>My library</h1>
-    <p class="mlib-lead" data-mlib-lead>Your own space to learn,<br/>grow, and dance your way.</p>
-    <p class="mlib-greet" data-mlib-greet hidden></p>
-    <div class="mlib-actions" data-mlib-guest>
-      <a class="btn" href="account.html">Enter your space <svg class="cta-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g class="cta-arrow__ltr"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></g><g class="cta-arrow__rtl"><path d="M17 7H7v10"/><path d="m17 17-10-10"/></g></svg></a>
-    </div>
-    <p class="mlib-actions"><a class="mlib-quiet" href="redeem-gift.html">Have a gift?</a></p>
-    <p class="mlib-note academy-status" data-academy-library-status hidden></p>
-  </section>
+  <div class="mlib-ambient" aria-hidden="true"></div>
 
-  <section class="mlib-block mlib-resume" data-mlib-continue hidden>
-    <div class="mlib-media">
-      <img alt="" data-mlib-resume-img hidden/>
-      <span class="mlib-media-fallback" data-mlib-resume-fallback hidden></span>
+  <header class="mlib-hero mlib-open">
+    <p class="mlib-eyebrow">Academy · Your private space</p>
+    <div class="mlib-hero__grid">
+      <div class="mlib-hero__copy">
+        <h1>My library</h1>
+        <p class="mlib-greet" data-mlib-greet hidden></p>
+        <p class="mlib-note academy-status" data-academy-library-status hidden></p>
+        <div class="mlib-actions" data-mlib-guest>
+          <a class="btn" href="account.html">Sign in to your library</a>
+        </div>
+      </div>
+      <p class="mlib-hero__sig" aria-hidden="true">Dance · Love · Grow</p>
     </div>
-    <div>
-      <p class="mlib-kicker">Your journey</p>
-      <h2>Where you left off</h2>
-      <p class="mlib-lesson" data-mlib-resume-course></p>
-      <p class="mlib-lesson" data-mlib-resume-lesson></p>
-      <div class="mlib-meter" data-mlib-resume-meter hidden><i data-mlib-resume-bar></i></div>
-      <p class="mlib-progress-label" data-mlib-resume-label hidden></p>
-      <div class="library-card-actions">
-        <a class="btn" data-mlib-resume-cta href="lesson.html">Continue watching</a>
+  </header>
+
+  <section class="mlib-spotlight mlib-resume" data-mlib-continue hidden>
+    <div class="mlib-spotlight__inner">
+      <div class="mlib-spotlight__media mlib-media">
+        <img alt="" data-mlib-resume-img hidden/>
+        <span class="mlib-media-fallback" data-mlib-resume-fallback hidden></span>
+      </div>
+      <div class="mlib-spotlight__body">
+        <p class="mlib-kicker">Where you left off</p>
+        <h2 data-mlib-resume-course></h2>
+        <p class="mlib-lesson" data-mlib-resume-lesson></p>
+        <div class="mlib-meter mlib-meter--hero" data-mlib-resume-meter hidden><i data-mlib-resume-bar></i></div>
+        <p class="mlib-progress-label" data-mlib-resume-label hidden></p>
+        <div class="library-card-actions">
+          <a class="btn btn--library" data-mlib-resume-cta href="lesson.html">Continue watching</a>
+        </div>
       </div>
     </div>
   </section>
 
-  <section class="mlib-block" data-mlib-owned hidden>
-    <h2 id="enrolled-title">My courses</h2>
+  <section class="mlib-empty mlib-empty--vault" data-mlib-empty hidden>
+    <div class="mlib-empty__inner">
+      <p class="mlib-kicker">Start here</p>
+      <h2>No courses yet</h2>
+      <p>After enrollment, your course appears here — ready to watch on any device.</p>
+      <a class="btn btn--library" href="courses.html">Explore the academy</a>
+    </div>
+  </section>
+
+  <section class="mlib-collection mlib-block" data-mlib-owned hidden>
+    <header class="mlib-collection__head">
+      <h2 class="mlib-collection__title">Your courses</h2>
+      <p class="mlib-collection__lead" data-mlib-owned-lead hidden></p>
+    </header>
     <div class="mlib-stack" data-academy-library-owned></div>
   </section>
 
   <template id="mlib-owned-template">
     <article class="mlib-course library-card is-owned">
-      <div class="mlib-media library-card-media">
-        <img alt="" hidden/>
-        <span class="mlib-media-fallback" hidden></span>
-      </div>
-      <div class="library-card-body">
-        <p class="mlib-badge library-card-badge"></p>
-        <h3 class="library-card-title"></h3>
-        <ul class="mlib-meta library-card-meta"></ul>
-        <div class="library-card-actions">
-          <a class="btn course-cta" href="lesson.html">Continue learning</a>
-          <a class="mlib-quiet course-cta course-cta--cart" href="checkout.html">Review purchase</a>
+      <div class="library-card__frame">
+        <div class="mlib-media library-card-media">
+          <img alt="" hidden/>
+          <span class="mlib-media-fallback" hidden></span>
+        </div>
+        <div class="library-card-body">
+          <p class="library-card-badge mlib-badge" hidden></p>
+          <h3 class="library-card-title"></h3>
+          <p class="mlib-desc library-card-desc" hidden></p>
+          <div class="mlib-meter library-card-meter" hidden><i class="library-card-meter-bar"></i></div>
+          <ul class="mlib-meta library-card-meta"></ul>
+          <div class="library-card-actions">
+            <a class="btn btn--library course-cta" href="lesson.html">Continue watching</a>
+          </div>
         </div>
       </div>
     </article>
   </template>
-
-  <section class="mlib-block" data-mlib-discover>
-    <h2>Your next step</h2>
-    <div class="mlib-next-list" data-mlib-discover-list>
-      <article class="mlib-feature">
-        <div class="mlib-media">
-          <img alt="Bachata Lady Style" src="../img/content/seham-beach.jpg" width="669" height="1024"/>
-          <span class="mlib-media-fallback" hidden></span>
-        </div>
-        <div>
-          <p class="mlib-kicker mlib-feature-kicker">Available now</p>
-          <h3 class="mlib-feature-title">Bachata Lady Style</h3>
-          <p class="mlib-desc mlib-feature-desc">Your bachata journey starts in your body, and continues in your own time.</p>
-          <ul class="mlib-facts">
-            <li data-fact="lessons">10 lessons</li>
-            <li data-fact="hours">3.5 hours</li>
-            <li data-fact="access">12 months access</li>
-          </ul>
-          <p class="mlib-price" dir="ltr"><span data-price="ILS">₪335</span><span data-price="USD">$110</span></p>
-          <div class="mlib-feature-actions">
-            <a class="btn mlib-feature-primary" href="online-course.html">Discover the course</a>
-            <a class="mlib-quiet mlib-feature-secondary" href="checkout.html">Review purchase</a>
-          </div>
-        </div>
-      </article>
-    </div>
-  </section>
-
-  <section class="mlib-room">
-    <div>
-      <p class="mlib-kicker">Learning room</p>
-      <h2>A room made for your rhythm</h2>
-      <p>A clear path, and lessons you return to when you are ready. The preview does not open your private lessons.</p>
-    </div>
-    <a class="btn outline" href="lesson.html">Preview the room</a>
-  </section>
-
-  <section class="mlib-block" data-mlib-soon-section>
-    <h2 id="catalog-title">Coming to the library</h2>
-    <div class="mlib-soon-list is-grid" data-academy-library-soon>
-      <article class="mlib-soon library-card is-locked">
-        <p class="mlib-soon-mark">Soon</p>
-        <div class="mlib-media library-card-media">
-          <img alt="" hidden/>
-          <span class="mlib-media-fallback">Esa Mujer</span>
-        </div>
-        <div class="library-card-body">
-          <p class="mlib-badge library-card-badge">Coming soon</p>
-          <h3 class="library-card-title" dir="ltr">Esa Mujer Combination</h3>
-          <ul class="mlib-meta library-card-meta"><li>Enrollment is not open</li></ul>
-        </div>
-      </article>
-      <article class="mlib-soon library-card is-locked">
-        <p class="mlib-soon-mark">Soon</p>
-        <div class="mlib-media library-card-media">
-          <img alt="" hidden/>
-          <span class="mlib-media-fallback">Son de Amores</span>
-        </div>
-        <div class="library-card-body">
-          <p class="mlib-badge library-card-badge">Coming soon</p>
-          <h3 class="library-card-title" dir="ltr">Son de Amores Combination</h3>
-          <ul class="mlib-meta library-card-meta"><li>Enrollment is not open</li></ul>
-        </div>
-      </article>
-      <article class="mlib-soon library-card is-locked">
-        <p class="mlib-soon-mark">Soon</p>
-        <div class="mlib-media library-card-media">
-          <img alt="" hidden/>
-          <span class="mlib-media-fallback">Volar Sin Ti</span>
-        </div>
-        <div class="library-card-body">
-          <p class="mlib-badge library-card-badge">Coming soon</p>
-          <h3 class="library-card-title" dir="ltr">Volar Sin Ti Combination</h3>
-          <ul class="mlib-meta library-card-meta"><li>Enrollment is not open</li></ul>
-        </div>
-      </article>
-    </div>
-  </section>
 </main>
 
 <footer class="sl-footer" lang="en" dir="ltr">
@@ -200,7 +144,7 @@
     <div class="sl-footer__main">
       <div class="sl-footer__brand">
         <img alt="Seham Latino — Dance, Love, Grow" class="sl-footer__logo" height="150" src="../img/brand/seham-footer-logo-gold.png" width="243"/>
-        <h2 class="sl-footer__headline">Take up space<br/>Dance your way</h2>
+        <h2 class="sl-footer__headline">Discover yourself<br/>through dance</h2>
         <a class="sl-footer__mail" href="mailto:support@sehamlatino.co">support@sehamlatino.co</a>
         <div class="sl-footer__social">
           <a aria-label="Instagram" href="https://www.instagram.com/sehamlatin/" rel="noopener noreferrer" target="_blank"><svg aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.35" viewBox="0 0 24 24"><rect height="16.8" rx="5" width="16.8" x="3.6" y="3.6"/><circle cx="12" cy="12" r="3.8"/><circle cx="17.2" cy="6.8" fill="currentColor" r="0.85" stroke="none"/></svg></a>

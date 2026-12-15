@@ -54,7 +54,7 @@ export default async function LessonsPage({ searchParams }: { searchParams: Sear
 
   return (
     <>
-      <PageHeader title={t(locale, 'navLessons')} description={t(locale, 'lessonsLead')} />
+      <PageHeader title={t(locale, 'navLessons')} />
 
       <div className="os-stack">
         <FilterBar

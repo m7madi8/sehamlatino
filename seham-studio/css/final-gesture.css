@@ -1,13 +1,14 @@
-/* Final Gesture — load after studio.css and editorial-story.css. Homepage only. */
+/* Final Gesture silk — load after studio.css / editorial-story.css / in-person-chapters.css.
+   Fabric enters from the right edge of the couple chapter — site structure, not a floating sticker. */
+
 .closing-canvas {
-  --gesture-width: min(44vw, 760px);
-  --gesture-height: clamp(90px, 13vw, 210px);
-  --gesture-gap: clamp(20px, 3vw, 52px);
+  --gesture-width: min(52vw, 860px);
+  --gesture-height: clamp(110px, 15vw, 240px);
   position: relative;
   isolation: isolate;
 }
 
-/* Disable only the previous CTA decorations; keep cross-section bridge/hem intact. */
+/* Disable previous CTA decorations; keep cross-section bridge/hem intact. */
 .closing-canvas .closing-silk img {
   display: none !important;
 }
@@ -20,60 +21,77 @@ html[dir] .editorial-story .closing-canvas .closing-silk::after {
   transform: none !important;
 }
 
-.closing-canvas .final-cta {
+.sip .couple {
   position: relative;
   isolation: isolate;
-  padding-top: calc(var(--gesture-height) + var(--gesture-gap));
+  overflow: visible;
+  /* Room for the silk band that bleeds in from the right edge */
+  padding-top: calc(56px + var(--gesture-height) * 0.28);
 }
 
-.closing-canvas .final-cta::before {
+/* Bleed from the viewport’s right edge — enters the page as structure, not a sticker */
+.sip .couple::before {
   content: "";
   position: absolute;
   top: 0;
-  right: 0;
+  /* Reach true viewport right even when .chapter is max-width centered */
+  right: calc((100% - 100vw) / 2);
   left: auto;
   width: var(--gesture-width);
   height: var(--gesture-height);
-  background: url("../assets/silk/cta-final-gesture.webp") right top / contain no-repeat;
+  background-image: url("../assets/silk/cta-final-gesture.webp");
+  background-repeat: no-repeat;
+  background-position: right top;
+  background-size: auto 100%;
   pointer-events: none;
   user-select: none;
-  z-index: 0;
+  z-index: 3;
   transform: none;
 }
 
-.closing-canvas .final-cta .cta-stage {
+.sip .couple .intro,
+.sip .couple-art {
   position: relative;
   z-index: 2;
 }
 
+/* Same physical fabric direction in both languages; no mirrored photography. */
+html[dir="ltr"] .sip .couple::before,
+html[dir="rtl"] .sip .couple::before {
+  right: calc((100% - 100vw) / 2);
+  left: auto;
+  transform: none;
+}
+
 @media (max-width: 1199px) {
   .closing-canvas {
-    --gesture-width: min(70vw, 620px);
-    --gesture-height: clamp(85px, 23vw, 180px);
-    --gesture-gap: clamp(14px, 3vw, 30px);
+    --gesture-width: min(72vw, 640px);
+    --gesture-height: clamp(96px, 22vw, 200px);
   }
 
-  .closing-canvas .final-cta::before {
+  .sip .couple::before {
     background-image: url("../assets/silk/cta-final-gesture-mobile.webp");
   }
 }
 
-@media (max-width: 599px) {
-  .closing-canvas {
-    --gesture-width: 100%;
-    --gesture-height: clamp(90px, 33vw, 196px);
-    --gesture-gap: clamp(12px, 4vw, 22px);
+@media (max-width: 950px) {
+  .sip .couple {
+    padding-top: calc(40px + var(--gesture-height) * 0.3);
   }
 }
 
-/* Same physical fabric direction in both languages; no mirrored photography. */
-.editorial-story .closing-canvas .final-cta {
-  padding-top: calc(var(--gesture-height) + var(--gesture-gap));
-}
+@media (max-width: 650px) {
+  .closing-canvas {
+    --gesture-width: min(96vw, 480px);
+    --gesture-height: clamp(84px, 30vw, 168px);
+  }
 
-html[dir="ltr"] .closing-canvas .final-cta::before,
-html[dir="rtl"] .closing-canvas .final-cta::before {
-  right: 0;
-  left: auto;
-  transform: none;
+  .sip .couple {
+    padding-top: calc(20px + var(--gesture-height) * 0.45);
+  }
+
+  .sip .couple::before {
+    right: calc((100% - 100vw) / 2);
+    opacity: 0.95;
+  }
 }

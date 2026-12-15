@@ -10,6 +10,7 @@ import {
   GIFT_COORDINATION_STATUSES,
   GIFT_FULFILLMENT_MODES,
   GIFT_VOUCHER_STATUSES,
+  GIFT_WHATSAPP_STATUSES,
 } from '@/lib/gift-constants'
 import { auditGiftVoucherStaffChange } from '@/hooks/gift-audit'
 
@@ -19,8 +20,21 @@ export const GiftVouchers: CollectionConfig = {
   admin: {
     group: 'COMMERCE',
     useAsTitle: 'codeSuffix',
-    defaultColumns: ['codeSuffix', 'status', 'giftProduct', 'recipientEmail', 'issuedAt', 'expiresAt'],
-    description: 'Issued gifts — redemption secrets are hashed; never expose raw codes in lists.',
+    defaultColumns: [
+      'giftReference',
+      'status',
+      'giftProduct',
+      'recipientName',
+      'recipientWhatsappE164',
+      'whatsappStatus',
+      'giftOpenedAt',
+      'couponRevealedAt',
+      'redeemedAt',
+      'expiresAt',
+    ],
+    listSearchableFields: ['giftReference', 'codeSuffix', 'recipientEmail', 'senderEmail'],
+    description:
+      'Issued gifts — redemption codes are hashed (and encrypted server-side for the recipient reveal); never exposed in lists.',
   },
   access: {
     create: giftVouchersCreateStaff,
@@ -129,6 +143,77 @@ export const GiftVouchers: CollectionConfig = {
       name: 'commercialSnapshot',
       type: 'json',
       admin: { readOnly: true },
+    },
+
+    // ── Gift delivery pipeline (paid gift → landing page → reveal → redeem) ──────────────
+    {
+      name: 'giftReference',
+      type: 'text',
+      unique: true,
+      index: true,
+      admin: { readOnly: true, description: 'Customer/staff reference (GF-…). Not a secret.' },
+    },
+    { name: 'senderName', type: 'text', admin: { readOnly: true } },
+    { name: 'senderEmail', type: 'email', admin: { readOnly: true } },
+    {
+      name: 'recipientWhatsappE164',
+      type: 'text',
+      index: true,
+      admin: { readOnly: true, description: 'Recipient WhatsApp number (E.164-style, e.g. +972501234567).' },
+    },
+    {
+      name: 'giftTokenHash',
+      type: 'text',
+      unique: true,
+      index: true,
+      admin: { hidden: true, readOnly: true },
+      access: { read: () => false, create: () => false, update: () => false },
+    },
+    {
+      name: 'giftTokenCipher',
+      type: 'text',
+      admin: { hidden: true, readOnly: true },
+      access: { read: () => false, create: () => false, update: () => false },
+    },
+    {
+      name: 'codeCipher',
+      type: 'text',
+      admin: { hidden: true, readOnly: true, description: 'AES-256-GCM envelope of the redemption code.' },
+      access: { read: () => false, create: () => false, update: () => false },
+    },
+    {
+      name: 'giftPageOpenedAt',
+      type: 'date',
+      admin: { readOnly: true, description: 'Recipient first loaded the gift landing page.' },
+    },
+    {
+      name: 'giftOpenedAt',
+      type: 'date',
+      admin: { readOnly: true, description: 'Recipient opened (unwrapped) the gift.' },
+    },
+    {
+      name: 'couponRevealedAt',
+      type: 'date',
+      admin: { readOnly: true, description: 'Recipient revealed the redemption code.' },
+    },
+    {
+      name: 'whatsappStatus',
+      type: 'select',
+      defaultValue: 'pending',
+      options: GIFT_WHATSAPP_STATUSES.map((v) => ({ label: v, value: v })),
+      index: true,
+    },
+    { name: 'whatsappMessageId', type: 'text', admin: { readOnly: true } },
+    { name: 'whatsappSentAt', type: 'date', admin: { readOnly: true } },
+    {
+      name: 'whatsappError',
+      type: 'text',
+      admin: { readOnly: true, description: 'Sanitised provider failure reason (no secrets).' },
+    },
+    {
+      name: 'journeyNote',
+      type: 'textarea',
+      admin: { description: 'Optional staff note about delivery / recipient support.' },
     },
   ],
 }

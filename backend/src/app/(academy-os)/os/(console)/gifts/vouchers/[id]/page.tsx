@@ -51,7 +51,21 @@ export default async function GiftVoucherDetailPage({ params }: { params: Promis
         }
       />
 
-      <div className="os-grid-2 os-grid-main-side">
+      <div className="os-ops">
+        <aside className="os-ops__aside">
+          <GiftVoucherOpsForm
+            voucherId={voucher.id}
+            isManual={MANUAL.has(voucher.fulfillmentMode)}
+            revocable={REVOCABLE.has(voucher.status)}
+            locale={locale}
+            initial={{
+              coordinationStatus: voucher.coordinationStatus ?? 'pending',
+              schedulingNotes: voucher.schedulingNotes || '',
+              serviceScheduledAt: voucher.serviceScheduledAt ?? null,
+            }}
+          />
+        </aside>
+
         <div className="os-stack">
           <SectionPanel title={t(locale, 'voucherDetails')}>
             <dl className="os-kv">
@@ -97,20 +111,6 @@ export default async function GiftVoucherDetailPage({ params }: { params: Promis
             </dl>
           </SectionPanel>
 
-          <GiftVoucherOpsForm
-            voucherId={voucher.id}
-            isManual={MANUAL.has(voucher.fulfillmentMode)}
-            revocable={REVOCABLE.has(voucher.status)}
-            locale={locale}
-            initial={{
-              coordinationStatus: voucher.coordinationStatus ?? 'pending',
-              schedulingNotes: voucher.schedulingNotes || '',
-              serviceScheduledAt: voucher.serviceScheduledAt ?? null,
-            }}
-          />
-        </div>
-
-        <div className="os-stack">
           <SectionPanel title={t(locale, 'orderTimeline')}>
             <dl className="os-kv os-kv--compact">
               {dates

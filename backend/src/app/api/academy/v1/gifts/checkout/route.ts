@@ -1,14 +1,41 @@
-import { jsonError } from '@/lib/api-response'
+import { jsonError, jsonOk } from '@/lib/api-response'
 import { resolveStudentFromRequest } from '@/lib/academy-request'
 import { isDisplayCurrency } from '@/lib/catalog-currency'
+import {
+  formatCheckoutReturnLocaleCookie,
+  parseCheckoutReturnLocale,
+} from '@/lib/checkout-return-locale'
+import { getEnv } from '@/lib/env'
+import { getPayloadInstance } from '@/lib/payload-proxy'
+import { checkPgRateLimit, studentActionRateLimitKey } from '@/lib/rate-limit-pg'
 import { isOriginAllowed } from '@/lib/request-security'
-import { assertGiftCheckoutEligibility } from '@/services/gift-checkout'
+import { rejectClientTamperedPricing } from '@/services/checkout'
+import { attachHostedCheckoutToOrder } from '@/services/checkout-hosted-payment'
 import { CommerceError } from '@/services/commerce-errors'
 import { EntitlementError, assertActiveStudent } from '@/services/entitlement'
-import { rejectClientTamperedPricing } from '@/services/checkout'
-import { getPayloadInstance } from '@/lib/payload-proxy'
+import { createGiftCheckout } from '@/services/gift-checkout'
 
 export const dynamic = 'force-dynamic'
+const PRIVATE_CACHE = 'private, no-store, max-age=0'
+
+type GiftCheckoutRequestBody = {
+  giftSlug?: string
+  currency?: string
+  recipientName?: string
+  recipientWhatsAppCountryCode?: string
+  recipientWhatsAppNationalNumber?: string
+  recipientEmail?: string
+  giftMessage?: string
+  senderName?: string
+  returnLocale?: string
+  checkoutLocale?: string
+  amountMinor?: number
+  totalMinor?: number
+}
+
+function asString(value: unknown): string {
+  return typeof value === 'string' ? value : ''
+}
 
 export async function POST(request: Request) {
   if (!isOriginAllowed(request)) {
@@ -20,40 +47,96 @@ export async function POST(request: Request) {
     return jsonError('Idempotency-Key header is required.', 400, 'idempotency_required')
   }
 
-  const body = (await request.json().catch(() => ({}))) as {
-    giftSlug?: string
-    currency?: string
-    amountMinor?: number
-    recipientName?: string
-    recipientEmail?: string
-    giftMessage?: string
-  }
+  const body = (await request.json().catch(() => ({}))) as GiftCheckoutRequestBody
 
-  if (body.amountMinor !== undefined) {
+  if (body.amountMinor !== undefined || body.totalMinor !== undefined) {
     try {
-      await rejectClientTamperedPricing(body.amountMinor, {} as never)
+      await rejectClientTamperedPricing(body.amountMinor ?? body.totalMinor, {} as never)
     } catch (err) {
       if (err instanceof CommerceError) return jsonError(err.message, err.status, err.code)
       throw err
     }
   }
 
-  const giftSlug = body.giftSlug?.trim().toLowerCase()
-  const currency = body.currency?.trim().toUpperCase()
+  const giftSlug = asString(body.giftSlug).trim().toLowerCase()
+  const currency = asString(body.currency).trim().toUpperCase()
   if (!giftSlug || !currency || !isDisplayCurrency(currency)) {
     return jsonError('Invalid gift checkout request.', 400, 'validation_error')
   }
 
   const payload = await getPayloadInstance()
+
   try {
     const student = await resolveStudentFromRequest(payload, request)
-    await assertActiveStudent(student)
-    await assertGiftCheckoutEligibility(payload, giftSlug, currency)
+    const active = await assertActiveStudent(student)
+
+    const rate = await checkPgRateLimit(
+      studentActionRateLimitKey(active.id, 'gift_checkout'),
+      15,
+      10 * 60 * 1000,
+    )
+    if (!rate.allowed) {
+      return Response.json(
+        { error: 'Too many checkout attempts. Please wait and try again.', code: 'rate_limited' },
+        {
+          status: 429,
+          headers: {
+            'Cache-Control': 'no-store',
+            'Retry-After': String(rate.retryAfterSec ?? 60),
+          },
+        },
+      )
+    }
+
+    const returnLocale = parseCheckoutReturnLocale(body.returnLocale ?? body.checkoutLocale)
+
+    // Validation, idempotent replay, catalog/provider eligibility and order creation all live in
+    // createGiftCheckout; no voucher is issued here — that only happens after verified settlement.
+    const checkout = await createGiftCheckout(payload, active, {
+      giftSlug,
+      currency,
+      recipientName: asString(body.recipientName),
+      recipientWhatsAppCountryCode: asString(body.recipientWhatsAppCountryCode),
+      recipientWhatsAppNationalNumber: asString(body.recipientWhatsAppNationalNumber),
+      recipientEmail: asString(body.recipientEmail) || undefined,
+      giftMessage: asString(body.giftMessage) || undefined,
+      senderName: asString(body.senderName) || undefined,
+      checkoutLocale: returnLocale,
+      idempotencyKey,
+    })
+
+    const hosted = await attachHostedCheckoutToOrder(payload, active, checkout)
+
+    const response = jsonOk(
+      {
+        url: hosted.checkoutUrl,
+        checkoutUrl: hosted.checkoutUrl,
+        orderReference: hosted.orderReference,
+        orderStatus: hosted.orderStatus,
+        paymentStatus: hosted.paymentStatus,
+        fulfillmentStatus: hosted.fulfillmentStatus,
+        currency: hosted.currency,
+        totalMinor: hosted.totalMinor,
+        expiresAt: hosted.expiresAt,
+        paymentProvider: hosted.paymentProvider,
+        checkoutAvailable: hosted.checkoutAvailable,
+      },
+      200,
+      { 'Cache-Control': PRIVATE_CACHE },
+    )
+    response.headers.append('Set-Cookie', formatCheckoutReturnLocaleCookie(returnLocale, getEnv()))
+    return response
   } catch (err) {
-    if (err instanceof EntitlementError) return jsonError(err.message, err.status, err.code)
-    if (err instanceof CommerceError) return jsonError(err.message, err.status, err.code)
+    if (err instanceof EntitlementError) {
+      const res = jsonError(err.message, err.status, err.code)
+      res.headers.set('Cache-Control', PRIVATE_CACHE)
+      return res
+    }
+    if (err instanceof CommerceError) {
+      const res = jsonError(err.message, err.status, err.code, err.details)
+      res.headers.set('Cache-Control', PRIVATE_CACHE)
+      return res
+    }
     throw err
   }
-
-  return jsonError('Unreachable.', 500, 'unexpected')
 }
