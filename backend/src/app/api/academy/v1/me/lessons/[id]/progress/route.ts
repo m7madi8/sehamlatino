@@ -52,11 +52,11 @@ export async function PUT(request: Request, { params }: Params) {
     return jsonError('Invalid JSON body.', 400, 'validation_error')
   }
 
-  if (body.lastPositionSeconds == null) {
-    return jsonError('lastPositionSeconds is required.', 400, 'validation_error')
-  }
   if (!body.clientReportedAt) {
     return jsonError('clientReportedAt is required.', 400, 'validation_error')
+  }
+  if (!body.markCompleted && body.lastPositionSeconds == null) {
+    return jsonError('lastPositionSeconds is required.', 400, 'validation_error')
   }
 
   const payload = await getPayloadInstance()
@@ -71,6 +71,7 @@ export async function PUT(request: Request, { params }: Params) {
       clientReportedAt: body.clientReportedAt,
       playing: body.playing,
       reason: body.reason,
+      markCompleted: body.markCompleted === true,
     })
     return jsonOk({ progress }, 200, { 'Cache-Control': PRIVATE_CACHE, Pragma: 'no-cache' })
   } catch (err) {

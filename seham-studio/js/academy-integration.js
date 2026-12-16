@@ -1354,6 +1354,59 @@
     return `${value}%`;
   }
 
+  const LIB_PROGRESS_CACHE_PREFIX = "seham.libProgress.";
+
+  function readLibProgressCache(slug) {
+    if (!slug) return null;
+    try {
+      const raw = sessionStorage.getItem(LIB_PROGRESS_CACHE_PREFIX + slug);
+      if (!raw) return null;
+      return JSON.parse(raw);
+    } catch {
+      return null;
+    }
+  }
+
+  function writeLibProgressCache(slug, slice) {
+    if (!slug || !slice) return;
+    try {
+      sessionStorage.setItem(
+        LIB_PROGRESS_CACHE_PREFIX + slug,
+        JSON.stringify({ ...slice, cachedAt: Date.now() }),
+      );
+    } catch {
+      /* quota */
+    }
+  }
+
+  function mergeLibProgressIntoOwned(owned) {
+    if (!owned || !owned.length) return owned;
+    return owned.map((row) => {
+      const slug = row.course && row.course.slug;
+      if (!slug) return row;
+      const cached = readLibProgressCache(slug);
+      if (!cached) return row;
+      const api = row.progress || {};
+      const apiDone = api.completedLessonCount || 0;
+      const cachedDone = cached.completedLessonCount || 0;
+      if (cachedDone <= apiDone && typeof api.percentComplete === "number") return row;
+      return {
+        ...row,
+        progress: {
+          ...api,
+          completedLessonCount: Math.max(apiDone, cachedDone),
+          eligibleLessonCount: api.eligibleLessonCount || cached.eligibleLessonCount || 0,
+          percentComplete:
+            cachedDone > apiDone && typeof cached.percentComplete === "number"
+              ? cached.percentComplete
+              : api.percentComplete,
+          continueWatching: api.continueWatching || cached.continueWatching || null,
+          lastWatchedLesson: api.lastWatchedLesson || cached.lastWatchedLesson || null,
+        },
+      };
+    });
+  }
+
   function formatDuration(seconds) {
     if (!seconds || seconds <= 0) return "";
     const h = Math.floor(seconds / 3600);
@@ -1515,8 +1568,20 @@
       lessonEl.hidden = !lesson;
       lessonEl.textContent = lesson;
     }
-    const percent = progress.percentComplete;
-    const hasPercent = typeof percent === "number" && Number.isFinite(percent);
+      const cached = course.slug ? readLibProgressCache(course.slug) : null;
+      const percent =
+        typeof progress.percentComplete === "number" && Number.isFinite(progress.percentComplete)
+          ? progress.percentComplete
+          : cached && typeof cached.percentComplete === "number"
+            ? cached.percentComplete
+            : progress.percentComplete;
+      const completedForLabel =
+        (progress.completedLessonCount || 0) > 0
+          ? progress.completedLessonCount
+          : cached && cached.completedLessonCount
+            ? cached.completedLessonCount
+            : progress.completedLessonCount || 0;
+      const hasPercent = typeof percent === "number" && Number.isFinite(percent);
     if (meter) meter.hidden = !hasPercent;
     if (bar && hasPercent) bar.style.setProperty("--p", `${Math.max(0, Math.min(100, percent))}%`);
     if (label) {
@@ -1526,10 +1591,14 @@
           : typeof course.lessonCount === "number"
             ? course.lessonCount
             : 0;
-      const completed = progress.completedLessonCount || 0;
+      const completed = completedForLabel || 0;
       label.hidden = !(hasPercent || totalLessons > 0);
       const count = totalLessons > 0 ? `${completed}/${totalLessons} ${t("lessons")}` : "";
-      const pct = hasPercent ? `${formatPercent(percent)} ${t("percentComplete")}` : allowWelcome && totalLessons ? `0% ${t("percentComplete")}` : "";
+      const pct = hasPercent
+        ? `${formatPercent(percent)} ${t("percentComplete")}`
+        : allowWelcome && totalLessons && completed === 0
+          ? `0% ${t("percentComplete")}`
+          : "";
       label.textContent = [pct, count].filter(Boolean).join(" · ");
     }
     if (meter && allowWelcome && !hasPercent) {
@@ -1663,7 +1732,13 @@
           typeof progress.percentComplete === "number" && Number.isFinite(progress.percentComplete)
             ? formatPercent(progress.percentComplete)
             : t("progressNotStarted");
-        meta.appendChild(el("li", "", `${done}/${progressTotal} ${t("lessons")} · ${pctLabel}`));
+        const line = el(
+          "li",
+          "",
+          `${pctLabel} ${t("percentComplete")} · ${done}/${progressTotal} ${t("lessons")}`,
+        );
+        line.dataset.progressLine = "1";
+        meta.appendChild(line);
       }
       paintCover(clone, course);
       grid.appendChild(clone);
@@ -1814,7 +1889,7 @@
 
     try {
       const data = await api.getLibrary();
-      const owned = data.library || [];
+      const owned = mergeLibProgressIntoOwned(data.library || []);
       setStatus(status, "", false);
       if (!owned.length) {
         if (empty) empty.hidden = false;
@@ -2008,6 +2083,68 @@
       }
     };
 
+    const refreshAggregatedProgress = async () => {
+      try {
+        const detailed = await api.getCourseProgress(slug);
+        if (!detailed || !detailed.progress) return;
+        courseProgress = detailed.progress;
+        (detailed.progress.lessons || []).forEach((row) => {
+          courseProgressMap.set(row.lessonId, row.completionStatus);
+        });
+        writeLibProgressCache(slug, {
+          completedLessonCount: detailed.progress.completedLessonCount,
+          eligibleLessonCount: detailed.progress.eligibleLessonCount,
+          percentComplete: detailed.progress.percentComplete,
+          continueWatching: detailed.progress.continueWatching,
+          lastWatchedLesson: detailed.progress.lastWatchedLesson,
+        });
+        paintSidebarProgress();
+        paintLessonIndicators();
+      } catch {
+        /* keep local indicators */
+      }
+    };
+
+    const onLessonProgressSaved = (lessonId, progress) => {
+      if (!progress) return;
+      courseProgressMap.set(lessonId, progress.completionStatus || "not_started");
+      paintLessonIndicators();
+      ensureRestartControl(lessonId, progress);
+      ensureMarkCompleteControl(lessonId, progress);
+      if (progress.completionStatus === "completed") void refreshAggregatedProgress();
+    };
+
+    const ensureMarkCompleteControl = (lessonId, progress) => {
+      let bar = document.querySelector("[data-academy-lesson-mark-complete]");
+      if (!bar) {
+        bar = el("div", "academy-lesson-mark-complete");
+        bar.dataset.academyLessonMarkComplete = "1";
+        const copy = document.querySelector(".lesson-preview-copy");
+        if (copy) copy.appendChild(bar);
+      }
+      bar.textContent = "";
+      if (!progress || progress.completionStatus === "completed") {
+        bar.hidden = true;
+        return;
+      }
+      bar.hidden = false;
+      const btn = el("button", "text-link", t("markLessonComplete"));
+      btn.type = "button";
+      btn.addEventListener("click", async () => {
+        btn.disabled = true;
+        try {
+          const res = await api.putLessonProgress(lessonId, {
+            clientReportedAt: new Date().toISOString(),
+            markCompleted: true,
+          });
+          if (res && res.progress) onLessonProgressSaved(lessonId, res.progress);
+        } catch {
+          btn.disabled = false;
+        }
+      });
+      bar.appendChild(btn);
+    };
+
     const ensureRestartControl = (lessonId, progress) => {
       let bar = document.querySelector("[data-academy-lesson-restart]");
       if (!bar) {
@@ -2061,6 +2198,7 @@
         if (prog && prog.progress) {
           lessonProgress = prog.progress;
           ensureRestartControl(lessonId, lessonProgress);
+          ensureMarkCompleteControl(lessonId, lessonProgress);
         }
         let frameRevealed = false;
         const revealFrame = () => {
@@ -2077,6 +2215,7 @@
             api,
             initialProgress: lessonProgress,
             onStatus: () => {},
+            onProgress: (saved) => onLessonProgressSaved(lessonId, saved),
           });
           activeLessonPlayer.mount(data.embedUrl, { onFrameLoad: revealFrame });
           window.setTimeout(revealFrame, 12000);
@@ -2126,6 +2265,7 @@
       });
       if (mine.courseProgress) {
         courseProgress = mine.courseProgress;
+        writeLibProgressCache(slug, mine.courseProgress);
         paintSidebarProgress();
       }
       if (locked) locked.hidden = true;
@@ -2144,6 +2284,7 @@
         .then((detailed) => {
           if (!detailed || !detailed.progress) return;
           courseProgress = detailed.progress;
+          writeLibProgressCache(slug, detailed.progress);
           (detailed.progress.lessons || []).forEach((row) => {
             courseProgressMap.set(row.lessonId, row.completionStatus);
           });

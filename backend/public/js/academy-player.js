@@ -46,6 +46,7 @@
     this.lessonId = options.lessonId
     this.api = options.api
     this.onStatus = options.onStatus || function () {}
+    this.onProgress = options.onProgress || null
     this.iframe = null
     this.player = null
     this.destroyed = false
@@ -108,6 +109,10 @@
       })
       this.player.on("ended", () => {
         this.playing = false
+        if (typeof this.lastDuration === "number" && this.lastDuration > 0) {
+          this.lastPosition = this.lastDuration
+          this.watchedPending += Math.min(WATCH_SAMPLE_CAP_SECONDS, this.lastDuration * 0.05)
+        }
         this._sampleWatch()
         this.persist("ended")
       })
@@ -239,7 +244,10 @@
     this.api
       .putLessonProgress(this.lessonId, body)
       .then((res) => {
-        if (res && res.progress) this.savedProgress = res.progress
+        if (res && res.progress) {
+          this.savedProgress = res.progress
+          if (typeof this.onProgress === "function") this.onProgress(res.progress, reason)
+        }
       })
       .catch(() => {
         /* keep local playback; server remains authoritative on next read */

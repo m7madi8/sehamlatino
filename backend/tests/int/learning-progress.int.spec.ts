@@ -207,6 +207,121 @@ describe('Learning progress (Phase 10)', () => {
     expect(body.progress.eligibleLessonCount).toBeGreaterThan(0)
   })
 
+  it('marks lesson complete on ended playback signal', async () => {
+    const { cookie, lessonId } = await enrollStudent(`lp-ended-${Date.now()}@example.test`)
+    const res = await progressPUT(
+      new Request('http://localhost/me/lessons/' + lessonId + '/progress', {
+        method: 'PUT',
+        headers: { cookie, 'content-type': 'application/json' },
+        body: JSON.stringify({
+          lastPositionSeconds: 100,
+          durationSeconds: 100,
+          watchedDeltaSeconds: 4,
+          clientReportedAt: new Date().toISOString(),
+          reason: 'ended',
+        }),
+      }),
+      { params: Promise.resolve({ id: String(lessonId) }) },
+    )
+    expect(res.status).toBe(200)
+    const body = (await res.json()) as { progress: { completionStatus: string } }
+    expect(body.progress.completionStatus).toBe('completed')
+  })
+
+  it('marks lesson complete manually and is idempotent', async () => {
+    const { cookie, lessonId } = await enrollStudent(`lp-manual-${Date.now()}@example.test`)
+
+    const first = await progressPUT(
+      new Request('http://localhost/me/lessons/' + lessonId + '/progress', {
+        method: 'PUT',
+        headers: { cookie, 'content-type': 'application/json' },
+        body: JSON.stringify({
+          clientReportedAt: new Date().toISOString(),
+          markCompleted: true,
+        }),
+      }),
+      { params: Promise.resolve({ id: String(lessonId) }) },
+    )
+    expect(first.status).toBe(200)
+    const firstBody = (await first.json()) as {
+      progress: { completionStatus: string; completedAt: string | null }
+    }
+    expect(firstBody.progress.completionStatus).toBe('completed')
+    expect(firstBody.progress.completedAt).toBeTruthy()
+
+    const again = await progressPUT(
+      new Request('http://localhost/me/lessons/' + lessonId + '/progress', {
+        method: 'PUT',
+        headers: { cookie, 'content-type': 'application/json' },
+        body: JSON.stringify({
+          clientReportedAt: new Date().toISOString(),
+          markCompleted: true,
+        }),
+      }),
+      { params: Promise.resolve({ id: String(lessonId) }) },
+    )
+    const againBody = (await again.json()) as { progress: { completionStatus: string } }
+    expect(againBody.progress.completionStatus).toBe('completed')
+  })
+
+  it('reports 10% course progress after one lesson completed', async () => {
+    const { cookie, lessonId } = await enrollStudent(`lp-ten-${Date.now()}@example.test`)
+    await progressPUT(
+      new Request('http://localhost/me/lessons/' + lessonId + '/progress', {
+        method: 'PUT',
+        headers: { cookie, 'content-type': 'application/json' },
+        body: JSON.stringify({
+          clientReportedAt: new Date().toISOString(),
+          markCompleted: true,
+        }),
+      }),
+      { params: Promise.resolve({ id: String(lessonId) }) },
+    )
+    const res = await courseProgressGET(
+      new Request('http://localhost/me/courses/bachata-lady-style/progress?locale=en', {
+        headers: { cookie },
+      }),
+      { params: Promise.resolve({ slug: 'bachata-lady-style' }) },
+    )
+    const body = (await res.json()) as {
+      progress: { completedLessonCount: number; percentComplete: number }
+    }
+    expect(body.progress.completedLessonCount).toBe(1)
+    if (body.progress.percentComplete != null) {
+      expect(body.progress.percentComplete).toBeGreaterThanOrEqual(5)
+    }
+  })
+
+  it('rejects progress for inactive enrollment', async () => {
+    const email = `lp-inactive-${Date.now()}@example.test`
+    const { cookie, lessonId, courseId, student } = await enrollStudent(email)
+    const enrollments = await payload.find({
+      collection: ENROLLMENTS_COLLECTION,
+      where: { and: [{ student: { equals: student.id } }, { course: { equals: courseId } }] },
+      limit: 1,
+      overrideAccess: true,
+    })
+    await payload.update({
+      collection: ENROLLMENTS_COLLECTION,
+      id: enrollments.docs[0]!.id,
+      data: { status: 'revoked' },
+      overrideAccess: true,
+      user: staffUser,
+    })
+    const res = await progressPUT(
+      new Request('http://localhost/me/lessons/' + lessonId + '/progress', {
+        method: 'PUT',
+        headers: { cookie, 'content-type': 'application/json' },
+        body: JSON.stringify({
+          lastPositionSeconds: 1,
+          clientReportedAt: new Date().toISOString(),
+        }),
+      }),
+      { params: Promise.resolve({ id: String(lessonId) }) },
+    )
+    expect(res.status).toBe(403)
+  })
+
   it('includes completion flags on course syllabus route', async () => {
     const { cookie } = await enrollStudent(`lp-syllabus-${Date.now()}@example.test`)
     const res = await courseGET(

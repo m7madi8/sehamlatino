@@ -13,7 +13,7 @@ import { courseCoverForCatalog } from '@/lib/catalog-dto'
 import { LESSONS_COLLECTION } from '@/lib/constants'
 import { isLessonAssetPlayable } from '@/lib/lesson-asset-readiness'
 import { findProgressRowsForCourse, lessonVideoRevision } from '@/services/learning-progress'
-import type { ProgressCompletionStatus } from '@/lib/learning-progress-policy'
+import { computeCoursePercentComplete, type ProgressCompletionStatus } from '@/lib/learning-progress-policy'
 
 export const dynamic = 'force-dynamic'
 
@@ -54,7 +54,7 @@ export async function GET(request: Request, { params }: Params) {
 
   const completedCount = [...progressByLesson.values()].filter((s) => s === 'completed').length
     const eligible = lessonDocs.length
-    const percentComplete = eligible > 0 ? Math.round((completedCount / eligible) * 1000) / 10 : null
+    const percentComplete = computeCoursePercentComplete(completedCount, eligible)
 
     return jsonOk(
       {

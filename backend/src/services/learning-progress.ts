@@ -4,6 +4,8 @@ import { LESSON_PROGRESS_COLLECTION, LESSONS_COLLECTION } from '@/lib/constants'
 import {
   LESSON_COMPLETION_THRESHOLD,
   MAX_WATCH_DELTA_SECONDS,
+  completionFromPlaybackEnd,
+  computeCoursePercentComplete,
   type ProgressCompletionStatus,
 } from '@/lib/learning-progress-policy'
 import type { Course, Lesson, LessonProgress } from '@/payload-types'
@@ -214,12 +216,13 @@ export async function getLessonProgressDto(
 }
 
 export type ProgressUpsertBody = {
-  lastPositionSeconds: number
+  lastPositionSeconds?: number
   durationSeconds?: number | null
   watchedDeltaSeconds?: number
   clientReportedAt: string
   playing?: boolean
   reason?: 'heartbeat' | 'pause' | 'ended' | 'seeked' | 'visibility' | 'unload'
+  markCompleted?: boolean
 }
 
 export class ProgressValidationError extends Error {
@@ -231,6 +234,77 @@ export class ProgressValidationError extends Error {
   }
 }
 
+export async function markLessonManuallyCompleted(
+  payload: Payload,
+  studentId: number,
+  lessonId: number,
+  clientReportedAt: string,
+  now = new Date(),
+): Promise<ProgressPublicDto> {
+  const clientAt = new Date(clientReportedAt)
+  if (!Number.isFinite(clientAt.getTime())) {
+    throw new ProgressValidationError('Invalid client timestamp.', 'validation_error')
+  }
+
+  const { lesson, course } = await requireLessonEntitlement(payload, studentId, lessonId, now)
+  const revision = lessonVideoRevision(lesson)
+  const lessonDuration =
+    typeof lesson.durationSeconds === 'number' && lesson.durationSeconds > 0
+      ? lesson.durationSeconds
+      : null
+
+  const existing = await findProgressRow(payload, studentId, lessonId)
+  if (existing?.completionStatus === 'completed' && existing.videoRevision === revision) {
+    return mapProgressDto(existing, lesson)
+  }
+
+  const furthest =
+    existing?.videoRevision === revision
+      ? Math.max(existing.furthestPositionSeconds ?? 0, lessonDuration ?? 0)
+      : lessonDuration ?? 0
+  const lastPos =
+    existing?.videoRevision === revision
+      ? Math.max(existing.lastPositionSeconds ?? 0, lessonDuration ?? furthest)
+      : lessonDuration ?? furthest
+
+  const data = {
+    student: studentId,
+    course: course.id,
+    lesson: lessonId,
+    videoRevision: revision,
+    lastPositionSeconds: lessonDuration != null ? lessonDuration : lastPos,
+    furthestPositionSeconds: lessonDuration != null ? lessonDuration : furthest,
+    watchedSeconds:
+      lessonDuration != null
+        ? Math.max(existing?.watchedSeconds ?? 0, lessonDuration * LESSON_COMPLETION_THRESHOLD)
+        : Math.max(existing?.watchedSeconds ?? 0, furthest),
+    completionStatus: 'completed' as const,
+    completedAt: existing?.completedAt
+      ? toIso(existing.completedAt)
+      : now.toISOString(),
+    firstStartedAt: existing?.firstStartedAt ? toIso(existing.firstStartedAt) : now.toISOString(),
+    lastWatchedAt: now.toISOString(),
+  }
+
+  let saved: LessonProgress
+  if (existing) {
+    saved = (await payload.update({
+      collection: LESSON_PROGRESS_COLLECTION,
+      id: existing.id,
+      data,
+      overrideAccess: true,
+    })) as LessonProgress
+  } else {
+    saved = (await payload.create({
+      collection: LESSON_PROGRESS_COLLECTION,
+      data,
+      overrideAccess: true,
+    })) as LessonProgress
+  }
+
+  return mapProgressDto(saved, lesson)
+}
+
 export async function upsertLessonProgress(
   payload: Payload,
   studentId: number,
@@ -238,6 +312,10 @@ export async function upsertLessonProgress(
   body: ProgressUpsertBody,
   now = new Date(),
 ): Promise<ProgressPublicDto> {
+  if (body.markCompleted === true) {
+    return markLessonManuallyCompleted(payload, studentId, lessonId, body.clientReportedAt, now)
+  }
+
   const lastPosition = parsePositiveSeconds(body.lastPositionSeconds)
   if (lastPosition == null) {
     throw new ProgressValidationError('Invalid playback position.', 'validation_error')
@@ -313,6 +391,18 @@ export async function upsertLessonProgress(
     completionStatus = evaluated.status
     if (evaluated.completedAt) {
       completedAt = evaluated.completedAt.toISOString()
+    }
+    if (
+      completionStatus !== 'completed' &&
+      completionFromPlaybackEnd(body.reason, priorStatus, lastPos, furthest, lessonDuration)
+    ) {
+      if (lessonDuration != null && lessonDuration > 0) {
+        lastPos = lessonDuration
+        furthest = lessonDuration
+        watched = Math.max(watched, lessonDuration * LESSON_COMPLETION_THRESHOLD)
+      }
+      completionStatus = 'completed'
+      completedAt = now.toISOString()
     }
   } else if (revisionChanged && priorStatus === 'completed') {
     completionStatus = 'completed'
@@ -433,7 +523,7 @@ export async function getCourseProgressSummary(
   })
 
   const eligible = lessons.length
-  const percentComplete = eligible > 0 ? Math.round((completed / eligible) * 1000) / 10 : null
+  const percentComplete = computeCoursePercentComplete(completed, eligible)
 
   let lastWatchedRow: LessonProgress | null = null
   for (const row of progressRows as LessonProgress[]) {
