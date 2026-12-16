@@ -2,6 +2,7 @@
  * Idempotent catalog import from approved static site copy (Phase 04).
  * Run: npm run seed:catalog
  * Does not overwrite existing course/lesson records (skips when slug exists).
+ * Production-safe: only seeds `bachata-lady-style` (published + private). No other courses.
  */
 import 'dotenv/config'
 
@@ -67,7 +68,7 @@ async function main() {
         courseType: 'online_program',
         instructor: 'Seham Latino',
         status: 'published',
-        visibility: 'public',
+        visibility: 'private',
         purchasable: false,
         featured: true,
         sortOrder: 10,
@@ -124,76 +125,6 @@ async function main() {
     }
 
     console.log(`[seed] Created "${BACHATA_SLUG}" with ${LESSONS_AR.length} lessons (no Bunny video IDs).`)
-  }
-
-  const comingSoon = [
-    {
-      slug: 'esa-mujer-combination',
-      titleAr: 'Esa Mujer Combination',
-      titleEn: 'Esa Mujer Combination',
-      level: 'advanced' as const,
-    },
-    {
-      slug: 'son-de-amores-combination',
-      titleAr: 'Son de Amores Combination',
-      titleEn: 'Son de Amores Combination',
-      level: 'advanced' as const,
-    },
-  ]
-
-  for (const entry of comingSoon) {
-    const found = await payload.find({
-      collection: 'courses',
-      where: { slug: { equals: entry.slug } },
-      limit: 1,
-      overrideAccess: true,
-    })
-    if (found.docs[0]) {
-      console.log(`[seed] Course "${entry.slug}" already exists — skipping.`)
-      continue
-    }
-
-    const course = await payload.create({
-      collection: 'courses',
-      locale: 'ar',
-      data: {
-        slug: entry.slug,
-        title: entry.titleAr,
-        shortDescription: 'قريباً في أكاديمية سهام لاتينو.',
-        level: entry.level,
-        courseType: 'combination',
-        status: 'coming_soon',
-        visibility: 'public',
-        purchasable: false,
-        featured: false,
-        sortOrder: entry.slug.startsWith('esa') ? 20 : 30,
-        pricing: [],
-        accessDuration: { kind: 'calendar_months', value: 12 },
-      },
-      overrideAccess: true,
-    })
-
-    await payload.update({
-      collection: 'courses',
-      id: course.id,
-      locale: 'en',
-      data: {
-        title: entry.titleEn,
-        shortDescription: 'Coming soon to the Seham Latino Academy.',
-      },
-      overrideAccess: true,
-    })
-
-    console.log(`[seed] Created coming-soon course "${entry.slug}".`)
-  }
-
-  const settings = await payload.findGlobal({ slug: 'academy-settings', overrideAccess: true })
-  if (!settings?.academyName) {
-    await payload.updateGlobal({
-      slug: 'academy-settings',
-      data: { academyName: 'Seham Latino' },
-      overrideAccess: true,
-    })
   }
 
   console.log('[seed] Catalog import finished.')

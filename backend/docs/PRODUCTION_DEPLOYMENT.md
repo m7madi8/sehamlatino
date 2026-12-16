@@ -79,7 +79,7 @@ Schedule every 1–5 minutes on the same network as PostgreSQL.
 
 - [ ] Managed PostgreSQL + `sslmode=require` if provider requires SSL
 - [ ] `APP_ENV=production`, `TRUSTED_ORIGINS` includes www + admin hosts
-- [ ] `MEDIA_STORAGE_MODE=s3` + R2/S3 bucket
+- [ ] Static catalog covers under `public/img/course/` (see `static-marketing-assets.ts`)
 - [ ] `EMAIL_PROVIDER=resend` + verified domain
 - [ ] `NOTIFICATION_WORKER_SECRET` + cron
 - [ ] Vercel rewrites merged with verified upstream

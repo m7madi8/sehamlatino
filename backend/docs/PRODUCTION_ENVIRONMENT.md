@@ -2,12 +2,12 @@
 
 ## Environment tiers
 
-| `APP_ENV` | Purpose | Cookie `Secure` | Origin policy | Media default |
-|-----------|---------|-----------------|---------------|---------------|
-| `development` | Local engineering | off | relaxed without `Origin` | `local` |
-| `test` | CI / Vitest / Playwright | off | relaxed without `Origin` | `local` |
-| `staging` | Pre-production mirror | on | strict allowlist | `s3` required |
-| `production` | Live academy | on | strict allowlist | `s3` required |
+| `APP_ENV` | Purpose | Cookie `Secure` | Origin policy |
+|-----------|---------|-----------------|---------------|
+| `development` | Local engineering | off | relaxed without `Origin` |
+| `test` | CI / Vitest / Playwright | off | relaxed without `Origin` |
+| `staging` | Pre-production mirror | on | strict allowlist |
+| `production` | Live academy | on | strict allowlist |
 
 Validated in `backend/src/lib/env.ts`. Staging and production invoke `assertProductionSafeEnv()` (`backend/src/lib/production-validation.ts`).
 
@@ -22,7 +22,6 @@ On Vercel, leave `DATABASE_POOL_MAX` unset (one connection per serverless instan
 ## Staging / production mandatory
 
 - `GIFT_CODE_PEPPER` (min 16 chars)
-- `MEDIA_STORAGE_MODE=s3` with `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`
 - `EMAIL_PROVIDER=resend` with `EMAIL_API_KEY` and `EMAIL_FROM`
 - Non-development `DATABASE_URL` (dev Docker markers rejected)
 

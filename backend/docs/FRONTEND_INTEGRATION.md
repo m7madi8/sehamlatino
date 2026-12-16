@@ -26,7 +26,7 @@ Vercel (or CDN) can proxy `/api/*` to the backend origin so cookies use one site
 
 ## API namespace
 
-- Payload core: `/api/users`, `/api/media`, `/api/graphql`
+- Payload core: `/api/users`, `/api/graphql` (no media uploads — catalog covers are static under `public/`)
 - Operations: `/api/health`, `/api/ready`
 - Academy business (future): `/api/academy/v1/*`
 
