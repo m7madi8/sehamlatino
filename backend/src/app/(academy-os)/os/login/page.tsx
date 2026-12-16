@@ -1,4 +1,3 @@
-import Image from 'next/image'
 import { redirect } from 'next/navigation'
 
 import { getAdminSession, getOsLocale } from '@/academy-os/auth/session'
@@ -21,16 +20,11 @@ export default async function AcademyOsLoginPage() {
       </div>
       <main className="os-login__main">
         <div className="os-login__card">
-          <Image
-            className="os-login__mobile-logo"
-            src="/brand/seham-logo-ink.png"
-            alt="Seham Latino Academy"
-            width={71}
-            height={44}
-            priority
-          />
-          <p className="os-login__kicker">{t(locale, 'loginProduct')}</p>
-          <h1 className="os-login__title">{t(locale, 'loginTitle')}</h1>
+          <div className="os-login__brand">
+            <span className="os-login__logo" role="img" aria-label="Seham Latino" />
+            <p className="os-login__kicker">{t(locale, 'loginProduct')}</p>
+            <h1 className="os-login__title">{t(locale, 'loginTitle')}</h1>
+          </div>
           <LoginForm locale={locale} />
         </div>
       </main>

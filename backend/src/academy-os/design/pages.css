@@ -381,11 +381,27 @@
   width: 100%;
 }
 
-.os-login__mobile-logo {
+.os-login__brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+
+.os-login__logo {
   display: block;
-  height: 44px;
-  width: auto;
-  margin-bottom: var(--os-space-8);
+  width: 168px;
+  height: 104px;
+  margin-bottom: var(--os-space-6);
+  background-color: #672f2b;
+  -webkit-mask-image: url('/brand/seham-logo-ink.png');
+  mask-image: url('/brand/seham-logo-ink.png');
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
 }
 
 .os-login__kicker {
