@@ -18,6 +18,7 @@ import {
   applyVerifiedPaymentSettlement,
   recordExpiredOrderGatewayPayment,
 } from '@/services/commerce-payment-settlement'
+import { ensureCommercePurchaseEmails } from '@/services/commerce-order-notifications'
 import {
   fulfillCommerceOrderAfterSettlement,
   purchaseEnrollmentSourceReference,
@@ -136,7 +137,9 @@ describe('Commerce order fulfillment (Phase 2B)', { timeout: 120_000 }, () => {
       where: {
         or: [
           { eventReference: { equals: `order_confirmation:${orderReference}` } },
+          { eventReference: { equals: `course_access_granted:${orderReference}` } },
           { eventReference: { equals: `payment_confirmation:${orderReference}` } },
+          { eventReference: { equals: `invoice_email:${orderReference}` } },
         ],
       },
       limit: 10,
@@ -203,7 +206,20 @@ describe('Commerce order fulfillment (Phase 2B)', { timeout: 120_000 }, () => {
     const outbox = await commerceOutboxForOrder(checkout.orderReference)
     expect(outbox.totalDocs).toBe(2)
     const types = outbox.docs.map((d) => d.notificationType).sort()
-    expect(types).toEqual(['order_confirmation', 'payment_confirmation'])
+    expect(types).toEqual(['course_access_granted', 'order_confirmation'])
+    const receipt = outbox.docs.find((d) => d.notificationType === 'order_confirmation')
+    const summary = receipt?.payloadSummary as {
+      invoiceNumber?: string
+      invoiceUrl?: string
+      amountMinor?: number
+      orderReference?: string
+    }
+    expect(summary?.orderReference).toBe(checkout.orderReference)
+    expect(summary?.invoiceNumber).toMatch(/^INV-/)
+    expect(summary?.invoiceUrl).toContain('/invoices/')
+    expect(summary?.amountMinor).toBe(11000)
+    expect(outbox.docs.some((d) => d.notificationType === 'payment_confirmation')).toBe(false)
+    expect(outbox.docs.some((d) => d.notificationType === 'invoice_email')).toBe(false)
   })
 
   it('does not enqueue commerce emails when settlement is missing', async () => {
@@ -222,6 +238,18 @@ describe('Commerce order fulfillment (Phase 2B)', { timeout: 120_000 }, () => {
     expect(outbox.totalDocs).toBe(0)
   })
 
+  it('does not send course access before entitlement is granted', async () => {
+    const course = await createCommerceReadyCourse('access-wait')
+    const student = await createStudent('access-wait')
+    const { checkout } = await settledCheckout(student, course)
+
+    await ensureCommercePurchaseEmails(payload, checkout.orderReference, undefined, {
+      accessGranted: false,
+    })
+    const outbox = await commerceOutboxForOrder(checkout.orderReference)
+    expect(outbox.docs.map((d) => d.notificationType)).toEqual(['order_confirmation'])
+  })
+
   it('recreates missing outbox on already_fulfilled retry without duplicates', async () => {
     const course = await createCommerceReadyCourse('outbox-retry')
     const student = await createStudent('outbox-retry')
@@ -235,15 +263,19 @@ describe('Commerce order fulfillment (Phase 2B)', { timeout: 120_000 }, () => {
 
     await payload.delete({
       collection: NOTIFICATION_OUTBOX_COLLECTION,
-      id: before.docs.find((d) => d.notificationType === 'order_confirmation')!.id,
+      id: before.docs.find((d) => d.notificationType === 'course_access_granted')!.id,
       overrideAccess: true,
     })
 
     const retry = await fulfillCommerceOrderAfterSettlement(payload, checkout.orderReference)
     expect(retry.outcome).toBe('already_fulfilled')
+    const reloaded = await fulfillCommerceOrderAfterSettlement(payload, checkout.orderReference)
+    expect(reloaded.outcome).toBe('already_fulfilled')
 
     const after = await commerceOutboxForOrder(checkout.orderReference)
     expect(after.totalDocs).toBe(2)
+    expect(after.docs.filter((d) => d.notificationType === 'course_access_granted')).toHaveLength(1)
+    expect(after.docs.filter((d) => d.notificationType === 'order_confirmation')).toHaveLength(1)
   })
 
   it('uses checkout locale snapshot on commerce notifications', async () => {

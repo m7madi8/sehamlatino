@@ -5,6 +5,7 @@ import { POST as checkoutPOST } from '@/app/api/academy/v1/checkout/sessions/rou
 import {
   COURSES_COLLECTION,
   ENROLLMENTS_COLLECTION,
+  NOTIFICATION_OUTBOX_COLLECTION,
   ORDERS_COLLECTION,
   PAYMENTS_COLLECTION,
   PROMO_CODES_COLLECTION,
@@ -287,6 +288,28 @@ describe('Promo checkout (MOHAMED100 path)', { timeout: 120_000 }, () => {
     expect(library.status).toBe(200)
     const libraryBody = (await library.json()) as { library: { course: { slug: string } }[] }
     expect(libraryBody.library.some((row) => row.course.slug === course.slug)).toBe(true)
+
+    const outbox = await payload.find({
+      collection: NOTIFICATION_OUTBOX_COLLECTION,
+      where: {
+        or: [
+          { eventReference: { equals: `order_confirmation:${body.orderReference}` } },
+          { eventReference: { equals: `course_access_granted:${body.orderReference}` } },
+          { eventReference: { equals: `payment_confirmation:${body.orderReference}` } },
+          { eventReference: { equals: `invoice_email:${body.orderReference}` } },
+        ],
+      },
+      limit: 10,
+      overrideAccess: true,
+    })
+    expect(outbox.docs.map((doc) => doc.notificationType).sort()).toEqual([
+      'course_access_granted',
+      'order_confirmation',
+    ])
+    const receipt = outbox.docs.find((doc) => doc.notificationType === 'order_confirmation')
+    const summary = receipt?.payloadSummary as { amountMinor?: number; discountMinor?: number }
+    expect(summary?.amountMinor).toBe(0)
+    expect(summary?.discountMinor).toBe(33500)
   })
 
   it('allows one redemption per student', async () => {

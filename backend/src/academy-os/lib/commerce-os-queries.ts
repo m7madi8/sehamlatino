@@ -64,6 +64,7 @@ export async function loadOrderNotifications(payload: Payload, orderReference: s
   const prefix = `order_confirmation:${orderReference}`
   const paymentRef = `payment_confirmation:${orderReference}`
   const invoiceRef = `invoice_email:${orderReference}`
+  const accessRef = `course_access_granted:${orderReference}`
 
   return payload.find({
     collection: NOTIFICATION_OUTBOX_COLLECTION,
@@ -72,6 +73,7 @@ export async function loadOrderNotifications(payload: Payload, orderReference: s
         { eventReference: { equals: prefix } },
         { eventReference: { equals: paymentRef } },
         { eventReference: { equals: invoiceRef } },
+        { eventReference: { equals: accessRef } },
       ],
     },
     sort: '-createdAt',

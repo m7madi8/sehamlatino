@@ -185,17 +185,28 @@ describe('Phase 2F — commerce operations', { timeout: 120_000 }, () => {
     })
     expect(invoices.docs.length).toBe(1)
     const inv = invoices.docs[0]!
+    const token = inv.accessToken
     expect(inv.invoiceNumber).toMatch(/^INV-/)
 
-    const outbox = await payload.find({
+    const separateInvoice = await payload.find({
       collection: NOTIFICATION_OUTBOX_COLLECTION,
       where: { eventReference: { equals: `invoice_email:${checkout.orderReference}` } },
       limit: 1,
       overrideAccess: true,
     })
-    expect(outbox.docs.length).toBe(1)
+    expect(separateInvoice.docs.length).toBe(0)
 
-    const token = inv.accessToken
+    const receipt = await payload.find({
+      collection: NOTIFICATION_OUTBOX_COLLECTION,
+      where: { eventReference: { equals: `order_confirmation:${checkout.orderReference}` } },
+      limit: 1,
+      overrideAccess: true,
+    })
+    expect(receipt.docs.length).toBe(1)
+    const summary = receipt.docs[0]?.payloadSummary as { invoiceNumber?: string; invoiceUrl?: string }
+    expect(summary?.invoiceNumber).toBe(inv.invoiceNumber)
+    expect(summary?.invoiceUrl).toContain(token)
+
     const res = await invoiceGET(new Request(buildCommerceInvoicePublicUrl(token)), {
       params: Promise.resolve({ token }),
     })

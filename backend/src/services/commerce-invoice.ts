@@ -42,6 +42,7 @@ export type EnsureCommerceInvoiceResult =
 export async function ensureCommerceInvoiceAfterSettlement(
   payload: Payload,
   orderReference: string,
+  options?: { enqueueEmail?: boolean },
 ): Promise<EnsureCommerceInvoiceResult> {
   const rows = await payload.find({
     collection: ORDERS_COLLECTION,
@@ -113,7 +114,9 @@ export async function ensureCommerceInvoiceAfterSettlement(
   }
 
   const invoiceUrl = buildCommerceInvoicePublicUrl(accessToken ?? invoice.accessToken ?? '')
-  if (customerEmail && invoiceUrl) {
+  const courseOrder = order.items?.[0]?.productType === 'online_course'
+  const shouldEmail = options?.enqueueEmail ?? !courseOrder
+  if (shouldEmail && customerEmail && invoiceUrl) {
     await enqueueInvoiceEmail(payload, {
       orderReference,
       recipient: customerEmail,

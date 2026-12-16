@@ -187,6 +187,69 @@ describe('Email templates', () => {
     expect(result.email.html).not.toContain('gmail.com')
   })
 
+  it('paid order receipt confirms collection and keeps the invoice link', () => {
+    const result = renderNotificationEmail(
+      'order_confirmation',
+      'en',
+      {
+        customerName: 'Sam',
+        courseTitle: 'Bachata',
+        orderReference: 'SEA-1',
+        invoiceNumber: 'INV-1',
+        invoiceUrl: 'https://www.sehamlatino.co/api/academy/v1/invoices/token',
+        amountMinor: 500,
+        discountMinor: 100,
+        currency: 'ILS',
+      },
+      { allowedOrigins: origins },
+    )
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.email.html).toContain('payment was received')
+    expect(result.email.html).toContain('INV-1')
+    expect(result.email.html).toContain('SEA-1')
+    expect(result.email.html).toContain('/invoices/token')
+    expect(result.email.html).toContain('Discount')
+  })
+
+  it('fully discounted order receipt does not claim a collected amount', () => {
+    const result = renderNotificationEmail(
+      'order_confirmation',
+      'ar',
+      {
+        orderReference: 'SEA-0',
+        amountMinor: 0,
+        discountMinor: 33500,
+        currency: 'ILS',
+        invoiceNumber: 'INV-0',
+        invoiceUrl: 'https://www.sehamlatino.co/api/academy/v1/invoices/free',
+      },
+      { allowedOrigins: origins },
+    )
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.email.html).toContain('لم يتم تحصيل أي مبلغ')
+    expect(result.email.html).not.toContain('تم تأكيد الدفع واستلام المبلغ')
+    expect(result.email.html).toContain('INV-0')
+  })
+
+  it('course access email is separate from the receipt', () => {
+    const result = renderNotificationEmail(
+      'course_access_granted',
+      'en',
+      {
+        courseTitle: 'Bachata',
+        libraryUrl: 'https://www.sehamlatino.co/en/library.html',
+      },
+      { allowedOrigins: origins },
+    )
+    expect(result.ok).toBe(true)
+    if (!result.ok) return
+    expect(result.email.html).toContain('access to')
+    expect(result.email.html).toContain('/en/library.html')
+    expect(result.email.html).not.toContain('Amount collected')
+  })
+
   it('payment confirmation requires settlement fields', () => {
     const incomplete = renderNotificationEmail(
       'payment_confirmation',

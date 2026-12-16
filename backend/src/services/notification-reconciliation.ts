@@ -85,15 +85,21 @@ export async function reconcileCommercePurchaseNotifications(
       where: {
         or: [
           { eventReference: { equals: `order_confirmation:${ref}` } },
-          { eventReference: { equals: `payment_confirmation:${ref}` } },
+          { eventReference: { equals: `course_access_granted:${ref}` } },
         ],
       },
       limit: 2,
       overrideAccess: true,
     })
-    if (confirmations.totalDocs >= 2) continue
+    const receipt = confirmations.docs.find((doc) => doc.notificationType === 'order_confirmation')
+    const access = confirmations.docs.find((doc) => doc.notificationType === 'course_access_granted')
+    const legacyReceipt = receipt?.payloadSummary as { libraryUrl?: string; invoiceUrl?: string } | undefined
+    const legacyCourseEmail = Boolean(legacyReceipt?.libraryUrl && !legacyReceipt.invoiceUrl)
+    if (receipt && (access || legacyCourseEmail)) continue
 
-    const result = await ensureCommercePurchaseEmails(payload, ref)
+    const result = await ensureCommercePurchaseEmails(payload, ref, undefined, {
+      accessGranted: !access && !legacyCourseEmail,
+    })
     if (result.enqueued) repaired += 1
   }
   return repaired

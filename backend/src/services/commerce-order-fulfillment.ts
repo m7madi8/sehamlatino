@@ -457,24 +457,11 @@ export async function fulfillCommerceOrderAfterSettlement(
     }
 
     if (tx.outcome === 'fulfilled' || tx.outcome === 'already_fulfilled') {
-      try {
-        await ensureCommercePurchaseEmails(payload, orderReference)
-      } catch (err) {
-        payload.logger.error({
-          msg: 'commerce_purchase_email_enqueue_failed',
-          orderReference,
-          error: err instanceof Error ? err.message : 'unknown',
-        })
-      }
-      try {
-        await ensureCommerceInvoiceAfterSettlement(payload, orderReference)
-      } catch (err) {
-        payload.logger.error({
-          msg: 'commerce_invoice_issue_failed',
-          orderReference,
-          error: err instanceof Error ? err.message : 'unknown',
-        })
-      }
+      const accessGranted =
+        tx.outcome === 'fulfilled' || (tx.outcome === 'already_fulfilled' && tx.enrollmentId != null)
+      await notifySettledCoursePurchase(payload, orderReference, accessGranted)
+    } else if (tx.outcome === 'skipped' && tx.reason === 'already_enrolled_other_source') {
+      await notifySettledCoursePurchase(payload, orderReference, false)
     }
 
     return tx
@@ -490,8 +477,39 @@ export async function fulfillCommerceOrderAfterSettlement(
     } catch {
       /* best effort */
     }
+    try {
+      await notifySettledCoursePurchase(payload, orderReference, false)
+    } catch {
+      /* receipt must not mask the fulfillment failure */
+    }
     const orderId = await resolveOrderId(payload, orderReference)
     return { outcome: 'failed', orderId: orderId ?? 0, message }
+  }
+}
+
+/** Receipt always; course email only when this purchase actually granted access. */
+async function notifySettledCoursePurchase(
+  payload: Payload,
+  orderReference: string,
+  accessGranted: boolean,
+): Promise<void> {
+  try {
+    await ensureCommerceInvoiceAfterSettlement(payload, orderReference, { enqueueEmail: false })
+  } catch (err) {
+    payload.logger.error({
+      msg: 'commerce_invoice_issue_failed',
+      orderReference,
+      error: err instanceof Error ? err.message : 'unknown',
+    })
+  }
+  try {
+    await ensureCommercePurchaseEmails(payload, orderReference, undefined, { accessGranted })
+  } catch (err) {
+    payload.logger.error({
+      msg: 'commerce_purchase_email_enqueue_failed',
+      orderReference,
+      error: err instanceof Error ? err.message : 'unknown',
+    })
   }
 }
 

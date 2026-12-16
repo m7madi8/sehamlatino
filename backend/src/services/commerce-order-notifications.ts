@@ -1,10 +1,11 @@
 import type { Payload } from 'payload'
 
-import { ORDERS_COLLECTION } from '@/lib/constants'
+import { COMMERCE_INVOICES_COLLECTION, ORDERS_COLLECTION } from '@/lib/constants'
 import { getEnv } from '@/lib/env'
 import type { DisplayCurrency } from '@/lib/catalog-currency'
 import { isDisplayCurrency } from '@/lib/catalog-currency'
 import { resolveStudentOrderPaymentState } from '@/lib/student-order-payment-state'
+import { buildCommerceInvoicePublicUrl } from '@/services/commerce-invoice'
 import { enqueueNotification } from '@/services/transactional-email'
 
 type CustomerSnapshot = {
@@ -35,13 +36,15 @@ export function resolveCommerceNotificationLocale(
 }
 
 /**
- * Idempotent purchase emails — safe after first `fulfilled` or on `already_fulfilled` retry.
+ * Idempotent course-purchase emails. Safe on webhook, return-page, and checkout replay.
+ * The receipt is one message. Course access is a second message, and only after entitlement exists.
  * Requires verified settlement; does not mutate payment or enrollment.
  */
 export async function ensureCommercePurchaseEmails(
   payload: Payload,
   orderReference: string,
   localeOverride?: 'ar' | 'en',
+  options?: { accessGranted?: boolean },
 ): Promise<{ enqueued: boolean; reason?: string }> {
   const rows = await payload.find({
     collection: ORDERS_COLLECTION,
@@ -72,6 +75,20 @@ export async function ensureCommercePurchaseEmails(
   const courseTitle = line?.titleSnapshot
   const courseSlug = line?.slugSnapshot
   const customerName = customerDisplayName(snapshot)
+  const currency = order.currency
+  const displayCurrency = currency && isDisplayCurrency(currency) ? (currency as DisplayCurrency) : undefined
+
+  const invoice = await payload.find({
+    collection: COMMERCE_INVOICES_COLLECTION,
+    where: { order: { equals: order.id } },
+    limit: 1,
+    depth: 0,
+    overrideAccess: true,
+  })
+  const invoiceDoc = invoice.docs[0]
+  const invoiceUrl = invoiceDoc?.accessToken
+    ? buildCommerceInvoicePublicUrl(invoiceDoc.accessToken)
+    : undefined
 
   await enqueueNotification(payload, {
     eventReference: `order_confirmation:${orderReference}`,
@@ -82,25 +99,25 @@ export async function ensureCommercePurchaseEmails(
       customerName,
       courseTitle,
       orderReference,
-      libraryUrl: libraryUrlForCourse(courseSlug, locale),
+      invoiceNumber: invoiceDoc?.invoiceNumber,
+      invoiceUrl,
+      amountMinor: typeof order.totalMinor === 'number' ? order.totalMinor : undefined,
+      discountMinor: typeof order.discountMinor === 'number' ? order.discountMinor : undefined,
+      currency: displayCurrency,
     },
   })
 
-  const totalMinor = order.totalMinor
-  const currency = order.currency
-  if (typeof totalMinor === 'number' && currency && isDisplayCurrency(currency)) {
+  if (options?.accessGranted) {
     await enqueueNotification(payload, {
-      eventReference: `payment_confirmation:${orderReference}`,
-      notificationType: 'payment_confirmation',
+      eventReference: `course_access_granted:${orderReference}`,
+      notificationType: 'course_access_granted',
       recipient: email,
       locale,
       payloadSummary: {
         customerName,
+        courseTitle,
         orderReference,
-        amountMinor: totalMinor,
-        currency: currency as DisplayCurrency,
-        productTitle: courseTitle,
-        paidAt: order.paidAt ?? new Date().toISOString(),
+        libraryUrl: libraryUrlForCourse(courseSlug, locale),
       },
     })
   }

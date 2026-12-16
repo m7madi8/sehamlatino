@@ -2,6 +2,7 @@ import { invoiceEmailTemplate } from '@/email/templates/invoice-email'
 import { giftDeliveryTemplate } from '@/email/templates/gift-delivery'
 import { giftPurchaseConfirmationTemplate } from '@/email/templates/gift-purchase-confirmation'
 import { giftRedemptionTemplate } from '@/email/templates/gift-redemption'
+import { courseAccessGrantedTemplate } from '@/email/templates/course-access-granted'
 import { orderConfirmationTemplate } from '@/email/templates/order-confirmation'
 import { paymentConfirmationTemplate } from '@/email/templates/payment-confirmation'
 import {
@@ -97,12 +98,11 @@ export function renderNotificationEmail(
           customerRejectionReason: payload.customerRejectionReason as string | undefined,
         }),
       }
-    case 'order_confirmation':
-      return {
-        ok: true,
-        email: orderConfirmationTemplate(locale, payload, ctx.allowedOrigins),
-      }
-    case 'course_access_granted':
+    case 'order_confirmation': {
+      const currency =
+        typeof payload.currency === 'string' && isDisplayCurrency(payload.currency)
+          ? payload.currency
+          : undefined
       return {
         ok: true,
         email: orderConfirmationTemplate(
@@ -111,6 +111,24 @@ export function renderNotificationEmail(
             customerName: payload.customerName as string | undefined,
             courseTitle: payload.courseTitle as string | undefined,
             orderReference: payload.orderReference as string | undefined,
+            invoiceNumber: payload.invoiceNumber as string | undefined,
+            invoiceUrl: payload.invoiceUrl as string | undefined,
+            amountMinor: typeof payload.amountMinor === 'number' ? payload.amountMinor : undefined,
+            discountMinor: typeof payload.discountMinor === 'number' ? payload.discountMinor : undefined,
+            currency,
+          },
+          ctx.allowedOrigins,
+        ),
+      }
+    }
+    case 'course_access_granted':
+      return {
+        ok: true,
+        email: courseAccessGrantedTemplate(
+          locale,
+          {
+            customerName: payload.customerName as string | undefined,
+            courseTitle: payload.courseTitle as string | undefined,
             libraryUrl: payload.libraryUrl as string | undefined,
           },
           ctx.allowedOrigins,
