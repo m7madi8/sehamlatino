@@ -1895,6 +1895,35 @@
     let entitlement = null;
     let lessons = [];
     let courseProgress = null;
+    const mediaFrame = document.querySelector(".lesson-preview-media");
+    const signedIn = document.body.classList.contains("is-signed-in");
+    document.body.classList.add("is-lesson-resolving");
+
+    const endResolving = () => {
+      document.body.classList.remove("is-lesson-resolving");
+    };
+
+    const beginEntitledLoading = () => {
+      if (locked) locked.hidden = true;
+      if (mediaFrame) mediaFrame.classList.add("is-lesson-loading");
+      if (playerHost) {
+        playerHost.hidden = false;
+        playerHost.classList.add("is-loading");
+      }
+      setStatus(status, t("lessonPreparing"), false);
+    };
+
+    const showSignInGate = () => {
+      if (mediaFrame) mediaFrame.classList.remove("is-lesson-loading");
+      if (playerHost) {
+        playerHost.classList.remove("is-loading");
+        playerHost.hidden = true;
+      }
+      setStatus(status, "", false);
+      if (locked) locked.hidden = false;
+    };
+
+    if (signedIn) beginEntitledLoading();
 
     const paintSidebarProgress = () => {
       const sub = document.querySelector(".lesson-sidebar p");
@@ -2006,17 +2035,18 @@
       playerHost.classList.add("is-loading");
       playerHost.hidden = false;
       if (locked) locked.hidden = true;
+      if (mediaFrame) mediaFrame.classList.add("is-lesson-loading");
+      setStatus(status, t("lessonPreparing"), false);
       let lessonProgress = null;
       try {
-        const prog = await api.getLessonProgress(lessonId);
-        lessonProgress = prog.progress;
-        ensureRestartControl(lessonId, lessonProgress);
-      } catch {
-        /* progress optional until entitled */
-      }
-      try {
-        const data = await api.getPlayback(lessonId);
-        playerHost.classList.remove("is-loading");
+        const [prog, data] = await Promise.all([
+          api.getLessonProgress(lessonId).catch(() => null),
+          api.getPlayback(lessonId),
+        ]);
+        if (prog && prog.progress) {
+          lessonProgress = prog.progress;
+          ensureRestartControl(lessonId, lessonProgress);
+        }
         const PlayerCtor = window.SehamLessonPlayer;
         if (PlayerCtor) {
           activeLessonPlayer = new PlayerCtor(playerHost, {
@@ -2029,16 +2059,20 @@
         } else {
           const iframe = document.createElement("iframe");
           iframe.src = data.embedUrl;
-          iframe.loading = "lazy";
+          iframe.loading = "eager";
           iframe.allow =
             "accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture;";
           iframe.allowFullscreen = true;
           playerHost.appendChild(iframe);
         }
+        playerHost.classList.remove("is-loading");
+        if (mediaFrame) mediaFrame.classList.remove("is-lesson-loading");
+        setStatus(status, "", false);
       } catch (err) {
         playerHost.classList.remove("is-loading");
-        if (locked) locked.hidden = false;
+        if (mediaFrame) mediaFrame.classList.remove("is-lesson-loading");
         playerHost.hidden = true;
+        if (locked) locked.hidden = true;
         if (err.code === "bunny_unavailable" || err.code === "video_unconfigured") {
           setStatus(status, t("bunnyUnavailable"), false);
         } else if (err.status === 403) {
@@ -2051,18 +2085,20 @@
       }
     };
 
-    await paintPublicSyllabus();
-
-    try {
-      await api.getMe();
-    } catch {
-      setStatus(status, t("accessDenied"), false);
+    if (!signedIn) {
+      await paintPublicSyllabus();
+      endResolving();
+      showSignInGate();
       return;
     }
 
     try {
-      const mine = await api.getMyCourse(slug);
+      const [mine, detailed] = await Promise.all([
+        api.getMyCourse(slug),
+        api.getCourseProgress(slug).catch(() => null),
+      ]);
       entitlement = mine;
+      endResolving();
       courseProgressMap = new Map();
       (mine.lessons || []).forEach((lesson) => {
         courseProgressMap.set(lesson.id, lesson.completionStatus || "not_started");
@@ -2071,15 +2107,12 @@
         courseProgress = mine.courseProgress;
         paintSidebarProgress();
       }
-      try {
-        const detailed = await api.getCourseProgress(slug);
+      if (detailed && detailed.progress) {
         courseProgress = detailed.progress;
         (detailed.progress.lessons || []).forEach((row) => {
           courseProgressMap.set(row.lessonId, row.completionStatus);
         });
         paintSidebarProgress();
-      } catch {
-        /* fallback to syllabus progress flags */
       }
       if (locked) locked.hidden = true;
       const head = document.querySelector(".lesson-sidebar h2");
@@ -2117,8 +2150,20 @@
         );
       }
     } catch (err) {
-      setStatus(status, err.status === 403 || err.status === 401 ? t("accessDenied") : t("network"), err.status !== 403);
-      if (locked) locked.hidden = false;
+      endResolving();
+      if (mediaFrame) mediaFrame.classList.remove("is-lesson-loading");
+      if (playerHost) {
+        playerHost.classList.remove("is-loading");
+        playerHost.hidden = true;
+      }
+      await paintPublicSyllabus();
+      if (err.status === 403 || err.status === 401) {
+        setStatus(status, t("accessDenied"), err.status === 401);
+        if (locked) locked.hidden = true;
+      } else {
+        setStatus(status, t("network"), true);
+        showSignInGate();
+      }
     }
   }
 

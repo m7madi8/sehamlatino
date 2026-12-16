@@ -276,10 +276,46 @@ body.acct-sheet-open {
   border-radius: 6px;
   background: #111;
 }
+@keyframes academy-lesson-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.page-lesson.is-lesson-resolving .locked-layer {
+  display: none !important;
+}
+
+.lesson-preview-media.is-lesson-loading > img {
+  opacity: 0.42;
+}
+
+.lesson-preview-media.is-lesson-loading .locked-layer {
+  display: none !important;
+}
+
 .academy-player.is-loading {
   min-height: 12rem;
   display: grid;
   place-items: center;
+}
+
+.lesson-preview-media > .academy-player.is-loading {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  min-height: 0;
+  background: color-mix(in srgb, var(--deep, #1a0a0e) 92%, transparent);
+}
+
+.lesson-preview-media > .academy-player.is-loading::after {
+  content: "";
+  width: 2.35rem;
+  height: 2.35rem;
+  border: 2px solid color-mix(in srgb, #fff 22%, transparent);
+  border-top-color: color-mix(in srgb, #fff 88%, transparent);
+  border-radius: 50%;
+  animation: academy-lesson-spin 0.72s linear infinite;
 }
 .academy-hidden-fallback[hidden] {
   display: none !important;

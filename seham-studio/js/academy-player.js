@@ -70,7 +70,7 @@
     this.iframe = document.createElement("iframe")
     const bust = `${embedUrl}${embedUrl.includes("?") ? "&" : "?"}_seham=${Date.now()}`
     this.iframe.src = bust
-    this.iframe.loading = "lazy"
+    this.iframe.loading = "eager"
     this.iframe.title = "Lesson video"
     this.iframe.allow = "accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture;"
     this.iframe.allowFullscreen = true
