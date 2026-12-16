@@ -360,6 +360,41 @@
     return false;
   }
 
+  var AUTH_GATE_CSS = "/css/auth-gate.css?v=auth-gate-13";
+
+  function authGateStyleReady(link) {
+    if (!link || !link.href || link.href.indexOf("auth-gate.css") === -1) return false;
+    var media = (link.media || "").toLowerCase();
+    if (media && media !== "all" && media !== "screen") return false;
+    return Boolean(link.sheet);
+  }
+
+  function ensureAuthGateStyles() {
+    var links = document.querySelectorAll('link[rel="stylesheet"]');
+    for (var i = 0; i < links.length; i += 1) {
+      if (authGateStyleReady(links[i])) return Promise.resolve();
+    }
+    var link = document.getElementById("seham-auth-gate-css");
+    if (!link) {
+      link = document.createElement("link");
+      link.id = "seham-auth-gate-css";
+      link.rel = "stylesheet";
+      link.href = AUTH_GATE_CSS;
+      document.head.appendChild(link);
+    } else if (!authGateStyleReady(link)) {
+      link.media = "all";
+      if (link.getAttribute("href") !== AUTH_GATE_CSS) link.href = AUTH_GATE_CSS;
+    }
+    if (authGateStyleReady(link)) return Promise.resolve();
+    return new Promise(function (resolve) {
+      var done = function () {
+        resolve();
+      };
+      link.addEventListener("load", done, { once: true });
+      link.addEventListener("error", done, { once: true });
+    });
+  }
+
   function ensureAuthGate() {
     if (authGateDialog) return authGateDialog;
     const dialog = document.createElement("dialog");
@@ -395,7 +430,7 @@
       "</header>" +
       '<div class="sag-actions">' +
       '<button class="sag-google" type="button" data-sag-google>' +
-      '<svg class="sag-google-icon" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h10.6a9 9 0 0 1-3.9 5.9v5h6.3c3.7-3.4 6-8.4 6-14.6Z"/><path fill="#34A853" d="M24 44c5.3 0 9.8-1.8 13-4.9l-6.3-5A12 12 0 0 1 12.8 27H6.2v5.2A20 20 0 0 0 24 44Z"/><path fill="#FBBC05" d="M12.8 27a12 12 0 0 1 0-6v-5.2H6.2a20 20 0 0 0 0 16.4Z"/><path fill="#EA4335" d="M24 12c3 0 5.6 1 7.7 3l5.8-5.8A19 19 0 0 0 24 4 20 20 0 0 0 6.2 15.8l6.6 5.2A12 12 0 0 1 24 12Z"/></svg>' +
+      '<svg class="sag-google-icon" width="22" height="22" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h10.6a9 9 0 0 1-3.9 5.9v5h6.3c3.7-3.4 6-8.4 6-14.6Z"/><path fill="#34A853" d="M24 44c5.3 0 9.8-1.8 13-4.9l-6.3-5A12 12 0 0 1 12.8 27H6.2v5.2A20 20 0 0 0 24 44Z"/><path fill="#FBBC05" d="M12.8 27a12 12 0 0 1 0-6v-5.2H6.2a20 20 0 0 0 0 16.4Z"/><path fill="#EA4335" d="M24 12c3 0 5.6 1 7.7 3l5.8-5.8A19 19 0 0 0 24 4 20 20 0 0 0 6.2 15.8l6.6 5.2A12 12 0 0 1 24 12Z"/></svg>' +
       "<span>" +
       t("authGateGoogle") +
       "</span></button>" +
@@ -451,16 +486,19 @@
     const status = dialog.querySelector("[data-sag-status]");
     const message = opts.statusMessage || "";
     setStatus(status, message, Boolean(opts.statusError));
-    if (typeof dialog.showModal === "function") dialog.showModal();
-    else dialog.setAttribute("open", "");
-    const googleBtn = dialog.querySelector("[data-sag-google]");
-    if (googleBtn) {
-      try {
-        googleBtn.focus({ preventScroll: true });
-      } catch {
-        googleBtn.focus();
+    ensureAuthGateStyles().then(function () {
+      if (dialog.open) return;
+      if (typeof dialog.showModal === "function") dialog.showModal();
+      else dialog.setAttribute("open", "");
+      const googleBtn = dialog.querySelector("[data-sag-google]");
+      if (googleBtn) {
+        try {
+          googleBtn.focus({ preventScroll: true });
+        } catch {
+          googleBtn.focus();
+        }
       }
-    }
+    });
   }
 
   async function studentOwnsCourse(slug) {

@@ -150,14 +150,13 @@
 <script defer src="js/home-online.js?v=ho-live-1"></script>
 <meta name="seham-api-base" content="/api/academy/v1"/>
 <link href="css/academy-integration.css?v=acct-sheet-1" rel="stylesheet" media="print" onload="this.media='all'"/>
-<link href="css/auth-gate.css?v=auth-gate-12" rel="stylesheet" media="print" onload="this.media='all'"/>
+<link href="/css/auth-gate.css?v=auth-gate-13" rel="stylesheet"/>
 <noscript>
 <link href="css/academy-integration.css?v=acct-sheet-1" rel="stylesheet"/>
-<link href="css/auth-gate.css?v=auth-gate-12" rel="stylesheet"/>
 </noscript>
 <script>
 window.addEventListener("load", function () {
-  var urls = ["js/academy-api.js?v=acct-sheet-1", "js/academy-messages.js?v=acct-sheet-1", "js/academy-integration.js?v=acct-sheet-1"];
+  var urls = ["js/academy-api.js?v=acct-sheet-1", "js/academy-messages.js?v=acct-sheet-1", "js/academy-integration.js?v=auth-gate-13"];
   function next() {
     var url = urls.shift();
     if (!url) return;
