@@ -1842,6 +1842,30 @@
     }
   }
 
+  async function paintEntitledCourseSyllabus(slug) {
+    if (!document.querySelector("[data-academy-course-syllabus]")) return;
+    try {
+      const data = await api.resolveSyllabus(slug);
+      const lessons = data.lessons || [];
+      if (!lessons.length) return;
+      document.querySelectorAll("[data-academy-course-syllabus]").forEach((list) => {
+        if (!(list instanceof HTMLElement) || list.dataset.academySyllabusStatic === "1") return;
+        list.textContent = "";
+        lessons.forEach((lesson, idx) => {
+          const li = el("li", "");
+          const num = el("span", "sl-num", String(lesson.sortOrder || idx + 1).padStart(2, "0"));
+          const body = el("div", "");
+          body.append(el("strong", "", lesson.title || ""));
+          if (lesson.description) body.append(el("em", "", lesson.description));
+          li.append(num, body);
+          list.appendChild(li);
+        });
+      });
+    } catch {
+      /* static marketing fallback */
+    }
+  }
+
   async function hydrateCatalogCourse() {
     const slug = courseSlug();
     const status = document.querySelector("[data-academy-catalog-status]");
@@ -1859,6 +1883,7 @@
     } catch (err) {
       if (status) setStatus(status, err.code === "not_found" ? "" : t("network"), err.code !== "not_found");
     }
+    await paintEntitledCourseSyllabus(slug);
   }
 
   async function hydrateLessonStudio() {
@@ -1896,7 +1921,7 @@
 
     const paintPublicSyllabus = async () => {
       try {
-        const data = await api.getSyllabus(slug);
+        const data = await api.resolveSyllabus(slug);
         lessons = data.lessons || data.syllabus || [];
       } catch {
         return;

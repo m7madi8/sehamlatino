@@ -296,13 +296,17 @@ body.acct-sheet-open {
   inset: 0;
   z-index: 2;
   margin: 0;
-  background: #111;
+  background: var(--deep, #1a0a0e);
+  overflow: hidden;
 }
 .lesson-preview-media > .academy-player:not([hidden]) iframe {
+  display: block;
   width: 100%;
   height: 100%;
   aspect-ratio: auto;
+  border: 0;
   border-radius: inherit;
+  background: transparent;
 }
 .library-card.is-owned .library-card-badge {
   font-weight: 600;

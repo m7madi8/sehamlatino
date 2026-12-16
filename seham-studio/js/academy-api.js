@@ -137,6 +137,22 @@
     getSyllabus(slug, locale) {
       return request(`/courses/${encodeURIComponent(slug)}/syllabus${qs({ locale: locale || pageLocale() })}`);
     },
+    getMySyllabus(slug, locale) {
+      return request(
+        `/me/courses/${encodeURIComponent(slug)}/syllabus${qs({ locale: locale || pageLocale() })}`,
+      );
+    },
+    async resolveSyllabus(slug, locale) {
+      const loc = locale || pageLocale();
+      try {
+        return await api.getSyllabus(slug, loc);
+      } catch (err) {
+        if (err && err.isSehamApi && err.status === 404 && err.code === "not_found") {
+          return await api.getMySyllabus(slug, loc);
+        }
+        throw err;
+      }
+    },
     getMe() {
       return request("/auth/me");
     },
