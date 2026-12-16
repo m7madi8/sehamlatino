@@ -1349,6 +1349,27 @@
     return "⌑";
   }
 
+  function buildLessonActionButton(label, iconPathD) {
+    const btn = el("button", "btn outline btn-lesson-action");
+    btn.type = "button";
+    btn.appendChild(el("span", "btn-lesson-action__label", label));
+    const icon = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    icon.setAttribute("class", "btn-lesson-action__ico");
+    icon.setAttribute("viewBox", "0 0 24 24");
+    icon.setAttribute("aria-hidden", "true");
+    icon.setAttribute("focusable", "false");
+    icon.setAttribute("fill", "none");
+    icon.setAttribute("stroke", "currentColor");
+    icon.setAttribute("stroke-width", "1.75");
+    icon.setAttribute("stroke-linecap", "round");
+    icon.setAttribute("stroke-linejoin", "round");
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    path.setAttribute("d", iconPathD);
+    icon.appendChild(path);
+    btn.appendChild(icon);
+    return btn;
+  }
+
   function formatPercent(value) {
     if (value == null || !Number.isFinite(value)) return "";
     return `${value}%`;
@@ -2128,8 +2149,7 @@
         return;
       }
       bar.hidden = false;
-      const btn = el("button", "text-link", t("markLessonComplete"));
-      btn.type = "button";
+      const btn = buildLessonActionButton(t("markLessonComplete"), "M5 13l4 4L19 7");
       btn.addEventListener("click", async () => {
         btn.disabled = true;
         try {
@@ -2159,8 +2179,10 @@
         return;
       }
       bar.hidden = false;
-      const btn = el("button", "text-link", t("restartLesson"));
-      btn.type = "button";
+      const btn = buildLessonActionButton(
+        t("restartLesson"),
+        "M21 12a9 9 0 1 1-2.6-6.36M21 3v6h-6",
+      );
       btn.addEventListener("click", async () => {
         try {
           await api.putLessonProgress(lessonId, {
