@@ -14,6 +14,7 @@ import {
 import { normalizeEmail } from '@/lib/normalize-email'
 import { withPgTransaction } from '@/lib/pg-pool'
 import { isPromoCodeInput, normalizePromoCode } from '@/lib/promo-code'
+import { STAFF_TEST_PROMO_CODE, STAFF_TEST_PROMO_COURSE_SLUG } from '@/lib/staff-test-promo'
 import type { Course, Student } from '@/payload-types'
 import { getPayload, type Payload } from 'payload'
 import { mintStudentSessionCookie } from '../helpers/student-session-cookie'
@@ -420,5 +421,179 @@ describe('Promo checkout (MOHAMED100 path)', { timeout: 120_000 }, () => {
     )
     expect(res.status).toBe(403)
     expect(((await res.json()) as { code?: string }).code).toBe('promo_disabled')
+  })
+
+  describe('MOHAMED100 on private bachata-lady-style (staff test)', () => {
+    async function ensurePrivateBachataLadyStyle(): Promise<Course> {
+      const found = await payload.find({
+        collection: COURSES_COLLECTION,
+        where: { slug: { equals: STAFF_TEST_PROMO_COURSE_SLUG } },
+        limit: 1,
+        overrideAccess: true,
+      })
+      if (found.docs[0]) {
+        const updated = await payload.update({
+          collection: COURSES_COLLECTION,
+          id: found.docs[0].id,
+          data: {
+            status: 'published',
+            visibility: 'private',
+            purchasable: false,
+            commercialReady: false,
+          },
+          overrideAccess: true,
+          user: staffUser,
+        })
+        return updated as Course
+      }
+      const created = await payload.create({
+        collection: COURSES_COLLECTION,
+        data: {
+          slug: STAFF_TEST_PROMO_COURSE_SLUG,
+          title: 'Bachata Lady Style',
+          status: 'published',
+          visibility: 'private',
+          purchasable: false,
+          commercialReady: false,
+          pricing: [
+            { currency: 'USD', amountMinor: 33500, enabled: true, acceptedForPayment: false },
+            { currency: 'ILS', amountMinor: 33500, enabled: true, acceptedForPayment: false },
+          ],
+          accessDuration: { kind: 'calendar_months', value: 12 },
+        },
+        locale: 'en',
+        overrideAccess: true,
+        user: staffUser,
+      })
+      return created as Course
+    }
+
+    async function staffMohamedPromoId(): Promise<number> {
+      const row = await payload.find({
+        collection: PROMO_CODES_COLLECTION,
+        where: { code: { equals: STAFF_TEST_PROMO_CODE } },
+        limit: 1,
+        overrideAccess: true,
+      })
+      expect(row.totalDocs).toBe(1)
+      return row.docs[0]!.id as number
+    }
+
+    it('redeems MOHAMED100 on private bachata without Hyp', async () => {
+      const fetchMock = vi.fn()
+      vi.stubGlobal('fetch', fetchMock)
+
+      await ensurePrivateBachataLadyStyle()
+      const { cookie } = await createStudent('priv-bachata-ok')
+
+      const res = await checkoutPOST(
+        checkoutRequest(
+          cookie,
+          {
+            courseSlug: STAFF_TEST_PROMO_COURSE_SLUG,
+            currency: 'USD',
+            promoCode: 'mohamed100',
+          },
+          `priv-bachata-mohamed-${Date.now()}`,
+        ),
+      )
+      expect(res.status).toBe(200)
+      const body = (await res.json()) as {
+        paymentProvider: string
+        paymentSettled: boolean
+        totalMinor: number
+        fulfillmentStatus: string
+      }
+      expect(body.paymentProvider).toBe('promo')
+      expect(body.paymentSettled).toBe(true)
+      expect(body.totalMinor).toBe(0)
+      expect(body.fulfillmentStatus).toBe('fulfilled')
+      expect(fetchMock).not.toHaveBeenCalled()
+    })
+
+    it('rejects another 100% promo on private bachata-lady-style', async () => {
+      await ensurePrivateBachataLadyStyle()
+      const promo = await createPromo({
+        courseSlug: STAFF_TEST_PROMO_COURSE_SLUG,
+        code: `PRIV${Date.now()}`,
+      })
+      const { cookie } = await createStudent('priv-bachata-other')
+
+      const res = await checkoutPOST(
+        checkoutRequest(
+          cookie,
+          {
+            courseSlug: STAFF_TEST_PROMO_COURSE_SLUG,
+            currency: 'USD',
+            promoCode: promo.code,
+          },
+          `priv-bachata-other-${Date.now()}`,
+        ),
+      )
+      expect(res.status).toBe(403)
+      expect(((await res.json()) as { code?: string }).code).toBe('course_not_purchasable')
+    })
+
+    it('rejects MOHAMED100 on private bachata when disabled', async () => {
+      await ensurePrivateBachataLadyStyle()
+      const promoId = await staffMohamedPromoId()
+      const before = await payload.findByID({
+        collection: PROMO_CODES_COLLECTION,
+        id: promoId,
+        overrideAccess: true,
+      })
+      const wasEnabled = before.enabled !== false
+
+      try {
+        await payload.update({
+          collection: PROMO_CODES_COLLECTION,
+          id: promoId,
+          data: { enabled: false },
+          overrideAccess: false,
+          user: staffUser,
+        })
+        const { cookie } = await createStudent('priv-bachata-off')
+
+        const res = await checkoutPOST(
+          checkoutRequest(
+            cookie,
+            {
+              courseSlug: STAFF_TEST_PROMO_COURSE_SLUG,
+              currency: 'USD',
+              promoCode: STAFF_TEST_PROMO_CODE,
+            },
+            `priv-bachata-off-${Date.now()}`,
+          ),
+        )
+        expect(res.status).toBe(403)
+        expect(((await res.json()) as { code?: string }).code).toBe('promo_disabled')
+      } finally {
+        if (wasEnabled) {
+          await payload.update({
+            collection: PROMO_CODES_COLLECTION,
+            id: promoId,
+            data: { enabled: true },
+            overrideAccess: false,
+            user: staffUser,
+          })
+        }
+      }
+    })
+
+    it('rejects normal checkout without promo on private bachata-lady-style', async () => {
+      await ensurePrivateBachataLadyStyle()
+      const { cookie } = await createStudent('priv-bachata-nopromo')
+
+      const res = await checkoutPOST(
+        checkoutRequest(
+          cookie,
+          { courseSlug: STAFF_TEST_PROMO_COURSE_SLUG, currency: 'USD' },
+          `priv-bachata-nopromo-${Date.now()}`,
+        ),
+      )
+      expect(res.status).toBe(403)
+      const code = ((await res.json()) as { code?: string }).code
+      expect(['course_not_purchasable', 'commerce_disabled', 'commerce_not_ready']).toContain(code)
+    })
   })
 })

@@ -10,6 +10,7 @@ import { getEnv } from '@/lib/env'
 import { generateOrderReference } from '@/lib/order-reference'
 import { withPgTransaction } from '@/lib/pg-pool'
 import { normalizePromoCode } from '@/lib/promo-code'
+import { isStaffTestPrivatePromoCheckout } from '@/lib/staff-test-promo'
 import type { Student } from '@/payload-types'
 import { recordSecurityAudit } from '@/services/audit-log'
 import {
@@ -79,7 +80,7 @@ async function lockPromoByCode(client: PoolClient, code: string): Promise<PromoR
   return res.rows[0] ?? null
 }
 
-function assertPromoUsable(promo: PromoRow, courseSlug: string): void {
+export function assertPromoUsable(promo: PromoRow, courseSlug: string): void {
   if (!promo.enabled) {
     throw new CommerceError('This promo code is disabled.', 'promo_disabled', 403)
   }
@@ -89,6 +90,19 @@ function assertPromoUsable(promo: PromoRow, courseSlug: string): void {
   }
   if (promo.course_slug !== courseSlug) {
     throw new CommerceError('This promo code does not apply to this course.', 'promo_course_mismatch', 403)
+  }
+}
+
+export function assertCourseVisibleForPromoCheckout(
+  course: { status: string; visibility: string },
+  promoCode: string,
+  courseSlug: string,
+): void {
+  if (course.status !== 'published') {
+    throw new CommerceError('Course is not available for purchase.', 'course_not_purchasable', 403)
+  }
+  if (course.visibility !== 'public' && !isStaffTestPrivatePromoCheckout(promoCode, courseSlug)) {
+    throw new CommerceError('Course is not available for purchase.', 'course_not_purchasable', 403)
   }
 }
 
@@ -239,9 +253,7 @@ export async function checkoutWithPromo(
   }
 
   const course = await loadCourseBySlug(payload, input.courseSlug)
-  if (course.status !== 'published' || course.visibility !== 'public') {
-    throw new CommerceError('Course is not available for purchase.', 'course_not_purchasable', 403)
-  }
+  assertCourseVisibleForPromoCheckout(course, promoCode, course.slug)
   await assertNoBlockingOwnership(payload, student.id, course.id)
 
   const { amountMinor, snapshot } = resolveAuthoritativePrice(course, input.currency)
