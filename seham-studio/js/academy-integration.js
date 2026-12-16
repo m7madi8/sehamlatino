@@ -1886,7 +1886,7 @@
     await paintEntitledCourseSyllabus(slug);
   }
 
-  async function hydrateLessonStudio() {
+  async function hydrateLessonStudio(options) {
     const slug = new URLSearchParams(location.search).get("course") || courseSlug();
     const status = document.querySelector("[data-academy-lesson-status]");
     const sidebar = document.querySelector(".lesson-buttons");
@@ -1971,22 +1971,37 @@
       if (lessons[0]) selectLesson(lessons[0].id, sidebar.querySelector(".lesson-select"));
     };
 
-    const selectLesson = async (lessonId, btn) => {
-      sidebar.querySelectorAll(".lesson-select").forEach((b) => {
-        b.setAttribute("aria-pressed", String(b === btn));
-      });
+    const applyLessonCopy = (lessonId) => {
+      const meta = lessons.find((l) => l.id === lessonId);
+      if (!meta) return;
       const num = document.querySelector("#lesson-number");
       const title = document.querySelector("#lesson-title");
       const desc = document.querySelector("#lesson-description");
+      if (num) num.textContent = String(meta.sortOrder || "").padStart(2, "0");
+      if (title) title.textContent = meta.title || "";
+      if (desc) desc.textContent = meta.description || "";
+    };
+
+    const pickInitialLessonId = (list) => {
+      const param = new URLSearchParams(location.search).get("lesson");
+      const fromUrl = param ? Number(param) : null;
+      if (fromUrl && list.some((l) => l.id === fromUrl)) return fromUrl;
+      return list[0] ? list[0].id : null;
+    };
+
+    const selectLesson = async (lessonId, btn) => {
+      if (sidebar) {
+        sidebar.querySelectorAll(".lesson-select").forEach((b) => {
+          b.setAttribute("aria-pressed", String(b === btn));
+        });
+      }
       if (!entitlement) {
-        if (title && btn) title.textContent = btn.children[1] ? btn.children[1].textContent : "";
+        const title = document.querySelector("#lesson-title");
+        if (title && btn && btn.children[1]) title.textContent = btn.children[1].textContent;
         return;
       }
+      applyLessonCopy(lessonId);
       try {
-        const { lesson } = await api.getMyLesson(lessonId);
-        if (num) num.textContent = String(lesson.sortOrder || "").padStart(2, "0");
-        if (title) title.textContent = lesson.title || "";
-        if (desc) desc.textContent = lesson.description || "";
         await requestPlayback(lessonId);
       } catch (err) {
         setStatus(status, err.status === 403 ? t("accessDenied") : t("network"), true);
@@ -2047,6 +2062,14 @@
           lessonProgress = prog.progress;
           ensureRestartControl(lessonId, lessonProgress);
         }
+        let frameRevealed = false;
+        const revealFrame = () => {
+          if (frameRevealed) return;
+          frameRevealed = true;
+          playerHost.classList.remove("is-loading");
+          if (mediaFrame) mediaFrame.classList.remove("is-lesson-loading");
+          setStatus(status, "", false);
+        };
         const PlayerCtor = window.SehamLessonPlayer;
         if (PlayerCtor) {
           activeLessonPlayer = new PlayerCtor(playerHost, {
@@ -2055,7 +2078,8 @@
             initialProgress: lessonProgress,
             onStatus: () => {},
           });
-          await activeLessonPlayer.mount(data.embedUrl);
+          activeLessonPlayer.mount(data.embedUrl, { onFrameLoad: revealFrame });
+          window.setTimeout(revealFrame, 12000);
         } else {
           const iframe = document.createElement("iframe");
           iframe.src = data.embedUrl;
@@ -2063,11 +2087,10 @@
           iframe.allow =
             "accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture;";
           iframe.allowFullscreen = true;
+          iframe.addEventListener("load", revealFrame, { once: true });
           playerHost.appendChild(iframe);
+          window.setTimeout(revealFrame, 12000);
         }
-        playerHost.classList.remove("is-loading");
-        if (mediaFrame) mediaFrame.classList.remove("is-lesson-loading");
-        setStatus(status, "", false);
       } catch (err) {
         playerHost.classList.remove("is-loading");
         if (mediaFrame) mediaFrame.classList.remove("is-lesson-loading");
@@ -2093,10 +2116,8 @@
     }
 
     try {
-      const [mine, detailed] = await Promise.all([
-        api.getMyCourse(slug),
-        api.getCourseProgress(slug).catch(() => null),
-      ]);
+      const boot = options && options.courseBoot;
+      const mine = boot ? await boot : await api.getMyCourse(slug);
       entitlement = mine;
       endResolving();
       courseProgressMap = new Map();
@@ -2107,29 +2128,37 @@
         courseProgress = mine.courseProgress;
         paintSidebarProgress();
       }
-      if (detailed && detailed.progress) {
-        courseProgress = detailed.progress;
-        (detailed.progress.lessons || []).forEach((row) => {
-          courseProgressMap.set(row.lessonId, row.completionStatus);
-        });
-        paintSidebarProgress();
-      }
       if (locked) locked.hidden = true;
       const head = document.querySelector(".lesson-sidebar h2");
       if (head && mine.course) head.textContent = mine.course.title || head.textContent;
       lessons = mine.lessons || lessons;
-      const initialLessonParam = new URLSearchParams(location.search).get("lesson");
-      const initialLessonId = initialLessonParam ? Number(initialLessonParam) : null;
+
+      const pick = pickInitialLessonId(lessons);
+      if (pick) {
+        applyLessonCopy(pick);
+        void requestPlayback(pick);
+      }
+
+      void api
+        .getCourseProgress(slug)
+        .then((detailed) => {
+          if (!detailed || !detailed.progress) return;
+          courseProgress = detailed.progress;
+          (detailed.progress.lessons || []).forEach((row) => {
+            courseProgressMap.set(row.lessonId, row.completionStatus);
+          });
+          paintSidebarProgress();
+          paintLessonIndicators();
+        })
+        .catch(() => {});
+
       if (sidebar && lessons.length) {
+        const activeId = pick || lessons[0].id;
         sidebar.textContent = "";
         lessons.forEach((lesson, idx) => {
           const btn = el("button", "lesson-select");
           btn.type = "button";
           btn.dataset.lessonId = String(lesson.id);
-          const activeId =
-            initialLessonId && lessons.some((l) => l.id === initialLessonId)
-              ? initialLessonId
-              : lessons[0].id;
           btn.setAttribute("aria-pressed", lesson.id === activeId ? "true" : "false");
           btn.append(el("span", "", String(lesson.sortOrder || idx + 1).padStart(2, "0")));
           btn.append(el("span", "", lesson.title || ""));
@@ -2140,14 +2169,6 @@
           sidebar.appendChild(btn);
         });
         paintLessonIndicators();
-        const pick =
-          initialLessonId && lessons.some((l) => l.id === initialLessonId)
-            ? initialLessonId
-            : lessons[0].id;
-        selectLesson(
-          pick,
-          sidebar.querySelector(`.lesson-select[data-lesson-id="${pick}"]`),
-        );
       }
     } catch (err) {
       endResolving();
@@ -2467,10 +2488,52 @@
     }
   }
 
+  function prefetchLessonPlaybackAssets() {
+    if (!document.body.classList.contains("page-lesson")) return;
+    const origins = ["https://iframe.mediadelivery.net", "https://assets.mediadelivery.net"];
+    origins.forEach((href) => {
+      if (document.querySelector(`link[rel="preconnect"][href="${href}"]`)) return;
+      const link = document.createElement("link");
+      link.rel = "preconnect";
+      link.href = href;
+      link.crossOrigin = "anonymous";
+      document.head.appendChild(link);
+    });
+    if (!document.querySelector('link[data-seham-playerjs-preload="1"]')) {
+      const preload = document.createElement("link");
+      preload.rel = "preload";
+      preload.as = "script";
+      preload.href = "https://assets.mediadelivery.net/playerjs/player-0.1.0.min.js";
+      preload.dataset.sehamPlayerjsPreload = "1";
+      document.head.appendChild(preload);
+    }
+    void loadPlayerJsEarly();
+  }
+
+  function loadPlayerJsEarly() {
+    if (window.playerjs && window.playerjs.Player) return Promise.resolve();
+    if (document.querySelector('script[data-seham-playerjs]')) return Promise.resolve();
+    return new Promise((resolve) => {
+      const script = document.createElement("script");
+      script.src = "https://assets.mediadelivery.net/playerjs/player-0.1.0.min.js";
+      script.async = true;
+      script.dataset.sehamPlayerjs = "1";
+      script.onload = () => resolve();
+      script.onerror = () => resolve();
+      document.head.appendChild(script);
+    });
+  }
+
   async function initPage() {
     if (normalizeLocalDevOrigin()) return;
     const body = document.body;
     bindPurchaseGates();
+    prefetchLessonPlaybackAssets();
+    let lessonCourseBoot = null;
+    if (body.classList.contains("page-lesson")) {
+      const slug = new URLSearchParams(location.search).get("course") || courseSlug();
+      lessonCourseBoot = api.getMyCourse(slug);
+    }
     await loadSession();
     if (body.classList.contains("page-account")) {
       buildAccountPage();
@@ -2486,7 +2549,9 @@
       }
     }
     if (body.classList.contains("page-library")) hydrateLibrary();
-    if (body.classList.contains("page-lesson")) hydrateLessonStudio();
+    if (body.classList.contains("page-lesson")) {
+      hydrateLessonStudio({ courseBoot: lessonCourseBoot });
+    }
     if (body.classList.contains("page-online-course") || body.classList.contains("page-checkout")) hydrateCatalogCourse();
     if (body.classList.contains("page-checkout")) {
       await guardCheckoutPage();

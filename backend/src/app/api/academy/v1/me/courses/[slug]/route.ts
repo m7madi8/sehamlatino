@@ -12,7 +12,7 @@ import { getPayloadInstance } from '@/lib/payload-proxy'
 import { courseCoverForCatalog } from '@/lib/catalog-dto'
 import { LESSONS_COLLECTION } from '@/lib/constants'
 import { isLessonAssetPlayable } from '@/lib/lesson-asset-readiness'
-import { findProgressRow, lessonVideoRevision } from '@/services/learning-progress'
+import { findProgressRowsForCourse, lessonVideoRevision } from '@/services/learning-progress'
 import type { ProgressCompletionStatus } from '@/lib/learning-progress-policy'
 
 export const dynamic = 'force-dynamic'
@@ -45,16 +45,12 @@ export async function GET(request: Request, { params }: Params) {
     })
 
     const lessonDocs = lessons.docs
+    const progressRows = await findProgressRowsForCourse(payload, student!.id, entitlement.course.id)
     const progressByLesson = new Map<number, ProgressCompletionStatus>()
-    await Promise.all(
-      lessonDocs.map(async (lesson) => {
-        const row = await findProgressRow(payload, student!.id, lesson.id)
-        progressByLesson.set(
-          lesson.id,
-          (row?.completionStatus as ProgressCompletionStatus) ?? 'not_started',
-        )
-      }),
-    )
+    for (const lesson of lessonDocs) {
+      const row = progressRows.get(lesson.id)
+      progressByLesson.set(lesson.id, (row?.completionStatus as ProgressCompletionStatus) ?? 'not_started')
+    }
 
   const completedCount = [...progressByLesson.values()].filter((s) => s === 'completed').length
     const eligible = lessonDocs.length

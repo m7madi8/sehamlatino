@@ -152,6 +152,35 @@ export async function findProgressRow(
   return (found.docs[0] as LessonProgress | undefined) ?? null
 }
 
+/** One query for course lesson page — avoids N round-trips per lesson. */
+export async function findProgressRowsForCourse(
+  payload: Payload,
+  studentId: number,
+  courseId: number,
+): Promise<Map<number, LessonProgress>> {
+  const found = await payload.find({
+    collection: LESSON_PROGRESS_COLLECTION,
+    where: {
+      and: [{ student: { equals: studentId } }, { course: { equals: courseId } }],
+    },
+    limit: 500,
+    depth: 0,
+    overrideAccess: true,
+  })
+  const map = new Map<number, LessonProgress>()
+  for (const doc of found.docs) {
+    const lessonRef = doc.lesson
+    const lessonId =
+      typeof lessonRef === 'object' && lessonRef && 'id' in lessonRef
+        ? (lessonRef as { id: number }).id
+        : typeof lessonRef === 'number'
+          ? lessonRef
+          : null
+    if (lessonId != null) map.set(lessonId, doc as LessonProgress)
+  }
+  return map
+}
+
 export async function getLessonProgressDto(
   payload: Payload,
   studentId: number,

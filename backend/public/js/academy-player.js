@@ -65,24 +65,19 @@
     }
   }
 
-  SehamLessonPlayer.prototype.mount = async function (embedUrl) {
-    this.host.textContent = ""
-    this.iframe = document.createElement("iframe")
-    const bust = `${embedUrl}${embedUrl.includes("?") ? "&" : "?"}_seham=${Date.now()}`
-    this.iframe.src = bust
-    this.iframe.loading = "eager"
-    this.iframe.title = "Lesson video"
-    this.iframe.allow = "accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture;"
-    this.iframe.allowFullscreen = true
-    this.host.appendChild(this.iframe)
+  SehamLessonPlayer.prototype._bindPageLifecycle = function () {
+    document.addEventListener("visibilitychange", this._onVisibility = () => {
+      if (document.visibilityState === "hidden") this.persist("visibility")
+    })
+    global.addEventListener("pagehide", this._onPageHide = () => {
+      this.persist("unload")
+    })
+  }
 
-    if (this.fixture) {
-      this._wireFixture()
-      return
-    }
-
+  SehamLessonPlayer.prototype._wirePlayerJs = async function () {
     try {
       const playerjs = await loadPlayerJs()
+      if (this.destroyed || !this.iframe) return
       this.player = new playerjs.Player(this.iframe)
       this.player.on("ready", () => {
         this._maybeResume()
@@ -122,13 +117,31 @@
     } catch {
       this.onStatus("player_unavailable", true)
     }
+  }
 
-    document.addEventListener("visibilitychange", this._onVisibility = () => {
-      if (document.visibilityState === "hidden") this.persist("visibility")
-    })
-    global.addEventListener("pagehide", this._onPageHide = () => {
-      this.persist("unload")
-    })
+  SehamLessonPlayer.prototype.mount = function (embedUrl, hooks) {
+    const cb = hooks && hooks.onFrameLoad
+    this.host.textContent = ""
+    this.iframe = document.createElement("iframe")
+    const bust = `${embedUrl}${embedUrl.includes("?") ? "&" : "?"}_seham=${Date.now()}`
+    this.iframe.src = bust
+    this.iframe.loading = "eager"
+    this.iframe.title = "Lesson video"
+    this.iframe.allow = "accelerometer; gyroscope; autoplay; encrypted-media; picture-in-picture;"
+    this.iframe.allowFullscreen = true
+    if (cb) {
+      this.iframe.addEventListener("load", () => cb(), { once: true })
+    }
+    this.host.appendChild(this.iframe)
+
+    if (this.fixture) {
+      this._wireFixture()
+      this._bindPageLifecycle()
+      return
+    }
+
+    void this._wirePlayerJs()
+    this._bindPageLifecycle()
   }
 
   SehamLessonPlayer.prototype._wireFixture = function () {
