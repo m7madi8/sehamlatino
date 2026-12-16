@@ -850,7 +850,7 @@ export interface CheckoutIdempotency {
   createdAt: string;
 }
 /**
- * Checkout promo codes. 100% codes settle internally without Hyp.
+ * Checkout promo codes. 100% codes settle internally without Hyp; fixed final price codes charge via Hyp.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "promo-codes".
@@ -859,7 +859,13 @@ export interface PromoCode {
   id: number;
   code: string;
   courseSlug: string;
-  percentOff: number;
+  discountKind: 'percent_off' | 'fixed_final_price';
+  percentOff?: number | null;
+  /**
+   * Final charge in minor units (e.g. 500 = ₪5). Staff may adjust for fixed-final promos.
+   */
+  fixedFinalPriceMinor?: number | null;
+  fixedFinalCurrency?: ('ILS' | 'USD') | null;
   enabled: boolean;
   maxRedemptionsPerStudent: number;
   /**
@@ -1522,7 +1528,10 @@ export interface CheckoutIdempotencySelect<T extends boolean = true> {
 export interface PromoCodesSelect<T extends boolean = true> {
   code?: T;
   courseSlug?: T;
+  discountKind?: T;
   percentOff?: T;
+  fixedFinalPriceMinor?: T;
+  fixedFinalCurrency?: T;
   enabled?: T;
   maxRedemptionsPerStudent?: T;
   maxTotalRedemptions?: T;

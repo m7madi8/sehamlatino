@@ -10,7 +10,10 @@ import { getEnv } from '@/lib/env'
 import { generateOrderReference } from '@/lib/order-reference'
 import { withPgTransaction } from '@/lib/pg-pool'
 import { normalizePromoCode } from '@/lib/promo-code'
+import { assertPromoDiscountShape, resolvePromoCheckoutAmounts } from '@/lib/promo-discount'
 import { isStaffTestPrivatePromoCheckout } from '@/lib/staff-test-promo'
+import { DEFAULT_PENDING_ORDER_TTL_SECONDS } from '@/lib/commerce-constants'
+import { getConfiguredPaymentProvider } from '@/services/payment-provider'
 import type { Student } from '@/payload-types'
 import { recordSecurityAudit } from '@/services/audit-log'
 import {
@@ -26,21 +29,26 @@ import { assertNoBlockingOwnership, loadCourseBySlug } from '@/services/purchase
 
 export type PromoCheckoutResult = Omit<
   CheckoutResult,
-  'orderStatus' | 'paymentStatus' | 'fulfillmentStatus'
+  'orderStatus' | 'paymentStatus' | 'fulfillmentStatus' | 'paymentProvider' | 'checkoutAvailable'
 > & {
   orderStatus: 'pending' | 'confirmed'
   paymentStatus: 'unpaid' | 'paid'
   fulfillmentStatus: 'unfulfilled' | 'fulfilled' | 'failed'
   discountMinor: number
-  paymentSettled: true
+  paymentSettled: boolean
   checkoutUrl: string
+  paymentProvider: string
+  checkoutAvailable: boolean
 }
 
 type PromoRow = {
   id: number
   code: string
   course_slug: string
-  percent_off: string | number
+  discount_kind?: string | null
+  percent_off: string | number | null
+  fixed_final_price_minor?: string | number | null
+  fixed_final_currency?: string | null
   enabled: boolean
   max_redemptions_per_student: string | number
   max_total_redemptions: string | number | null
@@ -69,7 +77,8 @@ function asInt(value: string | number | null | undefined): number | null {
 
 async function lockPromoByCode(client: PoolClient, code: string): Promise<PromoRow | null> {
   const res = await client.query<PromoRow>(
-    `SELECT id, code, course_slug, percent_off, enabled,
+    `SELECT id, code, course_slug, discount_kind, percent_off,
+            fixed_final_price_minor, fixed_final_currency, enabled,
             max_redemptions_per_student, max_total_redemptions
      FROM promo_codes
      WHERE code = $1
@@ -84,12 +93,15 @@ export function assertPromoUsable(promo: PromoRow, courseSlug: string): void {
   if (!promo.enabled) {
     throw new CommerceError('This promo code is disabled.', 'promo_disabled', 403)
   }
-  const percent = asInt(promo.percent_off)
-  if (percent !== 100) {
-    throw new CommerceError('This promo code is not supported.', 'promo_unsupported', 400)
-  }
   if (promo.course_slug !== courseSlug) {
     throw new CommerceError('This promo code does not apply to this course.', 'promo_course_mismatch', 403)
+  }
+  const kind = assertPromoDiscountShape(promo)
+  if (kind === 'percent_off') {
+    const percent = asInt(promo.percent_off)
+    if (percent !== 100) {
+      throw new CommerceError('This promo code is not supported.', 'promo_unsupported', 400)
+    }
   }
 }
 
@@ -137,8 +149,12 @@ function presentPromo(order: {
   locale: 'ar' | 'en'
   paymentStatus?: string
   fulfillmentStatus?: string
+  paymentProvider?: string
+  paymentSettled?: boolean
+  checkoutUrl?: string
 }): PromoCheckoutResult {
   const paid = order.paymentStatus === 'paid'
+  const settled = order.paymentSettled ?? paid
   const fulfillment =
     order.fulfillmentStatus === 'fulfilled' || order.fulfillmentStatus === 'failed'
       ? order.fulfillmentStatus
@@ -152,10 +168,10 @@ function presentPromo(order: {
     totalMinor: order.totalMinor,
     discountMinor: order.discountMinor,
     expiresAt: order.expiresAt,
-    paymentProvider: 'promo',
-    checkoutAvailable: true,
-    paymentSettled: true,
-    checkoutUrl: libraryUrl(order.locale),
+    paymentProvider: order.paymentProvider ?? (settled ? 'promo' : getConfiguredPaymentProvider()),
+    checkoutAvailable: settled ? true : getConfiguredPaymentProvider() !== 'unconfigured',
+    paymentSettled: settled,
+    checkoutUrl: order.checkoutUrl ?? (settled ? libraryUrl(order.locale) : ''),
   }
 }
 
@@ -246,10 +262,12 @@ export async function checkoutWithPromo(
   const early = await replayUnderLock()
 
   if (early) {
-    if (early.paymentStatus === 'paid' && early.fulfillmentStatus !== 'fulfilled') {
+    if (early.paymentSettled && early.paymentStatus === 'paid' && early.fulfillmentStatus !== 'fulfilled') {
       await fulfillCommerceOrderAfterSettlement(payload, early.orderReference)
     }
-    return { ...early, paymentSettled: true, checkoutUrl: libraryUrl(locale), checkoutAvailable: true }
+    return early.paymentSettled
+      ? { ...early, checkoutUrl: libraryUrl(locale), checkoutAvailable: true }
+      : early
   }
 
   const course = await loadCourseBySlug(payload, input.courseSlug)
@@ -267,7 +285,7 @@ export async function checkoutWithPromo(
   })
   const title = typeof course.title === 'string' && course.title.trim() ? course.title : course.slug
   const now = new Date()
-  const expiresAt = new Date(now.getTime() + 60 * 60 * 1000)
+  const expiresAt = new Date(now.getTime() + DEFAULT_PENDING_ORDER_TTL_SECONDS * 1000)
   const orderReference = generateOrderReference(now)
   const itemId = randomBytes(12).toString('hex')
   const txnRef = `promo:${orderReference}`
@@ -294,12 +312,8 @@ export async function checkoutWithPromo(
       assertPromoUsable(promo, course.slug)
       await assertPromoQuota(client, promo, student.id)
 
-      const percent = asInt(promo.percent_off) ?? 0
-      const discountMinor = percent === 100 ? subtotalMinor : Math.floor((subtotalMinor * percent) / 100)
-      const totalMinor = assertIntegerMinor(subtotalMinor - discountMinor, 'totalMinor')
-      if (totalMinor !== 0) {
-        throw new CommerceError('This promo code is not supported.', 'promo_unsupported', 400)
-      }
+      const amounts = resolvePromoCheckoutAmounts(promo, input.currency, subtotalMinor)
+      const { discountMinor, totalMinor, discountKind } = amounts
 
       const customerSnapshot = {
         studentId: student.id,
@@ -313,8 +327,15 @@ export async function checkoutWithPromo(
       const pricingSnapshot = {
         ...snapshot,
         promoCode: promo.code,
-        discountPercent: percent,
+        discountKind,
         discountMinor,
+        ...(amounts.discountPercent != null ? { discountPercent: amounts.discountPercent } : {}),
+        ...(amounts.fixedFinalPriceMinor != null
+          ? {
+              fixedFinalPriceMinor: amounts.fixedFinalPriceMinor,
+              fixedFinalCurrency: amounts.fixedFinalCurrency,
+            }
+          : {}),
       }
 
       const inserted = await client.query<{ id: number }>(
@@ -388,6 +409,23 @@ export async function checkoutWithPromo(
         [promo.id, student.id, orderId],
       )
 
+      if (totalMinor > 0) {
+        const provider = getConfiguredPaymentProvider()
+        return presentPromo({
+          orderReference,
+          currency: input.currency,
+          totalMinor,
+          discountMinor,
+          expiresAt: expiresAt.toISOString(),
+          locale,
+          paymentStatus: 'unpaid',
+          fulfillmentStatus: 'unfulfilled',
+          paymentProvider: provider,
+          paymentSettled: false,
+          checkoutUrl: '',
+        })
+      }
+
       const payment = await client.query<{ id: number }>(
         `INSERT INTO payments (
           order_id, provider, provider_transaction_reference, provider_session_reference,
@@ -443,6 +481,8 @@ export async function checkoutWithPromo(
         locale,
         paymentStatus: 'paid',
         fulfillmentStatus: 'unfulfilled',
+        paymentProvider: 'promo',
+        paymentSettled: true,
       })
     })
   } catch (err) {
@@ -463,11 +503,16 @@ export async function checkoutWithPromo(
     subjectId: created.orderReference,
     metadata: {
       currency: input.currency,
-      totalMinor: 0,
+      totalMinor: created.totalMinor,
       courseSlug: course.slug,
       promo: 1,
     },
   })
+
+  if (!created.paymentSettled) {
+    return created
+  }
+
   await recordSecurityAudit(payload, 'payment_verified', {
     actorType: 'system',
     subjectType: 'payment',
@@ -490,5 +535,6 @@ export async function checkoutWithPromo(
     orderStatus: 'confirmed',
     paymentStatus: 'paid',
     fulfillmentStatus: granted ? 'fulfilled' : created.fulfillmentStatus,
+    paymentSettled: true,
   }
 }

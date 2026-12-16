@@ -14,7 +14,13 @@ import {
 import { normalizeEmail } from '@/lib/normalize-email'
 import { withPgTransaction } from '@/lib/pg-pool'
 import { isPromoCodeInput, normalizePromoCode } from '@/lib/promo-code'
-import { STAFF_TEST_PROMO_CODE, STAFF_TEST_PROMO_COURSE_SLUG } from '@/lib/staff-test-promo'
+import { resetEnvCacheForTests } from '@/lib/env'
+import {
+  LATINO5VIP_PROMO_CODE,
+  STAFF_TEST_PROMO_CODE,
+  STAFF_TEST_PROMO_COURSE_SLUG,
+} from '@/lib/staff-test-promo'
+import { resetHypConfigCacheForTests } from '@/services/hyp'
 import type { Course, Student } from '@/payload-types'
 import { getPayload, type Payload } from 'payload'
 import { mintStudentSessionCookie } from '../helpers/student-session-cookie'
@@ -63,11 +69,35 @@ async function createPromo(input: {
     data: {
       code: input.code ?? `P${Date.now()}${Math.floor(Math.random() * 1000)}`,
       courseSlug: input.courseSlug,
+      discountKind: 'percent_off',
       percentOff: input.percentOff ?? 100,
       enabled: input.enabled ?? true,
       maxRedemptionsPerStudent: input.maxRedemptionsPerStudent ?? 1,
       ...(input.maxTotalRedemptions != null ? { maxTotalRedemptions: input.maxTotalRedemptions } : {}),
       notes: 'integration test promo',
+    },
+    overrideAccess: true,
+  })
+}
+
+async function createFixedFinalPromo(input: {
+  courseSlug: string
+  code?: string
+  fixedFinalPriceMinor?: number
+  fixedFinalCurrency?: 'ILS' | 'USD'
+  enabled?: boolean
+}) {
+  return payload.create({
+    collection: PROMO_CODES_COLLECTION,
+    data: {
+      code: input.code ?? `F${Date.now()}`,
+      courseSlug: input.courseSlug,
+      discountKind: 'fixed_final_price',
+      fixedFinalPriceMinor: input.fixedFinalPriceMinor ?? 500,
+      fixedFinalCurrency: input.fixedFinalCurrency ?? 'ILS',
+      enabled: input.enabled ?? true,
+      maxRedemptionsPerStudent: 1,
+      notes: 'fixed final integration promo',
     },
     overrideAccess: true,
   })
@@ -594,6 +624,202 @@ describe('Promo checkout (MOHAMED100 path)', { timeout: 120_000 }, () => {
       expect(res.status).toBe(403)
       const code = ((await res.json()) as { code?: string }).code
       expect(['course_not_purchasable', 'commerce_disabled', 'commerce_not_ready']).toContain(code)
+    })
+  })
+
+  describe('fixed final price promos (LATINO5VIP pattern)', () => {
+    const envSnapshot = { ...process.env }
+
+    function enableHypTestEnv() {
+      process.env.PAYMENT_PROVIDER = 'hyp'
+      process.env.APP_ENV = 'test'
+      process.env.HYP_PAYMENTS_ENABLED = 'true'
+      process.env.HYP_TERMINAL_ID = '0010012345'
+      process.env.HYP_API_KEY = 'test-key'
+      process.env.HYP_API_PASSP = 'test-pass'
+      resetHypConfigCacheForTests()
+      resetEnvCacheForTests()
+    }
+
+    function mockHypSignFetch(signed = 'action=pay&signature=abc123&Amount=5') {
+      return vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        text: async () => signed,
+      } as Response)
+    }
+
+    afterEach(() => {
+      process.env = { ...envSnapshot }
+      resetHypConfigCacheForTests()
+      resetEnvCacheForTests()
+      vi.unstubAllGlobals()
+    })
+
+    it('prices checkout at 5 ILS (500 minor) from 335 ILS and sends 5 ILS to Hyp', async () => {
+      enableHypTestEnv()
+      const fetchMock = mockHypSignFetch()
+      vi.stubGlobal('fetch', fetchMock)
+
+      const course = await createLockedCourse('fixed5')
+      const promo = await createFixedFinalPromo({
+        courseSlug: course.slug,
+        code: `LATINO5VIP-${Date.now()}`,
+        fixedFinalPriceMinor: 500,
+        fixedFinalCurrency: 'ILS',
+      })
+      const { cookie } = await createStudent('fixed5')
+
+      const res = await checkoutPOST(
+        checkoutRequest(
+          cookie,
+          { courseSlug: course.slug, currency: 'ILS', promoCode: promo.code },
+          `fixed5-${Date.now()}`,
+        ),
+      )
+      expect(res.status).toBe(200)
+      const body = (await res.json()) as {
+        orderReference: string
+        totalMinor: number
+        discountMinor: number
+        paymentSettled: boolean
+        checkoutUrl: string
+      }
+      expect(body.totalMinor).toBe(500)
+      expect(body.discountMinor).toBe(33000)
+      expect(body.paymentSettled).toBe(false)
+      expect(body.checkoutUrl).toContain('signature=')
+      expect(fetchMock).toHaveBeenCalled()
+
+      const orders = await payload.find({
+        collection: ORDERS_COLLECTION,
+        where: { orderReference: { equals: body.orderReference } },
+        overrideAccess: true,
+      })
+      const order = orders.docs[0]!
+      expect(order.subtotalMinor).toBe(33500)
+      expect(order.discountMinor).toBe(33000)
+      expect(order.totalMinor).toBe(500)
+      expect(order.currency).toBe('ILS')
+      expect(order.orderStatus).toBe('pending')
+      expect(order.paymentStatus).toBe('unpaid')
+
+      const payments = await payload.find({
+        collection: PAYMENTS_COLLECTION,
+        where: { order: { equals: order.id } },
+        overrideAccess: true,
+      })
+      expect(payments.docs[0]?.amountMinor).toBe(500)
+      expect(payments.docs[0]?.currency).toBe('ILS')
+
+      const redemptions = await payload.find({
+        collection: PROMO_REDEMPTIONS_COLLECTION,
+        where: {
+          and: [
+            { promo: { equals: promo.id } },
+            { order: { equals: order.id } },
+          ],
+        },
+        overrideAccess: true,
+      })
+      expect(redemptions.totalDocs).toBe(1)
+
+      const hypUrl = String(fetchMock.mock.calls[0]?.[0] ?? '')
+      const hypParams = new URL(hypUrl).searchParams
+      expect(hypParams.get('action')).toBe('APISign')
+      expect(hypParams.get('What')).toBe('SIGN')
+      // Hyp Amount is major units. 500 minor ILS is 5, not a 500 ILS charge.
+      expect(hypParams.get('Amount')).toBe('5')
+      expect(hypParams.get('Coin')).toBe('1')
+      expect(hypUrl.startsWith('https://pay.hyp.co.il/')).toBe(true)
+    })
+
+    it('rejects fixed promo on another course', async () => {
+      enableHypTestEnv()
+      vi.stubGlobal('fetch', mockHypSignFetch())
+      const course = await createLockedCourse('fixed-mismatch-a')
+      const other = await createLockedCourse('fixed-mismatch-b')
+      const promo = await createFixedFinalPromo({ courseSlug: other.slug })
+      const { cookie } = await createStudent('fixed-mismatch')
+
+      const res = await checkoutPOST(
+        checkoutRequest(
+          cookie,
+          { courseSlug: course.slug, currency: 'ILS', promoCode: promo.code },
+          `fixed-mismatch-${Date.now()}`,
+        ),
+      )
+      expect(res.status).toBe(403)
+      expect(((await res.json()) as { code?: string }).code).toBe('promo_course_mismatch')
+    })
+
+    it('rejects disabled fixed promo', async () => {
+      const course = await createLockedCourse('fixed-off')
+      const promo = await createFixedFinalPromo({ courseSlug: course.slug, enabled: false })
+      const { cookie } = await createStudent('fixed-off')
+
+      const res = await checkoutPOST(
+        checkoutRequest(
+          cookie,
+          { courseSlug: course.slug, currency: 'ILS', promoCode: promo.code },
+          `fixed-off-${Date.now()}`,
+        ),
+      )
+      expect(res.status).toBe(403)
+      expect(((await res.json()) as { code?: string }).code).toBe('promo_disabled')
+    })
+
+    it('rejects client tampered totalMinor', async () => {
+      const course = await createLockedCourse('fixed-tamper')
+      const promo = await createFixedFinalPromo({ courseSlug: course.slug })
+      const { cookie } = await createStudent('fixed-tamper')
+
+      const res = await checkoutPOST(
+        checkoutRequest(
+          cookie,
+          {
+            courseSlug: course.slug,
+            currency: 'ILS',
+            promoCode: promo.code,
+            totalMinor: 1,
+          },
+          `fixed-tamper-${Date.now()}`,
+        ),
+      )
+      expect(res.status).toBe(400)
+      expect(((await res.json()) as { code?: string }).code).toBe('price_tampering')
+    })
+
+    it('allows staff to change fixedFinalPriceMinor in DB only', async () => {
+      const course = await createLockedCourse('fixed-staff-edit')
+      const promo = await createFixedFinalPromo({
+        courseSlug: course.slug,
+        fixedFinalPriceMinor: 500,
+      })
+      const updated = await payload.update({
+        collection: PROMO_CODES_COLLECTION,
+        id: promo.id,
+        data: { fixedFinalPriceMinor: 600 },
+        overrideAccess: false,
+        user: staffUser,
+      })
+      expect(updated.fixedFinalPriceMinor).toBe(600)
+    })
+
+    it('exposes seeded LATINO5VIP row after migration', async () => {
+      const row = await payload.find({
+        collection: PROMO_CODES_COLLECTION,
+        where: { code: { equals: LATINO5VIP_PROMO_CODE } },
+        limit: 1,
+        overrideAccess: true,
+      })
+      expect(row.totalDocs).toBe(1)
+      const promo = row.docs[0]!
+      expect(promo.courseSlug).toBe(STAFF_TEST_PROMO_COURSE_SLUG)
+      expect(promo.discountKind).toBe('fixed_final_price')
+      expect(promo.fixedFinalPriceMinor).toBe(500)
+      expect(promo.fixedFinalCurrency).toBe('ILS')
+      expect(promo.enabled).toBe(true)
     })
   })
 })

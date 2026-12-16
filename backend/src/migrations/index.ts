@@ -15,6 +15,7 @@ import * as migration_20261212_120000_phase2f_commerce_invoices from './20261212
 import * as migration_20261213_194500_student_avatar_url from './20261213_194500_student_avatar_url';
 import * as migration_20261215_120000_gift_delivery_pipeline from './20261215_120000_gift_delivery_pipeline';
 import * as migration_20261215_163000_promo_checkout from './20261215_163000_promo_checkout';
+import * as migration_20261216_210000_promo_fixed_final_price from './20261216_210000_promo_fixed_final_price';
 
 export const migrations = [
   {
@@ -101,5 +102,10 @@ export const migrations = [
     up: migration_20261215_163000_promo_checkout.up,
     down: migration_20261215_163000_promo_checkout.down,
     name: '20261215_163000_promo_checkout',
+  },
+  {
+    up: migration_20261216_210000_promo_fixed_final_price.up,
+    down: migration_20261216_210000_promo_fixed_final_price.down,
+    name: '20261216_210000_promo_fixed_final_price',
   },
 ];

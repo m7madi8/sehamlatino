@@ -3,7 +3,12 @@ import { resolveStudentFromRequest } from '@/lib/academy-request'
 import { isDisplayCurrency } from '@/lib/catalog-currency'
 import { isOriginAllowed } from '@/lib/request-security'
 import { attachHostedCheckoutToOrder } from '@/services/checkout-hosted-payment'
-import { assertCheckoutEligibility, createCheckoutOrder, rejectClientTamperedPricing } from '@/services/checkout'
+import {
+  assertCheckoutEligibility,
+  createCheckoutOrder,
+  rejectClientTamperedPricing,
+  type CheckoutResult,
+} from '@/services/checkout'
 import { CommerceError } from '@/services/commerce-errors'
 import { EntitlementError, assertActiveStudent } from '@/services/entitlement'
 import { assertPaymentProviderAvailable } from '@/services/payment-provider'
@@ -72,6 +77,30 @@ export async function POST(request: Request) {
         idempotencyKey,
         checkoutLocale: returnLocale,
       })
+
+      let checkoutUrl = redeemed.checkoutUrl
+      let paymentProvider = redeemed.paymentProvider
+      let checkoutAvailable = redeemed.checkoutAvailable
+
+      if (!redeemed.paymentSettled) {
+        assertPaymentProviderAvailable()
+        const pendingCheckout: CheckoutResult = {
+          orderReference: redeemed.orderReference,
+          orderStatus: 'pending',
+          paymentStatus: 'unpaid',
+          fulfillmentStatus: 'unfulfilled',
+          currency: redeemed.currency,
+          totalMinor: redeemed.totalMinor,
+          expiresAt: redeemed.expiresAt,
+          paymentProvider: redeemed.paymentProvider,
+          checkoutAvailable: redeemed.checkoutAvailable,
+        }
+        const hosted = await attachHostedCheckoutToOrder(payload, active, pendingCheckout)
+        checkoutUrl = hosted.checkoutUrl
+        paymentProvider = hosted.paymentProvider
+        checkoutAvailable = hosted.checkoutAvailable
+      }
+
       const response = jsonOk(
         {
           orderReference: redeemed.orderReference,
@@ -82,10 +111,10 @@ export async function POST(request: Request) {
           totalMinor: redeemed.totalMinor,
           discountMinor: redeemed.discountMinor,
           expiresAt: redeemed.expiresAt,
-          paymentProvider: redeemed.paymentProvider,
-          checkoutAvailable: true,
-          paymentSettled: true,
-          checkoutUrl: redeemed.checkoutUrl,
+          paymentProvider,
+          checkoutAvailable,
+          paymentSettled: redeemed.paymentSettled,
+          checkoutUrl,
         },
         200,
         { 'Cache-Control': PRIVATE_CACHE },

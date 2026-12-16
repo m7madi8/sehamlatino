@@ -9,8 +9,18 @@ export const PromoCodes: CollectionConfig = {
   admin: {
     group: 'COMMERCE',
     useAsTitle: 'code',
-    defaultColumns: ['code', 'courseSlug', 'percentOff', 'enabled', 'maxTotalRedemptions'],
-    description: 'Checkout promo codes. 100% codes settle internally without Hyp.',
+    defaultColumns: [
+      'code',
+      'courseSlug',
+      'discountKind',
+      'percentOff',
+      'fixedFinalPriceMinor',
+      'fixedFinalCurrency',
+      'enabled',
+      'maxTotalRedemptions',
+    ],
+    description:
+      'Checkout promo codes. 100% codes settle internally without Hyp; fixed final price codes charge via Hyp.',
   },
   access: {
     create: commerceCreateDenied,
@@ -41,12 +51,46 @@ export const PromoCodes: CollectionConfig = {
       admin: { readOnly: true },
     },
     {
+      name: 'discountKind',
+      type: 'select',
+      required: true,
+      defaultValue: 'percent_off',
+      options: [
+        { label: 'Percent off', value: 'percent_off' },
+        { label: 'Fixed final price', value: 'fixed_final_price' },
+      ],
+      admin: { readOnly: true },
+    },
+    {
       name: 'percentOff',
       type: 'number',
-      required: true,
       min: 1,
       max: 100,
-      admin: { readOnly: true },
+      admin: {
+        readOnly: true,
+        condition: (data) => data?.discountKind === 'percent_off',
+      },
+    },
+    {
+      name: 'fixedFinalPriceMinor',
+      type: 'number',
+      min: 1,
+      admin: {
+        description: 'Final charge in minor units (e.g. 500 = ₪5). Staff may adjust for fixed-final promos.',
+        condition: (data) => data?.discountKind === 'fixed_final_price',
+      },
+    },
+    {
+      name: 'fixedFinalCurrency',
+      type: 'select',
+      options: [
+        { label: 'ILS', value: 'ILS' },
+        { label: 'USD', value: 'USD' },
+      ],
+      admin: {
+        readOnly: true,
+        condition: (data) => data?.discountKind === 'fixed_final_price',
+      },
     },
     {
       name: 'enabled',
