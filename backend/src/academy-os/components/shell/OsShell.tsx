@@ -1,7 +1,6 @@
 'use client'
 
 import { ExternalLink, Menu, X } from 'lucide-react'
-import Image from 'next/image'
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 
 import {
@@ -148,7 +147,7 @@ function OsShellChrome({
           <div className="os-rail__handle" aria-hidden="true" />
           <div className="os-rail__head">
             <OsNavLink href="/os" className="os-rail__brand" aria-label={`SEHAM Academy OS — ${t(locale, 'navOverview')}`}>
-              <Image src="/brand/seham-logo-ink.png" alt="" width={72} height={44} priority />
+              <span className="os-brand-mark" role="img" aria-label="Seham Latino" />
               <span className="os-rail__brand-text">
                 <strong>{t(locale, 'product')}</strong>
                 <span>Seham Latino</span>
@@ -246,7 +245,7 @@ function OsShellChrome({
               </button>
 
               <OsNavLink href="/os" className="os-brand" aria-label={`SEHAM Academy OS — ${t(locale, 'navOverview')}`}>
-                <Image src="/brand/seham-logo-ink.png" alt="" width={70} height={42} priority />
+                <span className="os-brand-mark" role="img" aria-label="Seham Latino" />
                 <span className="os-brand__text">{t(locale, 'product')}</span>
               </OsNavLink>
 

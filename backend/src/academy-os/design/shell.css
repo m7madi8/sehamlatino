@@ -46,11 +46,20 @@
   text-decoration: none;
 }
 
-.os-rail__brand img {
+.os-brand-mark {
   display: block;
-  height: 40px;
-  width: auto;
+  width: 86px;
+  height: 52px;
   flex-shrink: 0;
+  background-color: #672f2b;
+  -webkit-mask-image: url('/brand/seham-logo-ink.png');
+  mask-image: url('/brand/seham-logo-ink.png');
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-position: center;
+  mask-position: center;
+  -webkit-mask-size: contain;
+  mask-size: contain;
 }
 
 .os-rail__brand-text {
@@ -335,10 +344,9 @@
   text-decoration: none;
 }
 
-.os-brand img {
-  display: block;
-  height: 40px;
-  width: auto;
+.os-brand .os-brand-mark {
+  width: 78px;
+  height: 48px;
 }
 
 .os-brand__text {
@@ -496,8 +504,9 @@
     height: 44px;
   }
 
-  .os-brand img {
-    height: 36px;
+  .os-brand .os-brand-mark {
+    width: 68px;
+    height: 42px;
   }
 
   .os-brand__text {
