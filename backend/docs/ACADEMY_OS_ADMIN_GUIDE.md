@@ -7,8 +7,10 @@
 ## Sign in
 
 1. Open `/os/login`.
-2. Use your **administrator** (users collection) email and password — not a student account.
-3. Students are always denied the console even if they have a student session cookie.
+2. Enter the **academy staff password** — no email is required in the console form.
+3. The server signs in only `ACADEMY_OS_LOGIN_EMAIL`. A browser-supplied email is ignored. If that variable is unset, sign-in is refused. There is no fallback to the trial account.
+4. The same account is the only one accepted by `/admin` and Payload staff APIs outside the automated test process. Student accounts, including Google sign-in, stay on the student collection and cannot open the console.
+5. The staff password is entered in an interactive terminal when `scripts/ensure-os-staff.mts` runs. It is not stored in the repository, `.env`, or logs.
 
 ## Navigation
 

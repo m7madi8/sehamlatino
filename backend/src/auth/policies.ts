@@ -2,9 +2,10 @@ import type { PayloadRequest } from 'payload'
 
 import { jsonError } from '@/lib/api-response'
 import { getPayloadInstance } from '@/lib/payload-proxy'
+import { isDesignatedStaffEmail, staffAllowlistActive } from '@/lib/staff-allowlist'
 
-import { isOwner } from './admin-roles'
 import { isPrivilegedStaff } from './access-helpers'
+import { isOwner } from './admin-roles'
 import { resolveStudent } from './student-session'
 
 export async function requireStudent(): Promise<
@@ -28,7 +29,11 @@ export function requireAdmin(req: PayloadRequest): Response | null {
 }
 
 export function requireOwner(req: PayloadRequest): Response | null {
-  if (!isOwner(req.user)) {
+  const email = req.user && 'email' in req.user ? req.user.email : null
+  const allowed =
+    isOwner(req.user) &&
+    (!staffAllowlistActive() || isDesignatedStaffEmail(typeof email === 'string' ? email : null))
+  if (!allowed) {
     return jsonError('Owner access required.', 403, 'owner_required')
   }
   return null

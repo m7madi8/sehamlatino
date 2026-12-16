@@ -1,19 +1,16 @@
 import { ShieldCheck } from 'lucide-react'
 
 import { requireAdminSession } from '@/academy-os/auth/session'
-import { AdminInviteForm } from '@/academy-os/components/AdminInviteForm'
 import { DataTable } from '@/academy-os/components/ui/DataTable'
 import { EmptyState } from '@/academy-os/components/ui/EmptyState'
 import { PageHeader } from '@/academy-os/components/ui/PageHeader'
 import { PageTabs } from '@/academy-os/components/ui/PageTabs'
-import { SectionPanel } from '@/academy-os/components/ui/SectionPanel'
 import { EnumBadge } from '@/academy-os/components/ui/StatusBadge'
 import { intlLocale, t } from '@/academy-os/i18n/messages'
 import { formatDate } from '@/academy-os/lib/format'
 import { personInitials } from '@/academy-os/lib/initials'
 import { ADMINS_TABS, adminsHref, parseTab, type AdminsTab } from '@/academy-os/lib/os-routes'
 import { ActivityWorkspace } from '@/academy-os/views/ActivityWorkspace'
-import { isOwner } from '@/auth/admin-roles'
 import { USERS_COLLECTION } from '@/lib/constants'
 
 function nameParts(displayName?: string | null): [string | undefined, string | undefined] {
@@ -64,16 +61,10 @@ export default async function AdminsPage({ searchParams }: { searchParams: Searc
           <ActivityWorkspace payload={payload} locale={locale} sp={sp} />
         ) : (
           <>
-            {isOwner(user) ? (
-              <SectionPanel title={t(locale, 'inviteAdmin')} description={t(locale, 'inviteAdminLead')}>
-                <AdminInviteForm locale={locale} />
-              </SectionPanel>
-            ) : (
-              <p className="os-note">
-                <ShieldCheck size={16} aria-hidden />
-                <span>{t(locale, 'adminsOwnerOnly')}</span>
-              </p>
-            )}
+            <p className="os-note">
+              <ShieldCheck size={16} aria-hidden />
+              <span>{t(locale, 'designatedAdminOnly')}</span>
+            </p>
 
             {!result || result.docs.length === 0 ? (
               <EmptyState icon={ShieldCheck} title={t(locale, 'adminsEmptyTitle')} text={t(locale, 'adminsEmptyText')} />

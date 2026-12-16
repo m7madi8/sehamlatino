@@ -3,6 +3,7 @@ import { generatePayloadCookie } from 'payload/shared'
 
 import { isAdminOrOwner } from '@/auth/admin-roles'
 import { ADMIN_COOKIE_PREFIX, USERS_COLLECTION } from '@/lib/constants'
+import { isDesignatedStaffEmail, staffAllowlistActive } from '@/lib/staff-allowlist'
 import type { User } from '@/payload-types'
 
 /** Admin OS login — sets cookie on this host (avoids SERVER_URL proxy cookie mismatch). */
@@ -24,8 +25,8 @@ export async function loginAdminWithCookie(
     }
 
     const user = result.user as User
-    if (!isAdminOrOwner(user)) {
-      return Response.json({ message: 'Forbidden' }, { status: 403 })
+    if (!isAdminOrOwner(user) || (staffAllowlistActive() && !isDesignatedStaffEmail(user.email))) {
+      return Response.json({ message: 'Invalid credentials' }, { status: 401 })
     }
 
     const cookie = generatePayloadCookie({

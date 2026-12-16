@@ -1,6 +1,7 @@
 import type { Payload } from 'payload'
 
 import { isAdminOrOwner } from '@/auth/admin-roles'
+import { isDesignatedStaffEmail, staffAllowlistActive } from '@/lib/staff-allowlist'
 import type { User } from '@/payload-types'
 
 export async function resolveAdminFromRequest(
@@ -12,6 +13,7 @@ export async function resolveAdminFromRequest(
     canSetHeaders: false,
   })
   const user = auth.user
-  if (!isAdminOrOwner(user)) return null
+  if (!user || !isAdminOrOwner(user)) return null
+  if (staffAllowlistActive() && !isDesignatedStaffEmail(user.email)) return null
   return user as User
 }

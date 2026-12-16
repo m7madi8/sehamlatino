@@ -517,6 +517,7 @@ const ar = {
   inviteAdmin: 'إضافة مسؤول',
   inviteAdminLead: 'ينشئ حساب مسؤول بكلمة مرور مؤقتة — شاركيها بطريقة آمنة.',
   adminsOwnerOnly: 'المالكة فقط يمكنها إضافة حسابات مسؤولين.',
+  designatedAdminOnly: 'الدخول إلى لوحة التحكم وواجهة الإدارة مخصص لحساب سهام فقط. لا يمكن إضافة مسؤولين آخرين.',
   fieldDisplayName: 'الاسم المعروض',
   fieldTemporaryPassword: 'كلمة مرور مؤقتة',
   fieldPasswordHint: '10 أحرف على الأقل.',
@@ -1060,6 +1061,8 @@ const en: { [K in MessageKey]: string } = {
   inviteAdmin: 'Add administrator',
   inviteAdminLead: 'Creates an administrator account with a temporary password — share it securely.',
   adminsOwnerOnly: 'Only the owner can add administrator accounts.',
+  designatedAdminOnly:
+    'Academy OS and the admin panel accept only the designated Seham account. Additional administrators cannot be created.',
   fieldDisplayName: 'Display name',
   fieldTemporaryPassword: 'Temporary password',
   fieldPasswordHint: 'At least 10 characters.',

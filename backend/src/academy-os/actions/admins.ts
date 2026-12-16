@@ -4,6 +4,7 @@ import { withStaffPayload } from '@/academy-os/actions/staff'
 import { safeRevalidate } from '@/academy-os/lib/revalidate'
 import { isOwner } from '@/auth/admin-roles'
 import { USERS_COLLECTION } from '@/lib/constants'
+import { staffAllowlistActive } from '@/lib/staff-allowlist'
 
 export async function createAdministrator(input: {
   email: string
@@ -11,6 +12,10 @@ export async function createAdministrator(input: {
   displayName?: string
   role: 'admin' | 'owner'
 }) {
+  if (staffAllowlistActive()) {
+    throw new Error('Additional administrator accounts are disabled.')
+  }
+
   return withStaffPayload(async ({ payload, user }) => {
     if (!isOwner(user)) throw new Error('Only owners may create administrator accounts.')
     if (!input.email.includes('@') || input.password.length < 10) {
@@ -37,6 +42,10 @@ export async function updateAdministratorProfile(
   userId: number,
   input: { displayName?: string; role?: 'admin' | 'owner' },
 ) {
+  if (input.role && staffAllowlistActive()) {
+    throw new Error('Additional administrator accounts are disabled.')
+  }
+
   return withStaffPayload(async ({ payload, user }) => {
     if (userId === user.id && input.role) {
       throw new Error('You cannot change your own role here.')

@@ -9,7 +9,8 @@ import 'dotenv/config'
 import pg from 'pg'
 
 const KEEP_COURSE_SLUGS = ['bachata-lady-style', 'esa-mujer-combination', 'son-de-amores-combination']
-const KEEP_ADMIN_EMAILS = ['admin@seham.local']
+const designated = process.env.ACADEMY_OS_LOGIN_EMAIL?.trim().toLowerCase()
+const KEEP_ADMIN_EMAILS = ['admin@seham.local', ...(designated ? [designated] : [])]
 
 async function main() {
   if (process.env.APP_ENV === 'production') {

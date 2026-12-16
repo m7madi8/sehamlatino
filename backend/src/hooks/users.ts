@@ -1,8 +1,39 @@
-import type { CollectionAfterChangeHook, CollectionBeforeChangeHook, CollectionBeforeDeleteHook } from 'payload'
+import type {
+  CollectionAfterChangeHook,
+  CollectionBeforeChangeHook,
+  CollectionBeforeDeleteHook,
+  CollectionBeforeLoginHook,
+} from 'payload'
+import { APIError } from 'payload'
 
 import { isOwner } from '@/auth/admin-roles'
+import { isDesignatedStaffEmail, staffAllowlistActive } from '@/lib/staff-allowlist'
 import { recordSecurityAudit } from '@/services/audit-log'
 import type { User } from '@/payload-types'
+
+export const rejectUndesignatedStaffLogin: CollectionBeforeLoginHook<User> = ({ user }) => {
+  if (!staffAllowlistActive()) return user
+  if (!isDesignatedStaffEmail(user?.email)) {
+    throw new APIError('Invalid credentials', 401)
+  }
+  return user
+}
+
+type StaffIdentity = { email?: string | null }
+
+export function rejectUndesignatedStaffMe(args: { user?: StaffIdentity | null }): void {
+  if (!staffAllowlistActive()) return
+  if (!isDesignatedStaffEmail(args.user?.email)) {
+    throw new APIError('Unauthorized', 401)
+  }
+}
+
+export function rejectUndesignatedStaffRefresh(args: { user?: StaffIdentity | null }): void {
+  if (!staffAllowlistActive()) return
+  if (!isDesignatedStaffEmail(args.user?.email)) {
+    throw new APIError('Unauthorized', 401)
+  }
+}
 
 export const assignFirstUserAsOwner: CollectionBeforeChangeHook<User> = async ({
   data,
@@ -10,6 +41,14 @@ export const assignFirstUserAsOwner: CollectionBeforeChangeHook<User> = async ({
   req,
 }) => {
   if (operation !== 'create') return data
+
+  if (staffAllowlistActive()) {
+    const email = typeof data.email === 'string' ? data.email.trim().toLowerCase() : ''
+    if (!isDesignatedStaffEmail(email)) {
+      throw new APIError('Additional administrator accounts are disabled.', 403)
+    }
+    return { ...data, email, role: 'owner' }
+  }
 
   const { totalDocs } = await req.payload.count({ collection: 'users', req })
   if (totalDocs === 0) {
@@ -31,7 +70,19 @@ export const protectUserRoleChanges: CollectionBeforeChangeHook<User> = async ({
 }) => {
   if (operation !== 'update' || !originalDoc) return data
 
+  if (staffAllowlistActive() && typeof data.email === 'string') {
+    const nextEmail = data.email.trim().toLowerCase()
+    const currentEmail = originalDoc.email.trim().toLowerCase()
+    if (nextEmail !== currentEmail) {
+      throw new APIError('Staff account email cannot be changed.', 403)
+    }
+  }
+
   const roleChanging = data.role != null && data.role !== originalDoc.role
+  if (roleChanging && staffAllowlistActive() && !isDesignatedStaffEmail(originalDoc.email)) {
+    throw new APIError('Additional administrator accounts are disabled.', 403)
+  }
+
   if (roleChanging && !isOwner(req.user)) {
     throw new Error('Only an owner may change administrative roles.')
   }
