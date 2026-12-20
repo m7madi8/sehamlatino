@@ -143,6 +143,12 @@ main.sl-programs {
   padding-block: 0.5rem 0.65rem;
 }
 
+/* In-person hub + couples: no in-page FAQ block */
+.page-classes #faq,
+.page-classes .sl-coaching-nav a[href="#faq"] {
+  display: none !important;
+}
+
 .page-coaching main.sl-programs details {
   margin-bottom: 0.35rem;
 }

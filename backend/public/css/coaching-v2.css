@@ -736,6 +736,11 @@ html[dir="ltr"] .page-coaching .coach-quote cite {
   font-size: 0.98rem;
 }
 
+/* Utility display rules can override the UA [hidden] stylesheet. */
+.page-coaching #faq[hidden] {
+  display: none !important;
+}
+
 /* Form block */
 .page-coaching .coach-form-section {
   padding: 56px 0 72px;
