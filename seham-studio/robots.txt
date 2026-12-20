@@ -26,6 +26,8 @@ Disallow: /membership.html
 Disallow: /en/membership.html
 Disallow: /accessibility.html
 Disallow: /en/accessibility.html
+Disallow: /contact.html
+Disallow: /en/contact.html
 
 # Design/dev artifacts (not part of the public site)
 Disallow: /dev/

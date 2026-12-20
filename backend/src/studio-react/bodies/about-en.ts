@@ -95,7 +95,7 @@ export const ABOUT_MARKETING_HTML_EN = `<main class="sms-editorial" id="main-con
         </div>
         <div class="next-step">
           <a class="primary-link" href="courses.html">Explore the academy</a>
-          <a class="text-link" href="contact.html">Get in touch</a>
+          <a class="text-link" href="mailto:support@sehamlatino.co">Get in touch</a>
         </div>
       </div>
     </div>

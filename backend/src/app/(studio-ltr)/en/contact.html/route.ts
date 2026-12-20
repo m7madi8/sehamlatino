@@ -1,5 +1,6 @@
-import contactEn from '@/studio/content/contact.en.json'
-import { createStudioHtmlGet } from '@/studio/create-studio-route'
-import type { StudioPageContent } from '@/studio/types'
+import { NextResponse } from 'next/server'
 
-export const GET = createStudioHtmlGet(contactEn as StudioPageContent, 'en', 'ltr')
+/** Temporarily unpublished — restore this route to show the contact page again. */
+export function GET(request: Request) {
+  return NextResponse.redirect(new URL('/en/index.html', request.url), 307)
+}

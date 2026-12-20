@@ -29,7 +29,7 @@ export function PrivacyPageEn() {
               </p>
               <p>For questions about data handling or to request deletion of your information, contact us</p>
             </div>
-            <a className="btn" href="contact.html">
+            <a className="btn" href="mailto:support@sehamlatino.co">
               Contact us <StudioCtaArrow />
             </a>
             <p className="fine">

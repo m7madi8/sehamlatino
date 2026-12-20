@@ -33,7 +33,7 @@ export function AccessibilityPageEn() {
             </p>
           </div>
           <div className="actions">
-            <a className="btn" href="contact.html">
+            <a className="btn" href="mailto:support@sehamlatino.co">
               Report an accessibility issue <StudioCtaArrow />
             </a>
             <a className="text-link" href="accessibility.html">
