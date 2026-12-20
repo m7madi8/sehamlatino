@@ -63,7 +63,7 @@ export const STUDIO_CHROME: Record<StudioLocale, StudioChromeCopy> = {
     instagramAria: 'إنستغرام',
     whatsappAria: 'واتساب',
     emailAria: 'البريد الإلكتروني',
-    footerHeadline: ['اكتشفي', 'من خلال الرقص'],
+    footerHeadline: ['اكتشفي ذاتك', 'من خلال الرقص'],
     footerColumns: [
       { title: 'التعلّم', links: [{ href: 'online-course.html', label: 'باتشاتا ليدي ستايل' }, { href: 'courses.html', label: 'الأكاديمية' }] },
       { title: 'الأكاديمية', links: [{ href: 'library.html', label: 'مكتبتي' }, { href: 'membership.html', label: 'العضوية' }] },

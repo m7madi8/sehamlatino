@@ -1,0 +1,131 @@
+/* Privacy policy — editorial legal reading (page-privacy only) */
+
+.page-privacy {
+  background: var(--ivory);
+}
+
+.page-privacy .privacy-hero {
+  padding-bottom: 0.5rem;
+}
+
+.page-privacy .privacy-hero h1 {
+  color: var(--wine-deep);
+  font-family: var(--arabic-headline);
+  font-size: clamp(2.2rem, 5vw, 3.4rem);
+  font-weight: 400;
+  line-height: 1.25;
+  margin: 0.35rem 0 0;
+  max-width: 22ch;
+}
+
+.page-privacy .privacy-hero .eyebrow {
+  color: color-mix(in srgb, var(--wine-deep) 72%, var(--blush));
+  letter-spacing: 0.14em;
+}
+
+.page-privacy .privacy-document {
+  padding-top: 2rem;
+  padding-bottom: 4rem;
+}
+
+.page-privacy .privacy-document.block {
+  border-top-color: color-mix(in srgb, var(--wine-deep) 18%, transparent);
+}
+
+.page-privacy .privacy-prose {
+  max-width: 42rem;
+  margin-inline: auto;
+  color: var(--ink);
+  font-family: var(--body-ar);
+  font-size: 1.0625rem;
+  line-height: 1.85;
+  letter-spacing: 0.01em;
+}
+
+.page-privacy .privacy-prose p {
+  margin: 0 0 1.15rem;
+  color: color-mix(in srgb, var(--ink) 92%, var(--wine-deep));
+}
+
+.page-privacy .privacy-section-title {
+  margin: 2.35rem 0 1rem;
+  padding-block-start: 0.35rem;
+  border-block-start: 1px solid color-mix(in srgb, var(--rose) 55%, transparent);
+  color: var(--wine-deep);
+  font-family: var(--arabic-headline);
+  font-size: clamp(1.35rem, 2.6vw, 1.65rem);
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+.page-privacy .privacy-section-title:first-child {
+  margin-top: 0.5rem;
+  border: 0;
+  padding: 0;
+}
+
+.page-privacy .privacy-subheading {
+  margin: 1.35rem 0 0.65rem;
+  color: color-mix(in srgb, var(--wine-deep) 88%, black);
+  font-family: var(--body-ar);
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.55;
+}
+
+.page-privacy .privacy-list {
+  margin: 0 0 1.2rem;
+  padding-inline: 1.35rem 0;
+  list-style: none;
+}
+
+.page-privacy .privacy-list li {
+  position: relative;
+  margin-bottom: 0.65rem;
+  padding-inline-start: 0.15rem;
+}
+
+.page-privacy .privacy-list li::before {
+  content: "●";
+  position: absolute;
+  inset-inline-start: -1.1rem;
+  color: color-mix(in srgb, var(--rose) 80%, var(--wine-deep));
+  font-size: 0.55rem;
+  top: 0.55rem;
+}
+
+.page-privacy .privacy-prose a {
+  color: var(--wine-deep);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.page-privacy .privacy-prose a:hover {
+  color: color-mix(in srgb, var(--wine-deep) 85%, black);
+}
+
+@media (max-width: 700px) {
+  .page-privacy .privacy-prose {
+    font-size: 1rem;
+    line-height: 1.8;
+  }
+
+  .page-privacy .privacy-hero h1 {
+    max-width: none;
+  }
+}
+
+@media print {
+  .page-privacy .site-header,
+  .page-privacy .sl-menu,
+  .page-privacy .read-progress,
+  .page-privacy .sl-footer {
+    display: none !important;
+  }
+
+  .page-privacy .privacy-prose {
+    max-width: none;
+    font-size: 11pt;
+    line-height: 1.65;
+  }
+}
