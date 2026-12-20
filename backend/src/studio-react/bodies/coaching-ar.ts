@@ -17,7 +17,7 @@ export const COACHING_MARKETING_HTML_AR = `<main id="main-content" class="sl-coa
         <span role="listitem">بدون خبرة مسبقة</span>
       </div>
       <div class="coach-hero__actions">
-        <a class="btn" href="#form">املئي الاستمارة <svg class="cta-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g class="cta-arrow__ltr"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></g><g class="cta-arrow__rtl"><path d="M17 7H7v10"/><path d="m17 17-10-10"/></g></svg></a>
+        <span class="btn is-display" role="button" aria-disabled="true">املئي الاستمارة <svg class="cta-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g class="cta-arrow__ltr"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></g><g class="cta-arrow__rtl"><path d="M17 7H7v10"/><path d="m17 17-10-10"/></g></svg></span>
       </div>
     </div>
   </section>
@@ -84,7 +84,7 @@ export const COACHING_MARKETING_HTML_AR = `<main id="main-content" class="sl-coa
       <p>تكلفة الدرس الخاص الواحد هي 290 شيكل | 87$</p>
     </div>
     <div class="coach-offer-block coach-offer" data-offering-slug="lady-style-single">
-      <button type="button" class="coach-offer__pick">اختاري الدرس الواحد</button>
+      <span class="coach-offer__pick is-display" role="button" aria-disabled="true">اختاري الدرس الواحد</span>
     </div>
   </section>
 
@@ -99,14 +99,14 @@ export const COACHING_MARKETING_HTML_AR = `<main id="main-content" class="sl-coa
         <h3 class="visually-hidden">رزمة 5 دروس خاصة</h3>
         <div class="coach-offer__body">
           <p class="coach-offer__price coach-offer__price--literal">رزمة 5 دروس خاصة - 1200 شيكل (240 شيكل لكل درس) | 360$ (72$ لكل درس)</p>
-          <button type="button" class="coach-offer__pick">اختاري هالرزمة</button>
+          <span class="coach-offer__pick is-display" role="button" aria-disabled="true">اختاري هالرزمة</span>
         </div>
       </article>
       <article class="coach-what__row coach-offer" data-offering-slug="lady-style-pack-10">
         <h3 class="visually-hidden">رزمة 10 دروس خاصة</h3>
         <div class="coach-offer__body">
           <p class="coach-offer__price coach-offer__price--literal">رزمة 10 دروس خاصة - 1900 شيكل (190 شيكل لكل درس) | 569$ (57$ لكل درس)</p>
-          <button type="button" class="coach-offer__pick">اختاري هالرزمة</button>
+          <span class="coach-offer__pick is-display" role="button" aria-disabled="true">اختاري هالرزمة</span>
         </div>
       </article>
     </div>
@@ -170,7 +170,7 @@ export const COACHING_MARKETING_HTML_AR = `<main id="main-content" class="sl-coa
     <p class="coach-form-intro">اللي بتكتبه هون بيوصلني قبل ما نبلش، وبيضل بيناتنا. الحقول اللي عليها * ضرورية</p>
     <div class="coach-form-wrap">
       <div class="form-card">
-        <form class="form-grid" id="coachingForm">
+        <form class="form-grid" id="coachingForm" data-display-only inert>
           <label class="coach-hp" for="coach_hp">Leave this empty</label>
           <input class="coach-hp" id="coach_hp" name="honeypot" tabindex="-1" autocomplete="off" type="text"/>
           <div aria-live="polite" id="coachingFormStatus" class="coach-form-status" hidden></div>
@@ -215,7 +215,7 @@ export const COACHING_MARKETING_HTML_AR = `<main id="main-content" class="sl-coa
             <p>ما في أسعار هنا. بعد الإرسال منتواصل معكِ عشان نأكّد التفاصيل والموعد</p>
             <a class="text-link" dir="ltr" href="mailto:support@sehamlatino.co">support@sehamlatino.co</a>
           </div>
-          <button class="whatsapp-submit-btn" type="submit">أرسل طلبك</button>
+          <span class="whatsapp-submit-btn is-display" role="button" aria-disabled="true">أرسل طلبك</span>
         </form>
       </div>
     </div>

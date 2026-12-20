@@ -1102,3 +1102,27 @@ html[dir="ltr"] .page-coaching .coach-quote cite {
     scroll-behavior: auto;
   }
 }
+
+/* Booking / purchase CTAs are visual only — no order or payment pages. */
+.page-coaching .btn.is-display,
+.page-coaching .whatsapp-submit-btn.is-display,
+.page-coaching .coach-offer__pick.is-display {
+  pointer-events: none;
+  cursor: default;
+  user-select: none;
+}
+
+.page-coaching .btn.is-display:hover,
+.page-coaching .whatsapp-submit-btn.is-display:hover {
+  background: var(--garnet);
+  border-color: var(--garnet);
+  color: #fff;
+  transform: none;
+  box-shadow: var(--shadow-whisper);
+}
+
+.page-coaching .coach-offer__pick.is-display:hover {
+  background: transparent;
+  border-color: color-mix(in srgb, var(--sl-wine) 28%, transparent);
+  color: #6b1a32;
+}

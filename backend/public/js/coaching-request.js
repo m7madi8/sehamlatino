@@ -96,6 +96,8 @@
     var api = global.SehamAcademyApi;
     if (!form || !offeringSelect) return;
 
+    if (form.hasAttribute("data-display-only")) return;
+
     var loc = locale();
     fillOfferings(offeringSelect, FALLBACK_OFFERINGS[loc], loc);
     wirePackagePicks(offeringSelect);

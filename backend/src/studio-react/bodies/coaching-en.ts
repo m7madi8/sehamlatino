@@ -17,7 +17,7 @@ export const COACHING_MARKETING_HTML_EN = `<main id="main-content" class="sl-coa
         <span role="listitem">No prior experience needed</span>
       </div>
       <div class="coach-hero__actions">
-        <a class="btn" href="#form">Fill the form <svg class="cta-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g class="cta-arrow__ltr"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></g><g class="cta-arrow__rtl"><path d="M17 7H7v10"/><path d="m17 17-10-10"/></g></svg></a>
+        <span class="btn is-display" role="button" aria-disabled="true">Fill the form <svg class="cta-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g class="cta-arrow__ltr"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></g><g class="cta-arrow__rtl"><path d="M17 7H7v10"/><path d="m17 17-10-10"/></g></svg></span>
       </div>
     </div>
   </section>
@@ -94,7 +94,7 @@ export const COACHING_MARKETING_HTML_EN = `<main id="main-content" class="sl-coa
         <div class="coach-offer__body">
           <p>Try a session at your pace — with no package commitment. One hour, online</p>
           <p class="coach-offer__price"><span>Price</span> <b>290 ₪</b> <small>87$</small></p>
-          <button type="button" class="coach-offer__pick">Choose this package</button>
+          <span class="coach-offer__pick is-display" role="button" aria-disabled="true">Choose this package</span>
         </div>
       </article>
       <article class="coach-what__row coach-offer" data-offering-slug="lady-style-pack-5">
@@ -102,7 +102,7 @@ export const COACHING_MARKETING_HTML_EN = `<main id="main-content" class="sl-coa
         <div class="coach-offer__body">
           <p>If you want steady learning and visible progress — enough space to build presence and style step by step</p>
           <p class="coach-offer__price"><span>Price</span> <b>1200 ₪</b> <small>240 ₪ per lesson · 360$ · 72$ per lesson</small></p>
-          <button type="button" class="coach-offer__pick">Choose this package</button>
+          <span class="coach-offer__pick is-display" role="button" aria-disabled="true">Choose this package</span>
         </div>
       </article>
       <article class="coach-what__row coach-offer" data-offering-slug="lady-style-pack-10">
@@ -110,7 +110,7 @@ export const COACHING_MARKETING_HTML_EN = `<main id="main-content" class="sl-coa
         <div class="coach-offer__body">
           <p>For a deeper path: continuity, comfortable repetition, and clearer development of feminine style, rhythm and movement</p>
           <p class="coach-offer__price"><span>Price</span> <b>1900 ₪</b> <small>190 ₪ per lesson · 569$ · 57$ per lesson</small></p>
-          <button type="button" class="coach-offer__pick">Choose this package</button>
+          <span class="coach-offer__pick is-display" role="button" aria-disabled="true">Choose this package</span>
         </div>
       </article>
     </div>
@@ -173,7 +173,7 @@ export const COACHING_MARKETING_HTML_EN = `<main id="main-content" class="sl-coa
     <p class="coach-form-intro">What you write here reaches me before we begin, and stays between us. Fields marked * are required</p>
     <div class="coach-form-wrap">
       <div class="form-card">
-        <form class="form-grid" id="coachingForm">
+        <form class="form-grid" id="coachingForm" data-display-only inert>
           <label class="coach-hp" for="coach_hp">Leave this empty</label>
           <input class="coach-hp" id="coach_hp" name="honeypot" tabindex="-1" autocomplete="off" type="text"/>
           <div aria-live="polite" id="coachingFormStatus" class="coach-form-status" hidden></div>
@@ -218,7 +218,7 @@ export const COACHING_MARKETING_HTML_EN = `<main id="main-content" class="sl-coa
             <p>No prices here. After you send, we contact you to confirm the details and timing</p>
             <a class="text-link" dir="ltr" href="mailto:support@sehamlatino.co">support@sehamlatino.co</a>
           </div>
-          <button class="whatsapp-submit-btn" type="submit">Send your request</button>
+          <span class="whatsapp-submit-btn is-display" role="button" aria-disabled="true">Send your request</span>
         </form>
       </div>
     </div>
