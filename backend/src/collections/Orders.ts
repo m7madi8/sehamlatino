@@ -56,8 +56,11 @@ export const Orders: CollectionConfig = {
       name: 'student',
       type: 'relationship',
       relationTo: 'students',
-      required: true,
+      required: false,
       index: true,
+      admin: {
+        description: 'Required for course purchases. Gift orders may be placed without an account.',
+      },
     },
     {
       name: 'orderStatus',

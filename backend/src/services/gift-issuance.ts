@@ -12,7 +12,7 @@ export type IssueGiftVoucherParams = {
   orderId: number
   orderReference: string
   giftProductId: number
-  purchaserStudentId: number
+  purchaserStudentId: number | null
   recipientName: string
   recipientWhatsappE164: string
   recipientEmail?: string | null
@@ -90,7 +90,7 @@ export async function issueGiftVoucherAfterPayment(
         data: {
           giftProduct: params.giftProductId,
           relatedOrder: params.orderId,
-          purchaser: params.purchaserStudentId,
+          purchaser: params.purchaserStudentId ?? undefined,
           recipientName: params.recipientName,
           recipientEmail: params.recipientEmail ?? undefined,
           giftMessage: params.message?.slice(0, 500) ?? undefined,

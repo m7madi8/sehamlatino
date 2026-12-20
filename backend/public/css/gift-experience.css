@@ -396,17 +396,152 @@
   display: none;
 }
 
-.seham-gift-modal .slg-choice {
-  display: flex;
-  align-items: center;
+.seham-gift-modal fieldset.slg-field {
+  border: 0;
+  padding: 0;
+  margin: 0;
+  min-inline-size: 0;
+}
+
+.seham-gift-modal fieldset.slg-field legend {
+  padding: 0;
+  margin: 0 0 6px;
+  float: none;
+  width: 100%;
+}
+
+.seham-gift-modal .slg-channel-pick {
+  display: grid;
   gap: 8px;
-  margin-top: 8px;
+}
+
+.seham-gift-modal .slg-choice {
+  position: relative;
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  padding: 11px 14px;
+  border: 1px solid #a66a79;
+  border-radius: 14px;
+  background: #efe1e2;
+  color: var(--slg-ink);
+  font-size: 15px;
+  cursor: pointer;
+  transition: background 0.18s, border-color 0.18s;
+}
+
+.seham-gift-modal .slg-choice:has(input:focus-visible) {
+  outline: 2px solid #8c4960;
+  outline-offset: 2px;
+}
+
+.seham-gift-modal .slg-choice input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+}
+
+.seham-gift-modal .slg-choice-mark {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  border: 1px solid #a66a79;
+  background: #fffaf6;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
+
+.seham-gift-modal .slg-choice-mark::after {
+  content: "";
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--slg-wine);
+  transform: scale(0);
+  transition: transform 0.18s;
+}
+
+.seham-gift-modal .slg-choice:has(input:checked) {
+  background: #efe1e2;
+  border-color: #a66a79;
+}
+
+.seham-gift-modal .slg-choice:has(input:checked) .slg-choice-mark::after {
+  transform: scale(1);
+}
+
+.seham-gift-modal .slg-choice-label {
+  font-size: 15px;
+  color: var(--slg-ink);
 }
 
 .seham-gift-modal .slg-fields {
   display: grid;
   gap: 14px;
   margin-top: 4px;
+}
+
+/* Step 2 — no inner scroll: fit content, compact rhythm */
+.seham-gift-modal:has(.slg-form[data-slg-step="2"]) {
+  overflow: hidden;
+  max-height: none;
+}
+
+.seham-gift-modal:has(.slg-form[data-slg-step="2"]) .slg-layout {
+  min-height: 0;
+}
+
+.seham-gift-modal:has(.slg-form[data-slg-step="2"]) .slg-story {
+  min-height: 0;
+}
+
+.seham-gift-modal .slg-form[data-slg-step="2"] {
+  justify-content: flex-start;
+  padding: 22px 38px 22px;
+  overflow: visible;
+}
+
+.seham-gift-modal .slg-form[data-slg-step="2"] .slg-heading {
+  margin-bottom: 8px;
+}
+
+.seham-gift-modal .slg-form[data-slg-step="2"] .slg-heading h3 {
+  font-size: clamp(28px, 2.8vw, 40px);
+  line-height: 1.22;
+}
+
+.seham-gift-modal .slg-form[data-slg-step="2"] .slg-fields {
+  gap: 9px;
+  margin-top: 0;
+  overflow: visible;
+}
+
+.seham-gift-modal .slg-form[data-slg-step="2"] .slg-field {
+  gap: 5px;
+}
+
+.seham-gift-modal .slg-form[data-slg-step="2"] .slg-field-row {
+  gap: 10px;
+}
+
+.seham-gift-modal .slg-form[data-slg-step="2"] .slg-field input,
+.seham-gift-modal .slg-form[data-slg-step="2"] .slg-field select,
+.seham-gift-modal .slg-form[data-slg-step="2"] .slg-field textarea {
+  padding: 10px 12px;
+}
+
+.seham-gift-modal .slg-form[data-slg-step="2"] .slg-field textarea {
+  resize: none;
+  min-height: 0;
+}
+
+.seham-gift-modal .slg-form[data-slg-step="2"] .slg-bottom {
+  margin-top: 12px;
 }
 
 .seham-gift-modal .slg-field-row {
@@ -869,6 +1004,8 @@
   --sg-cta: #550b23;
   --sg-cta-hover: #74233e;
   --sg-note: #64283b;
+  --sg-fade-base: var(--canvas-close, var(--surface-ivory-wash, #f5efe6));
+  --sg-fade-solid: #f7f1e8;
   position: relative;
   isolation: isolate;
   overflow: hidden;
@@ -914,7 +1051,15 @@
   margin: 0;
   overflow: hidden;
   direction: ltr;
-  --sg-mask-face: linear-gradient(to right, transparent 0%, #000 12%, #000 42%, rgba(0, 0, 0, 0.85) 58%, rgba(0, 0, 0, 0.22) 80%, transparent 100%);
+  --sg-mask-face: linear-gradient(
+    to right,
+    transparent 0%,
+    #000 20%,
+    #000 44%,
+    rgba(0, 0, 0, 0.88) 58%,
+    rgba(0, 0, 0, 0.28) 78%,
+    transparent 100%
+  );
   --sg-mask-edge: linear-gradient(to bottom, transparent 0%, #000 10%, #000 66%, transparent 100%);
   mask-image: var(--sg-mask-face), var(--sg-mask-edge);
   -webkit-mask-image: var(--sg-mask-face), var(--sg-mask-edge);
@@ -929,7 +1074,15 @@
 .sg[dir="ltr"] .sg-photo {
   left: auto;
   right: 0;
-  --sg-mask-face: linear-gradient(to left, transparent 0%, #000 12%, #000 42%, rgba(0, 0, 0, 0.85) 58%, rgba(0, 0, 0, 0.22) 80%, transparent 100%);
+  --sg-mask-face: linear-gradient(
+    to left,
+    transparent 0%,
+    #000 20%,
+    #000 44%,
+    rgba(0, 0, 0, 0.88) 58%,
+    rgba(0, 0, 0, 0.28) 78%,
+    transparent 100%
+  );
 }
 
 .sg .sg-photo img {
@@ -948,6 +1101,109 @@
 .sg[dir="ltr"] .sg-photo img {
   right: auto;
   left: 0;
+}
+
+/* Large screens: fill the frame + fade the sharp photo edge into ivory (mask on img, not wrapper) */
+@media (min-width: 1367px) {
+  .sg .sg-photo {
+    z-index: 0;
+    mask-image: none;
+    -webkit-mask-image: none;
+  }
+
+  .sg .sg-photo::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    background: linear-gradient(
+      90deg,
+      var(--sg-fade-solid) 0%,
+      color-mix(in srgb, var(--sg-fade-solid) 72%, transparent) 10%,
+      transparent 26%
+    );
+  }
+
+  .sg[dir="ltr"] .sg-photo::before {
+    background: linear-gradient(
+      270deg,
+      var(--sg-fade-solid) 0%,
+      color-mix(in srgb, var(--sg-fade-solid) 72%, transparent) 10%,
+      transparent 26%
+    );
+  }
+
+  .sg .sg-photo::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+    background: linear-gradient(
+      180deg,
+      transparent 0%,
+      transparent 74%,
+      color-mix(in srgb, var(--sg-fade-solid) 40%, transparent) 88%,
+      var(--sg-fade-solid) 100%
+    );
+  }
+
+  .sg .sg-photo img,
+  .sg[dir="ltr"] .sg-photo img {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    object-fit: cover;
+    object-position: 50% 46%;
+    -webkit-mask-image: linear-gradient(
+        to right,
+        transparent 0%,
+        #000 11%,
+        #000 68%,
+        rgba(0, 0, 0, 0.45) 84%,
+        transparent 100%
+      ),
+      linear-gradient(to bottom, transparent 0%, #000 6%, #000 80%, transparent 100%);
+    mask-image: linear-gradient(
+        to right,
+        transparent 0%,
+        #000 11%,
+        #000 68%,
+        rgba(0, 0, 0, 0.45) 84%,
+        transparent 100%
+      ),
+      linear-gradient(to bottom, transparent 0%, #000 6%, #000 80%, transparent 100%);
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-size: 100% 100%;
+    mask-size: 100% 100%;
+    -webkit-mask-composite: source-in;
+    mask-composite: intersect;
+  }
+
+  .sg[dir="ltr"] .sg-photo img {
+    object-position: 50% 46%;
+    -webkit-mask-image: linear-gradient(
+        to left,
+        transparent 0%,
+        #000 11%,
+        #000 68%,
+        rgba(0, 0, 0, 0.45) 84%,
+        transparent 100%
+      ),
+      linear-gradient(to bottom, transparent 0%, #000 6%, #000 80%, transparent 100%);
+    mask-image: linear-gradient(
+        to left,
+        transparent 0%,
+        #000 11%,
+        #000 68%,
+        rgba(0, 0, 0, 0.45) 84%,
+        transparent 100%
+      ),
+      linear-gradient(to bottom, transparent 0%, #000 6%, #000 80%, transparent 100%);
+  }
 }
 
 .sg .sg-copy {

@@ -6,6 +6,7 @@ import {
   parseCheckoutReturnLocale,
 } from '@/lib/checkout-return-locale'
 import { getEnv } from '@/lib/env'
+import { isValidEmail, normalizeEmail } from '@/lib/normalize-email'
 import { getPayloadInstance } from '@/lib/payload-proxy'
 import { checkPgRateLimit, studentActionRateLimitKey } from '@/lib/rate-limit-pg'
 import { isOriginAllowed } from '@/lib/request-security'
@@ -14,6 +15,7 @@ import { attachHostedCheckoutToOrder } from '@/services/checkout-hosted-payment'
 import { CommerceError } from '@/services/commerce-errors'
 import { EntitlementError, assertActiveStudent } from '@/services/entitlement'
 import { createGiftCheckout } from '@/services/gift-checkout'
+import type { Student } from '@/payload-types'
 
 export const dynamic = 'force-dynamic'
 const PRIVATE_CACHE = 'private, no-store, max-age=0'
@@ -39,6 +41,19 @@ type GiftCheckoutRequestBody = {
 
 function asString(value: unknown): string {
   return typeof value === 'string' ? value : ''
+}
+
+function clientIp(request: Request): string {
+  return (
+    request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
+    request.headers.get('x-real-ip') ||
+    'unknown'
+  )
+}
+
+function guestGiftRateLimitKey(request: Request, senderEmail: string): string {
+  const email = isValidEmail(senderEmail) ? normalizeEmail(senderEmail) : 'unknown'
+  return `gift_checkout:guest:${clientIp(request)}:${email}`
 }
 
 export async function POST(request: Request) {
@@ -71,11 +86,16 @@ export async function POST(request: Request) {
   const payload = await getPayloadInstance()
 
   try {
-    const student = await resolveStudentFromRequest(payload, request)
-    const active = await assertActiveStudent(student)
+    const session = await resolveStudentFromRequest(payload, request)
+    let active: Student | null = null
+    if (session) {
+      active = await assertActiveStudent(session)
+    }
 
     const rate = await checkPgRateLimit(
-      studentActionRateLimitKey(active.id, 'gift_checkout'),
+      active
+        ? studentActionRateLimitKey(active.id, 'gift_checkout')
+        : guestGiftRateLimitKey(request, asString(body.senderEmail)),
       15,
       10 * 60 * 1000,
     )
@@ -94,8 +114,7 @@ export async function POST(request: Request) {
 
     const returnLocale = parseCheckoutReturnLocale(body.returnLocale ?? body.checkoutLocale)
 
-    // Validation, idempotent replay, catalog/provider eligibility and order creation all live in
-    // createGiftCheckout; no voucher is issued here — that only happens after verified settlement.
+    // Gift checkout does not require a student session. Sender identity comes from the form.
     const checkout = await createGiftCheckout(payload, active, {
       giftSlug,
       currency,

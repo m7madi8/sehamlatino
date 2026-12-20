@@ -44,6 +44,10 @@
 
   function rememberReturn() {
     const path = redeemPath();
+    if (window.SehamAcademyIntegration && typeof window.SehamAcademyIntegration.openAuthGate === "function") {
+      window.SehamAcademyIntegration.openAuthGate({ nextPath: path });
+      return;
+    }
     try {
       sessionStorage.setItem(
         INTENT_KEY,

@@ -1,0 +1,62 @@
+{
+  "comparedAt": "2026-12-13T13:57:35.593Z",
+  "rows": [
+    {
+      "locale": "ar",
+      "viewport": 375,
+      "diffPixels": 0,
+      "seoTitleOk": true,
+      "canonicalOk": true
+    },
+    {
+      "locale": "ar",
+      "viewport": 768,
+      "diffPixels": 0,
+      "seoTitleOk": true,
+      "canonicalOk": true
+    },
+    {
+      "locale": "ar",
+      "viewport": 1280,
+      "diffPixels": 0,
+      "seoTitleOk": true,
+      "canonicalOk": true
+    },
+    {
+      "locale": "ar",
+      "viewport": 1440,
+      "diffPixels": 0,
+      "seoTitleOk": true,
+      "canonicalOk": true
+    },
+    {
+      "locale": "en",
+      "viewport": 375,
+      "diffPixels": 0,
+      "seoTitleOk": true,
+      "canonicalOk": true
+    },
+    {
+      "locale": "en",
+      "viewport": 768,
+      "diffPixels": 0,
+      "seoTitleOk": true,
+      "canonicalOk": true
+    },
+    {
+      "locale": "en",
+      "viewport": 1280,
+      "diffPixels": 0,
+      "seoTitleOk": true,
+      "canonicalOk": true
+    },
+    {
+      "locale": "en",
+      "viewport": 1440,
+      "diffPixels": 0,
+      "seoTitleOk": true,
+      "canonicalOk": true
+    }
+  ],
+  "allPass": true
+}

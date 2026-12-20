@@ -1,0 +1,119 @@
+{
+  "verifiedAt": "2026-12-12T12:47:40.736Z",
+  "rows": [
+    {
+      "path": "/privacy.html",
+      "httpImplicitOk": true,
+      "contentOk": true,
+      "headerOk": true,
+      "footerOk": true,
+      "menuOpensOk": true,
+      "langSwitchOk": true,
+      "footerPrivacyLinkOk": true,
+      "seo": {
+        "titleOk": true,
+        "descriptionOk": true,
+        "canonicalOk": true,
+        "robotsOk": true,
+        "hreflangOk": true
+      },
+      "consoleErrors": [],
+      "failedAssetRequests": []
+    },
+    {
+      "path": "/en/privacy.html",
+      "httpImplicitOk": true,
+      "contentOk": true,
+      "headerOk": true,
+      "footerOk": true,
+      "menuOpensOk": true,
+      "langSwitchOk": true,
+      "footerPrivacyLinkOk": true,
+      "seo": {
+        "titleOk": true,
+        "descriptionOk": true,
+        "canonicalOk": true,
+        "robotsOk": true,
+        "hreflangOk": true
+      },
+      "consoleErrors": [],
+      "failedAssetRequests": []
+    },
+    {
+      "path": "/accessibility.html",
+      "httpImplicitOk": true,
+      "contentOk": true,
+      "headerOk": true,
+      "footerOk": true,
+      "menuOpensOk": true,
+      "langSwitchOk": true,
+      "footerPrivacyLinkOk": true,
+      "seo": {
+        "titleOk": true,
+        "descriptionOk": true,
+        "canonicalOk": true,
+        "robotsOk": true,
+        "hreflangOk": true
+      },
+      "consoleErrors": [],
+      "failedAssetRequests": []
+    },
+    {
+      "path": "/en/accessibility.html",
+      "httpImplicitOk": true,
+      "contentOk": true,
+      "headerOk": true,
+      "footerOk": true,
+      "menuOpensOk": true,
+      "langSwitchOk": true,
+      "footerPrivacyLinkOk": true,
+      "seo": {
+        "titleOk": true,
+        "descriptionOk": true,
+        "canonicalOk": true,
+        "robotsOk": true,
+        "hreflangOk": true
+      },
+      "consoleErrors": [],
+      "failedAssetRequests": []
+    },
+    {
+      "path": "/faq.html",
+      "httpImplicitOk": true,
+      "contentOk": true,
+      "headerOk": true,
+      "footerOk": true,
+      "menuOpensOk": true,
+      "langSwitchOk": true,
+      "footerPrivacyLinkOk": true,
+      "seo": {
+        "titleOk": true,
+        "descriptionOk": true,
+        "canonicalOk": true,
+        "robotsOk": true,
+        "hreflangOk": true
+      },
+      "consoleErrors": [],
+      "failedAssetRequests": []
+    },
+    {
+      "path": "/en/faq.html",
+      "httpImplicitOk": true,
+      "contentOk": true,
+      "headerOk": true,
+      "footerOk": true,
+      "menuOpensOk": true,
+      "langSwitchOk": true,
+      "footerPrivacyLinkOk": true,
+      "seo": {
+        "titleOk": true,
+        "descriptionOk": true,
+        "canonicalOk": true,
+        "robotsOk": true,
+        "hreflangOk": true
+      },
+      "consoleErrors": [],
+      "failedAssetRequests": []
+    }
+  ]
+}

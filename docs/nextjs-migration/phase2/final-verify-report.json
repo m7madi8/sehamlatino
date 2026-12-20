@@ -1,0 +1,119 @@
+{
+  "verifiedAt": "2026-12-12T12:52:36.085Z",
+  "rows": [
+    {
+      "path": "/contact.html",
+      "httpOk": true,
+      "contentOk": true,
+      "headerOk": true,
+      "footerOk": true,
+      "menuOpensOk": true,
+      "langSwitchOk": true,
+      "interactionOk": true,
+      "seo": {
+        "titleOk": true,
+        "descriptionOk": true,
+        "canonicalOk": true,
+        "robotsOk": true,
+        "hreflangOk": true
+      },
+      "consoleErrors": [],
+      "failedAssetRequests": []
+    },
+    {
+      "path": "/en/contact.html",
+      "httpOk": true,
+      "contentOk": true,
+      "headerOk": true,
+      "footerOk": true,
+      "menuOpensOk": true,
+      "langSwitchOk": true,
+      "interactionOk": true,
+      "seo": {
+        "titleOk": true,
+        "descriptionOk": true,
+        "canonicalOk": true,
+        "robotsOk": true,
+        "hreflangOk": true
+      },
+      "consoleErrors": [],
+      "failedAssetRequests": []
+    },
+    {
+      "path": "/videos.html",
+      "httpOk": true,
+      "contentOk": true,
+      "headerOk": true,
+      "footerOk": true,
+      "menuOpensOk": true,
+      "langSwitchOk": true,
+      "interactionOk": true,
+      "seo": {
+        "titleOk": true,
+        "descriptionOk": true,
+        "canonicalOk": true,
+        "robotsOk": true,
+        "hreflangOk": true
+      },
+      "consoleErrors": [],
+      "failedAssetRequests": []
+    },
+    {
+      "path": "/en/videos.html",
+      "httpOk": true,
+      "contentOk": true,
+      "headerOk": true,
+      "footerOk": true,
+      "menuOpensOk": true,
+      "langSwitchOk": true,
+      "interactionOk": true,
+      "seo": {
+        "titleOk": true,
+        "descriptionOk": true,
+        "canonicalOk": true,
+        "robotsOk": true,
+        "hreflangOk": true
+      },
+      "consoleErrors": [],
+      "failedAssetRequests": []
+    },
+    {
+      "path": "/self-training.html",
+      "httpOk": true,
+      "contentOk": true,
+      "headerOk": true,
+      "footerOk": true,
+      "menuOpensOk": true,
+      "langSwitchOk": true,
+      "interactionOk": true,
+      "seo": {
+        "titleOk": true,
+        "descriptionOk": true,
+        "canonicalOk": true,
+        "robotsOk": true,
+        "hreflangOk": true
+      },
+      "consoleErrors": [],
+      "failedAssetRequests": []
+    },
+    {
+      "path": "/en/self-training.html",
+      "httpOk": true,
+      "contentOk": true,
+      "headerOk": true,
+      "footerOk": true,
+      "menuOpensOk": true,
+      "langSwitchOk": true,
+      "interactionOk": true,
+      "seo": {
+        "titleOk": true,
+        "descriptionOk": true,
+        "canonicalOk": true,
+        "robotsOk": true,
+        "hreflangOk": true
+      },
+      "consoleErrors": [],
+      "failedAssetRequests": []
+    }
+  ]
+}

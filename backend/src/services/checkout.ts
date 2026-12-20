@@ -8,6 +8,7 @@ import { DEFAULT_PENDING_ORDER_TTL_SECONDS } from '@/lib/commerce-constants'
 import type { OrderPricingSnapshot } from '@/lib/commerce-constants'
 import { generateOrderReference } from '@/lib/order-reference'
 import { snapshotAccessPolicy } from '@/lib/access-policy-snapshot'
+import { resolveCourseAccessPolicyForGrant } from '@/lib/bachata-course-access'
 import type { AccessDurationPolicy } from '@/lib/catalog-access-duration'
 import { assertIntegerMinor } from '@/lib/money-minor'
 import { withPgTransaction } from '@/lib/pg-pool'
@@ -161,7 +162,10 @@ export async function createCheckoutOrder(
 
   const { amountMinor, snapshot } = resolveAuthoritativePrice(course, input.currency)
   const totalMinor = assertIntegerMinor(amountMinor, 'totalMinor')
-  const policy = (course.accessDuration ?? { kind: 'calendar_months', value: 12 }) as AccessDurationPolicy
+  const policy = resolveCourseAccessPolicyForGrant(
+    course.slug,
+    (course.accessDuration ?? { kind: 'calendar_months', value: 12 }) as AccessDurationPolicy,
+  )
   const accessSnapshot = snapshotAccessPolicy({
     courseId: course.id,
     courseSlug: course.slug,

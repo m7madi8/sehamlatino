@@ -8,7 +8,7 @@ import { getPayload } from 'payload'
  * - private lesson: classes-individual.html#lady-private → 290 ILS; coaching.html single lesson → 87 USD
  * - in-person course: classes-groups.html#beginners → 800 ILS (no USD on that page)
  * - online course: courses.html / online-course.html → 335 ILS / 110 USD
- * Gifts remain non-purchasable until commercial sign-off.
+ * Gift checkout is enabled when payment verification is configured.
  */
 async function main() {
   const payload = await getPayload({ config: await config })
@@ -30,11 +30,11 @@ async function main() {
       sortOrder: 1,
       titleEn: 'Private lesson gift',
       titleAr: 'هدية درس برايفت',
-      purchasable: false,
-      commercialReady: false,
+      purchasable: true,
+      commercialReady: true,
       pricing: [
-        { currency: 'ILS' as const, amountMinor: 29000, purchasable: false },
-        { currency: 'USD' as const, amountMinor: 8700, purchasable: false },
+        { currency: 'ILS' as const, amountMinor: 29000, purchasable: true },
+        { currency: 'USD' as const, amountMinor: 8700, purchasable: true },
       ],
     },
     {
@@ -45,9 +45,9 @@ async function main() {
       sortOrder: 2,
       titleEn: 'Studio course gift',
       titleAr: 'هدية كورس حضوري',
-      purchasable: false,
-      commercialReady: false,
-      pricing: [{ currency: 'ILS' as const, amountMinor: 80000, purchasable: false }],
+      purchasable: true,
+      commercialReady: true,
+      pricing: [{ currency: 'ILS' as const, amountMinor: 80000, purchasable: true }],
     },
     {
       slug: 'online-course-gift',
@@ -58,11 +58,11 @@ async function main() {
       relatedCourse: courseId,
       titleEn: 'Online course gift',
       titleAr: 'هدية كورس أونلاين',
-      purchasable: false,
-      commercialReady: false,
+      purchasable: true,
+      commercialReady: true,
       pricing: [
-        { currency: 'ILS' as const, amountMinor: 33500, purchasable: false },
-        { currency: 'USD' as const, amountMinor: 11000, purchasable: false },
+        { currency: 'ILS' as const, amountMinor: 33500, purchasable: true },
+        { currency: 'USD' as const, amountMinor: 11000, purchasable: true },
       ],
     },
   ]
@@ -75,26 +75,16 @@ async function main() {
       overrideAccess: true,
     })
     if (existing.docs[0]) {
-      const currentPricing = existing.docs[0].pricing ?? []
-      const currentKey = currentPricing
-        .map((row) => `${row.currency}:${row.amountMinor}`)
-        .sort()
-        .join('|')
-      const nextKey = (p.pricing ?? [])
-        .map((row) => `${row.currency}:${row.amountMinor}`)
-        .sort()
-        .join('|')
-      if ((p.pricing?.length ?? 0) > 0 && currentKey !== nextKey) {
-        await payload.update({
-          collection: GIFT_PRODUCTS_COLLECTION,
-          id: existing.docs[0].id,
-          data: { pricing: p.pricing },
-          overrideAccess: true,
-        })
-        console.log(`[seed-gifts] Updated page prices for ${p.slug}`)
-      } else {
-        console.log(`[seed-gifts] Skip existing ${p.slug}`)
-      }
+      await payload.update({
+        collection: GIFT_PRODUCTS_COLLECTION,
+        id: existing.docs[0].id,
+        data: {
+          pricing: p.pricing,
+          availability: { commercialReady: p.commercialReady, publicListing: true },
+        },
+        overrideAccess: true,
+      })
+      console.log(`[seed-gifts] Updated catalog flags for ${p.slug}`)
       continue
     }
 

@@ -21,7 +21,7 @@ export const GiftProducts: CollectionConfig = {
     group: 'COMMERCE',
     useAsTitle: 'slug',
     defaultColumns: ['slug', 'giftType', 'status', 'fulfillmentMode', 'sortOrder', 'updatedAt'],
-    description: 'Catalog gifts — prices are authoritative; checkout remains disabled until payment verification.',
+    description: 'Catalog gifts — prices are authoritative; checkout requires commercialReady, purchasable prices, and a configured payment gateway.',
   },
   access: {
     create: giftProductsWriteStaff,
@@ -84,7 +84,7 @@ export const GiftProducts: CollectionConfig = {
           name: 'purchasable',
           type: 'checkbox',
           defaultValue: false,
-          admin: { description: 'Remains false until client enables verified gift checkout.' },
+          admin: { description: 'Must be true, together with commercialReady, before gift checkout can start.' },
         },
       ],
     },

@@ -1,4 +1,6 @@
+import { computeExpiresAtUTC } from '@/lib/access-policy-snapshot'
 import type { AccessPolicySnapshot } from '@/lib/access-policy-snapshot'
+import type { AccessDurationPolicy } from '@/lib/catalog-access-duration'
 
 export const PERSISTED_ENROLLMENT_STATUSES = ['scheduled', 'active', 'expired', 'revoked'] as const
 export type PersistedEnrollmentStatus = (typeof PERSISTED_ENROLLMENT_STATUSES)[number]
@@ -15,6 +17,21 @@ export type EnrollmentTimestamps = {
   revokedAt?: string | null
   status: PersistedEnrollmentStatus
   accessPolicySnapshot?: AccessPolicySnapshot | null
+}
+
+/** Persisted `expiresAt`, or derived from snapshotted policy + `startsAt` when missing. */
+export function resolveEnrollmentExpiresAt(enrollment: EnrollmentTimestamps): string | null {
+  if (enrollment.expiresAt) return enrollment.expiresAt
+
+  const snap = enrollment.accessPolicySnapshot
+  if (!snap || snap.kind === 'lifetime') return null
+
+  const policy: AccessDurationPolicy = {
+    kind: snap.kind,
+    value: snap.value ?? (snap.kind === 'calendar_months' ? 12 : 0),
+  }
+  const derived = computeExpiresAtUTC(new Date(enrollment.startsAt), policy)
+  return derived ? derived.toISOString() : null
 }
 
 /**
@@ -34,8 +51,9 @@ export function getEffectiveEnrollmentStatus(
   const startsAt = new Date(enrollment.startsAt)
   if (now.getTime() < startsAt.getTime()) return 'scheduled'
 
-  if (enrollment.expiresAt) {
-    const expiresAt = new Date(enrollment.expiresAt)
+  const expiresAtIso = resolveEnrollmentExpiresAt(enrollment)
+  if (expiresAtIso) {
+    const expiresAt = new Date(expiresAtIso)
     if (now.getTime() >= expiresAt.getTime()) return 'expired'
   } else if (enrollment.accessPolicySnapshot?.kind === 'lifetime') {
     return 'active'

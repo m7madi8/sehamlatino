@@ -1,5 +1,5 @@
 import { jsonError, jsonOk } from '@/lib/api-response'
-import { requireActiveStudent } from '@/auth/policies'
+import { requireActiveStudentFromRequest } from '@/auth/policies'
 import { STUDENTS_COLLECTION } from '@/lib/constants'
 import { validatePassword } from '@/lib/password-policy'
 import { isOriginAllowed } from '@/lib/request-security'
@@ -12,7 +12,7 @@ export async function POST(request: Request) {
     return jsonError('Origin not allowed.', 403, 'cors_forbidden')
   }
 
-  const session = await requireActiveStudent()
+  const session = await requireActiveStudentFromRequest(request)
   if (session instanceof Response) return session
 
   if (session.student.googleSubject) {

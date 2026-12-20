@@ -793,6 +793,26 @@
     return dialog;
   }
 
+  function currentSitePath() {
+    return window.location.pathname || (isEnLocale() ? "/en/index.html" : "/index.html");
+  }
+
+  function librarySitePath() {
+    return isEnLocale() ? "/en/library.html" : "/library.html";
+  }
+
+  /** Single official sign-in UI — Google auth gate modal. */
+  function promptSignIn(options) {
+    const opts = options || {};
+    const nextPath = opts.nextPath || currentSitePath();
+    openAuthGate({
+      nextPath,
+      courseSlug: opts.courseSlug,
+      statusMessage: opts.statusMessage || "",
+      statusError: Boolean(opts.statusError),
+    });
+  }
+
   function openAuthGate(options) {
     const opts = options || {};
     const nextPath = opts.nextPath || (isEnLocale() ? "/en/checkout.html" : "/checkout.html");
@@ -878,6 +898,26 @@
     } catch {
       openAuthGate({ nextPath: path, courseSlug: course });
     }
+  }
+
+  function bindSignInLinks() {
+    document.addEventListener(
+      "click",
+      (event) => {
+        if (navStudent) return;
+        const link = event.target.closest("a[href]");
+        if (!link || link.hasAttribute("data-seham-auth-skip")) return;
+        const href = link.getAttribute("href") || "";
+        const toAccount = /(^|\/|\.\.\/|\.\/)account\.html/i.test(href);
+        const inGuestCta = Boolean(link.closest("[data-mlib-guest]") || link.closest(".locked-layer"));
+        const libraryBtn = link.classList.contains("lib-btn");
+        if (!toAccount && !inGuestCta && !libraryBtn) return;
+        event.preventDefault();
+        const nextPath = libraryBtn ? librarySitePath() : toSitePath(href) || currentSitePath();
+        promptSignIn({ nextPath });
+      },
+      true,
+    );
   }
 
   function bindPurchaseGates() {
@@ -1173,6 +1213,7 @@
     if (!stage.querySelector("[data-academy-auth-built]")) {
       buildGuestAuth(stage);
     }
+    stage.hidden = true;
     if (!member.querySelector("[data-acct-member-built]")) {
       buildMemberShell(member);
     }
@@ -1186,7 +1227,7 @@
     const member = document.querySelector("[data-acct-member]");
     if (skel) skel.hidden = true;
     if (!student) {
-      if (guest) guest.hidden = false;
+      if (guest) guest.hidden = true;
       if (member) member.hidden = true;
       return;
     }
@@ -1218,156 +1259,8 @@
   function buildGuestAuth(root) {
     const host = el("div", "academy-auth-panel");
     host.dataset.academyAuthBuilt = "1";
-    const status = el("p", "academy-status");
-    status.hidden = true;
-
-    const modeTabs = el("div", "academy-auth-actions");
-    const showLogin = el("button", "text-link is-active");
-    showLogin.type = "button";
-    showLogin.textContent = t("signIn");
-    const showRegister = el("button", "text-link");
-    showRegister.type = "button";
-    showRegister.textContent = t("register");
-
-    const loginForm = el("form", "");
-    loginForm.append(
-      el("label", "", t("email")),
-      Object.assign(el("input", ""), { type: "email", name: "email", required: true, autocomplete: "email" }),
-      el("label", "", t("password")),
-      Object.assign(el("input", ""), { type: "password", name: "password", required: true, autocomplete: "current-password" }),
-    );
-    const loginBtn = el("button", "btn", t("signIn"));
-    loginBtn.type = "submit";
-    loginForm.appendChild(loginBtn);
-
-    const registerForm = el("form", "");
-    registerForm.hidden = true;
-    registerForm.append(
-      el("label", "", t("firstName")),
-      Object.assign(el("input", ""), { type: "text", name: "firstName", required: true, autocomplete: "given-name" }),
-      el("label", "", t("lastName")),
-      Object.assign(el("input", ""), { type: "text", name: "lastName", required: true, autocomplete: "family-name" }),
-      el("label", "", t("email")),
-      Object.assign(el("input", ""), { type: "email", name: "email", required: true, autocomplete: "email" }),
-      el("label", "", t("password")),
-      Object.assign(el("input", ""), { type: "password", name: "password", required: true, autocomplete: "new-password" }),
-    );
-    const registerBtn = el("button", "btn", t("register"));
-    registerBtn.type = "submit";
-    registerForm.appendChild(registerBtn);
-
-    const google = el("a", "btn acct-google", t("google"));
-    google.href =
-      typeof api.googleStartNavigateUrl === "function" ? api.googleStartNavigateUrl() : api.googleStartUrl();
-    google.rel = "noopener";
-
-    const forgot = el("button", "acct-forgot", t("forgotPassword"));
-    forgot.type = "button";
-
-    modeTabs.append(showLogin, showRegister);
-    host.append(status, google, modeTabs, loginForm, registerForm, forgot);
+    host.hidden = true;
     root.appendChild(host);
-
-    showLogin.addEventListener("click", () => {
-      loginForm.hidden = false;
-      registerForm.hidden = true;
-      forgot.hidden = false;
-      showLogin.classList.add("is-active");
-      showRegister.classList.remove("is-active");
-    });
-    showRegister.addEventListener("click", () => {
-      loginForm.hidden = true;
-      registerForm.hidden = false;
-      forgot.hidden = true;
-      showRegister.classList.add("is-active");
-      showLogin.classList.remove("is-active");
-    });
-
-    async function submitLocked(btn, fn) {
-      if (activeSubmit) return;
-      activeSubmit = true;
-      btn.disabled = true;
-      btn.classList.add("is-loading");
-      setStatus(status, btn === loginBtn ? t("signingIn") : t("signingUp"), false);
-      try {
-        await fn();
-        setStatus(status, "", false);
-        const intent = readIntent();
-        if (intent && intent.next) {
-          await continueAfterAuth(intent.next, intent.courseSlug);
-          return;
-        }
-        const me = await api.getMe();
-        applySessionStudent(me.student);
-        showAccountState(me.student);
-      } catch (err) {
-        if (err.status === 503 && err.code === "google_unavailable") setStatus(status, t("googleUnavailable"), true);
-        else setStatus(status, mapAuthError(err), true);
-      } finally {
-        activeSubmit = false;
-        btn.disabled = false;
-        btn.classList.remove("is-loading");
-      }
-    }
-
-    loginForm.addEventListener("submit", (ev) => {
-      ev.preventDefault();
-      const fd = new FormData(loginForm);
-      submitLocked(loginBtn, () => api.login({ email: fd.get("email"), password: fd.get("password") }));
-    });
-
-    registerForm.addEventListener("submit", (ev) => {
-      ev.preventDefault();
-      const fd = new FormData(registerForm);
-      submitLocked(registerBtn, () =>
-        api.register({
-          firstName: fd.get("firstName"),
-          lastName: fd.get("lastName"),
-          email: fd.get("email"),
-          password: fd.get("password"),
-          preferredLanguage: api.locale(),
-        }),
-      );
-    });
-
-    forgot.addEventListener("click", async () => {
-      const emailInput = loginForm.querySelector('input[name="email"]');
-      const email = emailInput && emailInput.value;
-      if (!email) {
-        setStatus(status, t("validation"), true);
-        return;
-      }
-      try {
-        await api.forgotPassword(email);
-        setStatus(status, t("forgotSent"), false);
-      } catch (err) {
-        if (err.status === 503) setStatus(status, t("forgotUnavailable"), true);
-        else setStatus(status, mapAuthError(err), true);
-      }
-    });
-
-    google.addEventListener("click", async (ev) => {
-      ev.preventDefault();
-      if (activeSubmit) return;
-      activeSubmit = true;
-      setStatus(status, t("googleStarting"), false);
-      const intent = readIntent();
-      const nextPath = intent && intent.next ? intent.next : undefined;
-      google.href =
-        typeof api.googleStartNavigateUrl === "function"
-          ? api.googleStartNavigateUrl(nextPath)
-          : api.googleStartUrl(nextPath);
-      try {
-        await launchGoogleOAuth(nextPath, (text, isError) => setStatus(status, text, isError));
-      } catch {
-        setStatus(status, t("googleUnavailable"), true);
-      } finally {
-        activeSubmit = false;
-      }
-    });
-
-    const authError = consumeAuthErrorParam();
-    if (authError) setStatus(status, mapAuthErrorCode(authError), true);
   }
 
   function buildMemberShell(root) {
@@ -1789,6 +1682,12 @@
     if (h > 0 && m > 0) return `${h}h ${m}m`;
     if (h > 0) return `${h}h`;
     return `${m}m`;
+  }
+
+  function entitlementAccessMessage(err) {
+    if (err && err.code === "enrollment_inactive") return t("courseAccessExpired");
+    if (err && err.status === 403) return t("accessDenied");
+    return t("network");
   }
 
   function accessLabel(status) {
@@ -2259,6 +2158,7 @@
       document.body.classList.remove("is-library-pending");
       document.body.classList.add("is-library-guest");
       setStatus(status, "", false);
+      promptSignIn({ nextPath: librarySitePath() });
       return;
     }
 
@@ -2285,8 +2185,12 @@
         paintOwned(grid, owned, { skipSlug: hideSpotlightDuplicate ? skipSlug : "" });
       }
     } catch (err) {
-      setStatus(status, err.status === 401 ? t("librarySignIn") : t("libraryError"), err.status !== 401);
-      if (err.status === 401) paintGreeting(null);
+      if (err.status === 401) {
+        paintGreeting(null);
+        promptSignIn({ nextPath: librarySitePath() });
+      } else {
+        setStatus(status, t("libraryError"), true);
+      }
     } finally {
       document.body.classList.remove("is-library-pending");
     }
@@ -2370,7 +2274,8 @@
         playerHost.hidden = true;
       }
       setStatus(status, "", false);
-      if (locked) locked.hidden = false;
+      if (locked) locked.hidden = true;
+      promptSignIn({ nextPath: currentSitePath(), courseSlug: slug });
     };
 
     if (signedIn) beginEntitledLoading();
@@ -2454,7 +2359,7 @@
       try {
         await requestPlayback(lessonId);
       } catch (err) {
-        setStatus(status, err.status === 403 ? t("accessDenied") : t("network"), true);
+        setStatus(status, entitlementAccessMessage(err), true);
       }
     };
 
@@ -2614,9 +2519,10 @@
         if (err.code === "bunny_unavailable" || err.code === "video_unconfigured") {
           setStatus(status, t("bunnyUnavailable"), false);
         } else if (err.status === 403) {
-          setStatus(status, t("accessDenied"), true);
+          setStatus(status, entitlementAccessMessage(err), true);
         } else if (err.status === 401) {
-          setStatus(status, t("sessionExpired"), true);
+          setStatus(status, "", false);
+          showSignInGate();
         } else {
           setStatus(status, t("playbackUnavailable"), true);
         }
@@ -2706,9 +2612,12 @@
         playerHost.hidden = true;
       }
       await paintPublicSyllabus();
-      if (err.status === 403 || err.status === 401) {
-        setStatus(status, t("accessDenied"), err.status === 401);
+      if (err.status === 403) {
+        setStatus(status, entitlementAccessMessage(err), true);
         if (locked) locked.hidden = true;
+      } else if (err.status === 401) {
+        setStatus(status, t("sessionExpired"), true);
+        showSignInGate();
       } else {
         setStatus(status, t("network"), true);
         showSignInGate();
@@ -3122,9 +3031,19 @@
     });
   }
 
+  window.SehamAcademyIntegration = {
+    openAuthGate(opts) {
+      openAuthGate(opts || {});
+    },
+    promptSignIn(opts) {
+      promptSignIn(opts || {});
+    },
+  };
+
   async function initPage() {
     if (normalizeLocalDevOrigin()) return;
     const body = document.body;
+    bindSignInLinks();
     bindPurchaseGates();
     prefetchLessonPlaybackAssets();
     let lessonCourseBoot = null;
@@ -3136,14 +3055,17 @@
     if (body.classList.contains("page-account")) {
       buildAccountPage();
       const intent = readIntent();
-      if (intent && intent.next) {
-        try {
-          await api.getMe();
-          await continueAfterAuth(intent.next, intent.courseSlug);
-          return;
-        } catch {
-          /* stay on account auth UI */
-        }
+      if (navStudent && intent && intent.next) {
+        await continueAfterAuth(intent.next, intent.courseSlug);
+        return;
+      }
+      if (!navStudent) {
+        const authError = consumeAuthErrorParam();
+        promptSignIn({
+          nextPath: (intent && intent.next) || currentSitePath(),
+          statusMessage: authError ? mapAuthErrorCode(authError) : "",
+          statusError: Boolean(authError),
+        });
       }
     }
     if (body.classList.contains("page-library")) hydrateLibrary();

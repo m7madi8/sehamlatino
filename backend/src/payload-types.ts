@@ -235,6 +235,8 @@ export interface Student {
   salt?: string | null;
   hash?: string | null;
   resetPasswordRequestedAt?: string | null;
+  _verified?: boolean | null;
+  _verificationToken?: string | null;
   loginAttempts?: number | null;
   lockUntil?: string | null;
   sessions?:
@@ -423,7 +425,7 @@ export interface LessonProgress {
   createdAt: string;
 }
 /**
- * Catalog gifts — prices are authoritative; checkout remains disabled until payment verification.
+ * Catalog gifts — prices are authoritative; checkout requires commercialReady, purchasable prices, and a configured payment gateway.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "gift-products".
@@ -449,7 +451,7 @@ export interface GiftProduct {
         currency: 'ILS' | 'USD' | 'EUR';
         amountMinor: number;
         /**
-         * Remains false until client enables verified gift checkout.
+         * Must be true, together with commercialReady, before gift checkout can start.
          */
         purchasable?: boolean | null;
         id?: string | null;
@@ -606,7 +608,7 @@ export interface GiftVoucher {
 export interface Order {
   id: number;
   orderReference: string;
-  student: number | Student;
+  student?: (number | null) | Student;
   orderStatus: 'pending' | 'confirmed' | 'cancelled' | 'expired';
   paymentStatus: 'unpaid' | 'processing' | 'paid' | 'failed' | 'refunded' | 'partially_refunded';
   fulfillmentStatus: 'unfulfilled' | 'pending' | 'fulfilled' | 'failed';
@@ -862,7 +864,11 @@ export interface CommerceInvoice {
  */
 export interface CheckoutIdempotency {
   id: number;
-  student: number | Student;
+  student?: (number | null) | Student;
+  /**
+   * Hashed sender identity for gift checkouts placed without a student session.
+   */
+  guestKey?: string | null;
   idempotencyKey: string;
   requestFingerprint: string;
   order: number | Order;
@@ -1146,6 +1152,8 @@ export interface StudentsSelect<T extends boolean = true> {
   salt?: T;
   hash?: T;
   resetPasswordRequestedAt?: T;
+  _verified?: T;
+  _verificationToken?: T;
   loginAttempts?: T;
   lockUntil?: T;
   sessions?:

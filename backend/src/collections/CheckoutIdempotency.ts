@@ -25,8 +25,16 @@ export const CheckoutIdempotency: CollectionConfig = {
       name: 'student',
       type: 'relationship',
       relationTo: 'students',
-      required: true,
+      required: false,
       index: true,
+    },
+    {
+      name: 'guestKey',
+      type: 'text',
+      index: true,
+      admin: {
+        description: 'Hashed sender identity for gift checkouts placed without a student session.',
+      },
     },
     {
       name: 'idempotencyKey',

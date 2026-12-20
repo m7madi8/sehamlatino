@@ -6,6 +6,8 @@ import { isDesignatedStaffEmail, staffAllowlistActive } from '@/lib/staff-allowl
 
 import { isPrivilegedStaff } from './access-helpers'
 import { isOwner } from './admin-roles'
+import { resolveStudentFromRequest } from '@/lib/academy-request'
+
 import { resolveStudent } from './student-session'
 
 export async function requireStudent(): Promise<
@@ -44,6 +46,33 @@ export async function requireActiveStudent(): Promise<
   | Response
 > {
   const result = await requireStudent()
+  if (result instanceof Response) return result
+  if (result.student.accountStatus !== 'active') {
+    return jsonError('Account is not active.', 403, 'account_suspended')
+  }
+  return result
+}
+
+/** Route handlers should prefer this — reads cookies from the inbound Request (not `next/headers`). */
+export async function requireStudentFromRequest(request: Request): Promise<
+  | { student: NonNullable<Awaited<ReturnType<typeof resolveStudentFromRequest>>>; payload: Awaited<ReturnType<typeof getPayloadInstance>> }
+  | Response
+> {
+  const payload = await getPayloadInstance()
+  const student = await resolveStudentFromRequest(payload, request)
+
+  if (!student) {
+    return jsonError('Authentication required.', 401, 'auth_required')
+  }
+
+  return { student, payload }
+}
+
+export async function requireActiveStudentFromRequest(request: Request): Promise<
+  | { student: NonNullable<Awaited<ReturnType<typeof resolveStudentFromRequest>>>; payload: Awaited<ReturnType<typeof getPayloadInstance>> }
+  | Response
+> {
+  const result = await requireStudentFromRequest(request)
   if (result instanceof Response) return result
   if (result.student.accountStatus !== 'active') {
     return jsonError('Account is not active.', 403, 'account_suspended')

@@ -1,0 +1,102 @@
+{
+  "comparedAt": "2026-12-12T20:01:27.654Z",
+  "compareMode": "JS disabled on both hosts; same HTML bytes; no API hydration — design shell only",
+  "rows": [
+    {
+      "label": "ar/account",
+      "viewport": 375,
+      "diffPixels": 0,
+      "compareMode": "JS disabled on both hosts; same HTML bytes; no API hydration — design shell only"
+    },
+    {
+      "label": "ar/account",
+      "viewport": 768,
+      "diffPixels": 0,
+      "compareMode": "JS disabled on both hosts; same HTML bytes; no API hydration — design shell only"
+    },
+    {
+      "label": "ar/account",
+      "viewport": 1280,
+      "diffPixels": 0,
+      "compareMode": "JS disabled on both hosts; same HTML bytes; no API hydration — design shell only"
+    },
+    {
+      "label": "ar/account",
+      "viewport": 1440,
+      "diffPixels": 0,
+      "compareMode": "JS disabled on both hosts; same HTML bytes; no API hydration — design shell only"
+    },
+    {
+      "label": "en/account",
+      "viewport": 375,
+      "diffPixels": 0,
+      "compareMode": "JS disabled on both hosts; same HTML bytes; no API hydration — design shell only"
+    },
+    {
+      "label": "en/account",
+      "viewport": 768,
+      "diffPixels": 0,
+      "compareMode": "JS disabled on both hosts; same HTML bytes; no API hydration — design shell only"
+    },
+    {
+      "label": "en/account",
+      "viewport": 1280,
+      "diffPixels": 0,
+      "compareMode": "JS disabled on both hosts; same HTML bytes; no API hydration — design shell only"
+    },
+    {
+      "label": "en/account",
+      "viewport": 1440,
+      "diffPixels": 0,
+      "compareMode": "JS disabled on both hosts; same HTML bytes; no API hydration — design shell only"
+    },
+    {
+      "label": "ar/register",
+      "viewport": 375,
+      "diffPixels": 0,
+      "compareMode": "JS disabled on both hosts; same HTML bytes; no API hydration — design shell only"
+    },
+    {
+      "label": "ar/register",
+      "viewport": 768,
+      "diffPixels": 0,
+      "compareMode": "JS disabled on both hosts; same HTML bytes; no API hydration — design shell only"
+    },
+    {
+      "label": "ar/register",
+      "viewport": 1280,
+      "diffPixels": 0,
+      "compareMode": "JS disabled on both hosts; same HTML bytes; no API hydration — design shell only"
+    },
+    {
+      "label": "ar/register",
+      "viewport": 1440,
+      "diffPixels": 0,
+      "compareMode": "JS disabled on both hosts; same HTML bytes; no API hydration — design shell only"
+    },
+    {
+      "label": "en/register",
+      "viewport": 375,
+      "diffPixels": 0,
+      "compareMode": "JS disabled on both hosts; same HTML bytes; no API hydration — design shell only"
+    },
+    {
+      "label": "en/register",
+      "viewport": 768,
+      "diffPixels": 0,
+      "compareMode": "JS disabled on both hosts; same HTML bytes; no API hydration — design shell only"
+    },
+    {
+      "label": "en/register",
+      "viewport": 1280,
+      "diffPixels": 0,
+      "compareMode": "JS disabled on both hosts; same HTML bytes; no API hydration — design shell only"
+    },
+    {
+      "label": "en/register",
+      "viewport": 1440,
+      "diffPixels": 0,
+      "compareMode": "JS disabled on both hosts; same HTML bytes; no API hydration — design shell only"
+    }
+  ]
+}

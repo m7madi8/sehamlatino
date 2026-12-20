@@ -5,6 +5,9 @@ import { GIFT_VOUCHERS_COLLECTION } from '@/lib/constants'
 import { giftCodeMatches, hashGiftCode, normalizeGiftCodeInput } from '@/lib/gift-code'
 import { withPgTransaction } from '@/lib/pg-pool'
 import type { GiftVoucher, Student } from '@/payload-types'
+import { computeExpiresAtUTC } from '@/lib/access-policy-snapshot'
+import type { AccessDurationPolicy } from '@/lib/catalog-access-duration'
+import { resolveCourseAccessPolicyForGrant } from '@/lib/bachata-course-access'
 import { recordSecurityAudit } from '@/services/audit-log'
 import {
   isEnrollmentUniqueViolation,
@@ -206,6 +209,16 @@ export async function redeemGiftVoucher(
         )
       }
 
+      const catalogPolicy = {
+        kind: (locked.access_duration_kind as AccessDurationPolicy['kind']) || 'calendar_months',
+        value: locked.access_duration_value ?? 12,
+      } satisfies AccessDurationPolicy
+      const policy = resolveCourseAccessPolicyForGrant(locked.course_slug, catalogPolicy)
+      const policyKind = policy.kind
+      const policyValue = policy.value ?? catalogPolicy.value
+      const startsAt = now
+      const expiresAt = computeExpiresAtUTC(startsAt, policy)
+
       let insert
       try {
         insert = await client.query<{ id: number }>(
@@ -216,6 +229,8 @@ export async function redeemGiftVoucher(
             source,
             source_reference,
             starts_at,
+            expires_at,
+            granted_at,
             access_policy_snapshot_kind,
             access_policy_snapshot_value,
             access_policy_snapshot_course_id,
@@ -224,9 +239,9 @@ export async function redeemGiftVoucher(
             updated_at,
             created_at
           ) VALUES (
-            $1, $2, 'active', 'gift', $3, $4,
-            $5::enum_enrollments_access_policy_snapshot_kind,
-            $6, $7, $8, $4, now(), now()
+            $1, $2, 'active', 'gift', $3, $4, $5, $4,
+            $6::enum_enrollments_access_policy_snapshot_kind,
+            $7, $8, $9, $4, now(), now()
           )
           ON CONFLICT (source_reference) DO NOTHING
           RETURNING id`,
@@ -234,9 +249,10 @@ export async function redeemGiftVoucher(
             student.id,
             courseId,
             sourceRef,
-            now.toISOString(),
-            locked.access_duration_kind,
-            locked.access_duration_value,
+            startsAt.toISOString(),
+            expiresAt?.toISOString() ?? null,
+            policyKind,
+            policyValue,
             courseId,
             locked.course_slug,
           ],

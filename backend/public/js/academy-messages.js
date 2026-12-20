@@ -62,6 +62,8 @@
     libraryLoading: "Loading your library…",
     libraryError: "Could not load your library.",
     accessDenied: "You do not have access to this content.",
+    courseAccessExpired:
+      "Your 12-month access to this course has ended. Your account and purchase history are unchanged.",
     lessonPreparing: "Preparing your lesson…",
     playbackUnavailable: "Video playback is not available yet.",
     bunnyUnavailable: "Streaming is temporarily unavailable.",
@@ -199,6 +201,8 @@
     libraryLoading: "جاري تحميل المكتبة…",
     libraryError: "تعذّر تحميل المكتبة.",
     accessDenied: "لا يوجد وصول لهذا المحتوى.",
+    courseAccessExpired:
+      "انتهت مدة الوصول إلى هذه الدورة (١٢ شهراً). حسابك وسجل مشترياتك كما هما.",
     lessonPreparing: "جاري تحضير الدرس…",
     playbackUnavailable: "تشغيل الفيديو غير متاح بعد.",
     bunnyUnavailable: "البث غير متاح مؤقتاً.",

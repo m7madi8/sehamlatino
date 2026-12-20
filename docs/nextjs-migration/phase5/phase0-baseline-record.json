@@ -1,0 +1,62 @@
+{
+  "comparedAt": "2026-12-12T14:06:19.637Z",
+  "context": "Next + live Academy API vs Phase 0 PNG (static host, API 502). Record only — not a design regression signal.",
+  "rows": [
+    {
+      "slug": "home",
+      "locale": "ar",
+      "viewport": 375,
+      "diffPixels": 0,
+      "apiNote": "401 /auth/me; 200 /courses"
+    },
+    {
+      "slug": "home",
+      "locale": "ar",
+      "viewport": 768,
+      "diffPixels": 0,
+      "apiNote": "401 /auth/me; 200 /courses"
+    },
+    {
+      "slug": "home",
+      "locale": "ar",
+      "viewport": 1280,
+      "diffPixels": 0,
+      "apiNote": "401 /auth/me"
+    },
+    {
+      "slug": "home",
+      "locale": "ar",
+      "viewport": 1440,
+      "diffPixels": 0,
+      "apiNote": "401 /auth/me"
+    },
+    {
+      "slug": "home",
+      "locale": "en",
+      "viewport": 375,
+      "diffPixels": 22122,
+      "apiNote": "401 /auth/me; 200 /courses"
+    },
+    {
+      "slug": "home",
+      "locale": "en",
+      "viewport": 768,
+      "diffPixels": 63167,
+      "apiNote": "401 /auth/me; 200 /courses"
+    },
+    {
+      "slug": "home",
+      "locale": "en",
+      "viewport": 1280,
+      "diffPixels": 0,
+      "apiNote": "401 /auth/me; 200 /courses"
+    },
+    {
+      "slug": "home",
+      "locale": "en",
+      "viewport": 1440,
+      "diffPixels": 0,
+      "apiNote": "401 /auth/me; 200 /courses"
+    }
+  ]
+}

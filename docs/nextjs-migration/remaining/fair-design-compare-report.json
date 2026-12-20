@@ -1,0 +1,205 @@
+{
+  "comparedAt": "2026-12-12T20:36:26.563Z",
+  "rows": [
+    {
+      "label": "ar/library",
+      "viewport": 375,
+      "diffPixels": 0
+    },
+    {
+      "label": "ar/library",
+      "viewport": 768,
+      "diffPixels": 0
+    },
+    {
+      "label": "ar/library",
+      "viewport": 1280,
+      "diffPixels": 0
+    },
+    {
+      "label": "ar/library",
+      "viewport": 1440,
+      "diffPixels": 0
+    },
+    {
+      "label": "en/library",
+      "viewport": 375,
+      "diffPixels": 0
+    },
+    {
+      "label": "en/library",
+      "viewport": 768,
+      "diffPixels": 0
+    },
+    {
+      "label": "en/library",
+      "viewport": 1280,
+      "diffPixels": 0
+    },
+    {
+      "label": "en/library",
+      "viewport": 1440,
+      "diffPixels": 0
+    },
+    {
+      "label": "ar/lesson",
+      "viewport": 375,
+      "diffPixels": 0
+    },
+    {
+      "label": "ar/lesson",
+      "viewport": 768,
+      "diffPixels": 0
+    },
+    {
+      "label": "ar/lesson",
+      "viewport": 1280,
+      "diffPixels": 0
+    },
+    {
+      "label": "ar/lesson",
+      "viewport": 1440,
+      "diffPixels": 0
+    },
+    {
+      "label": "en/lesson",
+      "viewport": 375,
+      "diffPixels": 0
+    },
+    {
+      "label": "en/lesson",
+      "viewport": 768,
+      "diffPixels": 0
+    },
+    {
+      "label": "en/lesson",
+      "viewport": 1280,
+      "diffPixels": 0
+    },
+    {
+      "label": "en/lesson",
+      "viewport": 1440,
+      "diffPixels": 0
+    },
+    {
+      "label": "ar/checkout",
+      "viewport": 375,
+      "diffPixels": 0
+    },
+    {
+      "label": "ar/checkout",
+      "viewport": 768,
+      "diffPixels": 0
+    },
+    {
+      "label": "ar/checkout",
+      "viewport": 1280,
+      "diffPixels": 0
+    },
+    {
+      "label": "ar/checkout",
+      "viewport": 1440,
+      "diffPixels": 0
+    },
+    {
+      "label": "en/checkout",
+      "viewport": 375,
+      "diffPixels": 0
+    },
+    {
+      "label": "en/checkout",
+      "viewport": 768,
+      "diffPixels": 0
+    },
+    {
+      "label": "en/checkout",
+      "viewport": 1280,
+      "diffPixels": 0
+    },
+    {
+      "label": "en/checkout",
+      "viewport": 1440,
+      "diffPixels": 0
+    },
+    {
+      "label": "ar/gift",
+      "viewport": 375,
+      "diffPixels": 0
+    },
+    {
+      "label": "ar/gift",
+      "viewport": 768,
+      "diffPixels": 0
+    },
+    {
+      "label": "ar/gift",
+      "viewport": 1280,
+      "diffPixels": 0
+    },
+    {
+      "label": "ar/gift",
+      "viewport": 1440,
+      "diffPixels": 0
+    },
+    {
+      "label": "en/gift",
+      "viewport": 375,
+      "diffPixels": 0
+    },
+    {
+      "label": "en/gift",
+      "viewport": 768,
+      "diffPixels": 0
+    },
+    {
+      "label": "en/gift",
+      "viewport": 1280,
+      "diffPixels": 0
+    },
+    {
+      "label": "en/gift",
+      "viewport": 1440,
+      "diffPixels": 0
+    },
+    {
+      "label": "ar/redeem-gift",
+      "viewport": 375,
+      "diffPixels": 0
+    },
+    {
+      "label": "ar/redeem-gift",
+      "viewport": 768,
+      "diffPixels": 0
+    },
+    {
+      "label": "ar/redeem-gift",
+      "viewport": 1280,
+      "diffPixels": 0
+    },
+    {
+      "label": "ar/redeem-gift",
+      "viewport": 1440,
+      "diffPixels": 0
+    },
+    {
+      "label": "en/redeem-gift",
+      "viewport": 375,
+      "diffPixels": 0
+    },
+    {
+      "label": "en/redeem-gift",
+      "viewport": 768,
+      "diffPixels": 0
+    },
+    {
+      "label": "en/redeem-gift",
+      "viewport": 1280,
+      "diffPixels": 0
+    },
+    {
+      "label": "en/redeem-gift",
+      "viewport": 1440,
+      "diffPixels": 0
+    }
+  ]
+}

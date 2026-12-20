@@ -4,6 +4,7 @@ import type { PoolClient } from 'pg'
 import type { Payload } from 'payload'
 
 import { snapshotAccessPolicy } from '@/lib/access-policy-snapshot'
+import { resolveCourseAccessPolicyForGrant } from '@/lib/bachata-course-access'
 import type { AccessDurationPolicy } from '@/lib/catalog-access-duration'
 import type { DisplayCurrency } from '@/lib/catalog-currency'
 import { getEnv } from '@/lib/env'
@@ -277,7 +278,10 @@ export async function checkoutWithPromo(
   const { amountMinor, snapshot } = resolveAuthoritativePrice(course, input.currency)
   const subtotalMinor = assertIntegerMinor(amountMinor, 'subtotalMinor')
 
-  const policy = (course.accessDuration ?? { kind: 'calendar_months', value: 12 }) as AccessDurationPolicy
+  const policy = resolveCourseAccessPolicyForGrant(
+    course.slug,
+    (course.accessDuration ?? { kind: 'calendar_months', value: 12 }) as AccessDurationPolicy,
+  )
   const accessSnapshot = snapshotAccessPolicy({
     courseId: course.id,
     courseSlug: course.slug,

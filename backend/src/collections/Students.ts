@@ -5,8 +5,18 @@ import { isPrivilegedStaff } from '../auth/access-helpers'
 import { normalizeStudentEmail, protectStudentProtectedFields, trackStudentLogin } from '../hooks/students'
 
 import { isDeployedEnvironment } from '@/lib/app-env'
+import { resolveStudentCookieDomain } from '@/lib/cookie-domain'
+import { STUDENT_SESSION_TTL_SECONDS } from '@/lib/constants'
 
 const secureCookies = isDeployedEnvironment()
+
+function studentCookieDomain(): string | undefined {
+  try {
+    return resolveStudentCookieDomain()
+  } catch {
+    return undefined
+  }
+}
 
 export const Students: CollectionConfig = {
   slug: 'students',
@@ -25,8 +35,9 @@ export const Students: CollectionConfig = {
     cookies: {
       secure: secureCookies,
       sameSite: 'Lax',
+      domain: studentCookieDomain(),
     },
-    tokenExpiration: 60 * 60 * 24 * 14,
+    tokenExpiration: STUDENT_SESSION_TTL_SECONDS,
     maxLoginAttempts: 5,
     lockTime: 600 * 1000,
     verify: process.env.APP_ENV === 'test' ? false : {},

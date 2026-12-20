@@ -1,0 +1,119 @@
+{
+  "verifiedAt": "2026-12-12T13:11:13.943Z",
+  "rows": [
+    {
+      "path": "/about.html",
+      "httpOk": true,
+      "contentOk": true,
+      "headerOk": true,
+      "footerOk": true,
+      "menuOpensOk": true,
+      "langSwitchOk": true,
+      "interactionOk": true,
+      "seo": {
+        "titleOk": true,
+        "descriptionOk": true,
+        "canonicalOk": true,
+        "robotsOk": true,
+        "hreflangOk": true
+      },
+      "consoleErrors": [],
+      "failedAssetRequests": []
+    },
+    {
+      "path": "/en/about.html",
+      "httpOk": true,
+      "contentOk": true,
+      "headerOk": true,
+      "footerOk": true,
+      "menuOpensOk": true,
+      "langSwitchOk": true,
+      "interactionOk": true,
+      "seo": {
+        "titleOk": true,
+        "descriptionOk": true,
+        "canonicalOk": true,
+        "robotsOk": true,
+        "hreflangOk": true
+      },
+      "consoleErrors": [],
+      "failedAssetRequests": []
+    },
+    {
+      "path": "/classes.html",
+      "httpOk": true,
+      "contentOk": true,
+      "headerOk": true,
+      "footerOk": true,
+      "menuOpensOk": true,
+      "langSwitchOk": true,
+      "interactionOk": true,
+      "seo": {
+        "titleOk": true,
+        "descriptionOk": true,
+        "canonicalOk": true,
+        "robotsOk": true,
+        "hreflangOk": true
+      },
+      "consoleErrors": [],
+      "failedAssetRequests": []
+    },
+    {
+      "path": "/en/classes.html",
+      "httpOk": true,
+      "contentOk": true,
+      "headerOk": true,
+      "footerOk": true,
+      "menuOpensOk": true,
+      "langSwitchOk": true,
+      "interactionOk": true,
+      "seo": {
+        "titleOk": true,
+        "descriptionOk": true,
+        "canonicalOk": true,
+        "robotsOk": true,
+        "hreflangOk": true
+      },
+      "consoleErrors": [],
+      "failedAssetRequests": []
+    },
+    {
+      "path": "/coaching.html",
+      "httpOk": true,
+      "contentOk": true,
+      "headerOk": true,
+      "footerOk": true,
+      "menuOpensOk": true,
+      "langSwitchOk": true,
+      "interactionOk": true,
+      "seo": {
+        "titleOk": true,
+        "descriptionOk": true,
+        "canonicalOk": true,
+        "robotsOk": true,
+        "hreflangOk": true
+      },
+      "consoleErrors": [],
+      "failedAssetRequests": []
+    },
+    {
+      "path": "/en/coaching.html",
+      "httpOk": true,
+      "contentOk": true,
+      "headerOk": true,
+      "footerOk": true,
+      "menuOpensOk": true,
+      "langSwitchOk": true,
+      "interactionOk": true,
+      "seo": {
+        "titleOk": true,
+        "descriptionOk": true,
+        "canonicalOk": true,
+        "robotsOk": true,
+        "hreflangOk": true
+      },
+      "consoleErrors": [],
+      "failedAssetRequests": []
+    }
+  ]
+}

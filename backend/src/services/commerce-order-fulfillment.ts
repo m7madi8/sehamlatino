@@ -2,6 +2,7 @@ import type { PoolClient } from 'pg'
 import type { Payload } from 'payload'
 
 import { computeExpiresAtUTC } from '@/lib/access-policy-snapshot'
+import { resolveCourseAccessPolicyForGrant } from '@/lib/bachata-course-access'
 import type { AccessDurationPolicy } from '@/lib/catalog-access-duration'
 import { isDisplayCurrency } from '@/lib/catalog-currency'
 import { ORDERS_COLLECTION } from '@/lib/constants'
@@ -41,7 +42,7 @@ export function purchaseEnrollmentSourceReference(orderReference: string): strin
 
 type LockedOrderRow = {
   id: number
-  student_id: number
+  student_id: number | null
   order_reference: string
   payment_status: string
   fulfillment_status: string
@@ -318,7 +319,7 @@ export async function fulfillCommerceOrderAfterSettlement(
         return { outcome: 'gift_pending' as const, orderId: order.id, plan }
       }
 
-      if (order.product_type !== 'online_course' || !order.course_id) {
+      if (order.product_type !== 'online_course' || !order.course_id || order.student_id == null) {
         await markOrderFulfillment(client, order.id, 'failed', now)
         return {
           outcome: 'skipped' as const,
@@ -357,10 +358,10 @@ export async function fulfillCommerceOrderAfterSettlement(
         }
       }
 
-      const policy: AccessDurationPolicy = {
+      const policy: AccessDurationPolicy = resolveCourseAccessPolicyForGrant(order.course_slug, {
         kind: (order.access_kind as AccessDurationPolicy['kind']) || 'calendar_months',
         value: order.access_value ?? 12,
-      }
+      })
       const startsAt = now
       const expiresAt = computeExpiresAtUTC(startsAt, policy)
 

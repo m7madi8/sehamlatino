@@ -1,6 +1,7 @@
 import type { CollectionBeforeChangeHook } from 'payload'
 
 import { isPrivilegedStaff } from '@/auth/access-helpers'
+import { resolveCourseAccessPolicyForGrant } from '@/lib/bachata-course-access'
 import type { AccessDurationPolicy } from '@/lib/catalog-access-duration'
 import { snapshotAccessPolicy } from '@/lib/access-policy-snapshot'
 import { computeExpiresAtUTC } from '@/lib/access-policy-snapshot'
@@ -65,7 +66,10 @@ export const validateEnrollmentChange: CollectionBeforeChangeHook = async ({
     // Partial unique index enrollments_live_student_course_uidx is the concurrency backstop.
     await assertEnrollmentSlotAvailable(req.payload, Number(studentId), Number(courseId))
 
-    const policy = (course.accessDuration ?? { kind: 'calendar_months', value: 12 }) as AccessDurationPolicy
+    const policy = resolveCourseAccessPolicyForGrant(
+      course.slug,
+      (course.accessDuration ?? { kind: 'calendar_months', value: 12 }) as AccessDurationPolicy,
+    )
     const startsAt = data.startsAt ? new Date(String(data.startsAt)) : new Date()
     data.startsAt = startsAt.toISOString()
     data.accessPolicySnapshot = snapshotAccessPolicy({

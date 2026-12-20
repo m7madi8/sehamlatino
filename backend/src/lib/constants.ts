@@ -12,6 +12,12 @@ export type StudentAccountStatus = (typeof STUDENT_ACCOUNT_STATUSES)[number]
 export const STUDENT_COOKIE_PREFIX = 'seham-student'
 export const ADMIN_COOKIE_PREFIX = 'seham-admin'
 
+/** Stateless student JWT lifetime (seconds). Payload `tokenExpiration` on Students collection. */
+export const STUDENT_SESSION_TTL_SECONDS = 60 * 60 * 24 * 30
+
+/** Sliding renewal: re-issue cookie when remaining lifetime falls below this (seconds). */
+export const STUDENT_SESSION_RENEW_IF_REMAINING_LT_SECONDS = 60 * 60 * 24 * 7
+
 export const ACADEMY_API_BASE = '/api/academy/v1'
 
 export const COURSES_COLLECTION = 'courses' as const

@@ -26,7 +26,7 @@ test.describe('Full-stack gift experience', () => {
     const prefix = locale === 'en' ? '/en' : ''
     const homePath = locale === 'en' ? '/en/index.html' : '/index.html'
 
-    test(`gift modal (${locale}) — selection without live checkout`, async ({ page, baseURL }) => {
+    test(`gift modal (${locale}) — selection opens recipient details`, async ({ page, baseURL }) => {
       const site = baseURL!
       await page.setViewportSize(locale === 'en' ? { width: 1280, height: 900 } : { width: 390, height: 844 })
 
@@ -41,7 +41,8 @@ test.describe('Full-stack gift experience', () => {
       await expect(dialog).toBeVisible()
       await dialog.locator('input[value="online-course"]').check()
       await dialog.locator('button.slg-next').click()
-      await expect(dialog.locator('.slg-status')).toContainText(/checkout|الشراء/i)
+      await expect(dialog.locator('form')).toHaveAttribute('data-slg-step', '2')
+      await expect(dialog.locator('#seham-gift-title')).toContainText(locale === 'en' ? /Gift details/i : /تفاصيل الإهداء/)
 
       const giftsApi = await page.request.get(`${site}/api/academy/v1/gifts?locale=${locale}`)
       expect(giftsApi.status()).toBe(200)

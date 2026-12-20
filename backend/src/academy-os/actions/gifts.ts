@@ -23,6 +23,18 @@ export async function saveGiftProductBasics(
   },
 ) {
   return withStaffPayload(async ({ payload, user }) => {
+    const current = await payload.findByID({
+      collection: GIFT_PRODUCTS_COLLECTION,
+      id: productId,
+      depth: 0,
+      user,
+      overrideAccess: false,
+    })
+    const pricing = (current.pricing || []).map((row) => ({
+      currency: row.currency,
+      amountMinor: row.amountMinor,
+      purchasable: data.availabilityCommercialReady,
+    }))
     await payload.update({
       collection: GIFT_PRODUCTS_COLLECTION,
       id: productId,
@@ -33,6 +45,7 @@ export async function saveGiftProductBasics(
           commercialReady: data.availabilityCommercialReady,
           publicListing: data.availabilityPublicListing,
         },
+        pricing,
       },
       user,
       overrideAccess: false,

@@ -1,0 +1,54 @@
+{
+  "comparedAt": "2026-12-12T14:01:45.147Z",
+  "compareMode": "JS disabled on both hosts; same HTML bytes; no API hydration — design shell only",
+  "rows": [
+    {
+      "label": "ar/home",
+      "viewport": 375,
+      "diffPixels": 0,
+      "compareMode": "JS disabled on both hosts; same HTML bytes; no API hydration — design shell only"
+    },
+    {
+      "label": "ar/home",
+      "viewport": 768,
+      "diffPixels": 0,
+      "compareMode": "JS disabled on both hosts; same HTML bytes; no API hydration — design shell only"
+    },
+    {
+      "label": "ar/home",
+      "viewport": 1280,
+      "diffPixels": 124214,
+      "compareMode": "JS disabled on both hosts; same HTML bytes; no API hydration — design shell only"
+    },
+    {
+      "label": "ar/home",
+      "viewport": 1440,
+      "diffPixels": 0,
+      "compareMode": "JS disabled on both hosts; same HTML bytes; no API hydration — design shell only"
+    },
+    {
+      "label": "en/home",
+      "viewport": 375,
+      "diffPixels": 0,
+      "compareMode": "JS disabled on both hosts; same HTML bytes; no API hydration — design shell only"
+    },
+    {
+      "label": "en/home",
+      "viewport": 768,
+      "diffPixels": 0,
+      "compareMode": "JS disabled on both hosts; same HTML bytes; no API hydration — design shell only"
+    },
+    {
+      "label": "en/home",
+      "viewport": 1280,
+      "diffPixels": 0,
+      "compareMode": "JS disabled on both hosts; same HTML bytes; no API hydration — design shell only"
+    },
+    {
+      "label": "en/home",
+      "viewport": 1440,
+      "diffPixels": 0,
+      "compareMode": "JS disabled on both hosts; same HTML bytes; no API hydration — design shell only"
+    }
+  ]
+}

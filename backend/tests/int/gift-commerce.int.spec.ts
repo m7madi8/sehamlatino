@@ -269,27 +269,59 @@ describe('Gift commerce & redemption (Phase 11 + delivery pipeline)', { timeout:
 
   it('rejects gift checkout for a product that is not commercially ready', async () => {
     enableHypTestEnv()
-    const student = await createStudent('buy-notready')
-    const cookie = await mintStudentSessionCookie(payload, { id: student.id, email: student.email })
-    const res = await checkoutPOST(
-      new Request('http://localhost/api/academy/v1/gifts/checkout', {
-        method: 'POST',
-        headers: {
-          cookie,
-          'content-type': 'application/json',
-          'Idempotency-Key': `gift-nr-${Date.now()}`,
-        },
-        body: JSON.stringify({
-          giftSlug: 'online-course-gift',
-          currency: 'ILS',
-          ...explicitGiftSender(),
-          recipientName: 'Mira',
-          recipientWhatsAppCountryCode: '+972',
-          recipientWhatsAppNationalNumber: '501234567',
+    const previous = await payload.findByID({
+      collection: GIFT_PRODUCTS_COLLECTION,
+      id: onlineGift.id,
+      depth: 0,
+      overrideAccess: true,
+    })
+    await payload.update({
+      collection: GIFT_PRODUCTS_COLLECTION,
+      id: onlineGift.id,
+      data: {
+        availability: { commercialReady: false, publicListing: true },
+        pricing: (previous.pricing || []).map((row) => ({
+          currency: row.currency,
+          amountMinor: row.amountMinor,
+          purchasable: false,
+        })),
+      },
+      overrideAccess: true,
+    })
+    try {
+      const student = await createStudent('buy-notready')
+      const cookie = await mintStudentSessionCookie(payload, { id: student.id, email: student.email })
+      const res = await checkoutPOST(
+        new Request('http://localhost/api/academy/v1/gifts/checkout', {
+          method: 'POST',
+          headers: {
+            cookie,
+            'content-type': 'application/json',
+            'Idempotency-Key': `gift-nr-${Date.now()}`,
+          },
+          body: JSON.stringify({
+            giftSlug: 'online-course-gift',
+            currency: 'ILS',
+            ...explicitGiftSender(),
+            recipientName: 'Mira',
+            recipientWhatsAppCountryCode: '+972',
+            recipientWhatsAppNationalNumber: '501234567',
+          }),
         }),
-      }),
-    )
-    expect([503, 403]).toContain(res.status)
+      )
+      expect(res.status).toBe(403)
+      expect(((await res.json()) as { code?: string }).code).toBe('commerce_not_ready')
+    } finally {
+      await payload.update({
+        collection: GIFT_PRODUCTS_COLLECTION,
+        id: onlineGift.id,
+        data: {
+          availability: previous.availability,
+          pricing: previous.pricing,
+        },
+        overrideAccess: true,
+      })
+    }
   })
 
   it('rejects client-supplied prices and invalid recipient phones', async () => {
@@ -328,6 +360,50 @@ describe('Gift commerce & redemption (Phase 11 + delivery pipeline)', { timeout:
     })
     expect(missingEmail.status).toBe(400)
     expect(badPhone.status).toBe(400)
+  })
+
+  it('lets a guest start gift checkout without a student session', async () => {
+    enableHypTestEnv()
+    const incomplete = await checkoutPOST(
+      new Request('http://localhost/api/academy/v1/gifts/checkout', {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'Idempotency-Key': `gift-guest-incomplete-${Date.now()}`,
+        },
+        body: JSON.stringify({ giftSlug: paidGift.slug, currency: 'USD' }),
+      }),
+    )
+    expect(incomplete.status).toBe(400)
+    expect(((await incomplete.json()) as { code?: string }).code).not.toBe('auth_required')
+
+    const key = `gift-guest-${Date.now()}`
+    const body = {
+      giftSlug: paidGift.slug,
+      currency: 'USD' as const,
+      ...explicitGiftSender('email'),
+      recipientName: 'Mira',
+      recipientEmail: 'mira-guest@example.test',
+      idempotencyKey: key,
+    }
+    const first = await createGiftCheckout(payload, null, body)
+    const replay = await createGiftCheckout(payload, null, body)
+    expect(replay.orderReference).toBe(first.orderReference)
+
+    const orders = await payload.find({
+      collection: ORDERS_COLLECTION,
+      where: { orderReference: { equals: first.orderReference } },
+      limit: 1,
+      overrideAccess: true,
+    })
+    const order = orders.docs[0]!
+    expect(order.student ?? null).toBeNull()
+    const snapshot = order.customerSnapshot as { email?: string; gift?: { senderEmail?: string } }
+    expect(snapshot.email).toBe('explicit-sender@example.test')
+    expect(snapshot.gift?.senderEmail).toBe('explicit-sender@example.test')
+
+    const hosted = await attachHostedCheckoutToOrder(payload, null, first, { hypFetch: mockSignFetch() })
+    expect(hosted.checkoutUrl).toBeTruthy()
   })
 
   it('creates a pending gift order with metadata, issues NO voucher before payment, and replays idempotently', async () => {

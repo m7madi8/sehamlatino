@@ -2,10 +2,28 @@ import type { Payload, PayloadRequest } from 'payload'
 import { getFieldsToSign, jwtSign } from 'payload'
 import { generateExpiredPayloadCookie, generatePayloadCookie } from 'payload/shared'
 
-import { STUDENT_COOKIE_PREFIX, STUDENTS_COLLECTION } from '@/lib/constants'
+import {
+  STUDENT_COOKIE_PREFIX,
+  STUDENT_SESSION_RENEW_IF_REMAINING_LT_SECONDS,
+  STUDENT_SESSION_TTL_SECONDS,
+  STUDENTS_COLLECTION,
+} from '@/lib/constants'
+import { getStudentSessionToken } from '@/lib/student-auth-cookie'
+import { decodeJwt } from 'jose'
 import { AUTH_GENERIC_MSG } from '@/lib/api-response'
 import { toStudentPublic } from '@/lib/student-dto'
 import type { Student } from '@/payload-types'
+
+/** Persistent session cookies: Payload sets Expires; browsers also accept Max-Age. */
+export function finalizeStudentSessionCookie(
+  setCookie: string,
+  tokenExpirationSec: number = STUDENT_SESSION_TTL_SECONDS,
+): string {
+  if (!/;\s*Max-Age=/i.test(setCookie)) {
+    return `${setCookie}; Max-Age=${tokenExpirationSec}`
+  }
+  return setCookie
+}
 
 export function headersFromRequest(request: Request): Headers {
   return request.headers
@@ -50,11 +68,16 @@ export async function loginStudentWithCookie(
       }
     }
 
-    const cookie = generatePayloadCookie({
-      collectionAuthConfig: collection.auth,
-      cookiePrefix: STUDENT_COOKIE_PREFIX,
-      token: result.token,
-    })
+    const cookie = finalizeStudentSessionCookie(
+      generatePayloadCookie({
+        collectionAuthConfig: collection.auth,
+        cookiePrefix: STUDENT_COOKIE_PREFIX,
+        token: result.token,
+      }),
+      typeof collection.auth.tokenExpiration === 'number'
+        ? collection.auth.tokenExpiration
+        : STUDENT_SESSION_TTL_SECONDS,
+    )
 
     const student = result.user as Student
     if (student.accountStatus === 'suspended') {
@@ -112,11 +135,16 @@ export async function issueStudentSessionCookie(
     tokenExpiration: collection.auth.tokenExpiration,
   })
 
-  const cookie = generatePayloadCookie({
-    collectionAuthConfig: collection.auth,
-    cookiePrefix: STUDENT_COOKIE_PREFIX,
-    token,
-  })
+  const cookie = finalizeStudentSessionCookie(
+    generatePayloadCookie({
+      collectionAuthConfig: collection.auth,
+      cookiePrefix: STUDENT_COOKIE_PREFIX,
+      token,
+    }),
+    typeof collection.auth.tokenExpiration === 'number'
+      ? collection.auth.tokenExpiration
+      : STUDENT_SESSION_TTL_SECONDS,
+  )
 
   await payload.db.updateOne({
     collection: STUDENTS_COLLECTION,
@@ -133,4 +161,40 @@ export function logoutStudentCookie(payload: Payload): string {
     collectionAuthConfig: collection.auth,
     cookiePrefix: STUDENT_COOKIE_PREFIX,
   })
+}
+
+/**
+ * Extend an active session while the user is on the platform (sliding window).
+ * Returns a fresh Set-Cookie when the JWT is within the renewal window.
+ */
+export async function maybeRenewStudentSessionCookie(
+  payload: Payload,
+  student: Student,
+  request: Request,
+): Promise<string | null> {
+  const token = getStudentSessionToken(request.headers)
+  if (!token) return null
+
+  const collection = payload.collections[STUDENTS_COLLECTION].config
+  const ttl =
+    typeof collection.auth.tokenExpiration === 'number'
+      ? collection.auth.tokenExpiration
+      : STUDENT_SESSION_TTL_SECONDS
+
+  let exp: number | undefined
+  try {
+    const claims = decodeJwt(token)
+    exp = typeof claims.exp === 'number' ? claims.exp : undefined
+  } catch {
+    return null
+  }
+  if (exp == null) return null
+
+  const now = Math.floor(Date.now() / 1000)
+  const remaining = exp - now
+  if (remaining <= 0) return null
+  if (remaining > STUDENT_SESSION_RENEW_IF_REMAINING_LT_SECONDS) return null
+
+  const session = await issueStudentSessionCookie(payload, student)
+  return session?.cookie ?? null
 }

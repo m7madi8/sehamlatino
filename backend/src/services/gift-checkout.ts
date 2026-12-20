@@ -252,6 +252,70 @@ export async function assertGiftCheckoutEligibility(
   return { product, amountMinor }
 }
 
+/** Stable guest identity for idempotent gift retries. Not a student account. */
+export function giftGuestIdempotencyKey(senderEmail: string): string {
+  return createHash('sha256').update(`gift-guest:${normalizeEmail(senderEmail)}`).digest('hex')
+}
+
+function splitDisplayName(name: string): { firstName: string; lastName: string } {
+  const parts = name.trim().split(/\s+/).filter(Boolean)
+  return {
+    firstName: parts[0] || name.trim(),
+    lastName: parts.slice(1).join(' '),
+  }
+}
+
+async function loadGuestIdempotentCheckout(
+  client: Parameters<typeof loadIdempotentCheckout>[0],
+  guestKey: string,
+  idemKey: string,
+  fingerprint: string,
+): Promise<CheckoutResult | null> {
+  const existing = await client.query<{
+    request_fingerprint: string
+    order_id: number
+  }>(
+    `SELECT request_fingerprint, order_id
+     FROM checkout_idempotency
+     WHERE guest_key = $1 AND idempotency_key = $2
+     LIMIT 1
+     FOR UPDATE`,
+    [guestKey, idemKey],
+  )
+
+  const row = existing.rows[0]
+  if (!row) return null
+
+  if (row.request_fingerprint !== fingerprint) {
+    throw new CommerceError(
+      'Idempotency key was already used with different checkout parameters.',
+      'idempotency_conflict',
+      409,
+    )
+  }
+
+  const order = await client.query<{
+    id: number
+    order_reference: string
+    order_status: string
+    payment_status: string
+    fulfillment_status: string
+    currency: CheckoutResult['currency']
+    total_minor: string | number
+    expires_at: Date | string | null
+  }>(
+    `SELECT id, order_reference, order_status, payment_status, fulfillment_status,
+            currency, total_minor, expires_at
+     FROM orders WHERE id = $1`,
+    [row.order_id],
+  )
+  const doc = order.rows[0]
+  if (!doc) {
+    throw new CommerceError('Idempotent checkout is inconsistent.', 'idempotency_orphan', 500)
+  }
+  return presentCheckout(doc)
+}
+
 function fingerprintGiftRequest(input: GiftCheckoutBody, validated: ValidatedGiftInput): string {
   return createHash('sha256')
     .update(
@@ -279,7 +343,7 @@ function fingerprintGiftRequest(input: GiftCheckoutBody, validated: ValidatedGif
  */
 export async function createGiftCheckout(
   payload: Payload,
-  student: Student,
+  student: Student | null,
   body: GiftCheckoutBody,
 ): Promise<CheckoutResult> {
   const idemKey = body.idempotencyKey.trim()
@@ -287,17 +351,20 @@ export async function createGiftCheckout(
     throw new CommerceError('Invalid idempotency key.', 'validation_error', 400)
   }
 
-  const validated = validateGiftCheckoutInput(body, student)
+  const validated = validateGiftCheckoutInput(body, student ?? undefined)
   const fingerprint = fingerprintGiftRequest(body, validated)
   const locale = body.checkoutLocale === 'en' ? 'en' : 'ar'
+  const guestKey = student ? null : giftGuestIdempotencyKey(validated.senderEmail)
+  const lockScope = student ? `checkout-student:${student.id}` : `checkout-guest:${guestKey}`
 
   const replayUnderLock = async (): Promise<CheckoutResult | null> =>
     withPgTransaction(async (client) => {
       await client.query('SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))', [
-        `checkout-student:${student.id}`,
+        lockScope,
         idemKey,
       ])
-      return loadIdempotentCheckout(client, student.id, idemKey, fingerprint)
+      if (student) return loadIdempotentCheckout(client, student.id, idemKey, fingerprint)
+      return loadGuestIdempotentCheckout(client, guestKey!, idemKey, fingerprint)
     })
 
   // Idempotent replay wins over catalog re-checks (a retry must still reach the same hosted checkout).
@@ -343,11 +410,15 @@ export async function createGiftCheckout(
     message: validated.message,
   }
 
+  const buyerName = student
+    ? { firstName: student.firstName, lastName: student.lastName }
+    : splitDisplayName(validated.senderName)
+
   const customerSnapshot = {
-    studentId: student.id,
-    email: student.email,
-    firstName: student.firstName,
-    lastName: student.lastName,
+    studentId: student?.id ?? null,
+    email: student?.email ?? validated.senderEmail,
+    firstName: buyerName.firstName,
+    lastName: buyerName.lastName,
     checkoutLocale: locale,
     snapshottedAt: now.toISOString(),
     gift: giftSnapshot,
@@ -357,11 +428,13 @@ export async function createGiftCheckout(
   try {
     result = await withPgTransaction(async (client) => {
       await client.query('SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))', [
-        `checkout-student:${student.id}`,
+        lockScope,
         idemKey,
       ])
 
-      const replay = await loadIdempotentCheckout(client, student.id, idemKey, fingerprint)
+      const replay = student
+        ? await loadIdempotentCheckout(client, student.id, idemKey, fingerprint)
+        : await loadGuestIdempotentCheckout(client, guestKey!, idemKey, fingerprint)
       if (replay) return replay
 
       const inserted = await client.query<{ id: number }>(
@@ -381,7 +454,7 @@ export async function createGiftCheckout(
         RETURNING id`,
         [
           orderReference,
-          student.id,
+          student?.id ?? null,
           body.currency,
           totalMinor,
           JSON.stringify(pricingSnapshot),
@@ -404,9 +477,9 @@ export async function createGiftCheckout(
 
       await client.query(
         `INSERT INTO checkout_idempotency (
-          student_id, idempotency_key, request_fingerprint, order_id, updated_at, created_at
-        ) VALUES ($1, $2, $3, $4, now(), now())`,
-        [student.id, idemKey, fingerprint, orderId],
+          student_id, guest_key, idempotency_key, request_fingerprint, order_id, updated_at, created_at
+        ) VALUES ($1, $2, $3, $4, $5, now(), now())`,
+        [student?.id ?? null, guestKey, idemKey, fingerprint, orderId],
       )
 
       return presentCheckout({
@@ -421,7 +494,10 @@ export async function createGiftCheckout(
       })
     })
   } catch (err) {
-    if (isUniqueViolation(err, 'checkout_idempotency_student_idempotency_key')) {
+    if (
+      isUniqueViolation(err, 'checkout_idempotency_student_idempotency_key') ||
+      isUniqueViolation(err, 'checkout_idempotency_guest_idempotency_key')
+    ) {
       const replayed = await replayUnderLock()
       if (replayed) return replayed
     }
@@ -429,8 +505,8 @@ export async function createGiftCheckout(
   }
 
   await recordSecurityAudit(payload, 'order_created', {
-    actorType: 'student',
-    actorId: student.id,
+    actorType: student ? 'student' : 'system',
+    actorId: student?.id,
     subjectType: 'order',
     subjectId: result.orderReference,
     metadata: {
@@ -438,6 +514,7 @@ export async function createGiftCheckout(
       totalMinor,
       giftSlug: product.slug,
       productType: 'gift_product',
+      guestCheckout: !student,
     },
   })
 

@@ -1,6 +1,6 @@
 /* Gift experience modal — two steps: choose program, then recipient details.
    If gift checkout is available, step 2 posts to the API.
-   Otherwise it opens a mailto to arrange the gift (current studio path).
+   Otherwise it shows that checkout is not available yet.
    Listen on the dialog for `seham:gift-selected`:
      detail.programId = "private-lesson" | "in-person-course" | "online-course"
    preventDefault() on that event to replace the default completion path. */
@@ -48,7 +48,6 @@
   const detailsCopy = dialog.dataset.statusDetails || "";
   const pendingCopy = dialog.dataset.statusPending || "";
   const sentCopy = dialog.dataset.statusSent || "";
-  const authCopy = dialog.dataset.statusAuth || "";
   const giftMail = dialog.dataset.giftMail || "seham@sehamlatino.co";
   const step1Title = dialog.dataset.step1Title || "";
   const step1Desc = dialog.dataset.step1Desc || "";
@@ -293,17 +292,6 @@
       encodeURIComponent(body);
   }
 
-  function openAuthForGift() {
-    if (status) status.textContent = authCopy || detailsCopy;
-    if (window.SehamAcademyIntegration && typeof window.SehamAcademyIntegration.openAuthGate === "function") {
-      window.SehamAcademyIntegration.openAuthGate({
-        nextPath: (isEn ? "/en/index.html" : "/index.html") + "#gift",
-      });
-      return;
-    }
-    window.location.href = isEn ? "account.html" : "account.html";
-  }
-
   document.addEventListener("click", function (event) {
     const trigger = event.target.closest("[data-seham-gift-open]");
     if (!trigger) return;
@@ -353,36 +341,51 @@
   });
   form.addEventListener("input", syncDetails);
 
+  let catalogPromise = null;
+
+  function applyCatalogPrices() {
+    form.querySelectorAll('input[name="giftProgram"]').forEach(function (input) {
+      const meta = catalogByProgram && catalogByProgram[input.value];
+      const price = input.closest(".slg-option") && input.closest(".slg-option").querySelector("[data-gift-price]");
+      if (!price) return;
+      const amounts = ((meta && meta.displayPrices) || []).map(function (row) { return row.displayAmount; }).filter(Boolean);
+      price.textContent = amounts.length ? amounts.join(" / ") : (isEn ? "Price unavailable" : "السعر غير متاح");
+    });
+    document.querySelectorAll("[data-gift-page-price]").forEach(function (node) {
+      const meta = catalogByProgram && catalogByProgram[node.getAttribute("data-gift-page-price")];
+      const amounts = ((meta && meta.displayPrices) || []).map(function (row) { return row.displayAmount; }).filter(Boolean);
+      node.textContent = amounts.length ? amounts.join(" / ") : (isEn ? "Price unavailable" : "السعر غير متاح");
+    });
+  }
+
   function loadGiftCatalog() {
-    const api = window.SehamAcademyApi;
-    if (!api) {
-      window.setTimeout(loadGiftCatalog, 200);
-      return;
-    }
-    if (catalogByProgram) return;
-    api
-      .getGifts()
-      .then(function (data) {
-        catalogByProgram = {};
-        (data.gifts || []).forEach(function (g) {
-          if (g.modalProgramValue) catalogByProgram[g.modalProgramValue] = g;
-        });
-        form.querySelectorAll('input[name="giftProgram"]').forEach(function (input) {
-          const meta = catalogByProgram[input.value];
-          const price = input.closest(".slg-option") && input.closest(".slg-option").querySelector("[data-gift-price]");
-          if (!price) return;
-          const amounts = ((meta && meta.displayPrices) || []).map(function (row) { return row.displayAmount; }).filter(Boolean);
-          price.textContent = amounts.length ? amounts.join(" / ") : (isEn ? "Price unavailable" : "السعر غير متاح");
-        });
-        document.querySelectorAll("[data-gift-page-price]").forEach(function (node) {
-          const meta = catalogByProgram[node.getAttribute("data-gift-page-price")];
-          const amounts = ((meta && meta.displayPrices) || []).map(function (row) { return row.displayAmount; }).filter(Boolean);
-          node.textContent = amounts.length ? amounts.join(" / ") : (isEn ? "Price unavailable" : "السعر غير متاح");
-        });
-      })
-      .catch(function () {
-        /* static modal remains authoritative */
-      });
+    if (catalogByProgram) return Promise.resolve(catalogByProgram);
+    if (catalogPromise) return catalogPromise;
+    catalogPromise = new Promise(function (resolve) {
+      function waitForApi() {
+        const api = window.SehamAcademyApi;
+        if (!api) {
+          window.setTimeout(waitForApi, 200);
+          return;
+        }
+        api
+          .getGifts()
+          .then(function (data) {
+            catalogByProgram = {};
+            (data.gifts || []).forEach(function (g) {
+              if (g.modalProgramValue) catalogByProgram[g.modalProgramValue] = g;
+            });
+            applyCatalogPrices();
+            resolve(catalogByProgram);
+          })
+          .catch(function () {
+            catalogPromise = null;
+            resolve(null);
+          });
+      }
+      waitForApi();
+    });
+    return catalogPromise;
   }
 
   form.addEventListener("submit", function (event) {
@@ -438,41 +441,44 @@
     }
 
     const programId = chosen.value;
-    const meta = catalogByProgram && catalogByProgram[programId];
-    const detail = {
-      programId: programId,
-      giftSlug: meta ? meta.slug : null,
-      checkoutAvailable: meta ? meta.checkoutAvailable === true : false,
-      deliveryChannel: deliveryChannel,
-      senderName: senderName,
-      senderEmail: senderEmail,
-      senderWhatsAppCountryCode: senderWhatsAppCountryCode || "+972",
-      senderWhatsAppNationalNumber: senderWhatsAppNationalNumber,
-      recipientName: recipientName,
-      recipientWhatsAppCountryCode:
-        deliveryChannel === "whatsapp" ? recipientWhatsAppCountryCode || "+972" : undefined,
-      recipientWhatsAppNationalNumber:
-        deliveryChannel === "whatsapp" ? recipientWhatsAppNationalNumber : undefined,
-      recipientEmail: deliveryChannel === "email" ? recipientEmail : undefined,
-      giftMessage: giftMessage || undefined,
-    };
-    const giftEvent = new CustomEvent("seham:gift-selected", {
-      bubbles: true,
-      cancelable: true,
-      detail: detail,
-    });
-
-    if (!dialog.dispatchEvent(giftEvent)) return;
+    next.disabled = true;
     if (status) status.textContent = pendingCopy;
 
-    const api = window.SehamAcademyApi;
-    if (api && meta && meta.slug && meta.checkoutAvailable === true) {
-      const key = "gift-" + meta.slug + "-" + Date.now();
-      next.disabled = true;
-      api
-        .getMe()
-        .then(function () {
-          return api.giftCheckout(
+    Promise.resolve(loadGiftCatalog()).then(function () {
+      const meta = catalogByProgram && catalogByProgram[programId];
+      const detail = {
+        programId: programId,
+        giftSlug: meta ? meta.slug : null,
+        checkoutAvailable: meta ? meta.checkoutAvailable === true : false,
+        deliveryChannel: deliveryChannel,
+        senderName: senderName,
+        senderEmail: senderEmail,
+        senderWhatsAppCountryCode: senderWhatsAppCountryCode || "+972",
+        senderWhatsAppNationalNumber: senderWhatsAppNationalNumber,
+        recipientName: recipientName,
+        recipientWhatsAppCountryCode:
+          deliveryChannel === "whatsapp" ? recipientWhatsAppCountryCode || "+972" : undefined,
+        recipientWhatsAppNationalNumber:
+          deliveryChannel === "whatsapp" ? recipientWhatsAppNationalNumber : undefined,
+        recipientEmail: deliveryChannel === "email" ? recipientEmail : undefined,
+        giftMessage: giftMessage || undefined,
+      };
+      const giftEvent = new CustomEvent("seham:gift-selected", {
+        bubbles: true,
+        cancelable: true,
+        detail: detail,
+      });
+
+      if (!dialog.dispatchEvent(giftEvent)) {
+        next.disabled = false;
+        return;
+      }
+
+      const api = window.SehamAcademyApi;
+      if (api && meta && meta.slug && meta.checkoutAvailable === true) {
+        const key = "gift-" + meta.slug + "-" + Date.now();
+        api
+          .giftCheckout(
             {
               giftSlug: meta.slug,
               currency: "ILS",
@@ -489,34 +495,38 @@
               returnLocale: isEn ? "en" : "ar",
             },
             key,
-          );
-        })
-        .then(function (res) {
-          if (res && (res.url || res.checkoutUrl)) {
-            window.location.href = res.url || res.checkoutUrl;
-            return;
-          }
-          if (status) status.textContent = isEn ? "Checkout could not be started." : "تعذّر بدء الدفع.";
-          next.disabled = false;
-        })
-        .catch(function (err) {
-          next.disabled = false;
-          if (err && (err.status === 401 || err.code === "unauthorized" || err.code === "unauthenticated")) {
-            openAuthForGift();
-            return;
-          }
-          if (status) {
-            status.textContent = (err && err.message) || (isEn ? "Checkout could not be started." : "تعذّر بدء الدفع.");
-          }
-        });
-      return;
-    }
+          )
+          .then(function (res) {
+            if (res && (res.url || res.checkoutUrl)) {
+              window.location.href = res.url || res.checkoutUrl;
+              return;
+            }
+            if (status) status.textContent = isEn ? "Checkout could not be started." : "تعذّر بدء الدفع.";
+            next.disabled = false;
+          })
+          .catch(function (err) {
+            next.disabled = false;
+            if (status) {
+              const code = err && err.code;
+              if (code === "hyp_live_terminal_forbidden" || code === "payment_provider_unavailable" || code === "hyp_disabled" || code === "hyp_not_configured") {
+                status.textContent = isEn
+                  ? "Online payment is not available in this environment yet."
+                  : "الدفع الإلكتروني غير متاح في هذه البيئة بعد.";
+              } else {
+                status.textContent = (err && err.message) || (isEn ? "Checkout could not be started." : "تعذّر بدء الدفع.");
+              }
+            }
+          });
+        return;
+      }
 
-    if (status) {
-      status.textContent = isEn
-        ? "This gift is not available for purchase yet."
-        : "هذه الهدية غير متاحة للشراء بعد.";
-    }
+      next.disabled = false;
+      if (status) {
+        status.textContent = isEn
+          ? "This gift is not available for purchase yet."
+          : "هذه الهدية غير متاحة للشراء بعد.";
+      }
+    });
   });
 
   if (document.querySelector('meta[name="seham-api-base"]')) loadGiftCatalog();

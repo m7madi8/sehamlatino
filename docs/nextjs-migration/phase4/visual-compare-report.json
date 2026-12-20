@@ -1,0 +1,183 @@
+{
+  "comparedAt": "2026-12-12T13:30:18.734Z",
+  "compareContext": "Phase 0 PNGs captured on static host (API 502). Next serves live /api/academy/v1 — no route mocking per Phase 4 policy.",
+  "rows": [
+    {
+      "slug": "courses",
+      "locale": "ar",
+      "viewport": 375,
+      "diffPixels": 4023,
+      "baselineMissing": false,
+      "seoTitleOk": true,
+      "canonicalOk": true,
+      "apiNote": "no academy API response within capture window",
+      "compareContext": "Phase 0 PNGs captured on static host (API 502). Next serves live /api/academy/v1 — no route mocking per Phase 4 policy."
+    },
+    {
+      "slug": "courses",
+      "locale": "ar",
+      "viewport": 768,
+      "diffPixels": 0,
+      "baselineMissing": false,
+      "seoTitleOk": true,
+      "canonicalOk": true,
+      "apiNote": "401 /auth/me",
+      "compareContext": "Phase 0 PNGs captured on static host (API 502). Next serves live /api/academy/v1 — no route mocking per Phase 4 policy."
+    },
+    {
+      "slug": "courses",
+      "locale": "ar",
+      "viewport": 1280,
+      "diffPixels": 7785,
+      "baselineMissing": false,
+      "seoTitleOk": true,
+      "canonicalOk": true,
+      "apiNote": "401 /auth/me",
+      "compareContext": "Phase 0 PNGs captured on static host (API 502). Next serves live /api/academy/v1 — no route mocking per Phase 4 policy."
+    },
+    {
+      "slug": "courses",
+      "locale": "ar",
+      "viewport": 1440,
+      "diffPixels": 0,
+      "baselineMissing": false,
+      "seoTitleOk": true,
+      "canonicalOk": true,
+      "apiNote": "401 /auth/me",
+      "compareContext": "Phase 0 PNGs captured on static host (API 502). Next serves live /api/academy/v1 — no route mocking per Phase 4 policy."
+    },
+    {
+      "slug": "courses",
+      "locale": "en",
+      "viewport": 375,
+      "diffPixels": 0,
+      "baselineMissing": false,
+      "seoTitleOk": true,
+      "canonicalOk": true,
+      "apiNote": "401 /auth/me",
+      "compareContext": "Phase 0 PNGs captured on static host (API 502). Next serves live /api/academy/v1 — no route mocking per Phase 4 policy."
+    },
+    {
+      "slug": "courses",
+      "locale": "en",
+      "viewport": 768,
+      "diffPixels": 20,
+      "baselineMissing": false,
+      "seoTitleOk": true,
+      "canonicalOk": true,
+      "apiNote": "401 /auth/me",
+      "compareContext": "Phase 0 PNGs captured on static host (API 502). Next serves live /api/academy/v1 — no route mocking per Phase 4 policy."
+    },
+    {
+      "slug": "courses",
+      "locale": "en",
+      "viewport": 1280,
+      "diffPixels": 0,
+      "baselineMissing": false,
+      "seoTitleOk": true,
+      "canonicalOk": true,
+      "apiNote": "401 /auth/me",
+      "compareContext": "Phase 0 PNGs captured on static host (API 502). Next serves live /api/academy/v1 — no route mocking per Phase 4 policy."
+    },
+    {
+      "slug": "courses",
+      "locale": "en",
+      "viewport": 1440,
+      "diffPixels": 7360,
+      "baselineMissing": false,
+      "seoTitleOk": true,
+      "canonicalOk": true,
+      "apiNote": "401 /auth/me",
+      "compareContext": "Phase 0 PNGs captured on static host (API 502). Next serves live /api/academy/v1 — no route mocking per Phase 4 policy."
+    },
+    {
+      "slug": "online-course",
+      "locale": "ar",
+      "viewport": 375,
+      "diffPixels": 16800,
+      "baselineMissing": false,
+      "seoTitleOk": true,
+      "canonicalOk": true,
+      "apiNote": "401 /auth/me",
+      "compareContext": "Phase 0 PNGs captured on static host (API 502). Next serves live /api/academy/v1 — no route mocking per Phase 4 policy."
+    },
+    {
+      "slug": "online-course",
+      "locale": "ar",
+      "viewport": 768,
+      "diffPixels": 150780,
+      "baselineMissing": false,
+      "seoTitleOk": true,
+      "canonicalOk": true,
+      "apiNote": "401 /auth/me",
+      "compareContext": "Phase 0 PNGs captured on static host (API 502). Next serves live /api/academy/v1 — no route mocking per Phase 4 policy."
+    },
+    {
+      "slug": "online-course",
+      "locale": "ar",
+      "viewport": 1280,
+      "diffPixels": 258102,
+      "baselineMissing": false,
+      "seoTitleOk": true,
+      "canonicalOk": true,
+      "apiNote": "401 /auth/me; 200 /courses/bachata-lady-style?locale=ar",
+      "compareContext": "Phase 0 PNGs captured on static host (API 502). Next serves live /api/academy/v1 — no route mocking per Phase 4 policy."
+    },
+    {
+      "slug": "online-course",
+      "locale": "ar",
+      "viewport": 1440,
+      "diffPixels": 255116,
+      "baselineMissing": false,
+      "seoTitleOk": true,
+      "canonicalOk": true,
+      "apiNote": "401 /auth/me; 200 /courses/bachata-lady-style?locale=ar",
+      "compareContext": "Phase 0 PNGs captured on static host (API 502). Next serves live /api/academy/v1 — no route mocking per Phase 4 policy."
+    },
+    {
+      "slug": "online-course",
+      "locale": "en",
+      "viewport": 375,
+      "diffPixels": 17839,
+      "baselineMissing": false,
+      "seoTitleOk": true,
+      "canonicalOk": true,
+      "apiNote": "401 /auth/me; 200 /courses/bachata-lady-style?locale=en",
+      "compareContext": "Phase 0 PNGs captured on static host (API 502). Next serves live /api/academy/v1 — no route mocking per Phase 4 policy."
+    },
+    {
+      "slug": "online-course",
+      "locale": "en",
+      "viewport": 768,
+      "diffPixels": 87217,
+      "baselineMissing": false,
+      "seoTitleOk": true,
+      "canonicalOk": true,
+      "apiNote": "401 /auth/me; 200 /courses/bachata-lady-style?locale=en",
+      "compareContext": "Phase 0 PNGs captured on static host (API 502). Next serves live /api/academy/v1 — no route mocking per Phase 4 policy."
+    },
+    {
+      "slug": "online-course",
+      "locale": "en",
+      "viewport": 1280,
+      "diffPixels": 248914,
+      "baselineMissing": false,
+      "seoTitleOk": true,
+      "canonicalOk": true,
+      "apiNote": "401 /auth/me; 200 /courses/bachata-lady-style?locale=en",
+      "compareContext": "Phase 0 PNGs captured on static host (API 502). Next serves live /api/academy/v1 — no route mocking per Phase 4 policy."
+    },
+    {
+      "slug": "online-course",
+      "locale": "en",
+      "viewport": 1440,
+      "diffPixels": 270547,
+      "baselineMissing": false,
+      "seoTitleOk": true,
+      "canonicalOk": true,
+      "apiNote": "401 /auth/me; 200 /courses/bachata-lady-style?locale=en",
+      "compareContext": "Phase 0 PNGs captured on static host (API 502). Next serves live /api/academy/v1 — no route mocking per Phase 4 policy."
+    }
+  ],
+  "allPass": false
+}

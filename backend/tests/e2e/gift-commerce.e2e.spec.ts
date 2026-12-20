@@ -32,17 +32,14 @@ test.describe('Gift commerce (API + Academy OS)', () => {
     expect(body.gifts.some((g) => g.slug === 'online-course-gift')).toBe(true)
   })
 
-  test('gift checkout stays disabled without verified payment', async ({ request, baseURL }) => {
-    const email = `gift-e2e-${Date.now()}@example.test`
-    const reg = await request.post(`${baseURL}/api/academy/v1/auth/register`, {
-      headers: { origin: baseURL!, 'Content-Type': 'application/json' },
-      data: { firstName: 'Gift', lastName: 'Buyer', email, password: 'SehamTest2026!' },
-    })
-    expect(reg.status()).toBe(201)
-    await request.post(`${baseURL}/api/academy/v1/auth/login`, {
-      headers: { origin: baseURL!, 'Content-Type': 'application/json' },
-      data: { email, password: 'SehamTest2026!' },
-    })
+  test('gift checkout rejects an incomplete purchase request without requiring login', async ({
+    request,
+    baseURL,
+  }) => {
+    const catalog = await request.get(`${baseURL}/api/academy/v1/gifts?locale=en`)
+    expect(catalog.status()).toBe(200)
+    const gifts = ((await catalog.json()) as { gifts: { slug: string; checkoutAvailable?: boolean }[] }).gifts
+    const online = gifts.find((gift) => gift.slug === 'online-course-gift')
     const checkout = await request.post(`${baseURL}/api/academy/v1/gifts/checkout`, {
       headers: {
         origin: baseURL!,
@@ -51,7 +48,12 @@ test.describe('Gift commerce (API + Academy OS)', () => {
       },
       data: { giftSlug: 'online-course-gift', currency: 'ILS' },
     })
-    expect([403, 503]).toContain(checkout.status())
+    expect(checkout.status()).not.toBe(401)
+    if (online?.checkoutAvailable) {
+      expect(checkout.status()).toBe(400)
+    } else {
+      expect([403, 503]).toContain(checkout.status())
+    }
   })
 
   test('student cannot call staff voucher revocation API', async ({ request, baseURL }) => {

@@ -13,5 +13,5 @@ export async function GET(request: Request, { params }: Params) {
   const payload = await getPayloadInstance()
   const gift = await getPublicGiftProduct(payload, slug, locale)
   if (!gift) return jsonError('Gift not found.', 404, 'not_found')
-  return jsonOk({ gift }, 200, { 'Cache-Control': 'public, max-age=60' })
+  return jsonOk({ gift }, 200, { 'Cache-Control': 'private, no-store, max-age=0' })
 }

@@ -1,0 +1,74 @@
+[
+  {
+    "locale": "ar",
+    "viewport": 375,
+    "diffPixels": 319,
+    "baselineW": 375,
+    "baselineH": 1657,
+    "actualW": 375,
+    "actualH": 1657
+  },
+  {
+    "locale": "ar",
+    "viewport": 768,
+    "diffPixels": 305,
+    "baselineW": 768,
+    "baselineH": 1280,
+    "actualW": 768,
+    "actualH": 1280
+  },
+  {
+    "locale": "ar",
+    "viewport": 1280,
+    "diffPixels": 297,
+    "baselineW": 1280,
+    "baselineH": 1496,
+    "actualW": 1280,
+    "actualH": 1496
+  },
+  {
+    "locale": "ar",
+    "viewport": 1440,
+    "diffPixels": 254,
+    "baselineW": 1440,
+    "baselineH": 1553,
+    "actualW": 1440,
+    "actualH": 1553
+  },
+  {
+    "locale": "en",
+    "viewport": 375,
+    "diffPixels": 1376,
+    "baselineW": 375,
+    "baselineH": 1692,
+    "actualW": 375,
+    "actualH": 1692
+  },
+  {
+    "locale": "en",
+    "viewport": 768,
+    "diffPixels": 1340,
+    "baselineW": 768,
+    "baselineH": 1365,
+    "actualW": 768,
+    "actualH": 1365
+  },
+  {
+    "locale": "en",
+    "viewport": 1280,
+    "diffPixels": 721,
+    "baselineW": 1280,
+    "baselineH": 1567,
+    "actualW": 1280,
+    "actualH": 1567
+  },
+  {
+    "locale": "en",
+    "viewport": 1440,
+    "diffPixels": 710,
+    "baselineW": 1440,
+    "baselineH": 1625,
+    "actualW": 1440,
+    "actualH": 1625
+  }
+]

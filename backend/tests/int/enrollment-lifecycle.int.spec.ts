@@ -5,6 +5,7 @@ import {
   getEffectiveEnrollmentStatus,
   hasLearningAccess,
   LIVE_ENROLLMENT_STATUSES,
+  resolveEnrollmentExpiresAt,
 } from '@/lib/enrollment-lifecycle'
 
 describe('Enrollment lifecycle integrity semantics', () => {
@@ -29,5 +30,22 @@ describe('Enrollment lifecycle integrity semantics', () => {
 
   it('limits live entitlement slots to scheduled/active only', () => {
     expect(LIVE_ENROLLMENT_STATUSES).toEqual(['scheduled', 'active'])
+  })
+
+  it('derives expiresAt from snapshot when persisted column is null', () => {
+    const startsAt = '2025-01-01T00:00:00.000Z'
+    const derived = resolveEnrollmentExpiresAt({
+      status: 'active',
+      startsAt,
+      expiresAt: null,
+      accessPolicySnapshot: {
+        kind: 'calendar_months',
+        value: 12,
+        courseId: 1,
+        courseSlug: 'bachata-lady-style',
+        snapshottedAt: startsAt,
+      },
+    })
+    expect(derived).toBe('2026-01-01T00:00:00.000Z')
   })
 })

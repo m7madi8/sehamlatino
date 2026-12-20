@@ -1,0 +1,67 @@
+{
+  "verifiedAt": "2026-12-12T20:34:28.197Z",
+  "pages": [
+    "/library.html",
+    "/en/library.html",
+    "/lesson.html",
+    "/en/lesson.html",
+    "/checkout.html",
+    "/en/checkout.html",
+    "/gift.html",
+    "/en/gift.html",
+    "/redeem-gift.html",
+    "/en/redeem-gift.html"
+  ],
+  "results": [
+    {
+      "path": "/library.html",
+      "ok": true,
+      "sha256": true
+    },
+    {
+      "path": "/en/library.html",
+      "ok": true,
+      "sha256": true
+    },
+    {
+      "path": "/lesson.html",
+      "ok": true,
+      "sha256": true
+    },
+    {
+      "path": "/en/lesson.html",
+      "ok": true,
+      "sha256": true
+    },
+    {
+      "path": "/checkout.html",
+      "ok": true,
+      "sha256": true
+    },
+    {
+      "path": "/en/checkout.html",
+      "ok": true,
+      "sha256": true
+    },
+    {
+      "path": "/gift.html",
+      "ok": true,
+      "sha256": true
+    },
+    {
+      "path": "/en/gift.html",
+      "ok": true,
+      "sha256": true
+    },
+    {
+      "path": "/redeem-gift.html",
+      "ok": true,
+      "sha256": true
+    },
+    {
+      "path": "/en/redeem-gift.html",
+      "ok": true,
+      "sha256": true
+    }
+  ]
+}

@@ -3,6 +3,7 @@ import type { Payload } from 'payload'
 import {
   getEffectiveEnrollmentStatus,
   hasLearningAccess,
+  resolveEnrollmentExpiresAt,
   type EffectiveEnrollmentStatus,
 } from '@/lib/enrollment-lifecycle'
 import type { AccessPolicySnapshot } from '@/lib/access-policy-snapshot'
@@ -142,8 +143,11 @@ export async function requireLessonEntitlement(
   if (!course) throw new EntitlementError('Course not found.', 'not_found', 404)
 
   const entitlement = await getStudentCourseEntitlement(payload, studentId, courseId as number, now)
-  if (!entitlement?.canLearn) {
+  if (!entitlement) {
     throw new EntitlementError('Enrollment required.', 'enrollment_required', 403)
+  }
+  if (!entitlement.canLearn) {
+    throw new EntitlementError('Course access is not active.', 'enrollment_inactive', 403)
   }
 
   if (lesson.previewAllowed === true && !entitlement.canLearn) {

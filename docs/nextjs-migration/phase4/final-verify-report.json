@@ -1,0 +1,101 @@
+{
+  "verifiedAt": "2026-12-12T13:31:17.719Z",
+  "rows": [
+    {
+      "path": "/courses.html",
+      "htmlSha256MatchesSource": true,
+      "httpOk": true,
+      "apiIntegrationOk": true,
+      "apiStatus": 200,
+      "contentOk": true,
+      "headerOk": true,
+      "footerOk": true,
+      "menuOpensOk": true,
+      "langSwitchOk": true,
+      "interactionOk": true,
+      "seo": {
+        "titleOk": true,
+        "descriptionOk": true,
+        "canonicalOk": true,
+        "robotsOk": true,
+        "hreflangOk": true
+      },
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+      ],
+      "failedAssetRequests": []
+    },
+    {
+      "path": "/en/courses.html",
+      "htmlSha256MatchesSource": true,
+      "httpOk": true,
+      "apiIntegrationOk": true,
+      "apiStatus": 200,
+      "contentOk": true,
+      "headerOk": true,
+      "footerOk": true,
+      "menuOpensOk": true,
+      "langSwitchOk": true,
+      "interactionOk": true,
+      "seo": {
+        "titleOk": true,
+        "descriptionOk": true,
+        "canonicalOk": true,
+        "robotsOk": true,
+        "hreflangOk": true
+      },
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+      ],
+      "failedAssetRequests": []
+    },
+    {
+      "path": "/online-course.html",
+      "htmlSha256MatchesSource": true,
+      "httpOk": true,
+      "apiIntegrationOk": true,
+      "apiStatus": 200,
+      "contentOk": true,
+      "headerOk": true,
+      "footerOk": true,
+      "menuOpensOk": true,
+      "langSwitchOk": true,
+      "interactionOk": true,
+      "seo": {
+        "titleOk": true,
+        "descriptionOk": true,
+        "canonicalOk": true,
+        "robotsOk": true,
+        "hreflangOk": true
+      },
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+      ],
+      "failedAssetRequests": []
+    },
+    {
+      "path": "/en/online-course.html",
+      "htmlSha256MatchesSource": true,
+      "httpOk": true,
+      "apiIntegrationOk": true,
+      "apiStatus": 200,
+      "contentOk": true,
+      "headerOk": true,
+      "footerOk": true,
+      "menuOpensOk": true,
+      "langSwitchOk": true,
+      "interactionOk": true,
+      "seo": {
+        "titleOk": true,
+        "descriptionOk": true,
+        "canonicalOk": true,
+        "robotsOk": true,
+        "hreflangOk": true
+      },
+      "consoleErrors": [
+        "Failed to load resource: the server responded with a status of 401 (Unauthorized)"
+      ],
+      "failedAssetRequests": []
+    }
+  ]
+}

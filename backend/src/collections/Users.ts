@@ -14,8 +14,17 @@ import {
 import { isDesignatedStaffEmail, staffAllowlistActive } from '../lib/staff-allowlist'
 
 import { isDeployedEnvironment } from '@/lib/app-env'
+import { resolveStudentCookieDomain } from '@/lib/cookie-domain'
 
 const secureCookies = isDeployedEnvironment()
+
+function adminCookieDomain(): string | undefined {
+  try {
+    return resolveStudentCookieDomain()
+  } catch {
+    return undefined
+  }
+}
 
 function canAssignStaffRole(req: PayloadRequest): boolean {
   if (!isOwner(req.user)) return false
@@ -34,6 +43,7 @@ export const Users: CollectionConfig = {
     cookies: {
       secure: secureCookies,
       sameSite: 'Lax',
+      domain: adminCookieDomain(),
     },
     tokenExpiration: 60 * 60 * 24 * 7,
   },

@@ -1,5 +1,6 @@
 import { getEnv } from '@/lib/env'
 import { isDeployedEnvironment } from '@/lib/app-env'
+import { resolveStudentCookieDomain } from '@/lib/cookie-domain'
 
 export const OAUTH_PKCE_COOKIE = 'seham-oauth-pkce'
 export const OAUTH_STATE_COOKIE = 'seham-oauth-state'
@@ -16,7 +17,8 @@ export function buildOAuthCookie(name: string, value: string, maxAgeSec: number)
     'SameSite=Lax',
   ]
   if (secure) parts.push('Secure')
-  if (env.COOKIE_DOMAIN) parts.push(`Domain=${env.COOKIE_DOMAIN}`)
+  const domain = resolveStudentCookieDomain(env)
+  if (domain) parts.push(`Domain=${domain}`)
   return parts.join('; ')
 }
 

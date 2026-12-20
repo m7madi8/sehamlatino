@@ -2,6 +2,8 @@ import type { Payload } from 'payload'
 
 import { LESSONS_COLLECTION } from '@/lib/constants'
 import type { Lesson } from '@/payload-types'
+import type { AccessPolicySnapshot } from '@/lib/access-policy-snapshot'
+import { resolveEnrollmentExpiresAt } from '@/lib/enrollment-lifecycle'
 import { EntitlementError, requireLessonEntitlement } from '@/services/entitlement'
 import { BunnyIntegrationError, issueEmbedPlayback } from '@/services/bunny-stream'
 
@@ -26,10 +28,18 @@ export async function authorizeLessonPlayback(
   }
 
   try {
+    const enrollmentExpiresAt = resolveEnrollmentExpiresAt({
+      startsAt: entitlement.enrollment.startsAt,
+      expiresAt: entitlement.enrollment.expiresAt,
+      revokedAt: entitlement.enrollment.revokedAt,
+      status: entitlement.enrollment.status as 'scheduled' | 'active' | 'expired' | 'revoked',
+      accessPolicySnapshot: entitlement.enrollment.accessPolicySnapshot as AccessPolicySnapshot | null,
+    })
+
     const playback = issueEmbedPlayback({
       videoId: bunnyVideoId,
       libraryIdOverride: lesson.bunnyLibraryId,
-      enrollmentExpiresAt: entitlement.enrollment.expiresAt ?? null,
+      enrollmentExpiresAt,
     })
 
     return {

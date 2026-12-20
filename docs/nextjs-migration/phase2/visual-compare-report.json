@@ -1,0 +1,222 @@
+{
+  "comparedAt": "2026-12-12T12:49:48.818Z",
+  "rows": [
+    {
+      "slug": "contact",
+      "locale": "ar",
+      "viewport": 375,
+      "diffPixels": 0,
+      "baselineMissing": false,
+      "seoTitleOk": true,
+      "canonicalOk": true
+    },
+    {
+      "slug": "contact",
+      "locale": "ar",
+      "viewport": 768,
+      "diffPixels": 0,
+      "baselineMissing": false,
+      "seoTitleOk": true,
+      "canonicalOk": true
+    },
+    {
+      "slug": "contact",
+      "locale": "ar",
+      "viewport": 1280,
+      "diffPixels": 0,
+      "baselineMissing": false,
+      "seoTitleOk": true,
+      "canonicalOk": true
+    },
+    {
+      "slug": "contact",
+      "locale": "ar",
+      "viewport": 1440,
+      "diffPixels": 0,
+      "baselineMissing": false,
+      "seoTitleOk": true,
+      "canonicalOk": true
+    },
+    {
+      "slug": "contact",
+      "locale": "en",
+      "viewport": 375,
+      "diffPixels": 0,
+      "baselineMissing": false,
+      "seoTitleOk": true,
+      "canonicalOk": true
+    },
+    {
+      "slug": "contact",
+      "locale": "en",
+      "viewport": 768,
+      "diffPixels": 0,
+      "baselineMissing": false,
+      "seoTitleOk": true,
+      "canonicalOk": true
+    },
+    {
+      "slug": "contact",
+      "locale": "en",
+      "viewport": 1280,
+      "diffPixels": 0,
+      "baselineMissing": false,
+      "seoTitleOk": true,
+      "canonicalOk": true
+    },
+    {
+      "slug": "contact",
+      "locale": "en",
+      "viewport": 1440,
+      "diffPixels": 0,
+      "baselineMissing": false,
+      "seoTitleOk": true,
+      "canonicalOk": true
+    },
+    {
+      "slug": "videos",
+      "locale": "ar",
+      "viewport": 375,
+      "diffPixels": 0,
+      "baselineMissing": false,
+      "seoTitleOk": true,
+      "canonicalOk": true
+    },
+    {
+      "slug": "videos",
+      "locale": "ar",
+      "viewport": 768,
+      "diffPixels": 0,
+      "baselineMissing": false,
+      "seoTitleOk": true,
+      "canonicalOk": true
+    },
+    {
+      "slug": "videos",
+      "locale": "ar",
+      "viewport": 1280,
+      "diffPixels": 0,
+      "baselineMissing": false,
+      "seoTitleOk": true,
+      "canonicalOk": true
+    },
+    {
+      "slug": "videos",
+      "locale": "ar",
+      "viewport": 1440,
+      "diffPixels": 0,
+      "baselineMissing": false,
+      "seoTitleOk": true,
+      "canonicalOk": true
+    },
+    {
+      "slug": "videos",
+      "locale": "en",
+      "viewport": 375,
+      "diffPixels": 0,
+      "baselineMissing": false,
+      "seoTitleOk": true,
+      "canonicalOk": true
+    },
+    {
+      "slug": "videos",
+      "locale": "en",
+      "viewport": 768,
+      "diffPixels": 0,
+      "baselineMissing": false,
+      "seoTitleOk": true,
+      "canonicalOk": true
+    },
+    {
+      "slug": "videos",
+      "locale": "en",
+      "viewport": 1280,
+      "diffPixels": 0,
+      "baselineMissing": false,
+      "seoTitleOk": true,
+      "canonicalOk": true
+    },
+    {
+      "slug": "videos",
+      "locale": "en",
+      "viewport": 1440,
+      "diffPixels": 0,
+      "baselineMissing": false,
+      "seoTitleOk": true,
+      "canonicalOk": true
+    },
+    {
+      "slug": "self-training",
+      "locale": "ar",
+      "viewport": 375,
+      "diffPixels": 0,
+      "baselineMissing": false,
+      "seoTitleOk": true,
+      "canonicalOk": true
+    },
+    {
+      "slug": "self-training",
+      "locale": "ar",
+      "viewport": 768,
+      "diffPixels": 0,
+      "baselineMissing": false,
+      "seoTitleOk": true,
+      "canonicalOk": true
+    },
+    {
+      "slug": "self-training",
+      "locale": "ar",
+      "viewport": 1280,
+      "diffPixels": 0,
+      "baselineMissing": false,
+      "seoTitleOk": true,
+      "canonicalOk": true
+    },
+    {
+      "slug": "self-training",
+      "locale": "ar",
+      "viewport": 1440,
+      "diffPixels": 0,
+      "baselineMissing": false,
+      "seoTitleOk": true,
+      "canonicalOk": true
+    },
+    {
+      "slug": "self-training",
+      "locale": "en",
+      "viewport": 375,
+      "diffPixels": 0,
+      "baselineMissing": false,
+      "seoTitleOk": true,
+      "canonicalOk": true
+    },
+    {
+      "slug": "self-training",
+      "locale": "en",
+      "viewport": 768,
+      "diffPixels": 0,
+      "baselineMissing": false,
+      "seoTitleOk": true,
+      "canonicalOk": true
+    },
+    {
+      "slug": "self-training",
+      "locale": "en",
+      "viewport": 1280,
+      "diffPixels": 0,
+      "baselineMissing": false,
+      "seoTitleOk": true,
+      "canonicalOk": true
+    },
+    {
+      "slug": "self-training",
+      "locale": "en",
+      "viewport": 1440,
+      "diffPixels": 0,
+      "baselineMissing": false,
+      "seoTitleOk": true,
+      "canonicalOk": true
+    }
+  ],
+  "allPass": true
+}

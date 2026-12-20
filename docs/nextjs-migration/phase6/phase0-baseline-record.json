@@ -1,0 +1,118 @@
+{
+  "comparedAt": "2026-12-12T20:03:07.992Z",
+  "context": "Next + live Academy API vs Phase 0 PNG (static host, API 502). Record only.",
+  "rows": [
+    {
+      "slug": "account",
+      "locale": "ar",
+      "viewport": 375,
+      "diffPixels": 9007199254740991,
+      "apiNote": "401 /auth/me"
+    },
+    {
+      "slug": "account",
+      "locale": "ar",
+      "viewport": 768,
+      "diffPixels": 9007199254740991,
+      "apiNote": "401 /auth/me"
+    },
+    {
+      "slug": "account",
+      "locale": "ar",
+      "viewport": 1280,
+      "diffPixels": 9007199254740991,
+      "apiNote": "401 /auth/me"
+    },
+    {
+      "slug": "account",
+      "locale": "ar",
+      "viewport": 1440,
+      "diffPixels": 9007199254740991,
+      "apiNote": "401 /auth/me"
+    },
+    {
+      "slug": "account",
+      "locale": "en",
+      "viewport": 375,
+      "diffPixels": 9007199254740991,
+      "apiNote": "401 /auth/me"
+    },
+    {
+      "slug": "account",
+      "locale": "en",
+      "viewport": 768,
+      "diffPixels": 9007199254740991,
+      "apiNote": "401 /auth/me"
+    },
+    {
+      "slug": "account",
+      "locale": "en",
+      "viewport": 1280,
+      "diffPixels": 9007199254740991,
+      "apiNote": "401 /auth/me"
+    },
+    {
+      "slug": "account",
+      "locale": "en",
+      "viewport": 1440,
+      "diffPixels": 9007199254740991,
+      "apiNote": "401 /auth/me"
+    },
+    {
+      "slug": "register",
+      "locale": "ar",
+      "viewport": 375,
+      "diffPixels": 0,
+      "apiNote": "no auth traffic"
+    },
+    {
+      "slug": "register",
+      "locale": "ar",
+      "viewport": 768,
+      "diffPixels": 0,
+      "apiNote": "no auth traffic"
+    },
+    {
+      "slug": "register",
+      "locale": "ar",
+      "viewport": 1280,
+      "diffPixels": 0,
+      "apiNote": "no auth traffic"
+    },
+    {
+      "slug": "register",
+      "locale": "ar",
+      "viewport": 1440,
+      "diffPixels": 0,
+      "apiNote": "no auth traffic"
+    },
+    {
+      "slug": "register",
+      "locale": "en",
+      "viewport": 375,
+      "diffPixels": 0,
+      "apiNote": "no auth traffic"
+    },
+    {
+      "slug": "register",
+      "locale": "en",
+      "viewport": 768,
+      "diffPixels": 0,
+      "apiNote": "no auth traffic"
+    },
+    {
+      "slug": "register",
+      "locale": "en",
+      "viewport": 1280,
+      "diffPixels": 63,
+      "apiNote": "no auth traffic"
+    },
+    {
+      "slug": "register",
+      "locale": "en",
+      "viewport": 1440,
+      "diffPixels": 0,
+      "apiNote": "no auth traffic"
+    }
+  ]
+}
