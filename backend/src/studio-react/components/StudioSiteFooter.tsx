@@ -74,7 +74,6 @@ export function StudioSiteFooter({ locale, footerLogoSrc }: Props) {
           <span>© 2026 Seham Latino</span>
           <div className="sl-footer__legal">
             <a href="privacy.html">{copy.footerLegal.privacy}</a>
-            <a href="accessibility.html">{copy.footerLegal.accessibility}</a>
             <button type="button" className="sl-cc-open" data-seham-consent-open="">
               {copy.footerLegal.cookies}
             </button>
