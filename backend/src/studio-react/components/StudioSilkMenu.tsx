@@ -64,6 +64,17 @@ export function StudioSilkMenu({ locale, logoSrc, menuLinks, currentMenuHref }: 
                 <path d="M17.5 6.5h.01" />
               </svg>
             </a>
+            <a
+              className="sl-menu__wa"
+              href="https://wa.me/972525300096"
+              aria-label={copy.whatsappAria}
+              rel="noopener noreferrer"
+              target="_blank"
+            >
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M13.601 2.326A7.854 7.854 0 0 0 7.994 0C3.627 0 .068 3.558.064 7.926c0 1.399.366 2.76 1.057 3.965L0 16l4.204-1.102a7.93 7.93 0 0 0 3.79.965h.004c4.368 0 7.926-3.558 7.93-7.93a7.898 7.898 0 0 0-2.327-5.607zM7.994 14.521a6.573 6.573 0 0 1-3.356-.92l-.24-.144-2.494.654.666-2.433-.156-.251a6.56 6.56 0 0 1-1.007-3.505c0-3.626 2.957-6.584 6.591-6.584a6.56 6.56 0 0 1 4.66 1.931 6.56 6.56 0 0 1 1.928 4.66c-.004 3.639-2.961 6.592-6.592 6.592zm3.615-4.934c-.197-.099-1.17-.578-1.353-.646-.182-.065-.315-.099-.445.099-.133.197-.513.646-.627.775-.114.133-.232.148-.43.05-.197-.1-.836-.308-1.592-.985-.59-.525-.985-1.175-1.103-1.372-.114-.198-.011-.304.088-.403.087-.088.197-.232.296-.346.1-.114.133-.198.198-.33.065-.134.034-.248-.015-.347-.05-.099-.445-1.076-.612-1.47-.16-.389-.323-.335-.445-.34-.114-.007-.247-.007-.38-.007a.73.73 0 0 0-.529.247c-.182.198-.693.677-.693 1.654 0 .977.71 1.916.81 2.049.098.133 1.394 2.132 3.383 2.992.47.205.84.326 1.129.418.475.152.904.13 1.245.08.38-.058 1.171-.48 1.338-.943.164-.464.164-.86.114-.943-.049-.084-.182-.133-.38-.232z" />
+              </svg>
+            </a>
             <a href="mailto:support@sehamlatino.co" aria-label={copy.emailAria}>
               <svg viewBox="0 0 24 24" aria-hidden="true">
                 <rect x="3" y="5" width="18" height="14" rx="3" />
@@ -99,11 +110,30 @@ function MenuLinkIcon({ href, membership }: { href: string; membership?: boolean
       </svg>
     )
   }
-  if (href.includes('#classes')) {
+  if (href.includes('classes-couples')) {
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="8" cy="8" r="3" />
+        <circle cx="16" cy="8" r="3" />
+        <path d="M4 21v-1a5 5 0 0 1 5-5h0" />
+        <path d="M15 15a5 5 0 0 1 5 5v1" />
+      </svg>
+    )
+  }
+  if (href.includes('classes')) {
     return (
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <rect x="3" y="5" width="18" height="16" rx="3" />
         <path d="M7 3v5M17 3v5M3 11h18" />
+      </svg>
+    )
+  }
+  if (href.includes('coaching')) {
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 6h16v10H4z" />
+        <path d="M8 20h8" />
+        <path d="M12 16v4" />
       </svg>
     )
   }
@@ -112,6 +142,16 @@ function MenuLinkIcon({ href, membership }: { href: string; membership?: boolean
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <circle cx="12" cy="7" r="4" />
         <path d="M4 21c0-9 16-9 16 0" />
+      </svg>
+    )
+  }
+  if (href.includes('gift')) {
+    return (
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <rect x="3" y="8" width="18" height="13" rx="2" />
+        <path d="M12 8V21" />
+        <path d="M3 12h18" />
+        <path d="M8 8c0-2 2-3 4-3s4 1 4 3" />
       </svg>
     )
   }

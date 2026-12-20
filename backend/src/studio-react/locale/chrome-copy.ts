@@ -29,6 +29,24 @@ const MENU_SVG = {
   person: 'M4 21c0-9 16-9 16 0',
 } as const
 
+/** Arabic silk menu (matches `seham-studio/tools/sync-ar-menu.py`). */
+export const AR_MENU_LINKS: StudioChromeCopy['menuLinks'] = [
+  { href: 'index.html#home', label: 'الرئيسية' },
+  { href: 'online-course.html', label: 'دورة الباتشاتا' },
+  { href: 'about.html', label: 'قصتي' },
+  { href: 'classes.html', label: 'دروس الوجاهي' },
+  { href: 'coaching.html', label: 'دروس الأونلاين' },
+  { href: 'classes-couples.html', label: 'رقص الأزواج' },
+  { href: 'self-training.html', label: 'التنمية الذاتية' },
+  { href: 'gift.html', label: 'الهدايا' },
+]
+
+export const AR_MENU_LINKS_WITH_MEMBERSHIP: StudioChromeCopy['menuLinksWithMembership'] = [
+  ...AR_MENU_LINKS.slice(0, -1),
+  { href: 'membership.html', label: 'العضوية', membership: true },
+  { href: 'gift.html', label: 'الهدايا' },
+]
+
 export const STUDIO_CHROME: Record<StudioLocale, StudioChromeCopy> = {
   ar: {
     skip: 'إلى المحتوى',
@@ -39,23 +57,8 @@ export const STUDIO_CHROME: Record<StudioLocale, StudioChromeCopy> = {
     menuClose: 'إغلاق القائمة',
     menuAria: 'القائمة الرئيسية',
     navAria: 'التنقل',
-    menuLinks: [
-      { href: 'index.html#home', label: 'الرئيسية' },
-      { href: 'online-course.html', label: 'دورة الباتشاتا' },
-      { href: 'index.html#classes', label: 'حصص حيفا' },
-      { href: 'coaching.html', label: 'Private Lessons Online' },
-      { href: 'self-training.html', label: 'التنمية الذاتية' },
-      { href: 'about.html', label: 'قصتي' },
-    ],
-    menuLinksWithMembership: [
-      { href: 'index.html#home', label: 'الرئيسية' },
-      { href: 'online-course.html', label: 'دورة الباتشاتا' },
-      { href: 'index.html#classes', label: 'حصص حيفا' },
-      { href: 'coaching.html', label: 'Private Lessons Online' },
-      { href: 'self-training.html', label: 'التنمية الذاتية' },
-      { href: 'membership.html', label: 'العضوية', membership: true },
-      { href: 'about.html', label: 'قصتي' },
-    ],
+    menuLinks: AR_MENU_LINKS,
+    menuLinksWithMembership: AR_MENU_LINKS_WITH_MEMBERSHIP,
     menuCta: 'التسجيل',
     instagramAria: 'إنستغرام',
     whatsappAria: 'واتساب',
@@ -110,15 +113,17 @@ export const STUDIO_CHROME: Record<StudioLocale, StudioChromeCopy> = {
   },
 }
 
-/** Arabic menu on `/en/coaching.html` (canonical file uses RTL + ../about). */
+/** Arabic silk menu on `/en/coaching.html` (RTL chrome, links under `/en/`). */
 export const MENU_LINKS_COACHING_EN_PATH: StudioChromeCopy['menuLinks'] = [
   { href: 'index.html#home', label: 'الرئيسية' },
   { href: 'online-course.html', label: 'دورة الباتشاتا' },
-  { href: 'index.html#classes', label: 'حصص حيفا' },
-  { href: 'coaching.html', label: 'Private Lessons Online' },
+  { href: 'about.html', label: 'قصتي' },
+  { href: 'classes.html', label: 'دروس الوجاهي' },
+  { href: 'coaching.html', label: 'دروس الأونلاين' },
+  { href: 'classes-couples.html', label: 'رقص الأزواج' },
   { href: 'self-training.html', label: 'التنمية الذاتية' },
   { href: 'membership.html', label: 'العضوية', membership: true },
-  { href: '../about.html', label: 'قصتي' },
+  { href: 'gift.html', label: 'الهدايا' },
 ]
 
 export { MENU_SVG }
