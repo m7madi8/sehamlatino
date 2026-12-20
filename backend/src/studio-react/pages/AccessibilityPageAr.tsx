@@ -27,14 +27,14 @@ export function AccessibilityPageAr() {
               نسعى لتقديم موقع سهل القراءة والتصفح على مختلف الأجهزة، بمحتوى منظم وروابط واضحة وتصميم
               متجاوب
             </p>
-            <p>إذا واجهت مشكلة في إمكانية الوصول، تواصلي مع الأكاديمية واذكري الصفحة والمشكلة لمراجعتها</p>
+            <p>إذا ظهرت مشكلة في إمكانية الوصول، ذكر الصفحة والمشكلة يساعد على مراجعتها</p>
           </div>
           <div className="actions">
             <a
               className="button"
               href="mailto:support@sehamlatino.co?subject=Website%20accessibility"
             >
-              أبلغي عن مشكلة وصول <StudioCtaArrow />
+              للإبلاغ عن مشكلة وصول <StudioCtaArrow />
             </a>
             <a className="button outline" href="accessibility.html">
               بيان إمكانية الوصول <StudioCtaArrow />

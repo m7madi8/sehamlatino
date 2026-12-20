@@ -1,5 +1,5 @@
 /** Auto-generated from studio JSON bodyHtml — do not edit by hand */
-export const COACHING_MARKETING_HTML_EN = `<main id="main-content" class="sl-coaching">
+export const COACHING_MARKETING_HTML_EN = `<main id="main-content" class="sl-coaching sl-programs">
   <section class="coach-hero" aria-labelledby="coach-hero-title">
     <div class="coach-hero__media">
       <img alt="" decoding="async" loading="eager" src="../img/content/online-experience.webp" width="900" height="1120"/>
@@ -7,11 +7,11 @@ export const COACHING_MARKETING_HTML_EN = `<main id="main-content" class="sl-coa
     </div>
     <div class="coach-hero__copy">
       <div class="sl-edition" dir="ltr">SEHAM LATINO <span> / </span> PRIVATE LESSONS</div>
-      <p class="coach-hero__kicker">Lady Style — private lessons</p>
-      <h1 id="coach-hero-title">A Bachata Lady Style lesson just for you</h1>
-      <p class="coach-hero__lede">We work on body movement, posture, rhythm and feminine style — until you find your own. We move at your level and pace, step by step, without pressure</p>
+      <p class="coach-hero__kicker">Lady Style — online</p>
+      <h1 id="coach-hero-title">Individual Bachata Lady Style lessons — online</h1>
+      <p class="coach-hero__lede">A Bachata Lady Style dance lesson just for you. We work on body movement, posture, rhythm and feminine style until you find your own. We move at your level and pace, step by step, without pressure</p>
       <div class="coach-pills" role="list">
-        <span role="listitem">Full hour</span>
+        <span role="listitem">One hour</span>
         <span role="listitem">Online · individual</span>
         <span role="listitem">Single lesson or packages</span>
         <span role="listitem">No prior experience needed</span>
@@ -25,7 +25,7 @@ export const COACHING_MARKETING_HTML_EN = `<main id="main-content" class="sl-coa
   <nav aria-label="Page sections" class="sl-coaching-nav">
     <a href="#women">For women</a>
     <a href="#packages-women">Packages</a>
-    <a href="#friends">Two friends</a>
+    <a href="#setup">What you need</a>
     <a href="#faq">FAQ</a>
     <a href="#form">Registration</a>
   </nav>
@@ -41,7 +41,7 @@ export const COACHING_MARKETING_HTML_EN = `<main id="main-content" class="sl-coa
           </span>
           <span class="coach-stat__label">Duration</span>
         </dt>
-        <dd>A full hour</dd>
+        <dd>One hour</dd>
       </div>
       <div class="coach-stat">
         <dt>
@@ -76,12 +76,12 @@ export const COACHING_MARKETING_HTML_EN = `<main id="main-content" class="sl-coa
   <section class="coach-band coach-shell" id="women" aria-labelledby="women-title">
     <div class="sl-section-index" dir="ltr">02 &nbsp; / &nbsp; FOR HER</div>
     <div class="coach-what__head">
-      <h2 id="women-title">Private lessons for women</h2>
-      <p class="coach-what__lede">A Bachata Lady Style lesson just for you. We work on body movement, posture, rhythm and feminine style — until you find yours</p>
+      <h2 id="women-title">Individual Bachata Lady Style lessons — online</h2>
+      <p class="coach-what__lede">A Bachata Lady Style dance lesson just for you. We work on body movement, posture, rhythm and feminine style until you find yours</p>
     </div>
     <div class="coach-prose">
-      <p>For me, dance is not only steps. It is also a way to meet yourself, love yourself more, and strengthen your confidence</p>
-      <p>We move at your level and pace, step by step, without pressure. You can begin with one lesson to try it — and if you want steady learning and clear progress, there is a package of <span class="sl-num">5</span> lessons or a package of <span class="sl-num">10</span> lessons</p>
+      <p>For me, dance is not only moves — it is also a way to meet yourself, love yourself more, and strengthen your confidence.</p>
+      <p>You can begin with one lesson to try it. If you want steady learning and clear progress, there is a package of <span class="sl-num">5</span> private lessons or <span class="sl-num">10</span> private lessons — details and prices below.</p>
     </div>
   </section>
 
@@ -90,48 +90,45 @@ export const COACHING_MARKETING_HTML_EN = `<main id="main-content" class="sl-coa
     <h2 id="packages-women-title">Private lesson packages</h2>
     <div class="coach-what__rows">
       <article class="coach-what__row coach-offer" data-offering-slug="lady-style-single">
-        <h3>One lesson</h3>
+        <h3>Single private lesson</h3>
         <div class="coach-offer__body">
-          <p>Try a session at your pace — with no package commitment. A full hour, online</p>
+          <p>Try a session at your pace — with no package commitment. One hour, online</p>
+          <p class="coach-offer__price"><span>Price</span> <b>290 ₪</b> <small>87$</small></p>
           <button type="button" class="coach-offer__pick">Choose this package</button>
         </div>
       </article>
       <article class="coach-what__row coach-offer" data-offering-slug="lady-style-pack-5">
-        <h3>Package of <span class="sl-num">5</span> lessons</h3>
+        <h3>Package of <span class="sl-num">5</span> private lessons</h3>
         <div class="coach-offer__body">
-          <p>For steady learning and following your progress step by step, with enough space to build presence and style</p>
+          <p>If you want steady learning and visible progress — enough space to build presence and style step by step</p>
+          <p class="coach-offer__price"><span>Price</span> <b>1200 ₪</b> <small>240 ₪ per lesson · 360$ · 72$ per lesson</small></p>
           <button type="button" class="coach-offer__pick">Choose this package</button>
         </div>
       </article>
       <article class="coach-what__row coach-offer" data-offering-slug="lady-style-pack-10">
-        <h3>Package of <span class="sl-num">10</span> lessons</h3>
+        <h3>Package of <span class="sl-num">10</span> private lessons</h3>
         <div class="coach-offer__body">
           <p>For a deeper path: continuity, comfortable repetition, and clearer development of feminine style, rhythm and movement</p>
+          <p class="coach-offer__price"><span>Price</span> <b>1900 ₪</b> <small>190 ₪ per lesson · 569$ · 57$ per lesson</small></p>
           <button type="button" class="coach-offer__pick">Choose this package</button>
         </div>
       </article>
     </div>
   </section>
 
-  <section class="coach-band coach-shell" id="friends" aria-labelledby="friends-title">
-    <div class="sl-section-index" dir="ltr">04 &nbsp; / &nbsp; TWO FRIENDS</div>
+  <section class="coach-band coach-shell" id="setup" aria-labelledby="setup-title">
+    <div class="sl-section-index" dir="ltr">04 &nbsp; / &nbsp; YOUR SPACE</div>
     <div class="coach-what__head">
-      <h2 id="friends-title">Workshop for two friends</h2>
-      <p class="coach-what__lede">A workshop for you and someone close to your heart: a friend on her birthday, your sister, your mother, your daughter — or any two who want to try dance together</p>
+      <h2 id="setup-title">What you need at home</h2>
     </div>
-    <div class="coach-prose">
-      <p>We begin with Bachata foundations and learning how to hear the rhythm and move with it. Then we add arm and hip work, and little by little the movement becomes softer and fuller of style. At the end we gather everything we learned into a complete dance you dance together</p>
-      <p>All of this at your level and the pace that suits you. No experience needed — just come, enjoy, and leave with a dance that belongs to both of you</p>
-    </div>
-    <ul class="coach-sessions-list">
-      <li>Duration: two hours</li>
-      <li>Format: online</li>
-    </ul>
-    <div class="coach-offer-block coach-offer" data-offering-slug="friends-workshop">
-      <button type="button" class="coach-offer__pick">Choose the friends workshop</button>
-    </div>
+    <ol class="coach-setup-list">
+      <li>A laptop — we meet on Google Meet; you only need to be signed into your Gmail</li>
+      <li>A quiet, comfortable space to dance in, ideally with a mirror so you can see yourself</li>
+    </ol>
+    <blockquote class="coach-quote">
+      <p>And please don’t forget: this hour is when you step away from everything else — it is only for you, your body, your spirit and your mind. I, Seham Ali, will remind you how royal and beautiful you are 🫶🏻</p>
+    </blockquote>
   </section>
-
 
   <section class="coach-band coach-shell" id="faq" aria-labelledby="faq-title">
     <div class="sl-section-index" dir="ltr">05 &nbsp; / &nbsp; FAQ</div>
@@ -139,15 +136,15 @@ export const COACHING_MARKETING_HTML_EN = `<main id="main-content" class="sl-coa
     <div class="coach-faq">
       <details>
         <summary>Do I need prior experience?</summary>
-        <p>No. Private lessons and workshops are built around your level and pace, and we start from the foundations when needed</p>
+        <p>No. Private lessons are built around your level and pace, and we start from the foundations when needed</p>
       </details>
       <details>
         <summary>Is this training online?</summary>
-        <p>Yes. This page is for individual online training — Lady Style just for you, packages, and a two-friends workshop. Couples programs are in person on the studio courses page</p>
+        <p>Yes. This page is for individual online training — Lady Style just for you and packages. The two-friends workshop and couples programs are in person on the studio pages</p>
       </details>
       <details>
         <summary>How long is a private lesson?</summary>
-        <p>A full hour for a private lesson. The two-friends workshop lasts two hours</p>
+        <p>One hour for a private lesson</p>
       </details>
       <details>
         <summary>Can I start with one lesson?</summary>
@@ -155,7 +152,7 @@ export const COACHING_MARKETING_HTML_EN = `<main id="main-content" class="sl-coa
       </details>
       <details>
         <summary>Where are couples programs?</summary>
-        <p>Couples are in person only — group course, workshop, and private packages. <a class="text-link" href="classes.html#couples-group">See the in-person page</a></p>
+        <p>Couples are in person only — group course, workshop, and private packages. <a class="text-link" href="classes-couples.html#couples-group">See the couples page</a></p>
       </details>
     </div>
   </section>
@@ -164,7 +161,7 @@ export const COACHING_MARKETING_HTML_EN = `<main id="main-content" class="sl-coa
     <div class="sl-section-index" dir="ltr">06 &nbsp; / &nbsp; BEGIN</div>
     <h2 id="start-title">Ready to begin?</h2>
     <ul class="coach-steps">
-      <li><span class="coach-spark" aria-hidden="true">✨</span><span>Fill the registration form and choose the package or workshop that fits you</span></li>
+      <li><span class="coach-spark" aria-hidden="true">✨</span><span>Fill the registration form and choose the lesson or package that fits you</span></li>
       <li><span class="coach-spark" aria-hidden="true">✨</span><span>I read it and reply myself — no auto email and no payment page</span></li>
       <li><span class="coach-spark" aria-hidden="true">✨</span><span>We coordinate the online session time for the package you chose</span></li>
     </ul>
@@ -211,7 +208,6 @@ export const COACHING_MARKETING_HTML_EN = `<main id="main-content" class="sl-coa
               <option value="lady-style-single">Lady Style — single lesson (1)</option>
               <option value="lady-style-pack-5">Lady Style — 5-lesson package (5)</option>
               <option value="lady-style-pack-10">Lady Style — 10-lesson package (10)</option>
-              <option value="friends-workshop">Workshop for two friends (1)</option>
             </select>
           </div>
           <div class="form-group">

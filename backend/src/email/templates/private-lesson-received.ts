@@ -12,7 +12,7 @@ export function privateLessonReceivedTemplate(
   locale: 'ar' | 'en',
   data: PrivateLessonReceivedData,
 ): { subject: string; html: string; text: string } {
-  const name = data.fullName?.trim() || (locale === 'ar' ? 'عزيزتي' : 'there')
+  const name = data.fullName?.trim() || (locale === 'ar' ? 'أهلاً' : 'there')
   const offering = escapeHtml(data.offeringTitle || (locale === 'ar' ? 'الدرس الخاص' : 'your private lesson'))
   const ref = escapeHtml(data.requestReference || '')
   const sessions =

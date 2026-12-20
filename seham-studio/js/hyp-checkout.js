@@ -10,7 +10,9 @@
     try {
       var u = new URL(String(url || ""));
       if (u.protocol !== "https:") return false;
-      return TRUSTED_HYP_HOSTS.indexOf(u.hostname.toLowerCase()) !== -1;
+      if (TRUSTED_HYP_HOSTS.indexOf(u.hostname.toLowerCase()) === -1) return false;
+      var path = u.pathname.replace(/\/+$/, "") || "/";
+      return path === "/p";
     } catch (_err) {
       return false;
     }

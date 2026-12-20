@@ -16,11 +16,9 @@
   display: grid;
   place-items: center;
   padding: clamp(20px, 5vw, 56px) clamp(16px, 4vw, 40px);
-  color: var(--ivory);
+  color: #4a2430;
   background:
-    radial-gradient(ellipse 80% 55% at 50% 38%, var(--wine-700) 0%, transparent 70%),
-    radial-gradient(ellipse 120% 80% at 50% 110%, #12030a 0%, transparent 60%),
-    var(--wine-800);
+    #e4cbb7;
   font-family: var(--gl-font-body, system-ui, sans-serif);
   -webkit-font-smoothing: antialiased;
   overflow-x: clip;
@@ -46,6 +44,11 @@
   text-align: center;
 }
 
+.gl__stage[data-card='open'] {
+  width: min(100%, 920px);
+  gap: clamp(8px, 1.5vw, 14px);
+}
+
 .gl__brand {
   display: block;
   opacity: 0.92;
@@ -56,7 +59,7 @@
   font-size: 0.8125rem;
   letter-spacing: 0.22em;
   text-transform: uppercase;
-  color: var(--champagne);
+  color: #8a6230;
 }
 
 .gl[lang='ar'] .gl__kicker {
@@ -69,7 +72,7 @@
   font-family: var(--gl-font-display, serif);
   font-weight: 400;
   line-height: 1.35;
-  color: var(--champagne-soft);
+  color: #5c1224;
   text-wrap: balance;
 }
 
@@ -539,7 +542,7 @@
 .gl-state p {
   margin: 0;
   line-height: 1.9;
-  color: rgba(244, 238, 228, 0.82);
+  color: rgba(74, 36, 48, 0.82);
 }
 
 .gl-loading {
@@ -547,7 +550,7 @@
   flex-direction: column;
   align-items: center;
   gap: 18px;
-  color: rgba(244, 238, 228, 0.72);
+  color: rgba(74, 36, 48, 0.72);
 }
 
 .gl-loading__bar {
@@ -745,4 +748,182 @@
   .gl-reveal > * {
     opacity: 1;
   }
+}
+
+/* ───────── Congratulations, then the approved still-life card ───────── */
+
+.gl-welcome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  max-width: 28rem;
+}
+
+.gl-welcome .gl__display {
+  font-size: clamp(2.4rem, 8vw, 3.4rem);
+  margin-top: 4px;
+}
+
+.gl-welcome__line {
+  margin: 0;
+  font-size: 1.05rem;
+  line-height: 1.7;
+  color: #6a4030;
+}
+
+.gl-welcome__error,
+.gl-still__error {
+  min-height: 1.3em;
+  margin: 0;
+  font-size: 0.92rem;
+  color: #8f1d2e;
+}
+
+.gl-btn--ivory {
+  width: 100%;
+  color: #5c1224;
+  background: #f6efe6;
+  box-shadow: inset 0 0 0 1px rgba(246, 239, 230, 0.4);
+}
+
+.gl-btn--ivory:hover:not(:disabled) {
+  transform: translateY(-1px);
+  background: #fff8f1;
+}
+
+.gl-still {
+  width: 100%;
+}
+
+.gl-still__frame {
+  position: relative;
+  width: 100%;
+  line-height: 0;
+}
+
+.gl-still__photo {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.gl-still__panel {
+  position: absolute;
+  inset: 66.4% 21% 12.4% 21%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.04rem;
+  padding: 0 0.6rem;
+  text-align: center;
+  color: #f6efe6;
+  background: none;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  line-height: 1.35;
+  overflow: hidden;
+}
+
+.gl-still__title {
+  margin: 0;
+  font-family: var(--gl-font-display, serif);
+  font-weight: 400;
+  font-size: clamp(0.92rem, 1.7vw, 1.2rem);
+  line-height: 1.2;
+  color: #f6efe6;
+  text-wrap: balance;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.gl[lang='en'] .gl-still__title {
+  font-family: var(--gl-font-latin-display, var(--gl-font-latin, serif));
+  font-weight: 300;
+}
+
+.gl-still__names {
+  margin: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.15rem 0.75rem;
+  font-size: clamp(0.78rem, 1.6vw, 0.92rem);
+  line-height: 1.4;
+  color: #f0d7b0;
+}
+
+.gl-still__note {
+  margin: 0;
+  max-width: 34ch;
+  font-size: clamp(0.72rem, 1.45vw, 0.84rem);
+  line-height: 1.45;
+  color: rgba(246, 239, 230, 0.88);
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.gl-still__code-label {
+  margin: 0.15rem 0 0;
+  font-size: clamp(0.68rem, 1.3vw, 0.78rem);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #e6d3a6;
+}
+
+.gl[lang='ar'] .gl-still__code-label {
+  letter-spacing: 0.02em;
+  text-transform: none;
+  font-size: 0.78rem;
+}
+
+.gl-still__code {
+  margin: 0;
+  user-select: all;
+  font-family: var(--gl-font-latin, ui-sans-serif, system-ui);
+  font-size: clamp(0.78rem, 1.8vw, 0.98rem);
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  color: #f3e2c2;
+}
+
+.gl-still__code--pending {
+  letter-spacing: 0.02em;
+  font-weight: 400;
+  opacity: 0.75;
+}
+
+.gl-still__retry {
+  border: 0;
+  background: none;
+  color: #f0d7b0;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  cursor: pointer;
+}
+
+.gl-still .gl-btn {
+  width: auto;
+  min-width: 6.5rem;
+  min-height: 1.7rem;
+  margin-top: 0.12rem;
+  padding: 0 1.1rem;
+  font-size: 0.84rem;
+  box-shadow: none;
+  border: 0;
+}
+
+.gl-still__error {
+  margin-top: 0.75rem;
+  color: #8f1d2e;
 }

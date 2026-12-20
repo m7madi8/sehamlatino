@@ -8,9 +8,15 @@ export type GiftCopy = {
   sealedFrom: (sender: string) => string
   sealedTo: (recipient: string) => string
   sealedAnonymousTo: string
+  welcomeTitle: string
+  receiveGift: string
+  receiving: string
   sealButton: string
   sealHint: string
   opening: string
+  continueLabel: string
+  codeLabel: string
+  codePending: string
   openedKicker: (sender: string | null) => string
   greeting: (recipient: string | null) => string
   messageLabel: string
@@ -43,9 +49,15 @@ const ar: GiftCopy = {
   sealedFrom: (sender) => `من ${sender}`,
   sealedTo: (recipient) => `إلى ${recipient}`,
   sealedAnonymousTo: 'هدية خاصة لك',
-  sealButton: 'افتح الهدية',
-  sealHint: 'المس الختم لفتح الهدية',
-  opening: 'جارٍ فتح الهدية',
+  welcomeTitle: 'تهانينا',
+  receiveGift: 'استلام الهدية',
+  receiving: 'لحظة…',
+  sealButton: 'استلام الهدية',
+  sealHint: 'البطاقة تظهر بعد الاستلام',
+  opening: 'نجهّز بطاقة الهدية',
+  continueLabel: 'متابعة',
+  codeLabel: 'رمز الاسترداد',
+  codePending: 'يظهر الرمز على البطاقة',
   openedKicker: (sender) => (sender ? `هدية من ${sender}` : 'هدية لك'),
   greeting: (recipient) => (recipient ? `إلى ${recipient}` : 'هديتك وصلت'),
   messageLabel: 'رسالة لك',
@@ -98,9 +110,15 @@ const en: GiftCopy = {
   sealedFrom: (sender) => `From ${sender}`,
   sealedTo: (recipient) => `For ${recipient}`,
   sealedAnonymousTo: 'For you',
-  sealButton: 'Open your gift',
-  sealHint: 'Touch the seal to open',
-  opening: 'Opening your gift',
+  welcomeTitle: 'Congratulations',
+  receiveGift: 'Receive your gift',
+  receiving: 'One moment…',
+  sealButton: 'Receive your gift',
+  sealHint: 'Your card appears when you receive it',
+  opening: 'Preparing your card',
+  continueLabel: 'Continue',
+  codeLabel: 'Redemption code',
+  codePending: 'Your code will appear on the card',
   openedKicker: (sender) => (sender ? `A gift from ${sender}` : 'A gift for you'),
   greeting: (recipient) => (recipient ? `For ${recipient}` : 'Your gift has arrived'),
   messageLabel: 'A note for you',

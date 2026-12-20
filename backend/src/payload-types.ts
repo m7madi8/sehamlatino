@@ -235,8 +235,6 @@ export interface Student {
   salt?: string | null;
   hash?: string | null;
   resetPasswordRequestedAt?: string | null;
-  _verified?: boolean | null;
-  _verificationToken?: string | null;
   loginAttempts?: number | null;
   lockUntil?: string | null;
   sessions?:
@@ -544,6 +542,14 @@ export interface GiftVoucher {
   senderName?: string | null;
   senderEmail?: string | null;
   /**
+   * Sender phone supplied on the gift form (E.164).
+   */
+  senderPhoneE164?: string | null;
+  /**
+   * Exclusive recipient channel. Empty on gifts issued before channel selection.
+   */
+  deliveryChannel?: ('email' | 'whatsapp') | null;
+  /**
    * Recipient WhatsApp number (E.164-style, e.g. +972501234567).
    */
   recipientWhatsappE164?: string | null;
@@ -572,6 +578,18 @@ export interface GiftVoucher {
    * Sanitised provider failure reason (no secrets).
    */
   whatsappError?: string | null;
+  /**
+   * Failed WhatsApp send attempts. A sent gift is not incremented.
+   */
+  whatsappAttemptCount?: number | null;
+  /**
+   * When the notification worker may retry a failed WhatsApp send.
+   */
+  whatsappNextAttemptAt?: string | null;
+  /**
+   * Stable per voucher. Prevents a second send after success.
+   */
+  whatsappIdempotencyKey?: string | null;
   /**
    * Optional staff note about delivery / recipient support.
    */
@@ -1128,8 +1146,6 @@ export interface StudentsSelect<T extends boolean = true> {
   salt?: T;
   hash?: T;
   resetPasswordRequestedAt?: T;
-  _verified?: T;
-  _verificationToken?: T;
   loginAttempts?: T;
   lockUntil?: T;
   sessions?:
@@ -1313,6 +1329,8 @@ export interface GiftVouchersSelect<T extends boolean = true> {
   giftReference?: T;
   senderName?: T;
   senderEmail?: T;
+  senderPhoneE164?: T;
+  deliveryChannel?: T;
   recipientWhatsappE164?: T;
   giftTokenHash?: T;
   giftTokenCipher?: T;
@@ -1324,6 +1342,9 @@ export interface GiftVouchersSelect<T extends boolean = true> {
   whatsappMessageId?: T;
   whatsappSentAt?: T;
   whatsappError?: T;
+  whatsappAttemptCount?: T;
+  whatsappNextAttemptAt?: T;
+  whatsappIdempotencyKey?: T;
   journeyNote?: T;
   updatedAt?: T;
   createdAt?: T;

@@ -1,0 +1,585 @@
+/* My Library — premium personal studio. Scoped to .page-library */
+
+.page-library {
+  --mlib-ink: var(--ink, #14100f);
+  --mlib-garnet: var(--garnet, #5a1428);
+  --mlib-deep: var(--deep, #2c000e);
+  --mlib-gold: #c9a46c;
+  --mlib-gold-deep: var(--sl-champagne-gold-deep, #9f7d4a);
+  --mlib-ivory: var(--ivory, #faf4ed);
+  --mlib-wash: var(--paper, #f6eee6);
+  --mlib-surface: var(--mlib-wash);
+  --mlib-card: transparent;
+  --mlib-line: color-mix(in srgb, var(--mlib-garnet) 12%, transparent);
+  --mlib-shadow: none;
+  --mlib-radius: clamp(20px, 2.5vw, 28px);
+  --mlib-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  background: var(--mlib-wash);
+  position: relative;
+  overflow-x: clip;
+}
+
+.page-library::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background: var(--mlib-wash);
+}
+
+.page-library .mlib {
+  position: relative;
+  z-index: 1;
+  width: min(1180px, calc(100% - 2 * var(--edge, clamp(20px, 5vw, 88px))));
+  margin-inline: auto;
+  padding-block: clamp(20px, 3.5vw, 40px) clamp(64px, 9vw, 112px);
+  color: var(--mlib-ink);
+}
+
+.page-library .mlib-ambient {
+  display: none;
+}
+
+.page-library .lib-btn {
+  display: none !important;
+}
+
+.page-library.is-signed-in [data-mlib-guest] {
+  display: none !important;
+}
+
+/* —— Hero —— */
+.page-library .mlib-hero {
+  padding-block: clamp(8px, 2vw, 20px) clamp(28px, 4vw, 44px);
+}
+
+.page-library .mlib-eyebrow {
+  margin: 0 0 clamp(14px, 2vw, 22px);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--mlib-gold-deep);
+}
+
+html[dir="ltr"] .page-library .mlib-eyebrow {
+  letter-spacing: 0.12em;
+}
+
+.page-library .mlib-hero__grid {
+  display: block;
+}
+
+.page-library .mlib-hero h1 {
+  margin: 0;
+  font-family: var(--arabic-headline);
+  font-size: clamp(2.85rem, 7.5vw, 4.75rem);
+  font-weight: 400;
+  line-height: 1.02;
+  letter-spacing: -0.02em;
+  color: var(--mlib-garnet);
+  max-width: 9ch;
+}
+
+html[dir="ltr"] .page-library .mlib-hero h1 {
+  font-family: var(--english-display, "Jost", sans-serif);
+  max-width: 11ch;
+  letter-spacing: -0.03em;
+}
+
+.page-library .mlib-hero__sig {
+  display: none !important;
+}
+
+.page-library .mlib-greet {
+  margin: 14px 0 0;
+  font-size: clamp(1rem, 1.8vw, 1.15rem);
+  line-height: 1.55;
+  color: color-mix(in srgb, var(--mlib-ink) 78%, var(--mlib-garnet));
+}
+
+.page-library .mlib-actions {
+  margin-top: 26px;
+}
+
+.page-library .mlib-note {
+  margin: 16px 0 0;
+  font-size: 0.95rem;
+  color: var(--mlib-garnet);
+}
+
+.page-library .mlib-note.is-error {
+  color: #8b3a3a;
+}
+
+/* —— Buttons —— */
+.page-library .btn--library {
+  min-height: 52px;
+  padding-inline: clamp(1.35rem, 3vw, 1.85rem);
+  border-radius: 999px;
+  font-size: 0.98rem;
+  letter-spacing: 0.02em;
+  box-shadow: 0 14px 36px -18px color-mix(in srgb, var(--mlib-deep) 70%, transparent);
+  transition: transform 0.35s var(--mlib-ease), box-shadow 0.35s var(--mlib-ease);
+}
+
+.page-library .btn--library:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 18px 44px -16px color-mix(in srgb, var(--mlib-deep) 75%, transparent);
+}
+
+/* —— Spotlight / resume —— */
+.page-library .mlib-spotlight {
+  margin-top: clamp(8px, 2vw, 18px);
+}
+
+.page-library .mlib-spotlight__inner {
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  gap: clamp(20px, 3.5vw, 40px);
+  align-items: stretch;
+  padding: 0;
+  border-radius: 0;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+}
+
+.page-library .mlib-spotlight__media {
+  position: relative;
+  min-height: clamp(240px, 34vw, 380px);
+  border-radius: var(--mlib-radius);
+  overflow: hidden;
+  background:
+    radial-gradient(120% 90% at 18% 12%, color-mix(in srgb, var(--mlib-gold) 35%, transparent), transparent 55%),
+    linear-gradient(145deg, color-mix(in srgb, var(--mlib-garnet) 82%, #1a0008) 0%, var(--mlib-deep) 100%);
+}
+
+.page-library .mlib-spotlight__media img:not([hidden]) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 28%;
+}
+
+.page-library .library-card-media img:not([hidden]) {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.page-library .mlib-spotlight__media:not(:has(img:not([hidden]))) .mlib-media-fallback {
+  display: grid;
+}
+
+.page-library .mlib-spotlight__body {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(8px, 2vw, 18px) clamp(4px, 1.5vw, 12px);
+}
+
+.page-library .mlib-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 12px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--mlib-gold-deep);
+}
+
+.page-library .mlib-kicker::before {
+  content: "";
+  width: 24px;
+  height: 1px;
+  background: currentColor;
+  opacity: 0.85;
+}
+
+.page-library .mlib-spotlight__body h2 {
+  margin: 0;
+  font-family: var(--arabic-headline);
+  font-size: clamp(1.85rem, 3.8vw, 2.65rem);
+  font-weight: 400;
+  line-height: 1.15;
+  color: var(--mlib-garnet);
+  max-width: 14ch;
+}
+
+html[dir="ltr"] .page-library .mlib-spotlight__body h2 {
+  font-family: var(--english-display, "Jost", sans-serif);
+  max-width: 16ch;
+}
+
+.page-library .mlib-lesson {
+  margin: 12px 0 0;
+  font-size: 1.02rem;
+  line-height: 1.6;
+  color: color-mix(in srgb, var(--mlib-ink) 88%, transparent);
+}
+
+.page-library .mlib-meter {
+  width: min(100%, 280px);
+  height: 3px;
+  margin: 22px 0 10px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--mlib-garnet) 12%, transparent);
+  overflow: hidden;
+}
+
+.page-library .mlib-meter--hero {
+  height: 4px;
+}
+
+.page-library .mlib-meter > i {
+  display: block;
+  height: 100%;
+  width: var(--p, 0%);
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--mlib-gold-deep), var(--mlib-gold));
+  transition: width 0.8s var(--mlib-ease);
+}
+
+.page-library .mlib-progress-label {
+  margin: 0;
+  font-size: 0.88rem;
+  color: var(--mlib-gold-deep);
+  font-variant-numeric: tabular-nums;
+}
+
+.page-library .library-card-actions {
+  margin-top: clamp(18px, 2.5vw, 26px);
+}
+
+/* —— Collection —— */
+.page-library .mlib-collection {
+  margin-top: clamp(44px, 6vw, 72px);
+}
+
+.page-library .mlib-collection__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px 24px;
+  margin-bottom: clamp(20px, 3vw, 32px);
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--mlib-line);
+}
+
+.page-library .mlib-collection__title {
+  margin: 0;
+  font-family: var(--arabic-headline);
+  font-size: clamp(1.55rem, 2.8vw, 2.1rem);
+  font-weight: 400;
+  color: var(--mlib-garnet);
+}
+
+html[dir="ltr"] .page-library .mlib-collection__title {
+  font-family: var(--english-display, "Jost", sans-serif);
+}
+
+.page-library .mlib-collection__lead {
+  margin: 0;
+  font-size: 0.92rem;
+  color: var(--mlib-gold-deep);
+}
+
+.page-library .mlib-stack {
+  display: grid;
+  gap: clamp(20px, 3vw, 28px);
+}
+
+.page-library .mlib-stack.is-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+}
+
+.page-library .mlib-stack.is-pair {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+/* —— Course cards —— */
+.page-library .library-card__frame {
+  display: grid;
+  grid-template-columns: minmax(0, 0.42fr) minmax(0, 1fr);
+  gap: clamp(16px, 2.5vw, 24px);
+  min-height: 100%;
+  border-radius: 0;
+  overflow: visible;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  transition: transform 0.45s var(--mlib-ease);
+}
+
+.page-library .mlib-stack.is-grid .library-card__frame {
+  grid-template-columns: 1fr;
+  grid-template-rows: auto 1fr;
+}
+
+.page-library .library-card__frame:hover {
+  transform: translateY(-2px);
+}
+
+.page-library .library-card__frame:hover .library-card-media {
+  box-shadow: 0 22px 50px -28px color-mix(in srgb, var(--mlib-deep) 45%, transparent);
+}
+
+.page-library .library-card-media,
+.page-library .mlib-spotlight__media {
+  box-shadow: 0 20px 48px -32px color-mix(in srgb, var(--mlib-deep) 38%, transparent);
+  transition: box-shadow 0.45s var(--mlib-ease);
+}
+
+.page-library .library-card-media {
+  position: relative;
+  min-height: 200px;
+  border-radius: var(--mlib-radius);
+  overflow: hidden;
+  background:
+    radial-gradient(100% 80% at 20% 15%, color-mix(in srgb, var(--mlib-gold) 28%, transparent), transparent 50%),
+    linear-gradient(160deg, color-mix(in srgb, var(--mlib-garnet) 75%, #250008), var(--mlib-deep));
+}
+
+.page-library .mlib-stack.is-grid .library-card-media {
+  min-height: clamp(180px, 28vw, 220px);
+}
+
+.page-library .library-card-media img {
+  width: 100%;
+  height: 100%;
+  min-height: inherit;
+  object-fit: cover;
+  object-position: center 20%;
+}
+
+.page-library .mlib-media-fallback {
+  position: absolute;
+  inset: 0;
+  display: none;
+  place-items: center;
+  font-family: var(--english-display, "Jost", sans-serif);
+  font-size: clamp(2.4rem, 5vw, 3.2rem);
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  color: color-mix(in srgb, var(--mlib-ivory) 92%, var(--mlib-gold));
+  text-transform: uppercase;
+}
+
+.page-library .library-card-media:not(:has(img:not([hidden]))) .mlib-media-fallback:not([hidden]) {
+  display: grid;
+}
+
+.page-library .library-card-body {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding: clamp(18px, 2.8vw, 28px) clamp(20px, 3vw, 32px);
+}
+
+.page-library .library-card-title {
+  margin: 0;
+  font-family: var(--arabic-headline);
+  font-size: clamp(1.35rem, 2.2vw, 1.75rem);
+  line-height: 1.25;
+  color: var(--mlib-garnet);
+}
+
+html[dir="ltr"] .page-library .library-card-title {
+  font-family: var(--english-display, "Jost", sans-serif);
+}
+
+.page-library .mlib-badge,
+.page-library .library-card-badge {
+  margin: 0 0 8px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--mlib-gold-deep);
+}
+
+.page-library .mlib-course.is-expired .mlib-badge,
+.page-library .mlib-course.is-revoked .mlib-badge {
+  color: #8b3a3a;
+}
+
+.page-library .library-card-desc {
+  margin: 10px 0 0;
+  font-size: 0.94rem;
+  line-height: 1.65;
+  color: color-mix(in srgb, var(--mlib-ink) 72%, transparent);
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.page-library .library-card-meter {
+  width: 100%;
+  max-width: 240px;
+  margin-top: 14px;
+}
+
+.page-library .library-card-meta,
+.page-library .mlib-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.page-library .library-card-meta li,
+.page-library .mlib-meta li {
+  padding: 0.35rem 0.72rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  color: var(--mlib-garnet);
+  background: color-mix(in srgb, var(--mlib-garnet) 7%, var(--mlib-ivory));
+  border: 1px solid color-mix(in srgb, var(--mlib-garnet) 10%, transparent);
+  font-variant-numeric: tabular-nums;
+}
+
+/* —— Empty vault —— */
+.page-library .mlib-empty--vault {
+  margin-top: clamp(32px, 5vw, 52px);
+}
+
+.page-library .mlib-empty__inner {
+  padding: clamp(32px, 5vw, 52px) clamp(24px, 4vw, 48px);
+  text-align: center;
+  border-radius: calc(var(--mlib-radius) + 6px);
+  background: transparent;
+  border: 1px dashed color-mix(in srgb, var(--mlib-garnet) 22%, transparent);
+  box-shadow: none;
+}
+
+.page-library .mlib-empty__inner h2 {
+  margin: 0 0 10px;
+  font-family: var(--arabic-headline);
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  color: var(--mlib-garnet);
+}
+
+html[dir="ltr"] .page-library .mlib-empty__inner h2 {
+  font-family: var(--english-display, "Jost", sans-serif);
+}
+
+.page-library .mlib-empty__inner p {
+  margin: 0 auto 22px;
+  max-width: 36rem;
+  color: color-mix(in srgb, var(--mlib-ink) 70%, transparent);
+}
+
+.page-library .mlib-empty__inner .mlib-kicker {
+  justify-content: center;
+}
+
+.page-library .mlib-empty__inner .mlib-kicker::before {
+  display: none;
+}
+
+/* —— Legacy / shared —— */
+.page-library .mlib h1,
+.page-library .mlib h2,
+.page-library .mlib h3 {
+  font-weight: 400;
+}
+
+.page-library .mlib-block {
+  margin-top: 0;
+}
+
+.page-library .mlib-resume,
+.page-library .mlib-course {
+  display: block;
+}
+
+.page-library .mlib-media:not(:has(img:not([hidden]))):not(:has(.mlib-media-fallback:not([hidden]))) {
+  /* keep gradient frame when empty */
+}
+
+.page-library .mlib [hidden] {
+  display: none !important;
+}
+
+/* Loading */
+.page-library.is-library-pending .mlib-spotlight,
+.page-library.is-library-pending .mlib-collection,
+.page-library.is-library-pending .mlib-empty--vault {
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.page-library:not(.is-library-pending) .mlib-spotlight,
+.page-library:not(.is-library-pending) .mlib-collection .library-card {
+  animation: mlib-rise 0.7s var(--mlib-ease) both;
+}
+
+.page-library:not(.is-library-pending) .mlib-collection .library-card:nth-child(2) {
+  animation-delay: 0.06s;
+}
+
+.page-library:not(.is-library-pending) .mlib-collection .library-card:nth-child(3) {
+  animation-delay: 0.12s;
+}
+
+@keyframes mlib-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* —— Responsive —— */
+@media (max-width: 900px) {
+  .page-library .mlib-spotlight__inner {
+    grid-template-columns: 1fr;
+  }
+
+  .page-library .library-card__frame {
+    grid-template-columns: 1fr;
+  }
+
+  .page-library .mlib-stack.is-pair {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 520px) {
+  .page-library .mlib-spotlight__media {
+    min-height: 200px;
+  }
+
+  .page-library .btn--library {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-library .mlib-meter > i,
+  .page-library .library-card__frame,
+  .page-library .btn--library {
+    transition: none;
+  }
+
+  .page-library:not(.is-library-pending) .mlib-spotlight,
+  .page-library:not(.is-library-pending) .mlib-collection .library-card {
+    animation: none;
+  }
+}

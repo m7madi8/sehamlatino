@@ -78,6 +78,51 @@
   </url>
 
   <url>
+    <loc>https://www.sehamlatino.co/classes-individual.html</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.sehamlatino.co/classes-individual.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.sehamlatino.co/en/classes-individual.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.sehamlatino.co/classes-individual.html" />
+    <priority>0.75</priority>
+  </url>
+
+  <url>
+    <loc>https://www.sehamlatino.co/en/classes-individual.html</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.sehamlatino.co/classes-individual.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.sehamlatino.co/en/classes-individual.html" />
+    <priority>0.75</priority>
+  </url>
+
+  <url>
+    <loc>https://www.sehamlatino.co/classes-groups.html</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.sehamlatino.co/classes-groups.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.sehamlatino.co/en/classes-groups.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.sehamlatino.co/classes-groups.html" />
+    <priority>0.75</priority>
+  </url>
+
+  <url>
+    <loc>https://www.sehamlatino.co/en/classes-groups.html</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.sehamlatino.co/classes-groups.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.sehamlatino.co/en/classes-groups.html" />
+    <priority>0.75</priority>
+  </url>
+
+  <url>
+    <loc>https://www.sehamlatino.co/classes-couples.html</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.sehamlatino.co/classes-couples.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.sehamlatino.co/en/classes-couples.html" />
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.sehamlatino.co/classes-couples.html" />
+    <priority>0.75</priority>
+  </url>
+
+  <url>
+    <loc>https://www.sehamlatino.co/en/classes-couples.html</loc>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://www.sehamlatino.co/classes-couples.html" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://www.sehamlatino.co/en/classes-couples.html" />
+    <priority>0.75</priority>
+  </url>
+
+  <url>
     <loc>https://www.sehamlatino.co/coaching.html</loc>
     <xhtml:link rel="alternate" hreflang="ar" href="https://www.sehamlatino.co/coaching.html" />
     <xhtml:link rel="alternate" hreflang="en" href="https://www.sehamlatino.co/en/coaching.html" />

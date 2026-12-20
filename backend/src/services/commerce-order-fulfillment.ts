@@ -139,8 +139,13 @@ function planGiftIssuance(order: LockedOrderRow, now: Date): IssueGiftVoucherPar
   if (order.gift_product_id == null) return null
   const snapshot = order.customer_snapshot as { gift?: Partial<GiftOrderSnapshot> } | null
   const gift = snapshot?.gift
-  if (!gift || !gift.recipientName || !gift.recipientWhatsappE164) return null
-  if (!gift.senderName || !gift.senderEmail) return null
+  if (!gift || !gift.recipientName || !gift.senderName || !gift.senderEmail) return null
+  const channel = gift.deliveryChannel
+  if (channel === 'email') {
+    if (!gift.recipientEmail) return null
+  } else if (!gift.recipientWhatsappE164) {
+    return null
+  }
   if (!order.order_currency || !isDisplayCurrency(order.order_currency)) return null
   const amountMinor = Number(order.total_minor)
   if (!Number.isSafeInteger(amountMinor) || amountMinor <= 0) return null
@@ -153,7 +158,7 @@ function planGiftIssuance(order: LockedOrderRow, now: Date): IssueGiftVoucherPar
     giftProductId: order.gift_product_id,
     purchaserStudentId: order.student_id,
     recipientName: gift.recipientName,
-    recipientWhatsappE164: gift.recipientWhatsappE164,
+    recipientWhatsappE164: gift.recipientWhatsappE164 || '',
     recipientEmail: gift.recipientEmail ?? null,
     senderName: gift.senderName,
     senderEmail: gift.senderEmail,

@@ -13,7 +13,7 @@ export function courseAccessGrantedTemplate(
   data: CourseAccessGrantedData,
   allowedOrigins: string[],
 ): { subject: string; html: string; text: string } {
-  const name = data.customerName?.trim() || (locale === 'ar' ? 'عزيزتي' : 'there')
+  const name = data.customerName?.trim() || (locale === 'ar' ? 'أهلاً' : 'there')
   const course = escapeHtml(data.courseTitle || (locale === 'ar' ? 'دورتك' : 'your course'))
   const libraryUrl = normalizeSafePublicUrl(data.libraryUrl, allowedOrigins)
 
@@ -25,7 +25,7 @@ export function courseAccessGrantedTemplate(
       ? `تم تفعيل وصولك إلى <strong>${course}</strong>. يمكنك البدء من مكتبتك.`
       : `Your access to <strong>${course}</strong> is active. You can start from your library.`,
     locale === 'ar'
-      ? 'افتحي الرابط أدناه للدخول مباشرة إلى الدورة.'
+      ? 'الدخول إلى الدورة مباشرة من الرابط أدناه.'
       : 'Open the link below to enter the course directly.',
   ])
 

@@ -16,6 +16,7 @@ import { generateGiftPageToken, hashGiftPageToken, isWellFormedGiftPageToken } f
 import { resetEnvCacheForTests } from '@/lib/env'
 import { sanitizeOAuthContinuePath } from '@/lib/oauth-continue'
 import { validateGiftCheckoutInput } from '@/services/gift-checkout'
+import { whatsappRetryDelayMs, whatsappRetryIsDue } from '@/services/gift-notifications'
 import { isWhatsAppGiftConfigured, sendGiftWhatsAppTemplate } from '@/services/whatsapp-cloud'
 
 const envSnapshot = { ...process.env }
@@ -121,29 +122,115 @@ describe('gift redeem session cookie', () => {
 })
 
 describe('gift checkout input validation', () => {
-  const student = { firstName: 'Dana', lastName: 'Buyer', email: 'dana@example.test' }
-  const base = {
-    recipientName: '  Mira  ',
-    recipientWhatsAppCountryCode: '+972',
-    recipientWhatsAppNationalNumber: '50 123 4567',
+  const account = { firstName: 'Account', lastName: 'Student', email: 'account@example.test' }
+  const sender = {
+    senderName: 'Dana Buyer',
+    senderEmail: 'Dana.Buyer@Example.TEST',
+    senderWhatsAppCountryCode: '+972',
+    senderWhatsAppNationalNumber: '52 111 2233',
   }
 
-  it('normalises phone, email, and sender fallback', () => {
-    const v = validateGiftCheckoutInput({ ...base, recipientEmail: ' Mira@Example.TEST ', giftMessage: ' Hi ' }, student)
-    expect(v.recipientName).toBe('Mira')
-    expect(v.recipientWhatsappE164).toBe('+972501234567')
-    expect(v.recipientEmail).toBe('mira@example.test')
-    expect(v.message).toBe('Hi')
-    expect(v.senderName).toBe('Dana Buyer')
+  it('keeps explicit sender data and only the chosen channel', () => {
+    const whatsapp = validateGiftCheckoutInput(
+      {
+        ...sender,
+        deliveryChannel: 'whatsapp',
+        recipientName: '  Mira  ',
+        recipientWhatsAppCountryCode: '+972',
+        recipientWhatsAppNationalNumber: '50 123 4567',
+        recipientEmail: 'ignored@example.test',
+        giftMessage: ' Hi ',
+      },
+      account,
+    )
+    expect(whatsapp.senderName).toBe('Dana Buyer')
+    expect(whatsapp.senderEmail).toBe('dana.buyer@example.test')
+    expect(whatsapp.senderPhoneE164).toBe('+972521112233')
+    expect(whatsapp.recipientWhatsappE164).toBe('+972501234567')
+    expect(whatsapp.recipientEmail).toBeNull()
+    expect(whatsapp.message).toBe('Hi')
+    expect(whatsapp.senderEmail).not.toBe(account.email)
+
+    const email = validateGiftCheckoutInput({
+      ...sender,
+      deliveryChannel: 'email',
+      recipientName: 'Mira',
+      recipientEmail: ' Mira@Example.TEST ',
+      recipientWhatsAppCountryCode: '+972',
+      recipientWhatsAppNationalNumber: '501234567',
+    })
+    expect(email.recipientEmail).toBe('mira@example.test')
+    expect(email.recipientWhatsappE164).toBeNull()
   })
 
-  it('rejects missing name, bad phone, bad email, and oversize message', () => {
-    expect(() => validateGiftCheckoutInput({ ...base, recipientName: '   ' }, student)).toThrow(/name/i)
+  it('rejects a missing channel, incomplete channel data, and an oversize greeting', () => {
     expect(() =>
-      validateGiftCheckoutInput({ ...base, recipientWhatsAppNationalNumber: 'abc' }, student),
-    ).toThrow(/WhatsApp/)
-    expect(() => validateGiftCheckoutInput({ ...base, recipientEmail: 'nope' }, student)).toThrow(/email/i)
-    expect(() => validateGiftCheckoutInput({ ...base, giftMessage: 'x'.repeat(501) }, student)).toThrow(/500/)
+      validateGiftCheckoutInput({
+        ...sender,
+        deliveryChannel: 'email',
+        recipientName: 'Mira',
+      }),
+    ).toThrow(/email/i)
+    expect(() =>
+      validateGiftCheckoutInput({
+        ...sender,
+        deliveryChannel: 'whatsapp',
+        recipientName: 'Mira',
+        recipientWhatsAppNationalNumber: 'abc',
+      }),
+    ).toThrow(/phone/i)
+    expect(() =>
+      validateGiftCheckoutInput({
+        ...sender,
+        senderName: '   ',
+        deliveryChannel: 'email',
+        recipientName: 'Mira',
+        recipientEmail: 'mira@example.test',
+      }),
+    ).toThrow(/name/i)
+    expect(() =>
+      validateGiftCheckoutInput({
+        ...sender,
+        deliveryChannel: 'whatsapp',
+        recipientName: 'Mira',
+        recipientWhatsAppCountryCode: '+972',
+        recipientWhatsAppNationalNumber: '501234567',
+        giftMessage: 'x'.repeat(501),
+      }),
+    ).toThrow(/500/)
+  })
+})
+
+describe('WhatsApp retry schedule', () => {
+  it('backs off and never retries a sent or exhausted gift', () => {
+    expect(whatsappRetryDelayMs(0)).toBe(60_000)
+    expect(whatsappRetryDelayMs(1)).toBe(120_000)
+    expect(whatsappRetryDelayMs(2)).toBe(240_000)
+    const now = Date.parse('2026-12-17T12:00:00.000Z')
+    expect(
+      whatsappRetryIsDue({
+        status: 'failed',
+        attemptCount: 1,
+        nextAttemptAt: '2026-12-17T11:59:00.000Z',
+        now,
+      }),
+    ).toBe(true)
+    expect(
+      whatsappRetryIsDue({
+        status: 'sent',
+        attemptCount: 1,
+        nextAttemptAt: '2026-12-17T11:00:00.000Z',
+        now,
+      }),
+    ).toBe(false)
+    expect(
+      whatsappRetryIsDue({
+        status: 'failed',
+        attemptCount: 5,
+        nextAttemptAt: '2026-12-17T11:00:00.000Z',
+        now,
+      }),
+    ).toBe(false)
   })
 })
 
@@ -194,6 +281,59 @@ describe('WhatsApp Cloud gift template', () => {
       'https://example.test/gift/abc',
     ])
 
+    calls.length = 0
+    await sendGiftWhatsAppTemplate(
+      {
+        toE164: '+972501234567',
+        recipientName: 'Mira',
+        senderName: 'Dana',
+        giftUrl: 'https://example.test/gift/abc',
+        giftMessage: 'كل سنة وإنت بخير',
+      },
+      {
+        fetchFn: async (url, init) => {
+          calls.push({ url, init })
+          return new Response(JSON.stringify({ messages: [{ id: 'wamid.2' }] }), { status: 200 })
+        },
+      },
+    )
+    const withoutSlot = JSON.parse(String(calls[0]!.init.body)) as {
+      template: { components: { parameters: { text: string }[] }[] }
+    }
+    expect(withoutSlot.template.components[0]!.parameters.map((p) => p.text)).toEqual([
+      'Mira',
+      'Dana',
+      'https://example.test/gift/abc',
+    ])
+
+    process.env.WHATSAPP_GIFT_TEMPLATE_INCLUDES_MESSAGE = 'true'
+    resetEnvCacheForTests()
+    calls.length = 0
+    await sendGiftWhatsAppTemplate(
+      {
+        toE164: '+972501234567',
+        recipientName: 'Mira',
+        senderName: 'Dana',
+        giftUrl: 'https://example.test/gift/abc',
+        giftMessage: 'كل سنة وإنت بخير',
+      },
+      {
+        fetchFn: async (url, init) => {
+          calls.push({ url, init })
+          return new Response(JSON.stringify({ messages: [{ id: 'wamid.3' }] }), { status: 200 })
+        },
+      },
+    )
+    const withSlot = JSON.parse(String(calls[0]!.init.body)) as {
+      template: { components: { parameters: { text: string }[] }[] }
+    }
+    expect(withSlot.template.components[0]!.parameters.map((p) => p.text)).toEqual([
+      'Mira',
+      'Dana',
+      'https://example.test/gift/abc',
+      'كل سنة وإنت بخير',
+    ])
+
     const failed = await sendGiftWhatsAppTemplate(
       { toE164: '+972501234567', recipientName: 'Mira', senderName: 'Dana', giftUrl: 'https://example.test/gift/abc' },
       {
@@ -233,6 +373,9 @@ describe('gift email templates & oauth continue', () => {
     })
     expect(email.html).toContain('GF-AAAA-BBBB')
     expect(email.html).not.toContain('/gift/')
+    expect(email.html).not.toMatch(/SEHAM-[A-Z0-9]{5}-/)
+    expect(email.text).toContain('does not mean it has arrived')
+    expect(email.text).not.toContain("We're delivering")
   })
 
   it('allows only well-formed /gift/<token> and redeem pages as oauth continue targets', () => {

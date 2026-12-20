@@ -22,6 +22,8 @@ export type SendGiftWhatsAppTemplateInput = {
   recipientName: string
   senderName: string
   giftUrl: string
+  /** Stored greeting. Sent only when the approved template has a fourth body variable. */
+  giftMessage?: string | null
 }
 
 export function isWhatsAppGiftConfigured(): boolean {
@@ -86,6 +88,10 @@ export async function sendGiftWhatsAppTemplate(
             templateParam(input.senderName),
             // URL carries the secret landing token — keep intact (no truncation of the path).
             { type: 'text', text: input.giftUrl },
+            // The approved template has three variables. A fourth is sent only after Meta approval.
+            ...(env.WHATSAPP_GIFT_TEMPLATE_INCLUDES_MESSAGE
+              ? [templateParam(input.giftMessage || '', 500)]
+              : []),
           ],
         },
       ],

@@ -52,6 +52,11 @@ export type AcademyEnv = {
   WHATSAPP_GIFT_TEMPLATE_NAME?: string
   /** Template language code (e.g. `ar`, `en_US`). Defaults to `ar`. */
   WHATSAPP_GIFT_TEMPLATE_LANGUAGE?: string
+  /**
+   * True only after Meta approves a 4th body variable for the personal message.
+   * The live template is three variables; do not send a fourth until this is true.
+   */
+  WHATSAPP_GIFT_TEMPLATE_INCLUDES_MESSAGE: boolean
   /** Graph API version, e.g. `v21.0`. */
   WHATSAPP_GRAPH_API_VERSION?: string
   NOTIFICATION_WORKER_SECRET?: string
@@ -209,6 +214,7 @@ export function getEnv(): AcademyEnv {
     WHATSAPP_PHONE_NUMBER_ID: optionalString(process.env.WHATSAPP_PHONE_NUMBER_ID),
     WHATSAPP_GIFT_TEMPLATE_NAME: optionalString(process.env.WHATSAPP_GIFT_TEMPLATE_NAME),
     WHATSAPP_GIFT_TEMPLATE_LANGUAGE: optionalString(process.env.WHATSAPP_GIFT_TEMPLATE_LANGUAGE),
+    WHATSAPP_GIFT_TEMPLATE_INCLUDES_MESSAGE: process.env.WHATSAPP_GIFT_TEMPLATE_INCLUDES_MESSAGE === 'true',
     WHATSAPP_GRAPH_API_VERSION: optionalString(process.env.WHATSAPP_GRAPH_API_VERSION),
     NOTIFICATION_WORKER_SECRET: optionalString(process.env.NOTIFICATION_WORKER_SECRET),
     NOTIFICATION_WORKER_BATCH_SIZE: parsePositiveInt(

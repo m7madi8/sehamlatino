@@ -5,8 +5,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import type { GiftCopy, GiftLocale } from './copy'
 import { getGiftCopy } from './copy'
-import { GiftCodeModal } from './GiftCodeModal'
-import { GiftEnvelope } from './GiftEnvelope'
+import { GiftReceiveCard } from './GiftReceiveCard'
 import {
   continueToRedeem,
   fetchGift,
@@ -23,20 +22,15 @@ type View =
   | { kind: 'quiet'; state: QuietState }
   | { kind: 'gift'; gift: GiftReadyDto }
 
-type Phase = 'sealed' | 'opening' | 'opened'
-type Busy = 'open' | 'reveal' | 'continue' | null
+type Phase = 'sealed' | 'opened'
+type Busy = 'open' | 'continue' | null
 
-/** Total time of the CSS opening choreography (seal → flap → letter → envelope leaves). */
-const OPEN_ANIMATION_MS = 2400
+const REDEEM_INTENT_KEY = 'seham.purchase.intent'
 
 const QUIET_CODES = new Set<string>(['invalid', 'expired', 'revoked', 'already_redeemed'])
 
 function isQuietState(code: string): code is QuietState {
   return QUIET_CODES.has(code)
-}
-
-function prefersReducedMotion(): boolean {
-  return typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
 function messageFor(err: unknown, copy: GiftCopy): string {
@@ -48,10 +42,28 @@ function messageFor(err: unknown, copy: GiftCopy): string {
   return copy.errors.unknown
 }
 
-function formatDate(iso: string, locale: GiftLocale): string {
-  return new Intl.DateTimeFormat(locale === 'ar' ? 'ar-u-nu-latn' : 'en-GB', {
-    dateStyle: 'long',
-  }).format(new Date(iso))
+function rememberRedeemReturn(path: string, locale: GiftLocale): void {
+  try {
+    sessionStorage.setItem(
+      REDEEM_INTENT_KEY,
+      JSON.stringify({ next: path, courseSlug: '', locale, at: Date.now() }),
+    )
+  } catch {
+    // Private mode still returns through the allow-listed ?next= path on the account page.
+  }
+}
+
+async function hasStudentSession(): Promise<boolean> {
+  try {
+    const res = await fetch('/api/academy/v1/auth/me', {
+      credentials: 'same-origin',
+      cache: 'no-store',
+      headers: { Accept: 'application/json' },
+    })
+    return res.ok
+  } catch {
+    return false
+  }
 }
 
 type Props = {
@@ -68,9 +80,11 @@ export function GiftExperience({ token, locale, tokenWellFormed }: Props) {
   )
   const [phase, setPhase] = useState<Phase>('sealed')
   const [busy, setBusy] = useState<Busy>(null)
-  const [error, setError] = useState<string | null>(null)
+  const [continueError, setContinueError] = useState<string | null>(null)
+  const [codeError, setCodeError] = useState<string | null>(null)
   const [code, setCode] = useState<string | null>(null)
   const [loadAttempt, setLoadAttempt] = useState(0)
+  const [revealAttempt, setRevealAttempt] = useState(0)
   const headingRef = useRef<HTMLHeadingElement>(null)
 
   // Load the preview (never contains the code).
@@ -104,7 +118,7 @@ export function GiftExperience({ token, locale, tokenWellFormed }: Props) {
         setView({ kind: 'quiet', state: err.code })
         return
       }
-      setError(messageFor(err, copy))
+      setContinueError(messageFor(err, copy))
     },
     [copy],
   )
@@ -112,42 +126,52 @@ export function GiftExperience({ token, locale, tokenWellFormed }: Props) {
   const handleOpen = useCallback(async () => {
     if (busy) return
     setBusy('open')
-    setError(null)
-    setPhase('opening')
-    const wait = new Promise<void>((resolve) =>
-      window.setTimeout(resolve, prefersReducedMotion() ? 0 : OPEN_ANIMATION_MS),
-    )
+    setContinueError(null)
     try {
-      await Promise.all([openGift(token, locale), wait])
+      await openGift(token, locale)
       setPhase('opened')
     } catch (err) {
-      setPhase('sealed')
       handleFailure(err)
     } finally {
       setBusy(null)
     }
   }, [busy, token, locale, handleFailure])
 
-  const handleReveal = useCallback(async () => {
-    if (busy) return
-    setBusy('reveal')
-    setError(null)
-    try {
-      const coupon = await revealGiftCode(token, locale)
-      setCode(coupon.code)
-    } catch (err) {
-      handleFailure(err)
-    } finally {
-      setBusy(null)
+  // Showing the code does not redeem it. The plaintext stays in component state only.
+  useEffect(() => {
+    if (phase !== 'opened' || view.kind !== 'gift' || code) return
+    let cancelled = false
+    setCodeError(null)
+    revealGiftCode(token, locale)
+      .then((coupon) => {
+        if (!cancelled) setCode(coupon.code)
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return
+        if (err instanceof GiftApiError && isQuietState(err.code)) {
+          setView({ kind: 'quiet', state: err.code })
+          return
+        }
+        setCodeError(messageFor(err, copy))
+      })
+    return () => {
+      cancelled = true
     }
-  }, [busy, token, locale, handleFailure])
+  }, [phase, view.kind, code, token, locale, copy, revealAttempt])
 
   const handleContinue = useCallback(async () => {
     if (busy) return
     setBusy('continue')
-    setError(null)
+    setContinueError(null)
     try {
       const path = await continueToRedeem(token, locale)
+      const signedIn = await hasStudentSession()
+      if (!signedIn) {
+        rememberRedeemReturn(path, locale)
+        const account = locale === 'en' ? '/en/account.html' : '/account.html'
+        window.location.assign(`${account}?next=${encodeURIComponent(path)}`)
+        return
+      }
       window.location.assign(path)
     } catch (err) {
       handleFailure(err)
@@ -158,7 +182,7 @@ export function GiftExperience({ token, locale, tokenWellFormed }: Props) {
   const brand = (
     <Image
       className="gl__brand"
-      src="/brand/seham-logo-champagne.png"
+      src="/brand/seham-logo-ink.png"
       alt={copy.brand}
       width={243}
       height={150}
@@ -169,8 +193,8 @@ export function GiftExperience({ token, locale, tokenWellFormed }: Props) {
 
   return (
     <>
-      <div className="gl__stage" aria-busy={view.kind === 'loading'}>
-        {brand}
+      <div className="gl__stage" data-card={phase === 'opened' ? 'open' : undefined} aria-busy={view.kind === 'loading'}>
+        {phase === 'opened' ? null : brand}
 
         {view.kind === 'loading' ? (
           <div className="gl-loading" role="status">
@@ -209,83 +233,44 @@ export function GiftExperience({ token, locale, tokenWellFormed }: Props) {
         ) : null}
 
         {view.kind === 'gift' && phase !== 'opened' ? (
-          <>
-            <div className="gl-reveal" style={{ display: 'contents' }}>
-              <h1 className="gl__display" style={{ fontSize: 'clamp(2rem, 7vw, 2.9rem)' }}>
-                {copy.sealedKicker}
-              </h1>
-              {view.gift.senderName ? (
-                <p className="gl__kicker">{copy.sealedFrom(view.gift.senderName)}</p>
-              ) : null}
-            </div>
-            <GiftEnvelope
-              phase={phase === 'opening' ? 'opening' : 'sealed'}
-              copy={copy}
-              recipientName={view.gift.recipientName}
-              senderName={view.gift.senderName}
-              busy={busy === 'open'}
-              onOpen={handleOpen}
-            />
-            <p className="gl-hint" aria-live="polite">
-              {phase === 'opening' ? copy.opening : error ? '' : copy.sealHint}
+          <section className="gl-welcome gl-reveal">
+            <p className="gl__kicker">SEHAM LATINO</p>
+            <h1 className="gl__display">{copy.welcomeTitle}</h1>
+            <p className="gl-welcome__line">{copy.sealedKicker}</p>
+            <p className="gl-welcome__line">
+              {view.gift.recipientName ? copy.sealedTo(view.gift.recipientName) : copy.sealedAnonymousTo}
             </p>
-            {error ? (
-              <p className="gl-hint" role="alert" style={{ color: '#f0b3ba' }}>
-                {error}
-              </p>
+            {view.gift.senderName ? (
+              <p className="gl-welcome__line">{copy.sealedFrom(view.gift.senderName)}</p>
             ) : null}
-          </>
+            <button
+              type="button"
+              className="gl-btn gl-btn--primary"
+              onClick={handleOpen}
+              disabled={busy !== null}
+            >
+              {busy === 'open' ? copy.receiving : copy.receiveGift}
+            </button>
+            <p className="gl-welcome__error" role="alert">
+              {continueError || ''}
+            </p>
+          </section>
         ) : null}
 
         {view.kind === 'gift' && phase === 'opened' ? (
-          <article className="gl-letter gl-reveal">
-            <p className="gl__kicker">{copy.openedKicker(view.gift.senderName)}</p>
-            <h1 className="gl-letter__title" ref={headingRef} tabIndex={-1}>
-              {view.gift.giftTitle}
-            </h1>
-            <p className="gl-letter__to">{copy.greeting(view.gift.recipientName)}</p>
-
-            {view.gift.giftMessage ? (
-              <blockquote className="gl-letter__note">
-                <span className="gl-letter__note-label">{copy.messageLabel}</span>
-                <p>{view.gift.giftMessage}</p>
-              </blockquote>
-            ) : null}
-
-            {view.gift.expiresAt ? (
-              <p className="gl-letter__valid">
-                {copy.validUntil(formatDate(view.gift.expiresAt, locale))}
-              </p>
-            ) : null}
-
-            <div className="gl-letter__actions">
-              <button
-                type="button"
-                className="gl-btn gl-btn--primary"
-                onClick={handleContinue}
-                disabled={busy !== null}
-              >
-                {busy === 'continue' ? copy.redeeming : copy.redeemNow}
-              </button>
-              <button
-                type="button"
-                className="gl-link"
-                onClick={handleReveal}
-                disabled={busy !== null}
-              >
-                {busy === 'reveal' ? copy.revealing : copy.showCode}
-              </button>
-              <p className="gl-error" role="alert">
-                {error}
-              </p>
-            </div>
-          </article>
+          <GiftReceiveCard
+            copy={copy}
+            gift={view.gift}
+            code={code}
+            codeError={codeError}
+            continueError={continueError}
+            busyContinue={busy === 'continue'}
+            onContinue={handleContinue}
+            onRetryCode={() => setRevealAttempt((n) => n + 1)}
+            headingRef={headingRef}
+          />
         ) : null}
       </div>
-
-      {code ? (
-        <GiftCodeModal code={code} copy={copy} locale={locale} onClose={() => setCode(null)} />
-      ) : null}
     </>
   )
 }

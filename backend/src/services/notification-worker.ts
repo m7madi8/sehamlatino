@@ -13,6 +13,7 @@ import {
   reconcileCommercePurchaseNotifications,
   reconcilePrivateLessonReceivedNotifications,
 } from '@/services/notification-reconciliation'
+import { processDueGiftWhatsAppRetries } from '@/services/gift-notifications'
 import { dispatchQueuedEmail, emailProviderConfigured } from '@/services/transactional-email'
 
 export type WorkerRunSummary = {
@@ -118,6 +119,15 @@ export async function runNotificationWorker(
       )
       summary.failed += 1
     }
+  }
+
+  try {
+    await processDueGiftWhatsAppRetries(payload)
+  } catch (err) {
+    payload.logger.error({
+      msg: 'gift_whatsapp_retry_worker_failed',
+      error: err instanceof Error ? err.message : 'unknown',
+    })
   }
 
   return summary

@@ -7,7 +7,7 @@ export function buildProductionSecurityHeaders(appEnv: AppEnv): Array<{ key: str
     { key: 'X-Frame-Options', value: 'SAMEORIGIN' },
     {
       key: 'Permissions-Policy',
-      value: 'camera=(), microphone=(), geolocation=(), payment=()',
+      value: 'camera=(), microphone=(), geolocation=(), payment=(self "https://pay.hyp.co.il")',
     },
   ]
 
@@ -25,7 +25,7 @@ export function buildProductionSecurityHeaders(appEnv: AppEnv): Array<{ key: str
         "default-src 'self'",
         "base-uri 'self'",
         "frame-ancestors 'self'",
-        "frame-src 'self' https://player.mediadelivery.net https://accounts.google.com",
+        "frame-src 'self' https://pay.hyp.co.il https://player.mediadelivery.net https://accounts.google.com",
         "img-src 'self' data: https: blob:",
         "font-src 'self' data: https:",
         "style-src 'self' 'unsafe-inline' https:",

@@ -39,6 +39,7 @@ export async function GET(request: Request) {
         title: voucher.title,
         recipientName: voucher.recipientName,
         senderName: voucher.senderName,
+        fulfillmentMode: voucher.fulfillmentMode,
         amountMinor: voucher.price?.amountMinor ?? null,
         currency: voucher.price?.currency ?? null,
         displayPrice: voucher.price?.displayPrice ?? null,

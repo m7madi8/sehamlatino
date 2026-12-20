@@ -1,0 +1,455 @@
+/* Editorial My Story — site chrome stays in studio.css. */
+
+body.page-about {
+  --sms-cream: #f0e8d8;
+  --sms-satin: #dcc9be;
+  --sms-burgundy: #5a1428;
+  --sms-wine: #3b0c18;
+  --sms-deep: #2c000e;
+  --sms-champagne: #c9a46c;
+  --sms-gold-text: #896536;
+  --sms-ink: #2c1a1c;
+  --sms-muted: #6a4f4d;
+  --sms-rule: color-mix(in srgb, var(--sms-burgundy) 22%, transparent);
+  --sms-body: var(--body-ar, Tajawal, sans-serif);
+  --sms-display: var(--arabic-headline, "Aref Ruqaa", serif);
+  --sms-gutter: clamp(1.125rem, 5.5vw, 6.25rem);
+  --sms-radius: clamp(36px, 4vw, 52px);
+  background: var(--sms-cream);
+  color: var(--sms-ink);
+  overflow-x: clip;
+}
+
+html[lang="en"] body.page-about {
+  --sms-body: var(--english-display, Jost, sans-serif);
+  --sms-display: var(--body-en, "Cormorant Garamond", Georgia, serif);
+}
+
+body.page-about .site-header {
+  background: color-mix(in srgb, var(--sms-cream) 90%, transparent);
+}
+
+.sms-editorial {
+  font: 400 1.125rem / 1.85 var(--sms-body);
+  color: var(--sms-ink);
+  background: var(--sms-cream);
+}
+
+.sms-editorial figure,
+.sms-editorial p,
+.sms-editorial h1,
+.sms-editorial h2,
+.sms-editorial blockquote,
+.sms-editorial ul {
+  margin: 0;
+}
+
+.sms-editorial img {
+  display: block;
+  max-width: 100%;
+}
+
+.sms-editorial a {
+  color: inherit;
+}
+
+.sms-editorial a:focus-visible {
+  outline: 2px solid var(--sms-champagne);
+  outline-offset: 4px;
+}
+
+.sms-editorial section[id] {
+  scroll-margin-top: calc(var(--header-h, 88px) + 3.25rem);
+}
+
+.sms-editorial .shell {
+  width: min(76rem, calc(100% - 2 * var(--sms-gutter)));
+  margin-inline: auto;
+}
+
+.sms-editorial .kicker {
+  margin-block-end: 0.85rem;
+  color: var(--sms-gold-text);
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+html[lang="en"] .sms-editorial .kicker,
+html[lang="en"] .sms-editorial .byline {
+  font-family: var(--english-display, Jost, sans-serif);
+  font-size: 0.75rem;
+  font-weight: 500;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.sms-editorial h1,
+.sms-editorial h2,
+.sms-editorial .opening-question,
+.sms-editorial .pull-quote,
+.sms-editorial .story-lines li,
+.sms-editorial .movement-steps li {
+  font-family: var(--sms-display);
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+/* Hero: cream field + photograph, the same split as the homepage. */
+.sms-editorial .hero {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  align-items: stretch;
+  min-height: calc(100svh - var(--header-h, 88px));
+  background: var(--sms-cream);
+  color: var(--sms-wine);
+}
+
+html[dir="rtl"] .sms-editorial .hero {
+  direction: rtl;
+}
+
+.sms-editorial .hero-words {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 1.75rem;
+  padding: clamp(2.5rem, 6vw, 5.5rem) clamp(1.5rem, 4vw, 4.5rem) clamp(2.5rem, 6vw, 5rem) var(--sms-gutter);
+}
+
+.sms-editorial h1 {
+  font-size: clamp(4.6rem, 9vw, 8.4rem);
+  line-height: 1.12;
+  color: var(--sms-wine);
+}
+
+html[lang="en"] .sms-editorial h1 {
+  font-size: clamp(3.4rem, 6.2vw, 6.4rem);
+  line-height: 0.96;
+}
+
+.sms-editorial h1::after {
+  content: "";
+  display: block;
+  width: 3.25rem;
+  height: 2px;
+  margin-block-start: 1.1rem;
+  border-radius: 999px;
+  background: var(--sms-champagne);
+}
+
+.sms-editorial .hero-intro {
+  max-width: 36rem;
+  margin-block-start: 1.15rem;
+  color: var(--sms-ink);
+  font-size: clamp(1.05rem, 1.35vw, 1.2rem);
+  line-height: 1.8;
+}
+
+.sms-editorial .hero-intro + .hero-intro {
+  margin-block-start: 0.85rem;
+}
+
+.sms-editorial .hero-link,
+.sms-editorial .primary-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.75rem;
+  padding: 0.55rem 1.25rem;
+  border: 1px solid var(--sms-wine);
+  border-radius: 999px;
+  background: var(--sms-wine);
+  color: #fff;
+  font-family: var(--sms-body);
+  font-size: 0.95rem;
+  font-weight: 500;
+  line-height: 1;
+  text-decoration: none;
+}
+
+html[lang="en"] .sms-editorial .hero-link,
+html[lang="en"] .sms-editorial .primary-link {
+  font-family: var(--english-display, Jost, sans-serif);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+}
+
+.sms-editorial .hero-link:hover,
+.sms-editorial .primary-link:hover {
+  background: var(--sms-deep);
+  border-color: var(--sms-deep);
+}
+
+.sms-editorial .hero-art {
+  position: relative;
+  min-height: 28rem;
+  margin: clamp(0.85rem, 1.8vw, 1.35rem);
+  border-radius: var(--sms-radius);
+  overflow: hidden;
+}
+
+.sms-editorial .hero-art picture,
+.sms-editorial .hero-art img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.sms-editorial .hero-art img {
+  object-fit: cover;
+  object-position: 75% 46%;
+}
+
+.sms-editorial .chapters {
+  position: static;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.35rem 1.6rem;
+  padding: 0.85rem var(--sms-gutter);
+  background: var(--sms-cream);
+}
+
+.sms-editorial .chapters a {
+  color: var(--sms-burgundy);
+  font-size: 0.98rem;
+  text-decoration: none;
+}
+
+.sms-editorial .chapters a:hover {
+  color: var(--sms-gold-text);
+}
+
+/* Beginnings: portrait beside the questions. */
+.sms-editorial .opening-grid,
+.sms-editorial .vision-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
+  gap: clamp(1.75rem, 4vw, 4.5rem);
+  align-items: start;
+  padding-block: clamp(3.5rem, 8vw, 6.5rem);
+}
+
+html[dir="rtl"] .sms-editorial .opening-grid,
+html[dir="rtl"] .sms-editorial .vision-inner {
+  direction: rtl;
+}
+
+.sms-editorial .opening-photo,
+.sms-editorial .vision-photo {
+  position: sticky;
+  top: calc(var(--header-h, 88px) + 4.5rem);
+  border-radius: var(--sms-radius);
+  overflow: hidden;
+}
+
+.sms-editorial .opening-photo img,
+.sms-editorial .vision-photo img,
+.sms-editorial .vision-photo video {
+  width: 100%;
+  height: auto;
+  max-height: calc(100svh - var(--header-h, 88px) - 6rem);
+  object-fit: cover;
+}
+
+.sms-editorial .opening-photo img {
+  object-position: 42% 24%;
+}
+
+.sms-editorial .vision-photo img,
+.sms-editorial .vision-photo video {
+  object-position: center 18%;
+}
+
+.sms-editorial .vision-photo video {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: none;
+  object-fit: contain;
+  background: #4a2428;
+}
+
+.sms-editorial .opening-question,
+.sms-editorial h2 {
+  color: var(--sms-wine);
+  font-size: clamp(1.85rem, 3.1vw, 2.85rem);
+  line-height: 1.4;
+}
+
+html[lang="en"] .sms-editorial h2 {
+  line-height: 1.05;
+  letter-spacing: 0;
+}
+
+.sms-editorial .chapter-copy p + p,
+.sms-editorial .story-continue p + p,
+.sms-editorial .story-flow p + p {
+  margin-block-start: 1rem;
+}
+
+.sms-editorial .chapter-copy,
+.sms-editorial .story-continue,
+.sms-editorial .story-flow {
+  max-width: 40rem;
+}
+
+.sms-editorial .pull-quote {
+  width: min(76rem, calc(100% - 2 * var(--sms-gutter)));
+  margin-inline: auto;
+  padding: clamp(2.25rem, 5vw, 4rem) clamp(1.5rem, 4vw, 3.5rem);
+  border-radius: var(--sms-radius);
+  background: var(--sms-wine);
+  color: var(--sms-cream);
+  font-size: clamp(1.65rem, 3vw, 2.55rem);
+  line-height: 1.45;
+}
+
+.sms-editorial .story-continue {
+  padding-block: clamp(3rem, 7vw, 5.5rem);
+}
+
+/* The path: one cinematic photograph, then a narrow reading column. */
+.sms-editorial .path-photo {
+  width: min(76rem, calc(100% - 2 * var(--sms-gutter)));
+  margin-inline: auto;
+  border-radius: var(--sms-radius);
+  overflow: hidden;
+}
+
+.sms-editorial .path-photo img {
+  width: 100%;
+  height: min(78vh, 46rem);
+  object-fit: cover;
+  object-position: center 42%;
+}
+
+.sms-editorial .path-copy {
+  padding-block: clamp(3rem, 7vw, 5.5rem);
+}
+
+.sms-editorial .story-lines,
+.sms-editorial .movement-steps {
+  list-style: none;
+  padding: 0;
+}
+
+.sms-editorial .story-lines {
+  margin-block: 1.5rem;
+}
+
+.sms-editorial .story-lines li {
+  padding-block: 0.45rem;
+  color: var(--sms-wine);
+  font-size: clamp(1.25rem, 2vw, 1.65rem);
+  line-height: 1.4;
+}
+
+.sms-editorial .movement-steps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.35rem;
+  margin-block: 1.35rem 1.6rem;
+}
+
+.sms-editorial .movement-steps li {
+  color: var(--sms-burgundy);
+  font-size: clamp(1.35rem, 2.2vw, 1.85rem);
+  line-height: 1.3;
+}
+
+.sms-editorial .movement-steps li + li::before {
+  content: "";
+  display: inline-block;
+  width: 1.1rem;
+  height: 1px;
+  margin-inline-end: 1.35rem;
+  background: var(--sms-champagne);
+  vertical-align: middle;
+}
+
+.sms-editorial .manifesto {
+  margin-block-start: 2rem;
+}
+
+.sms-editorial .manifesto p + p {
+  margin-block-start: 0.35rem;
+}
+
+.sms-editorial .signature {
+  margin-block-start: 1.5rem;
+  color: var(--sms-wine);
+  font-family: var(--sms-display);
+  font-size: 1.45rem;
+}
+
+.sms-editorial .next-step {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.8rem 1.25rem;
+  margin-block-start: 2.25rem;
+}
+
+.sms-editorial .text-link {
+  color: var(--sms-burgundy);
+  text-underline-offset: 0.28em;
+}
+
+.sms-editorial .vision .primary-link {
+  margin-block-start: 1.75rem;
+}
+
+@media (max-width: 860px) {
+  .sms-editorial .hero,
+  .sms-editorial .opening-grid,
+  .sms-editorial .vision-inner {
+    grid-template-columns: 1fr;
+    min-height: 0;
+  }
+
+  .sms-editorial .hero-art {
+    min-height: clamp(18rem, 78vw, 28rem);
+    margin-inline: var(--sms-gutter);
+    order: -1;
+  }
+
+  .sms-editorial .hero-art img {
+    object-position: 58% 42%;
+  }
+
+  .sms-editorial .hero-words {
+    padding-block: 2rem 2.5rem;
+  }
+
+  .sms-editorial h1 {
+    font-size: clamp(3.6rem, 16vw, 5.4rem);
+  }
+
+  .sms-editorial .opening-photo,
+  .sms-editorial .vision-photo {
+    position: static;
+  }
+
+  .sms-editorial .opening-photo img,
+  .sms-editorial .vision-photo img {
+    max-height: 78vw;
+  }
+
+  .sms-editorial .vision-photo video {
+    max-height: none;
+  }
+
+  .sms-editorial .path-photo img {
+    height: 70vw;
+  }
+
+  .sms-editorial .chapters {
+    justify-content: flex-start;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+  }
+}
+

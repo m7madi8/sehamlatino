@@ -36,13 +36,13 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
-  themeColor: '#2a0710',
+  themeColor: '#e4cbb7',
 }
 
 export default function GiftRootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="ar" dir="rtl" className={`${arefRuqaa.variable} ${tajawal.variable} ${jost.variable}`} style={{ height: '100%' }}>
-      <body style={{ margin: 0, height: '100%', background: '#2a0710' }}>{children}</body>
+      <body style={{ margin: 0, height: '100%', background: '#e4cbb7' }}>{children}</body>
     </html>
   )
 }

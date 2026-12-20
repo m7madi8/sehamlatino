@@ -6,7 +6,30 @@
    preventDefault() on that event to replace the default completion path. */
 (function () {
   const dialog = document.getElementById("seham-gift-modal");
-  if (!dialog || dialog.dataset.bound === "1") return;
+  if (!dialog) {
+    const fillPagePrices = function () {
+      const api = window.SehamAcademyApi;
+      if (!api) {
+        window.setTimeout(fillPagePrices, 200);
+        return;
+      }
+      const isEn = (document.documentElement.lang || "").toLowerCase().startsWith("en");
+      api.getGifts().then(function (data) {
+        const byProgram = {};
+        (data.gifts || []).forEach(function (g) {
+          if (g.modalProgramValue) byProgram[g.modalProgramValue] = g;
+        });
+        document.querySelectorAll("[data-gift-page-price]").forEach(function (node) {
+          const meta = byProgram[node.getAttribute("data-gift-page-price")];
+          const amounts = ((meta && meta.displayPrices) || []).map(function (row) { return row.displayAmount; }).filter(Boolean);
+          node.textContent = amounts.length ? amounts.join(" / ") : (isEn ? "Price unavailable" : "السعر غير متاح");
+        });
+      }).catch(function () {});
+    };
+    if (document.querySelector("[data-gift-page-price]")) fillPagePrices();
+    return;
+  }
+  if (dialog.dataset.bound === "1") return;
   dialog.dataset.bound = "1";
 
   const form = dialog.querySelector("form");
@@ -103,15 +126,45 @@
     return /^\d{6,14}$/.test(String(national || "").replace(/[\s\-()]/g, ""));
   }
 
+  function emailLooksValid(value) {
+    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(value || "").trim());
+  }
+
+  function selectedChannel() {
+    return "email";
+  }
+
+  function syncChannelFields() {
+    const emailBlock = form.querySelector("[data-recipient-email]");
+    const phoneBlock = form.querySelector("[data-recipient-phone]");
+    const channelChoice = form.querySelector('input[name="deliveryChannel"][value="whatsapp"]');
+    if (channelChoice) {
+      const row = channelChoice.closest("label") || channelChoice.closest("fieldset");
+      if (row && channelChoice.closest("fieldset")) channelChoice.closest("fieldset").hidden = true;
+      else if (row) row.hidden = true;
+    }
+    const emailChoice = form.querySelector('input[name="deliveryChannel"][value="email"]');
+    if (emailChoice) emailChoice.checked = true;
+    if (emailBlock) emailBlock.hidden = false;
+    if (phoneBlock) phoneBlock.hidden = true;
+    const email = form.elements.recipientEmail;
+    if (email) email.required = true;
+  }
+
   function syncDetails() {
     if (step !== 2) return;
-    const name = form.elements.recipientName;
-    const phone = form.elements.recipientWhatsAppNationalNumber;
-    const email = form.elements.recipientEmail;
-    const nameOk = name && String(name.value || "").trim();
-    const phoneOk = phone && phoneLooksValid(phone.value);
-    const emailOk = !email || !String(email.value || "").trim() || email.checkValidity();
-    next.disabled = !(nameOk && phoneOk && emailOk);
+    syncChannelFields();
+    const channel = selectedChannel();
+    const senderName = String((form.elements.senderName && form.elements.senderName.value) || "").trim();
+    const senderEmail = String((form.elements.senderEmail && form.elements.senderEmail.value) || "").trim();
+    const senderPhone = String(
+      (form.elements.senderWhatsAppNationalNumber && form.elements.senderWhatsAppNationalNumber.value) || "",
+    );
+    const recipientName = String((form.elements.recipientName && form.elements.recipientName.value) || "").trim();
+    const message = String((form.elements.giftMessage && form.elements.giftMessage.value) || "");
+    const senderOk = Boolean(senderName) && emailLooksValid(senderEmail) && phoneLooksValid(senderPhone);
+    const channelOk = emailLooksValid(form.elements.recipientEmail && form.elements.recipientEmail.value);
+    next.disabled = !(senderOk && recipientName && channelOk && message.length <= 500);
     if (status) status.textContent = detailsCopy;
   }
 
@@ -130,7 +183,7 @@
     if (step === 1) syncSelection();
     else {
       syncDetails();
-      const name = form.elements.recipientName;
+      const name = form.elements.senderName;
       if (name) {
         try {
           name.focus({ preventScroll: true });
@@ -198,26 +251,36 @@
           "I would like to gift:",
           label,
           "",
-          detail.senderName ? "Sender: " + detail.senderName : "",
+          "Sender: " + detail.senderName,
+          "Sender email: " + detail.senderEmail,
+          "Sender phone: " + detail.senderWhatsAppCountryCode + " " + detail.senderWhatsAppNationalNumber,
           "Recipient name: " + detail.recipientName,
-          "Recipient WhatsApp: " +
-            detail.recipientWhatsAppCountryCode +
-            " " +
-            detail.recipientWhatsAppNationalNumber,
-          detail.recipientEmail ? "Recipient email: " + detail.recipientEmail : "",
+          "Delivery: " + detail.deliveryChannel,
+          detail.deliveryChannel === "whatsapp"
+            ? "Recipient WhatsApp: " +
+              detail.recipientWhatsAppCountryCode +
+              " " +
+              detail.recipientWhatsAppNationalNumber
+            : "",
+          detail.deliveryChannel === "email" ? "Recipient email: " + detail.recipientEmail : "",
           detail.giftMessage ? "Message: " + detail.giftMessage : "",
         ]
       : [
           "أود إهداء:",
           label,
           "",
-          detail.senderName ? "المُهدي: " + detail.senderName : "",
-          "اسم المستفيدة: " + detail.recipientName,
-          "واتساب المستفيدة: " +
-            detail.recipientWhatsAppCountryCode +
-            " " +
-            detail.recipientWhatsAppNationalNumber,
-          detail.recipientEmail ? "بريد المستفيدة: " + detail.recipientEmail : "",
+          "المُهدي: " + detail.senderName,
+          "بريد المُهدي: " + detail.senderEmail,
+          "هاتف المُهدي: " + detail.senderWhatsAppCountryCode + " " + detail.senderWhatsAppNationalNumber,
+          "اسم المستلم: " + detail.recipientName,
+          "طريقة التسليم: " + detail.deliveryChannel,
+          detail.deliveryChannel === "whatsapp"
+            ? "واتساب المستلم: " +
+              detail.recipientWhatsAppCountryCode +
+              " " +
+              detail.recipientWhatsAppNationalNumber
+            : "",
+          detail.deliveryChannel === "email" ? "بريد المستلم: " + detail.recipientEmail : "",
           detail.giftMessage ? "الرسالة: " + detail.giftMessage : "",
         ];
     const body = lines.filter(Boolean).join("\n");
@@ -284,18 +347,37 @@
     }
   });
 
-  form.addEventListener("change", syncSelection);
+  form.addEventListener("change", function () {
+    syncSelection();
+    syncDetails();
+  });
   form.addEventListener("input", syncDetails);
 
   function loadGiftCatalog() {
     const api = window.SehamAcademyApi;
-    if (!api || catalogByProgram) return;
+    if (!api) {
+      window.setTimeout(loadGiftCatalog, 200);
+      return;
+    }
+    if (catalogByProgram) return;
     api
       .getGifts()
       .then(function (data) {
         catalogByProgram = {};
         (data.gifts || []).forEach(function (g) {
           if (g.modalProgramValue) catalogByProgram[g.modalProgramValue] = g;
+        });
+        form.querySelectorAll('input[name="giftProgram"]').forEach(function (input) {
+          const meta = catalogByProgram[input.value];
+          const price = input.closest(".slg-option") && input.closest(".slg-option").querySelector("[data-gift-price]");
+          if (!price) return;
+          const amounts = ((meta && meta.displayPrices) || []).map(function (row) { return row.displayAmount; }).filter(Boolean);
+          price.textContent = amounts.length ? amounts.join(" / ") : (isEn ? "Price unavailable" : "السعر غير متاح");
+        });
+        document.querySelectorAll("[data-gift-page-price]").forEach(function (node) {
+          const meta = catalogByProgram[node.getAttribute("data-gift-page-price")];
+          const amounts = ((meta && meta.displayPrices) || []).map(function (row) { return row.displayAmount; }).filter(Boolean);
+          node.textContent = amounts.length ? amounts.join(" / ") : (isEn ? "Price unavailable" : "السعر غير متاح");
         });
       })
       .catch(function () {
@@ -317,7 +399,17 @@
     }
 
     const senderName = String((form.elements.senderName && form.elements.senderName.value) || "").trim();
+    const senderEmail = String((form.elements.senderEmail && form.elements.senderEmail.value) || "").trim();
+    const senderWhatsAppCountryCode = String(
+      (form.elements.senderWhatsAppCountryCode && form.elements.senderWhatsAppCountryCode.value) || "",
+    ).trim();
+    const senderWhatsAppNationalNumber = String(
+      (form.elements.senderWhatsAppNationalNumber && form.elements.senderWhatsAppNationalNumber.value) || "",
+    )
+      .trim()
+      .replace(/[\s\-()]/g, "");
     const recipientName = String(form.elements.recipientName.value || "").trim();
+    const deliveryChannel = selectedChannel();
     const recipientWhatsAppCountryCode = String(
       (form.elements.recipientWhatsAppCountryCode && form.elements.recipientWhatsAppCountryCode.value) || "",
     ).trim();
@@ -331,15 +423,17 @@
     const recipientEmail = String((form.elements.recipientEmail && form.elements.recipientEmail.value) || "").trim();
     const giftMessage = String((form.elements.giftMessage && form.elements.giftMessage.value) || "").trim();
 
-    if (!recipientName || !phoneLooksValid(recipientWhatsAppNationalNumber)) {
+    if (
+      !senderName ||
+      !emailLooksValid(senderEmail) ||
+      !phoneLooksValid(senderWhatsAppNationalNumber) ||
+      !recipientName ||
+      giftMessage.length > 500 ||
+      (deliveryChannel !== "email" && deliveryChannel !== "whatsapp") ||
+      (deliveryChannel === "email" && !emailLooksValid(recipientEmail)) ||
+      (deliveryChannel === "whatsapp" && !phoneLooksValid(recipientWhatsAppNationalNumber))
+    ) {
       syncDetails();
-      if (form.elements.recipientWhatsAppNationalNumber) {
-        form.elements.recipientWhatsAppNationalNumber.reportValidity();
-      }
-      return;
-    }
-    if (recipientEmail && form.elements.recipientEmail && !form.elements.recipientEmail.checkValidity()) {
-      form.elements.recipientEmail.reportValidity();
       return;
     }
 
@@ -349,11 +443,17 @@
       programId: programId,
       giftSlug: meta ? meta.slug : null,
       checkoutAvailable: meta ? meta.checkoutAvailable === true : false,
-      senderName: senderName || undefined,
+      deliveryChannel: deliveryChannel,
+      senderName: senderName,
+      senderEmail: senderEmail,
+      senderWhatsAppCountryCode: senderWhatsAppCountryCode || "+972",
+      senderWhatsAppNationalNumber: senderWhatsAppNationalNumber,
       recipientName: recipientName,
-      recipientWhatsAppCountryCode: recipientWhatsAppCountryCode || "+972",
-      recipientWhatsAppNationalNumber: recipientWhatsAppNationalNumber,
-      recipientEmail: recipientEmail || undefined,
+      recipientWhatsAppCountryCode:
+        deliveryChannel === "whatsapp" ? recipientWhatsAppCountryCode || "+972" : undefined,
+      recipientWhatsAppNationalNumber:
+        deliveryChannel === "whatsapp" ? recipientWhatsAppNationalNumber : undefined,
+      recipientEmail: deliveryChannel === "email" ? recipientEmail : undefined,
       giftMessage: giftMessage || undefined,
     };
     const giftEvent = new CustomEvent("seham:gift-selected", {
@@ -376,7 +476,11 @@
             {
               giftSlug: meta.slug,
               currency: "ILS",
+              deliveryChannel: detail.deliveryChannel,
               senderName: detail.senderName,
+              senderEmail: detail.senderEmail,
+              senderWhatsAppCountryCode: detail.senderWhatsAppCountryCode,
+              senderWhatsAppNationalNumber: detail.senderWhatsAppNationalNumber,
               recipientName: detail.recipientName,
               recipientWhatsAppCountryCode: detail.recipientWhatsAppCountryCode,
               recipientWhatsAppNationalNumber: detail.recipientWhatsAppNationalNumber,
@@ -392,8 +496,7 @@
             window.location.href = res.url || res.checkoutUrl;
             return;
           }
-          openGiftMailto(programId, detail);
-          if (status) status.textContent = sentCopy;
+          if (status) status.textContent = isEn ? "Checkout could not be started." : "تعذّر بدء الدفع.";
           next.disabled = false;
         })
         .catch(function (err) {
@@ -402,21 +505,21 @@
             openAuthForGift();
             return;
           }
-          if (err && err.code === "gift_checkout_disabled") {
-            openGiftMailto(programId, detail);
-            if (status) status.textContent = sentCopy;
-            return;
+          if (status) {
+            status.textContent = (err && err.message) || (isEn ? "Checkout could not be started." : "تعذّر بدء الدفع.");
           }
-          openGiftMailto(programId, detail);
-          if (status) status.textContent = sentCopy;
         });
       return;
     }
 
-    openGiftMailto(programId, detail);
-    if (status) status.textContent = sentCopy;
+    if (status) {
+      status.textContent = isEn
+        ? "This gift is not available for purchase yet."
+        : "هذه الهدية غير متاحة للشراء بعد.";
+    }
   });
 
   if (document.querySelector('meta[name="seham-api-base"]')) loadGiftCatalog();
   setStep(1);
+  if (new URLSearchParams(location.search).get("gift") === "open") openFrom(null);
 })();

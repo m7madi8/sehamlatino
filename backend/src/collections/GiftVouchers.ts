@@ -156,6 +156,23 @@ export const GiftVouchers: CollectionConfig = {
     { name: 'senderName', type: 'text', admin: { readOnly: true } },
     { name: 'senderEmail', type: 'email', admin: { readOnly: true } },
     {
+      name: 'senderPhoneE164',
+      type: 'text',
+      admin: { readOnly: true, description: 'Sender phone supplied on the gift form (E.164).' },
+    },
+    {
+      name: 'deliveryChannel',
+      type: 'select',
+      options: [
+        { label: 'Email', value: 'email' },
+        { label: 'WhatsApp', value: 'whatsapp' },
+      ],
+      admin: {
+        readOnly: true,
+        description: 'Exclusive recipient channel. Empty on gifts issued before channel selection.',
+      },
+    },
+    {
       name: 'recipientWhatsappE164',
       type: 'text',
       index: true,
@@ -209,6 +226,24 @@ export const GiftVouchers: CollectionConfig = {
       name: 'whatsappError',
       type: 'text',
       admin: { readOnly: true, description: 'Sanitised provider failure reason (no secrets).' },
+    },
+    {
+      name: 'whatsappAttemptCount',
+      type: 'number',
+      defaultValue: 0,
+      admin: { readOnly: true, description: 'Failed WhatsApp send attempts. A sent gift is not incremented.' },
+    },
+    {
+      name: 'whatsappNextAttemptAt',
+      type: 'date',
+      admin: { readOnly: true, description: 'When the notification worker may retry a failed WhatsApp send.' },
+    },
+    {
+      name: 'whatsappIdempotencyKey',
+      type: 'text',
+      unique: true,
+      index: true,
+      admin: { readOnly: true, description: 'Stable per voucher. Prevents a second send after success.' },
     },
     {
       name: 'journeyNote',

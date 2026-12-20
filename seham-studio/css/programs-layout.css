@@ -1,0 +1,245 @@
+/* In-person, online, couples — layout & rhythm only (base typography unchanged) */
+
+main.sl-programs {
+  --prog-band-y: clamp(28px, 4vw, 40px);
+}
+
+/* —— Coaching bands (online + couples) —— */
+.page-coaching main.sl-programs .coach-band,
+.page-classes main.sl-programs .coach-band {
+  position: relative;
+  padding: var(--prog-band-y) 0;
+  border-top-color: color-mix(in srgb, var(--sl-line, #e5d8cf) 88%, transparent);
+}
+
+.page-coaching main.sl-programs .coach-path {
+  padding: clamp(24px, 3.5vw, 36px) 0 clamp(16px, 2.5vw, 24px);
+}
+
+.page-coaching main.sl-programs .sl-section-index {
+  position: absolute;
+  top: 0.35rem;
+  inset-inline-end: 0;
+  margin: 0;
+  opacity: 0.65;
+}
+
+.page-coaching main.sl-programs .coach-band h2 {
+  margin: 0 0 0.85rem;
+  max-width: none;
+}
+
+.page-coaching main.sl-programs .coach-what__head {
+  max-width: none;
+  padding-top: 0.25rem;
+}
+
+.page-coaching main.sl-programs .coach-prose {
+  max-width: 52rem;
+}
+
+.page-coaching main.sl-programs .coach-prose p {
+  margin: 0 0 0.75rem;
+}
+
+.page-coaching main.sl-programs .coach-what__rows {
+  margin-top: 1.1rem;
+}
+
+.page-coaching main.sl-programs .coach-what__row {
+  padding-block: 0.9rem 1rem;
+  column-gap: 1.25rem;
+}
+
+.page-coaching main.sl-programs .coach-offer__body {
+  gap: 0.65rem;
+}
+
+.page-coaching main.sl-programs .coach-hero__actions[style],
+.page-coaching main.sl-programs .coach-hero__actions {
+  margin-top: 1rem !important;
+}
+
+@media (min-width: 720px) {
+  .page-coaching main.sl-programs #packages-women .coach-what__rows {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    align-items: start;
+  }
+
+  .page-coaching main.sl-programs #packages-women .coach-what__row {
+    grid-template-columns: 1fr;
+    padding: 16px 18px;
+    border: 1px solid color-mix(in srgb, var(--sl-wine, #6b1a32) 14%, transparent);
+    border-radius: 18px;
+    background: linear-gradient(168deg, #fdf9f5 0%, #f8f2eb 100%);
+    border-bottom: 1px solid color-mix(in srgb, var(--sl-wine, #6b1a32) 14%, transparent);
+  }
+}
+
+/* Couples: empty title-only band */
+.page-coaching main.sl-programs #couples {
+  display: none;
+}
+
+/* Couples / tall packs — full content visible, stacked rows (no inner scroll) */
+.page-coaching main.sl-programs .coach-what__rows--cards .coach-what__row {
+  border-radius: 18px;
+  padding: 14px 16px 16px;
+  margin-bottom: 10px;
+  border: 1px solid color-mix(in srgb, var(--sl-wine, #6b1a32) 12%, transparent);
+  background: linear-gradient(168deg, #fdf9f5 0%, #f8f2eb 100%);
+}
+
+.page-coaching main.sl-programs .coach-what__rows--cards .coach-what__row:last-child {
+  margin-bottom: 0;
+}
+
+.page-coaching main.sl-programs .coach-what__rows--cards .coach-what__row h3 {
+  padding-bottom: 0.4rem;
+  margin-bottom: 0.35rem;
+  border-bottom: 1px solid color-mix(in srgb, var(--sl-wine) 12%, transparent);
+}
+
+@media (min-width: 720px) {
+  .page-coaching main.sl-programs #couples-private > .coach-prose {
+    columns: 2;
+    column-gap: 1.75rem;
+  }
+
+  .page-coaching main.sl-programs #couples-private > .coach-prose p {
+    break-inside: avoid;
+  }
+}
+
+@media (min-width: 768px) {
+  .page-coaching main.sl-programs .coach-sessions-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.35rem 1.5rem;
+  }
+
+  .page-coaching main.sl-programs #visit .coach-steps {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px 14px;
+  }
+
+  .page-coaching main.sl-programs #visit .coach-steps li {
+    margin: 0;
+    padding: 12px 14px;
+    border-radius: 16px;
+    background: #faf6f2;
+    border: 1px solid color-mix(in srgb, var(--sl-wine) 10%, transparent);
+  }
+}
+
+.page-coaching main.sl-programs .coach-form-section {
+  padding: var(--prog-band-y) 0 clamp(40px, 6vw, 56px);
+}
+
+.page-coaching main.sl-programs .sl-coaching-nav {
+  padding-block: 0.5rem 0.65rem;
+}
+
+.page-coaching main.sl-programs details {
+  margin-bottom: 0.35rem;
+}
+
+/* —— Lady Style in-person (lsp) —— */
+.page-classes main.sl-programs .lsp-hero {
+  margin-top: clamp(68px, 9vh, 90px);
+  padding: clamp(22px, 3vw, 36px) clamp(22px, 3.5vw, 44px) clamp(18px, 2.5vw, 28px);
+}
+
+.page-classes main.sl-programs .lsp-back {
+  margin-bottom: clamp(0.75rem, 2vw, 1.25rem);
+}
+
+.page-classes main.sl-programs .lsp-path {
+  padding: clamp(20px, 3vw, 32px) 0 clamp(24px, 4vw, 36px);
+}
+
+.page-classes main.sl-programs .lsp-path__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.35rem 0.75rem;
+  margin-bottom: clamp(12px, 2vw, 18px);
+}
+
+.page-classes main.sl-programs .lsp-offer {
+  padding: clamp(18px, 2.5vw, 24px) 0;
+}
+
+.page-classes main.sl-programs .lsp-offer h3 {
+  margin-bottom: 10px;
+}
+
+.page-classes main.sl-programs .lsp-offer p {
+  margin: 0 0 0.75rem;
+}
+
+.page-classes main.sl-programs .lsp-facts {
+  margin: 14px 0 16px;
+}
+
+.page-classes main.sl-programs .lsp-prices {
+  margin: 6px 0 14px;
+  gap: 6px;
+}
+
+.page-classes main.sl-programs .lsp-price {
+  padding: 12px 0;
+}
+
+.page-classes main.sl-programs .lsp-note {
+  margin: 10px 0 14px;
+  padding: 14px 16px;
+}
+
+.page-classes main.sl-programs .lsp-actions {
+  margin-top: 4px;
+}
+
+@media (min-width: 720px) {
+  .page-classes main.sl-programs .lsp-fit {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 1.25rem;
+    row-gap: 0.15rem;
+  }
+
+  .page-classes main.sl-programs .lsp-policy ol {
+    columns: 2;
+    column-gap: 1.75rem;
+  }
+
+  .page-classes main.sl-programs .lsp-policy ol li {
+    break-inside: avoid;
+  }
+
+  .page-classes main.sl-programs .lsp-shell:has(.lsp-offer + .lsp-offer) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 0 clamp(20px, 3vw, 36px);
+    align-items: start;
+  }
+
+  .page-classes main.sl-programs .lsp-shell:has(.lsp-offer + .lsp-offer) .lsp-path__head {
+    grid-column: 1 / -1;
+  }
+
+  .page-classes main.sl-programs .lsp-shell:has(.lsp-offer + .lsp-offer) .lsp-offer {
+    border-top: 0;
+    padding-top: 8px;
+    border-inline-start: 1px solid var(--lsp-line, #e5d8cf);
+    padding-inline-start: clamp(16px, 2vw, 24px);
+  }
+
+  .page-classes main.sl-programs .lsp-shell:has(.lsp-offer + .lsp-offer) .lsp-offer:first-of-type {
+    border-inline-start: 0;
+    padding-inline-start: 0;
+  }
+}

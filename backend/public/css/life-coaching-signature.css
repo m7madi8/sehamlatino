@@ -1,0 +1,441 @@
+/* Life Coaching signature band. Scoped to .slc.
+   Visual source: seham-life-coaching-signature.html */
+
+.slc {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100svh;
+  height: 100vh;
+  height: 100svh;
+  max-height: 100vh;
+  max-height: 100svh;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  padding: 80px 9% 28px;
+  background: transparent;
+  color: #5a1428;
+}
+
+.closing-canvas .slc {
+  background: transparent;
+}
+
+.slc *,
+.slc *::before,
+.slc *::after {
+  box-sizing: border-box;
+}
+
+.slc p {
+  max-width: none;
+}
+
+.slc-portrait {
+  position: absolute;
+  left: 0;
+  right: auto;
+  top: 0;
+  bottom: 0;
+  width: 64%;
+  z-index: 0;
+  margin: 0;
+  pointer-events: none;
+}
+
+.slc[dir="ltr"] .slc-portrait {
+  left: 0;
+  right: auto;
+}
+
+.slc-portrait img {
+  display: block;
+  position: absolute;
+  top: 0;
+  left: auto;
+  right: 2%;
+  width: auto;
+  max-width: none;
+  height: 100%;
+  object-fit: contain;
+  object-position: 28% 42%;
+  transform: none;
+  mask-image:
+    linear-gradient(to right, transparent 0%, #000 22%, #000 78%, transparent 100%),
+    linear-gradient(to bottom, transparent 0%, #000 18%, #000 82%, transparent 100%);
+  -webkit-mask-image:
+    linear-gradient(to right, transparent 0%, #000 22%, #000 78%, transparent 100%),
+    linear-gradient(to bottom, transparent 0%, #000 18%, #000 82%, transparent 100%);
+  mask-composite: intersect;
+  -webkit-mask-composite: source-in;
+}
+
+.slc-copy {
+  grid-column: 1;
+  max-width: 520px;
+  width: 100%;
+  justify-self: center;
+  text-align: start;
+  padding: 0;
+  position: relative;
+  z-index: 1;
+}
+
+.slc[dir="ltr"] .slc-copy {
+  grid-column: 2;
+}
+
+.slc-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0;
+  font-family: var(--body-ar, Tajawal, Arial, sans-serif);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: #81603d;
+}
+
+.slc[dir="rtl"] .slc-eyebrow {
+  font-family: var(--arabic-headline, "Artistic Ruqaa", "Aref Ruqaa", serif);
+  font-weight: 400;
+  font-size: clamp(28px, 2.5vw, 42px);
+  line-height: 1.2;
+  color: #5a1428;
+}
+
+.slc[dir="ltr"] .slc-eyebrow {
+  font-family: var(--english-display, Jost, Arial, sans-serif);
+  font-weight: 400;
+  letter-spacing: 0.04em;
+}
+
+.slc-latin {
+  direction: ltr;
+  text-align: end;
+  margin: 8px 0 14px;
+  font-family: var(--body-en, "Cormorant Garamond", Georgia, serif);
+  font-weight: 400;
+  font-size: clamp(12px, 1.05vw, 15px);
+  line-height: 1.35;
+  letter-spacing: 3px;
+  color: #94734c;
+}
+
+.slc[dir="ltr"] .slc-latin {
+  text-align: start;
+}
+
+.slc h2 {
+  margin: 0 0 16px;
+  max-width: none;
+  font-family: var(--arabic-headline, "Artistic Ruqaa", "Aref Ruqaa", serif);
+  font-weight: 400;
+  font-size: clamp(42px, 4.2vw, 68px);
+  line-height: 1.22;
+  letter-spacing: 0;
+  text-transform: none;
+  color: #5a1428;
+}
+
+.slc h2 em {
+  display: block;
+  font-style: normal;
+  color: #9a7048;
+  font-size: 0.87em;
+}
+
+.slc[dir="rtl"] h2 {
+  line-height: 1.48;
+}
+
+.slc[dir="rtl"] h2 em {
+  margin-top: 0.28em;
+  line-height: 1.42;
+}
+
+.slc[dir="ltr"] h2 {
+  font-family: var(--english-display, Jost, Arial, sans-serif);
+  font-weight: 300;
+  font-size: clamp(34px, 3.4vw, 54px);
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  text-transform: none;
+}
+
+.slc-lead {
+  margin: 0 0 18px;
+  max-width: 430px;
+  font-family: var(--body-ar, Tajawal, Arial, sans-serif);
+  font-weight: 400;
+  font-size: clamp(16px, 1.25vw, 19px);
+  line-height: 1.7;
+  color: #65434a;
+}
+
+.slc[dir="ltr"] .slc-lead,
+.slc[dir="ltr"] .slc-details,
+.slc[dir="ltr"] .slc-cta {
+  font-family: var(--body-en, "Cormorant Garamond", Georgia, serif);
+}
+
+.slc[dir="ltr"] .slc-cta {
+  font-family: var(--english-display, Jost, Arial, sans-serif);
+  font-weight: 400;
+}
+
+.slc-details {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  max-width: 420px;
+  margin: 0 0 0;
+  border-top: 1px solid #c9a46c70;
+  padding: 12px 0 18px;
+  font-family: var(--body-ar, Tajawal, Arial, sans-serif);
+  color: #5a1428;
+}
+
+.slc-number {
+  font-family: var(--sl-numeral-font, "Autour One", "Jost", "Helvetica Neue", Arial, sans-serif);
+  font-weight: 400;
+  font-synthesis: none;
+  font-size: clamp(56px, 6.4vh, 72px);
+  line-height: 0.8;
+  letter-spacing: -4px;
+  color: #9f7d4a;
+}
+
+.slc-details strong {
+  display: block;
+  font-size: 17px;
+  font-weight: 500;
+}
+
+.slc[dir="ltr"] .slc-details strong {
+  font-weight: 500;
+  font-size: 22px;
+  line-height: 1.1;
+}
+
+.slc-details small {
+  display: block;
+  margin-top: 5px;
+  color: #765c4c;
+  font-size: clamp(15px, 1.2vw, 18px);
+  line-height: 1.35;
+}
+
+.slc-free {
+  margin-inline-start: auto;
+  padding-inline-start: 18px;
+  border-inline-start: 1px solid #c9a46c70;
+  font-size: clamp(16px, 1.35vw, 20px);
+  font-weight: 500;
+  line-height: 1.35;
+  color: #795a3c;
+}
+
+.slc-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 24px;
+  border: 0;
+  border-radius: 40px;
+  background: #5a1428;
+  color: #f4eee4;
+  padding: 13px 24px;
+  text-decoration: none;
+  font-family: var(--body-ar, Tajawal, Arial, sans-serif);
+  font-weight: 500;
+  font-size: 15px;
+  line-height: 1.4;
+  transition: background 0.2s;
+}
+
+.slc-cta span {
+  color: #e4cfa6;
+}
+
+.slc-cta:hover {
+  background: #2c000e;
+}
+
+.slc-cta:focus-visible {
+  outline: 2px solid #a98754;
+  outline-offset: 4px;
+}
+
+.slc-sign {
+  position: absolute;
+  bottom: 6%;
+  right: 9%;
+  z-index: 1;
+  font-family: var(--body-en, "Cormorant Garamond", Georgia, serif);
+  font-style: normal;
+  font-weight: 400;
+  font-size: 19px;
+  letter-spacing: 1px;
+  color: #93734d;
+  direction: ltr;
+  pointer-events: none;
+}
+
+.slc-sign::after {
+  content: "";
+  display: inline-block;
+  vertical-align: middle;
+  width: 44px;
+  height: 1px;
+  background: #c9a46c;
+  margin-left: 12px;
+}
+
+@media (max-width: 1100px) and (min-width: 761px) {
+  .slc {
+    padding: 72px 6% 24px;
+  }
+
+  .slc h2 {
+    font-size: clamp(36px, 4.8vw, 52px);
+  }
+
+  .slc[dir="ltr"] h2 {
+    font-size: clamp(30px, 3.8vw, 44px);
+  }
+
+  .slc-details {
+    gap: 11px;
+  }
+
+  .slc-free {
+    padding-inline-start: 11px;
+  }
+
+  .slc-number {
+    font-size: 68px;
+  }
+}
+
+@media (max-width: 760px) {
+  .slc,
+  .slc[dir="ltr"] {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-height: 0;
+    height: auto;
+    max-height: none;
+    padding: 0 24px 58px;
+  }
+
+  .slc-portrait,
+  .slc[dir="ltr"] .slc-portrait {
+    position: relative;
+    inset: auto;
+    left: auto;
+    right: auto;
+    width: calc(100% + 48px);
+    height: min(118vw, 620px);
+    flex: none;
+    order: -1;
+    z-index: auto;
+    mask-image: linear-gradient(to bottom, transparent 0%, #000 10%, #000 86%, transparent 100%);
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, #000 10%, #000 86%, transparent 100%);
+  }
+
+  .slc-portrait img,
+  .slc[dir="ltr"] .slc-portrait img {
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    left: 0;
+    right: auto;
+    object-fit: cover;
+    object-position: 22% 18%;
+    mask-image: radial-gradient(ellipse 68% 70% at 40% 38%, #000 0%, #000 52%, rgba(0, 0, 0, 0.7) 74%, transparent 100%);
+    -webkit-mask-image: radial-gradient(ellipse 68% 70% at 40% 38%, #000 0%, #000 52%, rgba(0, 0, 0, 0.7) 74%, transparent 100%);
+  }
+
+  .slc-copy,
+  .slc[dir="ltr"] .slc-copy {
+    grid-column: auto;
+    padding: 0;
+    max-width: 480px;
+    margin-top: -18px;
+  }
+
+  .slc h2,
+  .slc[dir="ltr"] h2 {
+    font-size: clamp(42px, 11vw, 69px);
+    margin-bottom: 18px;
+  }
+
+  .slc[dir="rtl"] .slc-eyebrow {
+    font-size: clamp(32px, 8.4vw, 44px);
+  }
+
+  .slc-latin {
+    margin-bottom: 18px;
+  }
+
+  .slc-lead {
+    margin-bottom: 24px;
+  }
+
+  .slc-sign {
+    display: none;
+  }
+
+  .slc-details {
+    padding-bottom: 24px;
+  }
+
+  .slc-number {
+    font-size: 72px;
+  }
+}
+
+@media (max-width: 390px) {
+  .slc,
+  .slc[dir="ltr"] {
+    padding-inline: 20px;
+  }
+
+  .slc-portrait {
+    width: calc(100% + 40px);
+  }
+
+  .slc h2,
+  .slc[dir="ltr"] h2 {
+    font-size: clamp(36px, 11vw, 48px);
+  }
+
+  .slc-details {
+    gap: 12px;
+    max-width: none;
+  }
+
+  .slc-number {
+    font-size: 58px;
+    letter-spacing: -2px;
+  }
+
+  .slc-free {
+    font-size: 15px;
+  }
+
+  .slc-details small {
+    font-size: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .slc-cta {
+    transition: none;
+  }
+}

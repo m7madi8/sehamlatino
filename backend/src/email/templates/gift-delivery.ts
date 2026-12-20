@@ -15,7 +15,7 @@ export function giftDeliveryTemplate(
   data: GiftDeliveryData,
   allowedOrigins: string[] = [],
 ): { subject: string; html: string; text: string } {
-  const name = data.recipientName?.trim() || (locale === 'ar' ? 'عزيزتي' : 'friend')
+  const name = data.recipientName?.trim() || (locale === 'ar' ? 'أهلاً' : 'friend')
   const sender = data.senderName?.trim()
   const giftUrl = normalizeSafePublicUrl(data.giftUrl, allowedOrigins)
   const message = data.giftMessage?.trim()
@@ -25,7 +25,7 @@ export function giftDeliveryTemplate(
 
   const intro = sender
     ? locale === 'ar'
-      ? `أرسل لكِ <strong>${escapeHtml(sender)}</strong> هدية من سهام لاتينو.`
+      ? `في هدية من سهام لاتينو، من <strong>${escapeHtml(sender)}</strong>.`
       : `<strong>${escapeHtml(sender)}</strong> sent you a gift from Seham Latino.`
     : locale === 'ar'
       ? 'تم تجهيز هديتك.'
@@ -37,21 +37,21 @@ export function giftDeliveryTemplate(
     message ? `<em>“${escapeHtml(message).replace(/\n/g, '<br>')}”</em>` : '',
     giftUrl
       ? locale === 'ar'
-        ? 'افتحي هديتك من الرابط الخاص أدناه — الرابط شخصي، يرجى عدم مشاركته.'
+        ? 'فتح الهدية من الرابط الخاص أدناه — الرابط شخصي، ويُفضَّل عدم مشاركته.'
         : 'Open your gift from the private link below. The link is personal — please don’t share it.'
       : locale === 'ar'
-        ? 'استخدمي رمز الهدية في حسابك لتفعيل التجربة.'
+        ? 'تفعيل التجربة يتم برمز الهدية داخل الحساب.'
         : 'Use your gift code in your account to activate the experience.',
   ].filter(Boolean)
 
   const { html, text } = renderEmailLayout({
     locale,
     subject,
-    heading: locale === 'ar' ? 'لديكِ هدية' : 'You received a gift',
+    heading: locale === 'ar' ? 'هدية بانتظار الفتح' : 'You received a gift',
     preheader: locale === 'ar' ? 'هدية من سهام لاتينو بانتظارك' : 'A Seham Latino gift is waiting for you',
     bodyHtml: paragraph(locale, lines),
     cta: giftUrl
-      ? { label: locale === 'ar' ? 'افتحي هديتك' : 'Open your gift', href: giftUrl }
+      ? { label: locale === 'ar' ? 'فتح الهدية' : 'Open your gift', href: giftUrl }
       : undefined,
   })
 

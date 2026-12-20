@@ -1,0 +1,185 @@
+.page-gift-redeem {
+  min-height: 100dvh;
+  background:
+    radial-gradient(120% 80% at 50% -10%, rgba(140, 73, 96, 0.14), transparent 55%),
+    linear-gradient(180deg, #f7f0e8 0%, #efe4d8 100%);
+  color: #3a2430;
+}
+
+.gr {
+  width: min(28rem, calc(100% - 2rem));
+  margin: 0 auto;
+  padding: 3.5rem 0 4rem;
+}
+
+.gr-eyebrow {
+  margin: 0 0 0.75rem;
+  letter-spacing: 0.22em;
+  font-size: 0.72rem;
+  color: #8c4960;
+}
+
+.gr-title {
+  margin: 0;
+  font-size: clamp(1.7rem, 4vw, 2.15rem);
+  line-height: 1.2;
+  font-weight: 600;
+}
+
+.gr-lead {
+  margin: 0.75rem 0 1.75rem;
+  color: #6a4d58;
+  line-height: 1.65;
+}
+
+.gr-summary {
+  margin: 0 0 1.25rem;
+  padding: 1.15rem 1.2rem 1.25rem;
+  border: 1px solid rgba(140, 73, 96, 0.22);
+  border-radius: 1.1rem;
+  background: rgba(255, 250, 246, 0.88);
+}
+
+.gr-badge {
+  margin: 0 0 0.65rem;
+  color: #8c4960;
+  font-size: 0.92rem;
+}
+
+.gr-package {
+  margin: 0 0 1rem;
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.gr-lines {
+  margin: 0;
+  display: grid;
+  gap: 0.55rem;
+}
+
+.gr-lines > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-size: 0.95rem;
+}
+
+.gr-lines dt {
+  margin: 0;
+  color: #6a4d58;
+}
+
+.gr-lines dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.gr-discount {
+  color: #8c4960;
+}
+
+.gr-total {
+  padding-top: 0.55rem;
+  border-top: 1px solid rgba(140, 73, 96, 0.18);
+  font-weight: 600;
+}
+
+.gr-status {
+  margin-bottom: 1rem;
+}
+
+.gr-form {
+  display: grid;
+  gap: 1rem;
+}
+
+.gr-code-label {
+  display: grid;
+  gap: 0.45rem;
+  font-size: 0.92rem;
+  color: #6a4d58;
+}
+
+.gr-code-label[hidden],
+.gr-summary[hidden],
+.gr-next[hidden],
+.gr-status[hidden] {
+  display: none !important;
+}
+
+.gr-code-label input {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #d7c3c7;
+  border-radius: 0.9rem;
+  background: #fffaf6;
+  color: #3a2430;
+  font: inherit;
+  font-size: 1.05rem;
+  letter-spacing: 0.04em;
+  padding: 0.85rem 1rem;
+}
+
+.gr-code-label input:focus {
+  outline: 2px solid #8c4960;
+  outline-offset: 1px;
+}
+
+.gr-submit {
+  appearance: none;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #6e3145, #8c4960);
+  color: #f7f0e8;
+  font: inherit;
+  font-size: 1rem;
+  padding: 0.95rem 1.25rem;
+  cursor: pointer;
+}
+
+.gr-submit:hover {
+  filter: brightness(1.05);
+}
+
+.gr-foot {
+  margin: 1.75rem 0 0;
+  font-size: 0.92rem;
+  color: #6a4d58;
+}
+
+.gr-foot a {
+  color: #8c4960;
+}
+
+.gr-people {
+  margin: 0 0 0.85rem;
+  color: #8c4960;
+  font-size: 0.92rem;
+}
+
+.gr-next {
+  margin: 0 0 1.25rem;
+  padding: 1.1rem 1.15rem;
+  border-radius: 1.1rem;
+  background: #5c1224;
+  color: #f6efe6;
+}
+
+.gr-next-title {
+  margin: 0 0 0.4rem;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.gr-next p {
+  margin: 0;
+  line-height: 1.7;
+}
+
+.gr-next-link {
+  display: inline-block;
+  margin-top: 0.85rem;
+  color: #f6efe6;
+  text-underline-offset: 4px;
+}

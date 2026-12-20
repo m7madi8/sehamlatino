@@ -25,15 +25,21 @@ export const GIFT_RECIPIENT_NAME_MAX = 80
 export const GIFT_SENDER_NAME_MAX = 80
 export const GIFT_MESSAGE_MAX = 500
 
+export type GiftDeliveryChannel = 'email' | 'whatsapp'
+
 export type GiftCheckoutBody = {
   giftSlug: string
   currency: DisplayCurrency
+  deliveryChannel: GiftDeliveryChannel
+  senderName: string
+  senderEmail: string
+  senderWhatsAppCountryCode: string
+  senderWhatsAppNationalNumber: string
   recipientName: string
-  recipientWhatsAppCountryCode: string
-  recipientWhatsAppNationalNumber: string
+  recipientWhatsAppCountryCode?: string
+  recipientWhatsAppNationalNumber?: string
   recipientEmail?: string
   giftMessage?: string
-  senderName?: string
   checkoutLocale?: 'ar' | 'en'
   idempotencyKey: string
 }
@@ -43,11 +49,13 @@ export type GiftOrderSnapshot = {
   giftSlug: string
   giftProductId: number
   fulfillmentMode: string
+  deliveryChannel: GiftDeliveryChannel
   recipientName: string
-  recipientWhatsappE164: string
+  recipientWhatsappE164: string | null
   recipientEmail: string | null
   senderName: string
   senderEmail: string
+  senderPhoneE164: string
   message: string | null
 }
 
@@ -63,10 +71,13 @@ type GiftPricingSnapshot = {
 }
 
 type ValidatedGiftInput = {
+  deliveryChannel: GiftDeliveryChannel
   recipientName: string
-  recipientWhatsappE164: string
+  recipientWhatsappE164: string | null
   recipientEmail: string | null
   senderName: string
+  senderEmail: string
+  senderPhoneE164: string
   message: string | null
 }
 
@@ -85,34 +96,68 @@ function validationError(message: string): CommerceError {
 }
 
 /** Pure validation of buyer-supplied gift fields (no I/O). */
+function requireEmail(value: unknown, label: string): string {
+  const raw = typeof value === 'string' ? value.trim() : ''
+  if (!raw || raw.length > 254 || !isValidEmail(raw)) {
+    throw validationError(`${label} is required.`)
+  }
+  return normalizeEmail(raw)
+}
+
+function requirePhone(countryCode: unknown, nationalNumber: unknown, label: string): string {
+  const phone = parseWhatsAppPhone(String(countryCode ?? ''), String(nationalNumber ?? ''))
+  if (!phone.ok || !phone.e164) throw validationError(`A valid ${label} phone number is required.`)
+  return phone.e164
+}
+
+/**
+ * Buyer-supplied gift fields. Account profile is never a substitute for the explicit sender fields.
+ * The `student` argument is kept so existing callers compile; it is not read.
+ */
 export function validateGiftCheckoutInput(
   body: Pick<
     GiftCheckoutBody,
+    | 'deliveryChannel'
+    | 'senderName'
+    | 'senderEmail'
+    | 'senderWhatsAppCountryCode'
+    | 'senderWhatsAppNationalNumber'
     | 'recipientName'
     | 'recipientWhatsAppCountryCode'
     | 'recipientWhatsAppNationalNumber'
     | 'recipientEmail'
     | 'giftMessage'
-    | 'senderName'
   >,
-  student: Pick<Student, 'firstName' | 'lastName' | 'email'>,
+  _student?: Pick<Student, 'firstName' | 'lastName' | 'email'>,
 ): ValidatedGiftInput {
+  void _student
+  const channel = body.deliveryChannel
+  if (channel !== 'email' && channel !== 'whatsapp') {
+    throw validationError('Choose email or WhatsApp for delivery.')
+  }
+
+  const senderName = cleanSingleLine(body.senderName, GIFT_SENDER_NAME_MAX)
+  if (!senderName) throw validationError('Sender name is required.')
+  const senderEmail = requireEmail(body.senderEmail, 'Sender email')
+  const senderPhoneE164 = requirePhone(
+    body.senderWhatsAppCountryCode,
+    body.senderWhatsAppNationalNumber,
+    'sender',
+  )
+
   const recipientName = cleanSingleLine(body.recipientName, GIFT_RECIPIENT_NAME_MAX)
   if (!recipientName) throw validationError('Recipient name is required.')
 
-  const phone = parseWhatsAppPhone(
-    String(body.recipientWhatsAppCountryCode ?? ''),
-    String(body.recipientWhatsAppNationalNumber ?? ''),
-  )
-  if (!phone.ok || !phone.e164) throw validationError('A valid recipient WhatsApp number is required.')
-
   let recipientEmail: string | null = null
-  const rawEmail = typeof body.recipientEmail === 'string' ? body.recipientEmail.trim() : ''
-  if (rawEmail) {
-    if (rawEmail.length > 254 || !isValidEmail(rawEmail)) {
-      throw validationError('Recipient email is not valid.')
-    }
-    recipientEmail = normalizeEmail(rawEmail)
+  let recipientWhatsappE164: string | null = null
+  if (channel === 'email') {
+    recipientEmail = requireEmail(body.recipientEmail, 'Recipient email')
+  } else {
+    recipientWhatsappE164 = requirePhone(
+      body.recipientWhatsAppCountryCode,
+      body.recipientWhatsAppNationalNumber,
+      'recipient',
+    )
   }
 
   let message: string | null = null
@@ -124,11 +169,16 @@ export function validateGiftCheckoutInput(
     message = cleaned
   }
 
-  const fallbackSender = [student.firstName, student.lastName].filter(Boolean).join(' ').trim()
-  const senderName =
-    cleanSingleLine(body.senderName, GIFT_SENDER_NAME_MAX) || fallbackSender || student.email
-
-  return { recipientName, recipientWhatsappE164: phone.e164, recipientEmail, senderName, message }
+  return {
+    deliveryChannel: channel,
+    recipientName,
+    recipientWhatsappE164,
+    recipientEmail,
+    senderName,
+    senderEmail,
+    senderPhoneE164,
+    message,
+  }
 }
 
 async function loadGiftProductBySlug(
@@ -209,11 +259,14 @@ function fingerprintGiftRequest(input: GiftCheckoutBody, validated: ValidatedGif
         'gift',
         input.giftSlug.trim().toLowerCase(),
         input.currency,
-        validated.recipientWhatsappE164,
+        validated.deliveryChannel,
+        validated.recipientWhatsappE164 ?? '',
         validated.recipientName,
         validated.recipientEmail ?? '',
         validated.message ?? '',
         validated.senderName,
+        validated.senderEmail,
+        validated.senderPhoneE164,
         input.idempotencyKey.trim(),
       ].join('|'),
     )
@@ -280,11 +333,13 @@ export async function createGiftCheckout(
     giftSlug: product.slug,
     giftProductId: product.id,
     fulfillmentMode: product.fulfillmentMode,
+    deliveryChannel: validated.deliveryChannel,
     recipientName: validated.recipientName,
-    recipientWhatsappE164: validated.recipientWhatsappE164,
+    recipientWhatsappE164: validated.recipientWhatsappE164 ?? '',
     recipientEmail: validated.recipientEmail,
     senderName: validated.senderName,
-    senderEmail: student.email,
+    senderEmail: validated.senderEmail,
+    senderPhoneE164: validated.senderPhoneE164,
     message: validated.message,
   }
 

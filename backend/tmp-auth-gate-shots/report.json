@@ -1,0 +1,461 @@
+[
+  {
+    "locale": "ar",
+    "name": "375",
+    "width": 375,
+    "height": 812,
+    "metrics": {
+      "vw": 375,
+      "vh": 812,
+      "dir": "rtl",
+      "lang": "ar",
+      "overflow": "auto",
+      "display": "flex",
+      "grid": "minmax(0px, 1.08fr) minmax(340px, 0.92fr)",
+      "scrollNeeded": false,
+      "hScroll": false,
+      "scene": {
+        "w": 365,
+        "h": 812,
+        "t": 0,
+        "l": 0
+      },
+      "photo": {
+        "w": 365,
+        "h": 200,
+        "t": 0,
+        "l": 0
+      },
+      "panel": {
+        "w": 365,
+        "h": 612,
+        "t": 200,
+        "l": 0
+      },
+      "title": {
+        "w": 333,
+        "h": 33,
+        "t": 411,
+        "l": 16
+      },
+      "google": {
+        "w": 333,
+        "h": 52,
+        "t": 538,
+        "l": 16
+      },
+      "titleText": "خطوتك الأولى تبدأ هنا",
+      "googleText": "المتابعة مع Google",
+      "hasInner": true,
+      "statusInActions": true
+    }
+  },
+  {
+    "locale": "ar",
+    "name": "390",
+    "width": 390,
+    "height": 844,
+    "metrics": {
+      "vw": 390,
+      "vh": 844,
+      "dir": "rtl",
+      "lang": "ar",
+      "overflow": "auto",
+      "display": "flex",
+      "grid": "minmax(0px, 1.08fr) minmax(340px, 0.92fr)",
+      "scrollNeeded": false,
+      "hScroll": false,
+      "scene": {
+        "w": 380,
+        "h": 844,
+        "t": 0,
+        "l": 0
+      },
+      "photo": {
+        "w": 380,
+        "h": 200,
+        "t": 0,
+        "l": 0
+      },
+      "panel": {
+        "w": 380,
+        "h": 644,
+        "t": 200,
+        "l": 0
+      },
+      "title": {
+        "w": 337,
+        "h": 38,
+        "t": 425,
+        "l": 21
+      },
+      "google": {
+        "w": 337,
+        "h": 52,
+        "t": 556,
+        "l": 21
+      },
+      "titleText": "خطوتك الأولى تبدأ هنا",
+      "googleText": "المتابعة مع Google",
+      "hasInner": true,
+      "statusInActions": true
+    }
+  },
+  {
+    "locale": "ar",
+    "name": "768",
+    "width": 768,
+    "height": 1024,
+    "metrics": {
+      "vw": 768,
+      "vh": 1024,
+      "dir": "rtl",
+      "lang": "ar",
+      "overflow": "auto",
+      "display": "flex",
+      "grid": "minmax(0px, 1.08fr) minmax(340px, 0.92fr)",
+      "scrollNeeded": false,
+      "hScroll": false,
+      "scene": {
+        "w": 758,
+        "h": 1024,
+        "t": 0,
+        "l": 0
+      },
+      "photo": {
+        "w": 758,
+        "h": 200,
+        "t": 0,
+        "l": 0
+      },
+      "panel": {
+        "w": 758,
+        "h": 824,
+        "t": 200,
+        "l": 0
+      },
+      "title": {
+        "w": 440,
+        "h": 46,
+        "t": 510,
+        "l": 159
+      },
+      "google": {
+        "w": 440,
+        "h": 52,
+        "t": 650,
+        "l": 159
+      },
+      "titleText": "خطوتك الأولى تبدأ هنا",
+      "googleText": "المتابعة مع Google",
+      "hasInner": true,
+      "statusInActions": true
+    }
+  },
+  {
+    "locale": "ar",
+    "name": "1024",
+    "width": 1024,
+    "height": 768,
+    "metrics": {
+      "vw": 1024,
+      "vh": 768,
+      "dir": "rtl",
+      "lang": "ar",
+      "overflow": "hidden",
+      "display": "grid",
+      "grid": "507px 507px",
+      "scrollNeeded": false,
+      "hScroll": false,
+      "scene": {
+        "w": 1014,
+        "h": 768,
+        "t": 0,
+        "l": 0
+      },
+      "photo": {
+        "w": 487,
+        "h": 714,
+        "t": 27,
+        "l": 20
+      },
+      "panel": {
+        "w": 507,
+        "h": 768,
+        "t": 0,
+        "l": 507
+      },
+      "title": {
+        "w": 420,
+        "h": 44,
+        "t": 281,
+        "l": 551
+      },
+      "google": {
+        "w": 420,
+        "h": 54,
+        "t": 422,
+        "l": 551
+      },
+      "titleText": "خطوتك الأولى تبدأ هنا",
+      "googleText": "المتابعة مع Google",
+      "hasInner": true,
+      "statusInActions": true
+    }
+  },
+  {
+    "locale": "ar",
+    "name": "1280",
+    "width": 1280,
+    "height": 800,
+    "metrics": {
+      "vw": 1280,
+      "vh": 800,
+      "dir": "rtl",
+      "lang": "ar",
+      "overflow": "hidden",
+      "display": "grid",
+      "grid": "730.25px 539.75px",
+      "scrollNeeded": false,
+      "hScroll": false,
+      "scene": {
+        "w": 1270,
+        "h": 800,
+        "t": 0,
+        "l": 0
+      },
+      "photo": {
+        "w": 692,
+        "h": 744,
+        "t": 28,
+        "l": 38
+      },
+      "panel": {
+        "w": 540,
+        "h": 800,
+        "t": 0,
+        "l": 730
+      },
+      "title": {
+        "w": 431,
+        "h": 57,
+        "t": 297,
+        "l": 769
+      },
+      "google": {
+        "w": 431,
+        "h": 54,
+        "t": 461,
+        "l": 769
+      },
+      "titleText": "خطوتك الأولى تبدأ هنا",
+      "googleText": "المتابعة مع Google",
+      "hasInner": true,
+      "statusInActions": true
+    }
+  },
+  {
+    "locale": "ar",
+    "name": "1440",
+    "width": 1440,
+    "height": 900,
+    "metrics": {
+      "vw": 1440,
+      "vh": 900,
+      "dir": "rtl",
+      "lang": "ar",
+      "overflow": "hidden",
+      "display": "grid",
+      "grid": "822.25px 607.75px",
+      "scrollNeeded": false,
+      "hScroll": false,
+      "scene": {
+        "w": 1430,
+        "h": 900,
+        "t": 0,
+        "l": 0
+      },
+      "photo": {
+        "w": 779,
+        "h": 837,
+        "t": 31,
+        "l": 43
+      },
+      "panel": {
+        "w": 608,
+        "h": 900,
+        "t": 0,
+        "l": 822
+      },
+      "title": {
+        "w": 440,
+        "h": 57,
+        "t": 348,
+        "l": 888
+      },
+      "google": {
+        "w": 440,
+        "h": 54,
+        "t": 512,
+        "l": 888
+      },
+      "titleText": "خطوتك الأولى تبدأ هنا",
+      "googleText": "المتابعة مع Google",
+      "hasInner": true,
+      "statusInActions": true
+    }
+  },
+  {
+    "locale": "ar",
+    "name": "1920",
+    "width": 1920,
+    "height": 1080,
+    "metrics": {
+      "vw": 1920,
+      "vh": 1080,
+      "dir": "rtl",
+      "lang": "ar",
+      "overflow": "hidden",
+      "display": "grid",
+      "grid": "1146px 764px",
+      "scrollNeeded": false,
+      "hScroll": false,
+      "scene": {
+        "w": 1910,
+        "h": 1080,
+        "t": 0,
+        "l": 0
+      },
+      "photo": {
+        "w": 1098,
+        "h": 1004,
+        "t": 38,
+        "l": 48
+      },
+      "panel": {
+        "w": 764,
+        "h": 1080,
+        "t": 0,
+        "l": 1146
+      },
+      "title": {
+        "w": 440,
+        "h": 57,
+        "t": 439,
+        "l": 1292
+      },
+      "google": {
+        "w": 440,
+        "h": 54,
+        "t": 604,
+        "l": 1292
+      },
+      "titleText": "خطوتك الأولى تبدأ هنا",
+      "googleText": "المتابعة مع Google",
+      "hasInner": true,
+      "statusInActions": true
+    }
+  },
+  {
+    "locale": "en",
+    "name": "1440",
+    "width": 1440,
+    "height": 900,
+    "metrics": {
+      "vw": 1440,
+      "vh": 900,
+      "dir": "ltr",
+      "lang": "en",
+      "overflow": "hidden",
+      "display": "grid",
+      "grid": "822.25px 607.75px",
+      "scrollNeeded": false,
+      "hScroll": false,
+      "scene": {
+        "w": 1430,
+        "h": 900,
+        "t": 0,
+        "l": 0
+      },
+      "photo": {
+        "w": 779,
+        "h": 837,
+        "t": 31,
+        "l": 43
+      },
+      "panel": {
+        "w": 608,
+        "h": 900,
+        "t": 0,
+        "l": 822
+      },
+      "title": {
+        "w": 440,
+        "h": 98,
+        "t": 330,
+        "l": 888
+      },
+      "google": {
+        "w": 440,
+        "h": 54,
+        "t": 533,
+        "l": 888
+      },
+      "titleText": "Your first step starts here",
+      "googleText": "Continue with Google",
+      "hasInner": true,
+      "statusInActions": true
+    }
+  },
+  {
+    "locale": "en",
+    "name": "390",
+    "width": 390,
+    "height": 844,
+    "metrics": {
+      "vw": 390,
+      "vh": 844,
+      "dir": "ltr",
+      "lang": "en",
+      "overflow": "auto",
+      "display": "flex",
+      "grid": "minmax(0px, 1.08fr) minmax(340px, 0.92fr)",
+      "scrollNeeded": false,
+      "hScroll": false,
+      "scene": {
+        "w": 380,
+        "h": 844,
+        "t": 0,
+        "l": 0
+      },
+      "photo": {
+        "w": 380,
+        "h": 200,
+        "t": 0,
+        "l": 0
+      },
+      "panel": {
+        "w": 380,
+        "h": 644,
+        "t": 200,
+        "l": 0
+      },
+      "title": {
+        "w": 337,
+        "h": 64,
+        "t": 410,
+        "l": 21
+      },
+      "google": {
+        "w": 337,
+        "h": 52,
+        "t": 570,
+        "l": 21
+      },
+      "titleText": "Your first step starts here",
+      "googleText": "Continue with Google",
+      "hasInner": true,
+      "statusInActions": true
+    }
+  }
+]

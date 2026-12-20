@@ -20,7 +20,7 @@ export function privateLessonApprovedTemplate(
   data: PrivateLessonApprovedData,
   allowedOrigins: string[],
 ): { subject: string; html: string; text: string } {
-  const name = data.fullName?.trim() || (locale === 'ar' ? 'عزيزتي' : 'there')
+  const name = data.fullName?.trim() || (locale === 'ar' ? 'أهلاً' : 'there')
   const offering = escapeHtml(data.offeringTitle || (locale === 'ar' ? 'الدرس الخاص' : 'your private lesson'))
   const ref = data.requestReference ? escapeHtml(data.requestReference) : ''
   const sessions =
@@ -56,7 +56,7 @@ export function privateLessonApprovedTemplate(
     paymentUrl
       ? ''
       : locale === 'ar'
-        ? 'رابط الدفع الآمن سيُرسل إليكِ عند تفعيله — لا حاجة لأي إجراء إضافي الآن.'
+        ? 'رابط الدفع الآمن يوصل عند التفعيل — لا حاجة لأي إجراء إضافي الآن.'
         : 'A secure payment link will be sent when it becomes available — no action is needed right now.'
 
   const bodyHtml = paragraph(locale, [

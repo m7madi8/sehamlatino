@@ -7,9 +7,6 @@
       "permanent": true
     }
   ],
-  "rewrites": [
-    { "source": "/(.*)", "destination": "/seham-studio/$1" }
-  ],
   "headers": [
     {
       "source": "/(.*)\\.css",

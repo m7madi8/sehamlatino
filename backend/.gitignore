@@ -53,3 +53,7 @@ node_modules/
 /playwright-report/
 /blob-report/
 /playwright/.cache/
+
+# Local source masters (too large for GitHub)
+public/assets/video/*.source.mp4
+

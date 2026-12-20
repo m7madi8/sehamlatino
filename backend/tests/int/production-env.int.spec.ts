@@ -21,6 +21,7 @@ function baseEnv(overrides: Partial<AcademyEnv> = {}): AcademyEnv {
     EMAIL_REPLY_TO: 'seham@sehamlatino.co',
     NOTIFICATION_WORKER_BATCH_SIZE: 10,
     NOTIFICATION_MAX_ATTEMPTS: 8,
+    WHATSAPP_GIFT_TEMPLATE_INCLUDES_MESSAGE: false,
     ...overrides,
   }
 }

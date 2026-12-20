@@ -30,10 +30,10 @@ const MENU_SVG = {
 
 export const STUDIO_CHROME: Record<StudioLocale, StudioChromeCopy> = {
   ar: {
-    skip: 'انتقلي للمحتوى',
+    skip: 'إلى المحتوى',
     brandAria: 'سهام لاتينو — الرئيسية',
     library: 'مكتبتي',
-    registerCta: 'سجلي الآن',
+    registerCta: 'التسجيل',
     menuOpen: 'فتح القائمة',
     menuClose: 'إغلاق القائمة',
     menuAria: 'القائمة الرئيسية',
@@ -55,14 +55,14 @@ export const STUDIO_CHROME: Record<StudioLocale, StudioChromeCopy> = {
       { href: 'membership.html', label: 'العضوية', membership: true },
       { href: 'about.html', label: 'قصتي' },
     ],
-    menuCta: 'سجلي الآن',
+    menuCta: 'التسجيل',
     instagramAria: 'إنستغرام',
     emailAria: 'البريد الإلكتروني',
-    footerHeadline: ['اكتشفي نفسك', 'من خلال الرقص'],
+    footerHeadline: ['اكتشاف الذات', 'من خلال الرقص'],
     footerColumns: [
-      { title: 'تعلّمي', links: [{ href: 'online-course.html', label: 'باتشاتا ليدي ستايل' }, { href: 'courses.html', label: 'الأكاديمية' }] },
+      { title: 'التعلّم', links: [{ href: 'online-course.html', label: 'باتشاتا ليدي ستايل' }, { href: 'courses.html', label: 'الأكاديمية' }] },
       { title: 'الأكاديمية', links: [{ href: 'library.html', label: 'مكتبتي' }, { href: 'membership.html', label: 'العضوية' }] },
-      { title: 'نحن هنا', links: [{ href: 'contact.html', label: 'تواصلي' }, { href: 'faq.html', label: 'الأسئلة الشائعة' }, { href: 'videos.html', label: 'فيديوهات' }] },
+      { title: 'نحن هنا', links: [{ href: 'contact.html', label: 'للتواصل' }, { href: 'faq.html', label: 'الأسئلة الشائعة' }, { href: 'videos.html', label: 'فيديوهات' }] },
     ],
     footerLegal: { privacy: 'الخصوصية', accessibility: 'إمكانية الوصول', cookies: 'ملفات الارتباط' },
     footerMotto: 'DANCE · LOVE · GROW',

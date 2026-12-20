@@ -6,13 +6,11 @@
       { slug: "lady-style-single", title: "درس ليدي ستايل — درس واحد", sessionCount: 1 },
       { slug: "lady-style-pack-5", title: "رزمة 5 دروس — ليدي ستايل", sessionCount: 5 },
       { slug: "lady-style-pack-10", title: "رزمة 10 دروس — ليدي ستايل", sessionCount: 10 },
-      { slug: "friends-workshop", title: "ورشة لصديقتين", sessionCount: 1 },
     ],
     en: [
       { slug: "lady-style-single", title: "Lady Style — single lesson", sessionCount: 1 },
       { slug: "lady-style-pack-5", title: "Lady Style — 5-lesson package", sessionCount: 5 },
       { slug: "lady-style-pack-10", title: "Lady Style — 10-lesson package", sessionCount: 10 },
-      { slug: "friends-workshop", title: "Workshop for two friends", sessionCount: 1 },
     ],
   };
 

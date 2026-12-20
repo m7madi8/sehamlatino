@@ -15,6 +15,28 @@ import { enqueueNotification } from '@/services/transactional-email'
 
 type NotificationLocale = 'ar' | 'en'
 
+/** Automatic WhatsApp retries stop after this many failed sends. A sent message is never retried. */
+export const GIFT_WHATSAPP_MAX_ATTEMPTS = 5
+
+/** Delay before the next attempt. `completedFailures` is how many failures are already recorded. */
+export function whatsappRetryDelayMs(completedFailures: number): number {
+  const step = Math.min(Math.max(completedFailures, 0), 6)
+  return 60_000 * 2 ** step
+}
+
+export function whatsappRetryIsDue(input: {
+  status: string | null | undefined
+  attemptCount: number | null | undefined
+  nextAttemptAt: string | null | undefined
+  now?: number
+}): boolean {
+  if (input.status !== 'failed') return false
+  if ((input.attemptCount ?? 0) >= GIFT_WHATSAPP_MAX_ATTEMPTS) return false
+  if (!input.nextAttemptAt) return false
+  const due = Date.parse(input.nextAttemptAt)
+  return Number.isFinite(due) && due <= (input.now ?? Date.now())
+}
+
 type OrderCustomerSnapshot = {
   email?: string
   firstName?: string
@@ -47,6 +69,7 @@ async function claimWhatsAppSlot(voucherId: number, allowRetry: boolean): Promis
     `UPDATE gift_vouchers
      SET whatsapp_status = 'queued'::enum_gift_vouchers_whatsapp_status,
          whatsapp_error = NULL,
+         whatsapp_idempotency_key = COALESCE(whatsapp_idempotency_key, 'gift-wa:' || id::text),
          updated_at = now()
      WHERE id = $1
        AND status = 'issued'::enum_gift_vouchers_status
@@ -66,6 +89,31 @@ async function claimWhatsAppSlot(voucherId: number, allowRetry: boolean): Promis
   return (res.rowCount ?? 0) > 0
 }
 
+async function recordWhatsAppOutcome(
+  payload: Payload,
+  voucher: GiftVoucher,
+  data: {
+    whatsappStatus: GiftWhatsAppStatus
+    whatsappMessageId?: string | null
+    whatsappSentAt?: string | null
+    whatsappError?: string | null
+  },
+): Promise<void> {
+  const failed = data.whatsappStatus === 'failed'
+  const attempts = failed
+    ? Number(voucher.whatsappAttemptCount ?? 0) + 1
+    : Number(voucher.whatsappAttemptCount ?? 0)
+  const scheduleRetry = failed && attempts < GIFT_WHATSAPP_MAX_ATTEMPTS
+  await setWhatsAppStatus(payload, voucher.id, {
+    ...data,
+    whatsappError: data.whatsappError ? data.whatsappError.slice(0, 300) : data.whatsappError,
+    whatsappAttemptCount: attempts,
+    whatsappNextAttemptAt: scheduleRetry
+      ? new Date(Date.now() + whatsappRetryDelayMs(attempts - 1)).toISOString()
+      : null,
+  })
+}
+
 async function setWhatsAppStatus(
   payload: Payload,
   voucherId: number,
@@ -74,6 +122,8 @@ async function setWhatsAppStatus(
     whatsappMessageId?: string | null
     whatsappSentAt?: string | null
     whatsappError?: string | null
+    whatsappAttemptCount?: number
+    whatsappNextAttemptAt?: string | null
   },
 ): Promise<void> {
   await payload.update({
@@ -128,7 +178,7 @@ export async function deliverGiftWhatsApp(
 
   const token = decryptGiftPageToken(voucher.giftTokenCipher)
   if (!token) {
-    await setWhatsAppStatus(payload, voucherId, {
+    await recordWhatsAppOutcome(payload, voucher, {
       whatsappStatus: 'failed',
       whatsappError: 'gift_link_unavailable',
     })
@@ -141,12 +191,13 @@ export async function deliverGiftWhatsApp(
       recipientName: voucher.recipientName || '',
       senderName: voucher.senderName || '',
       giftUrl: buildGiftPageUrl(token, options.locale ?? 'ar'),
+      giftMessage: voucher.giftMessage,
     },
     options.fetchFn ? { fetchFn: options.fetchFn } : undefined,
   )
 
   if (result.status === 'sent') {
-    await setWhatsAppStatus(payload, voucherId, {
+    await recordWhatsAppOutcome(payload, voucher, {
       whatsappStatus: 'sent',
       whatsappMessageId: result.messageId,
       whatsappSentAt: new Date().toISOString(),
@@ -161,11 +212,52 @@ export async function deliverGiftWhatsApp(
   }
 
   payload.logger.warn({ msg: 'gift_whatsapp_send_failed', voucherId, retryable: result.retryable })
-  await setWhatsAppStatus(payload, voucherId, {
+  await recordWhatsAppOutcome(payload, voucher, {
     whatsappStatus: 'failed',
     whatsappError: result.reason,
   })
   return 'failed'
+}
+
+/**
+ * Due failed WhatsApp gifts. Invoked from the existing notification worker.
+ * Sent rows are excluded, so a delivered message is not sent again.
+ */
+export async function processDueGiftWhatsAppRetries(
+  payload: Payload,
+  limit = 10,
+): Promise<{ attempted: number; sent: number }> {
+  const nowIso = new Date().toISOString()
+  const due = await payload.find({
+    collection: GIFT_VOUCHERS_COLLECTION,
+    where: {
+      and: [
+        { whatsappStatus: { equals: 'failed' } },
+        { whatsappNextAttemptAt: { less_than_equal: nowIso } },
+        { whatsappAttemptCount: { less_than: GIFT_WHATSAPP_MAX_ATTEMPTS } },
+      ],
+    },
+    limit,
+    depth: 0,
+    overrideAccess: true,
+  })
+
+  let sent = 0
+  for (const doc of due.docs) {
+    const row = doc as GiftVoucher
+    if (
+      !whatsappRetryIsDue({
+        status: row.whatsappStatus,
+        attemptCount: row.whatsappAttemptCount,
+        nextAttemptAt: row.whatsappNextAttemptAt,
+      })
+    ) {
+      continue
+    }
+    const status = await deliverGiftWhatsApp(payload, row.id, { retry: true })
+    if (status === 'sent') sent += 1
+  }
+  return { attempted: due.docs.length, sent }
 }
 
 /**
@@ -186,32 +278,60 @@ export async function afterGiftPaid(
     overrideAccess: true,
   })
   const order = orders.docs[0]
-  const snapshot = order?.customerSnapshot as OrderCustomerSnapshot | undefined
+  const snapshot = order?.customerSnapshot as
+    | (OrderCustomerSnapshot & {
+        gift?: { deliveryChannel?: string; senderPhoneE164?: string }
+      })
+    | undefined
   const locale = localeOf(snapshot)
+  const channel =
+    snapshot?.gift?.deliveryChannel === 'email' || snapshot?.gift?.deliveryChannel === 'whatsapp'
+      ? snapshot.gift.deliveryChannel
+      : null
 
-  const voucher = (await payload.findByID({
+  let voucher = (await payload.findByID({
     collection: GIFT_VOUCHERS_COLLECTION,
     id: voucherId,
     depth: 0,
     overrideAccess: true,
   })) as GiftVoucher
 
-  const lineTitle = order?.items?.[0]?.titleSnapshot
-
-  // 1) Channel work first so the buyer confirmation can state what was actually attempted.
-  let whatsappStatus: GiftWhatsAppStatus | 'error' = 'error'
-  try {
-    whatsappStatus = await deliverGiftWhatsApp(payload, voucherId, { locale })
-  } catch (err) {
-    payload.logger.error({
-      msg: 'gift_whatsapp_delivery_error',
-      voucherId,
-      error: err instanceof Error ? err.message : 'unknown',
+  if (channel || snapshot?.gift?.senderPhoneE164) {
+    const skipWhatsapp =
+      channel === 'email' && (!voucher.whatsappStatus || voucher.whatsappStatus === 'pending')
+    await payload.update({
+      collection: GIFT_VOUCHERS_COLLECTION,
+      id: voucherId,
+      overrideAccess: true,
+      data: {
+        ...(channel ? { deliveryChannel: channel } : {}),
+        ...(snapshot?.gift?.senderPhoneE164 ? { senderPhoneE164: snapshot.gift.senderPhoneE164 } : {}),
+        ...(skipWhatsapp ? { whatsappStatus: 'skipped' as const } : {}),
+      },
     })
+    if (skipWhatsapp) voucher = { ...voucher, whatsappStatus: 'skipped' }
+  }
+
+  const lineTitle = order?.items?.[0]?.titleSnapshot
+  const sendWhatsapp = channel !== 'email'
+  const sendEmail = channel !== 'whatsapp' && Boolean(voucher.recipientEmail)
+
+  // 1) The chosen channel only. Gifts issued before channel selection may still use both.
+  let whatsappStatus: GiftWhatsAppStatus | 'error' = channel === 'email' ? 'skipped' : 'error'
+  if (sendWhatsapp) {
+    try {
+      whatsappStatus = await deliverGiftWhatsApp(payload, voucherId, { locale })
+    } catch (err) {
+      payload.logger.error({
+        msg: 'gift_whatsapp_delivery_error',
+        voucherId,
+        error: err instanceof Error ? err.message : 'unknown',
+      })
+    }
   }
 
   let emailEnqueued = false
-  if (voucher.recipientEmail) {
+  if (sendEmail && voucher.recipientEmail) {
     try {
       const token = decryptGiftPageToken(voucher.giftTokenCipher)
       if (token) {
@@ -240,7 +360,7 @@ export async function afterGiftPaid(
   }
 
   // 2) Buyer confirmation (no link, no code).
-  const buyerEmail = snapshot?.email?.trim().toLowerCase() || voucher.senderEmail || ''
+  const buyerEmail = (voucher.senderEmail || snapshot?.email || '').trim().toLowerCase()
   if (buyerEmail) {
     try {
       await enqueueNotification(payload, {
@@ -249,12 +369,14 @@ export async function afterGiftPaid(
         recipient: buyerEmail,
         locale,
         payloadSummary: {
-          customerName: displayName(snapshot) || voucher.senderName || undefined,
+          customerName: voucher.senderName || displayName(snapshot) || undefined,
           recipientName: voucher.recipientName ?? undefined,
           giftTitle: lineTitle,
           orderReference,
           giftReference: voucher.giftReference ?? undefined,
-          deliveredViaWhatsApp: whatsappStatus === 'sent' || whatsappStatus === 'queued',
+          deliveredViaWhatsApp: whatsappStatus === 'sent',
+          whatsappSending: whatsappStatus === 'queued',
+          whatsappRetrying: whatsappStatus === 'failed',
           deliveredViaEmail: emailEnqueued,
         },
       })

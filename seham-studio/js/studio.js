@@ -342,13 +342,13 @@
     },
     {
       sel: ".academy",
-      ar: "اكتشفي إيقاعك",
+      ar: "الإيقاع الخاص",
       en: "Discover Your Rhythm",
       script: "auto",
     },
     {
       sel: ".freedom",
-      ar: "مساحة لتكوني أنت",
+      ar: "مساحة للحركة",
       en: "Space to Be Yourself",
       script: "auto",
     },

@@ -391,8 +391,16 @@
   transform: scale(1);
 }
 
-.seham-gift-modal .slg-panel[hidden] {
+.seham-gift-modal .slg-panel[hidden],
+.seham-gift-modal .slg-channel[hidden] {
   display: none;
+}
+
+.seham-gift-modal .slg-choice {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
 }
 
 .seham-gift-modal .slg-fields {
@@ -1226,3 +1234,5 @@ body.page-index:not(:has(.final-cta)) main {
     margin-top: 0;
   }
 }
+
+.slg-price{display:block;margin-top:.35rem;color:#3b0c18;font-weight:700;unicode-bidi:isolate}

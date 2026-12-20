@@ -16,6 +16,7 @@ import * as migration_20261213_194500_student_avatar_url from './20261213_194500
 import * as migration_20261215_120000_gift_delivery_pipeline from './20261215_120000_gift_delivery_pipeline';
 import * as migration_20261215_163000_promo_checkout from './20261215_163000_promo_checkout';
 import * as migration_20261216_210000_promo_fixed_final_price from './20261216_210000_promo_fixed_final_price';
+import * as migration_20261217_190000_gift_delivery_channel from './20261217_190000_gift_delivery_channel';
 
 export const migrations = [
   {
@@ -107,5 +108,10 @@ export const migrations = [
     up: migration_20261216_210000_promo_fixed_final_price.up,
     down: migration_20261216_210000_promo_fixed_final_price.down,
     name: '20261216_210000_promo_fixed_final_price',
+  },
+  {
+    up: migration_20261217_190000_gift_delivery_channel.up,
+    down: migration_20261217_190000_gift_delivery_channel.down,
+    name: '20261217_190000_gift_delivery_channel',
   },
 ];

@@ -1,5 +1,5 @@
 /** Auto-generated from studio JSON bodyHtml — do not edit by hand */
-export const COACHING_MARKETING_HTML_AR = `<main id="main-content" class="sl-coaching">
+export const COACHING_MARKETING_HTML_AR = `<main id="main-content" class="sl-coaching sl-programs">
   <section class="coach-hero" aria-labelledby="coach-hero-title">
     <div class="coach-hero__media">
       <img alt="" decoding="async" loading="eager" src="img/content/online-experience.webp" width="900" height="1120"/>
@@ -7,17 +7,17 @@ export const COACHING_MARKETING_HTML_AR = `<main id="main-content" class="sl-coa
     </div>
     <div class="coach-hero__copy">
       <div class="sl-edition" dir="ltr">SEHAM LATINO <span> / </span> PRIVATE LESSONS</div>
-      <p class="coach-hero__kicker">ليدي ستايل — دروس خصوصية</p>
-      <h1 id="coach-hero-title">درس باتشاتا ليدي ستايل بس إلك</h1>
-      <p class="coach-hero__lede">منشتغل على حركة الجسم، الوقفة، الإيقاع والستايل الأنثوي، وتلاقي الستايل تبعك. منمشي على مستواكِ ووتيرتك خطوة خطوة، وبدون ضغط</p>
+      <p class="coach-hero__kicker">ليدي ستايل — أونلاين</p>
+      <h1 id="coach-hero-title">دروس فردية باتشاتا ليدي ستايل — أونلاين</h1>
+      <p class="coach-hero__lede">درس رقص باتشاتا ليدي ستايل بس الك. منشتغل على حركة الجسم، الوقفة، الإيقاع والستايل الأنثوي وتلاقي الستايل تبعك. منمشي على مستواكِ وعلى وتيرتك خطوة خطوة وبدون ضغط.</p>
       <div class="coach-pills" role="list">
-        <span role="listitem">ساعة كاملة</span>
+        <span role="listitem">ساعة</span>
         <span role="listitem">أونلاين فردي</span>
         <span role="listitem">درس واحد أو رزم</span>
         <span role="listitem">بدون خبرة مسبقة</span>
       </div>
       <div class="coach-hero__actions">
-        <a class="btn" href="#form">إملا الاستمارة <svg class="cta-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g class="cta-arrow__ltr"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></g><g class="cta-arrow__rtl"><path d="M17 7H7v10"/><path d="m17 17-10-10"/></g></svg></a>
+        <a class="btn" href="#form">املئي الاستمارة <svg class="cta-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g class="cta-arrow__ltr"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></g><g class="cta-arrow__rtl"><path d="M17 7H7v10"/><path d="m17 17-10-10"/></g></svg></a>
       </div>
     </div>
   </section>
@@ -25,7 +25,7 @@ export const COACHING_MARKETING_HTML_AR = `<main id="main-content" class="sl-coa
   <nav aria-label="أقسام الصفحة" class="sl-coaching-nav">
     <a href="#women">للنساء</a>
     <a href="#packages-women">الرزم</a>
-    <a href="#friends">ورشة لصديقتين</a>
+    <a href="#setup">ما تحتاجيه</a>
     <a href="#faq">أسئلة شائعة</a>
     <a href="#form">استمارة التسجيل</a>
   </nav>
@@ -41,7 +41,7 @@ export const COACHING_MARKETING_HTML_AR = `<main id="main-content" class="sl-coa
           </span>
           <span class="coach-stat__label">المدة</span>
         </dt>
-        <dd>ساعة كاملة</dd>
+        <dd>ساعة</dd>
       </div>
       <div class="coach-stat">
         <dt>
@@ -76,60 +76,55 @@ export const COACHING_MARKETING_HTML_AR = `<main id="main-content" class="sl-coa
   <section class="coach-band coach-shell" id="women" aria-labelledby="women-title">
     <div class="sl-section-index" dir="ltr">02 &nbsp; / &nbsp; FOR HER</div>
     <div class="coach-what__head">
-      <h2 id="women-title">دروس خصوصية للنساء</h2>
-      <p class="coach-what__lede">درس رقص باتشاتا ليدي ستايل بس إلك. منشتغل على حركة الجسم، الوقفة، الإيقاع والستايل الأنثوي — وتلاقي الستايل تبعك</p>
+      <h2 id="women-title">دروس فردية باتشاتا ليدي ستايل — أونلاين</h2>
     </div>
     <div class="coach-prose">
-      <p>بالنسبة إلي الرقص مش بس حركات؛ هو كمان طريقة تتعرفي فيها على حالك، تحبيها أكتر، وتقوّي ثقتك بنفسك</p>
-      <p>منمشي على مستواكِ وعلى وتيرتك خطوة خطوة وبدون ضغط. بتقدري تبلشي بدرس واحد وتجربي، وإذا حابة تتعلمي بشكل ثابت وتشوفي تقدّم، في رزمة <span class="sl-num">5</span> دروس أو رزمة <span class="sl-num">10</span> دروس</p>
+      <p>بالنسبة إلي الرقص مش بس حركات، هو كمان طريقة تتعرفي فيها على حالك، تحبيها أكتر وتقوي ثقتك بنفسك.</p>
+      <p>بتقدري تبلشي بدرس واحد وتجربي</p>
+      <p>تكلفة الدرس الخاص الواحد هي 290 شيكل | 87$</p>
+    </div>
+    <div class="coach-offer-block coach-offer" data-offering-slug="lady-style-single">
+      <button type="button" class="coach-offer__pick">اختاري الدرس الواحد</button>
     </div>
   </section>
 
   <section class="coach-band coach-shell" id="packages-women" aria-labelledby="packages-women-title">
     <div class="sl-section-index" dir="ltr">03 &nbsp; / &nbsp; HER PACKAGES</div>
-    <h2 id="packages-women-title">رزم الدروس الخصوصية</h2>
+    <h2 id="packages-women-title" class="visually-hidden">رزم الدروس الخصوصية</h2>
+    <div class="coach-prose">
+      <p>وإذا حابة تتعلمي بشكل ثابت وتشوفي تقدم عندك :</p>
+    </div>
     <div class="coach-what__rows">
-      <article class="coach-what__row coach-offer" data-offering-slug="lady-style-single">
-        <h3>درس واحد</h3>
-        <div class="coach-offer__body">
-          <p>تجرّبي اللقاء على وتيرتك — بدون التزام برزمة. مدة الدرس ساعة كاملة، أونلاين</p>
-          <button type="button" class="coach-offer__pick">اختاري هالرزمة</button>
-        </div>
-      </article>
       <article class="coach-what__row coach-offer" data-offering-slug="lady-style-pack-5">
-        <h3>رزمة <span class="sl-num">5</span> دروس</h3>
+        <h3 class="visually-hidden">رزمة 5 دروس خاصة</h3>
         <div class="coach-offer__body">
-          <p>للتعلّم بشكل ثابت ومتابعة التقدّم خطوة خطوة، مع مساحة كافية تبني فيها حضورك وستايلك</p>
+          <p class="coach-offer__price coach-offer__price--literal">رزمة 5 دروس خاصة - 1200 شيكل (240 شيكل لكل درس) | 360$ (72$ لكل درس)</p>
           <button type="button" class="coach-offer__pick">اختاري هالرزمة</button>
         </div>
       </article>
       <article class="coach-what__row coach-offer" data-offering-slug="lady-style-pack-10">
-        <h3>رزمة <span class="sl-num">10</span> دروس</h3>
+        <h3 class="visually-hidden">رزمة 10 دروس خاصة</h3>
         <div class="coach-offer__body">
-          <p>لمسار أعمق: استمرارية، تكرار مريح، وتطوير أوضح للستايل الأنثوي والإيقاع والحركة</p>
+          <p class="coach-offer__price coach-offer__price--literal">رزمة 10 دروس خاصة - 1900 شيكل (190 شيكل لكل درس) | 569$ (57$ لكل درس)</p>
           <button type="button" class="coach-offer__pick">اختاري هالرزمة</button>
         </div>
       </article>
     </div>
+    <p class="coach-duration-note">مدة الدرس - ساعة</p>
   </section>
 
-  <section class="coach-band coach-shell" id="friends" aria-labelledby="friends-title">
-    <div class="sl-section-index" dir="ltr">04 &nbsp; / &nbsp; TWO FRIENDS</div>
+  <section class="coach-band coach-shell" id="setup" aria-labelledby="setup-title">
+    <div class="sl-section-index" dir="ltr">04 &nbsp; / &nbsp; YOUR SPACE</div>
     <div class="coach-what__head">
-      <h2 id="friends-title">ورشة لصديقتين</h2>
-      <p class="coach-what__lede">ورشة إلك ولصبية قريبة على قلبك: صاحبتك بعيد ميلادها، أختك، إمك، بنتك، أو أي تنتين جاي عبالهن يجربوا الرقص سوا</p>
+      <h2 id="setup-title">شغلات مهمة لازم تتوفر عندك:</h2>
     </div>
-    <div class="coach-prose">
-      <p>منبلش بحركات الأساس بالباتشاتا، ومنتعلم كيف نسمع الإيقاع ونمشي معه. بعدها منضيف حركات الإيدين والخصر، وشوي شوي بتصير الحركة أنعم وفيها ستايل. وبالآخر منجمع كل إشي تعلمناه ومنبني منه رقصة كاملة، بترقصوها سوا</p>
-      <p>كل هاد على مستواكن وعلى السرعة اللي بتريحكن. مش لازم يكون عندكن خبرة — بس تعالوا وانبسطوا، وبتروحوا مع رقصة إلكن إنتو التنتين</p>
-    </div>
-    <ul class="coach-sessions-list">
-      <li>المدة: ساعتين</li>
-      <li>الصيغة: أونلاين</li>
-    </ul>
-    <div class="coach-offer-block coach-offer" data-offering-slug="friends-workshop">
-      <button type="button" class="coach-offer__pick">اختاري ورشة الصديقتين</button>
-    </div>
+    <ol class="coach-setup-list">
+      <li>كمبيوتر laptop والتواصل رح يكون عالGoogle meets ف بس تكوني متصلة بالgmail تبعك</li>
+      <li>مكان هادئ، ملائم ومريح الك ترقصي فيه ومفضل تكوني قدام مراي لتقدري تشوفي حالك.</li>
+    </ol>
+    <blockquote class="coach-quote">
+      <p>وأهم إشي تنسيش إنّه هاي الساعة اللي فيها بتنقطعي عن كل إشي رح تكون بس إلك إنتِ، لذاتك، لجسمك، لروحك وعقلك. وأنا سهام عليّ أحسّسك قديش إنتِ ملكة وحلوة 🫶🏻</p>
+    </blockquote>
   </section>
 
   <section class="coach-band coach-shell" id="faq" aria-labelledby="faq-title">
@@ -138,15 +133,15 @@ export const COACHING_MARKETING_HTML_AR = `<main id="main-content" class="sl-coa
     <div class="coach-faq">
       <details>
         <summary>هل أحتاج خبرة سابقة؟</summary>
-        <p>لا. الدروس الخصوصية والورش مبنية على مستواكِ ووتيرتك، ومنبلش من الأساس إذا لزم</p>
+        <p>لا. الدروس الخصوصية مبنية على مستواكِ ووتيرتك، ومنبلش من الأساس إذا لزم</p>
       </details>
       <details>
         <summary>التدريب أونلاين؟</summary>
-        <p>نعم. هاي الصفحة للتدريب الفردي أونلاين — ليدي ستايل بس إلك، ورزم، وورشة لصديقتين. برامج الأزواج وجاهي بصفحة الدورات الحضورية</p>
+        <p>نعم. هاي الصفحة للتدريب الفردي أونلاين — ليدي ستايل بس إلك ورزم. ورشة الصديقتين والأزواج وجاهي بصفحات الوجاهي</p>
       </details>
       <details>
         <summary>قديش مدة الدرس الخصوصي؟</summary>
-        <p>ساعة كاملة للدرس الفردي. ورشة الصديقتين مدتها ساعتين</p>
+        <p>ساعة للدرس الفردي</p>
       </details>
       <details>
         <summary>بقدر أبلش بدرس واحد؟</summary>
@@ -154,7 +149,7 @@ export const COACHING_MARKETING_HTML_AR = `<main id="main-content" class="sl-coa
       </details>
       <details>
         <summary>وين برامج الأزواج؟</summary>
-        <p>الأزواج وجاهي فقط — دورة مجموعة، ورشة، ودروس خصوصية. <a class="text-link" href="classes.html#couples-group">شوفي صفحة الوجاهي</a></p>
+        <p>الأزواج وجاهي فقط — دورة مجموعة، ورشة، ودروس خصوصية. <a class="text-link" href="classes-couples.html#couples-group">شوفي صفحة الأزواج</a></p>
       </details>
     </div>
   </section>
@@ -163,7 +158,7 @@ export const COACHING_MARKETING_HTML_AR = `<main id="main-content" class="sl-coa
     <div class="sl-section-index" dir="ltr">06 &nbsp; / &nbsp; BEGIN</div>
     <h2 id="start-title">جاهزة تبدأين؟</h2>
     <ul class="coach-steps">
-      <li><span class="coach-spark" aria-hidden="true">✨</span><span>إملا استمارة التسجيل واختاري الرزمة أو الورشة اللي بناسبك</span></li>
+      <li><span class="coach-spark" aria-hidden="true">✨</span><span>املئي استمارة التسجيل واختاري الدرس أو الرزمة اللي بناسبك</span></li>
       <li><span class="coach-spark" aria-hidden="true">✨</span><span>بقرأها وبرد عليك بنفسي — بدون إيميل تلقائي وبدون صفحة دفع</span></li>
       <li><span class="coach-spark" aria-hidden="true">✨</span><span>مننسّق موعد الجلسة الأونلاين حسب الرزمة اللي اخترتيها</span></li>
     </ul>
@@ -210,7 +205,6 @@ export const COACHING_MARKETING_HTML_AR = `<main id="main-content" class="sl-coa
               <option value="lady-style-single">درس ليدي ستايل — درس واحد (1)</option>
               <option value="lady-style-pack-5">رزمة 5 دروس — ليدي ستايل (5)</option>
               <option value="lady-style-pack-10">رزمة 10 دروس — ليدي ستايل (10)</option>
-              <option value="friends-workshop">ورشة لصديقتين (1)</option>
             </select>
           </div>
           <div class="form-group">

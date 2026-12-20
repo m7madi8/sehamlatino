@@ -21,12 +21,16 @@ const PRIVATE_CACHE = 'private, no-store, max-age=0'
 type GiftCheckoutRequestBody = {
   giftSlug?: string
   currency?: string
+  deliveryChannel?: string
+  senderName?: string
+  senderEmail?: string
+  senderWhatsAppCountryCode?: string
+  senderWhatsAppNationalNumber?: string
   recipientName?: string
   recipientWhatsAppCountryCode?: string
   recipientWhatsAppNationalNumber?: string
   recipientEmail?: string
   giftMessage?: string
-  senderName?: string
   returnLocale?: string
   checkoutLocale?: string
   amountMinor?: number
@@ -95,12 +99,16 @@ export async function POST(request: Request) {
     const checkout = await createGiftCheckout(payload, active, {
       giftSlug,
       currency,
+      deliveryChannel: asString(body.deliveryChannel) as 'email' | 'whatsapp',
+      senderName: asString(body.senderName),
+      senderEmail: asString(body.senderEmail),
+      senderWhatsAppCountryCode: asString(body.senderWhatsAppCountryCode),
+      senderWhatsAppNationalNumber: asString(body.senderWhatsAppNationalNumber),
       recipientName: asString(body.recipientName),
       recipientWhatsAppCountryCode: asString(body.recipientWhatsAppCountryCode),
       recipientWhatsAppNationalNumber: asString(body.recipientWhatsAppNationalNumber),
       recipientEmail: asString(body.recipientEmail) || undefined,
       giftMessage: asString(body.giftMessage) || undefined,
-      senderName: asString(body.senderName) || undefined,
       checkoutLocale: returnLocale,
       idempotencyKey,
     })

@@ -27,7 +27,7 @@ export function invoiceEmailTemplate(
   const invoiceUrl = normalizeSafePublicUrl(data.invoiceUrl, allowedOrigins)
   if (!invoiceUrl) return null
 
-  const name = data.customerName?.trim() || (locale === 'ar' ? 'عزيزتي' : 'there')
+  const name = data.customerName?.trim() || (locale === 'ar' ? 'أهلاً' : 'there')
   const ref = data.orderReference ? escapeHtml(data.orderReference) : ''
   const invNo = data.invoiceNumber ? escapeHtml(data.invoiceNumber) : ''
 

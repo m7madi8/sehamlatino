@@ -19,7 +19,7 @@ export function paymentConfirmationTemplate(
   data: PaymentConfirmationData,
   allowedOrigins: string[],
 ): { subject: string; html: string; text: string } {
-  const name = data.customerName?.trim() || (locale === 'ar' ? 'عزيزتي' : 'there')
+  const name = data.customerName?.trim() || (locale === 'ar' ? 'أهلاً' : 'there')
   const product = escapeHtml(data.productTitle || (locale === 'ar' ? 'خدمتك' : 'your purchase'))
   const ref = data.orderReference ? escapeHtml(data.orderReference) : ''
   const invoiceUrl = normalizeSafePublicUrl(data.invoiceUrl, allowedOrigins)

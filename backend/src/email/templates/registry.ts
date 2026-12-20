@@ -58,6 +58,8 @@ export function renderNotificationEmail(
           orderReference: payload.orderReference as string | undefined,
           giftReference: payload.giftReference as string | undefined,
           deliveredViaWhatsApp: payload.deliveredViaWhatsApp === true,
+          whatsappSending: payload.whatsappSending === true,
+          whatsappRetrying: payload.whatsappRetrying === true,
           deliveredViaEmail: payload.deliveredViaEmail === true,
         }),
       }

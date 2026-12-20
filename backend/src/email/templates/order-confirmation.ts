@@ -20,7 +20,7 @@ export function orderConfirmationTemplate(
   data: OrderConfirmationData,
   allowedOrigins: string[],
 ): { subject: string; html: string; text: string } {
-  const name = data.customerName?.trim() || (locale === 'ar' ? 'عزيزتي' : 'there')
+  const name = data.customerName?.trim() || (locale === 'ar' ? 'أهلاً' : 'there')
   const course = escapeHtml(data.courseTitle || (locale === 'ar' ? 'طلبك' : 'your order'))
   const ref = data.orderReference ? escapeHtml(data.orderReference) : ''
   const invoiceNumber = data.invoiceNumber ? escapeHtml(data.invoiceNumber) : ''

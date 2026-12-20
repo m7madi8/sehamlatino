@@ -239,6 +239,7 @@ export type RedeemSessionVoucher = {
   title: string
   recipientName: string | null
   senderName: string | null
+  fulfillmentMode: string
   /** What the buyer paid (or, if unknown, the current list price). Display-only; null when unavailable. */
   price: RedeemSessionPrice | null
 }
@@ -306,6 +307,7 @@ export async function loadVoucherForRedeemSession(
     title: row.title,
     recipientName: row.recipient_name,
     senderName: row.sender_name,
+    fulfillmentMode: row.fulfillment_mode,
     price: await resolveRedeemSessionPrice(row.commercial_snapshot, row.gift_product_id),
   }
 }

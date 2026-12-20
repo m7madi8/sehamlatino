@@ -16,6 +16,7 @@
   let activeSubmit = false;
   let activeLessonPlayer = null;
   let courseProgressMap = new Map();
+  let hypIframeLoadTimer = null;
 
   function courseSlug() {
     return document.body.dataset.sehamCourseSlug || "bachata-lady-style";
@@ -86,7 +87,8 @@
     }
     try {
       const u = new URL(String(url || ""));
-      return u.protocol === "https:" && u.hostname.toLowerCase() === "pay.hyp.co.il";
+      const path = u.pathname.replace(/\/+$/, "") || "/";
+      return u.protocol === "https:" && u.hostname.toLowerCase() === "pay.hyp.co.il" && path === "/p";
     } catch {
       return false;
     }
@@ -112,41 +114,181 @@
   }
 
   function mapOrderPaymentReturnMessage(order, urlHint) {
+    if (order.orderStatus === "cancelled" && !order.paymentSettled) {
+      return { text: t("paymentReturnCancelled"), isError: true, state: "cancelled" };
+    }
     if (order.orderExpired && !order.paymentSettled) {
-      return { text: t("paymentReturnExpired"), isError: true };
+      return { text: t("paymentReturnExpired"), isError: true, state: "expired" };
     }
     if (order.paymentSettled) {
-      return { text: t("paymentReturnConfirmed"), isError: false };
+      return { text: t("paymentReturnConfirmed"), isError: false, state: "success" };
     }
     if (order.paymentStatus === "failed" || urlHint === "failed") {
-      return { text: t("paymentReturnFailed"), isError: true };
+      return { text: t("paymentReturnFailed"), isError: true, state: "declined" };
     }
     if (urlHint === "invalid") {
-      return { text: t("paymentReturnInvalid"), isError: true };
+      return { text: t("paymentReturnInvalid"), isError: true, state: "error" };
     }
     if (urlHint === "success" && !order.paymentSettled) {
-      return { text: t("paymentReturnPending"), isError: false };
+      return { text: t("paymentReturnPending"), isError: false, state: "processing" };
     }
     if (urlHint === "pending" || order.paymentStatus === "processing") {
-      return { text: t("paymentReturnPending"), isError: false };
+      return { text: t("paymentReturnPending"), isError: false, state: "processing" };
     }
-    return { text: t("paymentReturnUnknown"), isError: true };
+    return { text: t("paymentReturnUnknown"), isError: true, state: "error" };
+  }
+
+  function clearHypIframeLoadTimer() {
+    if (hypIframeLoadTimer) {
+      window.clearTimeout(hypIframeLoadTimer);
+      hypIframeLoadTimer = null;
+    }
+  }
+
+  function setPaymentExperience(stateKey, options) {
+    const embed = document.querySelector("[data-academy-hyp-embed]");
+    const banner = document.querySelector("[data-academy-payment-banner]");
+    const bannerText = document.querySelector("[data-academy-payment-banner-text]");
+    const loadingEl = document.querySelector("[data-academy-hyp-loading]");
+    const retryBtn = document.querySelector("[data-academy-payment-retry]");
+    const shell = document.querySelector("[data-academy-hyp-shell]");
+    const state = stateKey || "idle";
+    if (embed) embed.dataset.paymentState = state;
+
+    const text =
+      options && Object.prototype.hasOwnProperty.call(options, "text")
+        ? options.text
+        : {
+            preparing: t("checkoutCreating"),
+            loading: t("paymentLoadingForm"),
+            ready: t("paymentEmbedReady"),
+            processing: t("paymentProcessing"),
+            success: t("paymentReturnConfirmed"),
+            declined: t("paymentReturnFailed"),
+            cancelled: t("paymentReturnCancelled"),
+            expired: t("paymentReturnExpired"),
+            error: t("paymentConnectionError"),
+          }[state] || "";
+
+    if (loadingEl && (state === "preparing" || state === "loading" || state === "processing")) {
+      loadingEl.textContent = text;
+    }
+
+    if (shell) {
+      shell.classList.toggle("is-preparing", state === "preparing");
+      shell.classList.toggle("is-loading", state === "loading");
+      shell.classList.toggle("is-processing", state === "processing");
+    }
+
+    const showBanner = ["success", "declined", "cancelled", "expired", "error"].includes(state);
+    if (banner && bannerText) {
+      banner.hidden = !showBanner;
+      if (showBanner) {
+        bannerText.textContent = text;
+        banner.classList.toggle("is-success", state === "success");
+        banner.classList.toggle("is-error", state !== "success");
+      } else {
+        banner.classList.remove("is-success", "is-error");
+      }
+    }
+
+    if (retryBtn) {
+      retryBtn.hidden = !["declined", "cancelled", "expired", "error"].includes(state);
+    }
+  }
+
+  function paintCheckoutCustomer(student) {
+    const block = document.querySelector("[data-academy-checkout-customer]");
+    const nameEl = document.querySelector("[data-academy-checkout-customer-name]");
+    const emailEl = document.querySelector("[data-academy-checkout-customer-email]");
+    if (!block) return;
+    if (!student) {
+      block.hidden = true;
+      return;
+    }
+    const name = [student.firstName, student.lastName].filter(Boolean).join(" ");
+    if (nameEl) {
+      nameEl.textContent = name || (isEnLocale() ? "Signed in" : "مسجّلة الدخول");
+    }
+    if (emailEl) emailEl.textContent = student.email || "";
+    block.hidden = !name && !student.email;
+  }
+
+  function paintOrderPricingFromSession(session, promoCode) {
+    const subRow = document.querySelector("[data-academy-order-subtotal-row]");
+    const discRow = document.querySelector("[data-academy-order-discount-row]");
+    const subEl = document.querySelector("#order-subtotal");
+    const discEl = document.querySelector("#order-discount");
+    const priceEl = document.querySelector("#order-price");
+    const promoStatus = document.querySelector("[data-academy-promo-status]");
+    if (!session || !priceEl) return;
+    const currency = session.currency || "ILS";
+    const total = Number(session.totalMinor || 0);
+    const discount = Number(session.discountMinor || 0);
+    const subtotal = total + (Number.isFinite(discount) ? discount : 0);
+    if (discount > 0 && subRow && subEl) {
+      subRow.hidden = false;
+      subEl.textContent = formatCheckoutMinor(subtotal, currency);
+    } else if (subRow) subRow.hidden = true;
+    if (discount > 0 && discRow && discEl) {
+      discRow.hidden = false;
+      discEl.textContent = "−" + formatCheckoutMinor(discount, currency);
+    } else if (discRow) discRow.hidden = true;
+    priceEl.textContent = formatCheckoutMinor(total, currency);
+    const code = promoCode || session.promoCode || "";
+    if (promoStatus) {
+      if (code && discount > 0) {
+        promoStatus.hidden = false;
+        promoStatus.textContent = isEnLocale()
+          ? `Promo code ${code} applied`
+          : `تم تطبيق رمز الخصم ${code}`;
+      } else {
+        promoStatus.hidden = true;
+        promoStatus.textContent = "";
+      }
+    }
+  }
+
+  function resetOrderPricingDisplay() {
+    const subRow = document.querySelector("[data-academy-order-subtotal-row]");
+    const discRow = document.querySelector("[data-academy-order-discount-row]");
+    const promoStatus = document.querySelector("[data-academy-promo-status]");
+    if (subRow) subRow.hidden = true;
+    if (discRow) discRow.hidden = true;
+    if (promoStatus) {
+      promoStatus.hidden = true;
+      promoStatus.textContent = "";
+    }
   }
 
   async function resolvePaymentReturnStatus(returnParams, statusEl, submit) {
     if (!returnParams) return;
+    const panel = document.querySelector("[data-academy-hyp-embed]");
+    if (panel) panel.hidden = false;
     if (submit) {
       submit.disabled = true;
       submit.setAttribute("aria-disabled", "true");
     }
     setStatus(statusEl, t("paymentReturnVerifying"), false);
+    setPaymentExperience("processing");
 
     if (!returnParams.order) {
-      if (returnParams.payment === "failed") setStatus(statusEl, t("paymentReturnFailed"), true);
-      else if (returnParams.payment === "invalid") setStatus(statusEl, t("paymentReturnInvalid"), true);
-      else if (returnParams.payment === "pending") setStatus(statusEl, t("paymentReturnPending"), false);
-      else if (returnParams.payment === "success") setStatus(statusEl, t("paymentReturnPending"), false);
-      else setStatus(statusEl, t("paymentReturnUnknown"), true);
+      if (returnParams.payment === "failed") {
+        setStatus(statusEl, t("paymentReturnFailed"), true);
+        setPaymentExperience("declined");
+      } else if (returnParams.payment === "invalid") {
+        setStatus(statusEl, t("paymentReturnInvalid"), true);
+        setPaymentExperience("error");
+      } else if (returnParams.payment === "pending") {
+        setStatus(statusEl, t("paymentReturnPending"), false);
+        setPaymentExperience("processing");
+      } else if (returnParams.payment === "success") {
+        setStatus(statusEl, t("paymentReturnPending"), false);
+        setPaymentExperience("processing");
+      } else {
+        setStatus(statusEl, t("paymentReturnUnknown"), true);
+        setPaymentExperience("error");
+      }
       if (submit) {
         submit.disabled = false;
         submit.removeAttribute("aria-disabled");
@@ -160,24 +302,179 @@
       const ui = mapOrderPaymentReturnMessage(data.order, returnParams.payment);
       settled = Boolean(data.order && data.order.paymentSettled);
       setStatus(statusEl, ui.text, ui.isError);
+      if (ui.state) setPaymentExperience(ui.state, { text: ui.text });
     } catch (err) {
       if (returnParams.payment === "success") {
         setStatus(statusEl, t("paymentReturnPending"), false);
+        setPaymentExperience("processing");
       } else if (returnParams.payment === "failed") {
         setStatus(statusEl, t("paymentReturnFailed"), true);
+        setPaymentExperience("declined");
       } else if (returnParams.payment === "invalid") {
         setStatus(statusEl, t("paymentReturnInvalid"), true);
+        setPaymentExperience("error");
       } else if (err && err.status === 401) {
         setStatus(statusEl, t("sessionExpired"), true);
+        setPaymentExperience("expired");
       } else {
         setStatus(statusEl, t("paymentReturnUnknown"), true);
+        setPaymentExperience("error");
       }
     }
 
+    if (settled) clearHypEmbed();
     if (submit && !settled) {
       submit.disabled = false;
       submit.removeAttribute("aria-disabled");
     }
+  }
+
+  function hypEmbedStorageKey() {
+    return "seham-hyp-embed:" + courseSlug();
+  }
+
+  function clearHypEmbed() {
+    try {
+      sessionStorage.removeItem(hypEmbedStorageKey());
+    } catch {
+      /* ignore */
+    }
+  }
+
+  function readHypEmbed(currency, promoCode) {
+    try {
+      const raw = sessionStorage.getItem(hypEmbedStorageKey());
+      if (!raw) return null;
+      const data = JSON.parse(raw);
+      if (!data || data.currency !== currency) return null;
+      if (String(data.promoCode || "") !== String(promoCode || "")) return null;
+      if (!isTrustedHypCheckoutUrl(data.url)) return null;
+      return data;
+    } catch {
+      return null;
+    }
+  }
+
+  function rememberHypEmbed(session, checkoutUrl, currency, promoCode) {
+    try {
+      sessionStorage.setItem(
+        hypEmbedStorageKey(),
+        JSON.stringify({
+          url: checkoutUrl,
+          currency: currency,
+          promoCode: promoCode || "",
+          orderReference: session && session.orderReference ? session.orderReference : "",
+          totalMinor: session && session.totalMinor,
+          discountMinor: session && session.discountMinor ? session.discountMinor : 0,
+        }),
+      );
+    } catch {
+      /* ignore */
+    }
+  }
+
+  function formatCheckoutMinor(minor, currency) {
+    const value = Number(minor);
+    if (!Number.isFinite(value)) return "";
+    const major = value / 100;
+    try {
+      return new Intl.NumberFormat(isEnLocale() ? "en" : "ar", {
+        style: "currency",
+        currency: currency || "ILS",
+        maximumFractionDigits: Number.isInteger(major) ? 0 : 2,
+      }).format(major);
+    } catch {
+      return String(major) + " " + (currency || "");
+    }
+  }
+
+  function paintHypStudent(student) {
+    const node = document.querySelector("[data-academy-hyp-student]");
+    if (!node) return;
+    if (!student) {
+      node.hidden = true;
+      node.textContent = "";
+      return;
+    }
+    const name = [student.firstName, student.lastName].filter(Boolean).join(" ");
+    const email = student.email || "";
+    node.textContent = name && email ? name + " · " + email : name || email;
+    node.hidden = !node.textContent;
+  }
+
+  function paintHypTotals(session) {
+    const list = document.querySelector("[data-academy-hyp-totals]");
+    if (!list || !session) return;
+    const currency = session.currency || "ILS";
+    const total = Number(session.totalMinor || 0);
+    const discount = Number(session.discountMinor || 0);
+    const courseAmount = total + (Number.isFinite(discount) ? discount : 0);
+    const courseLabel = isEnLocale() ? "Course" : "سعر الدورة";
+    const discountLabel = isEnLocale() ? "Discount" : "الخصم";
+    const dueLabel = isEnLocale() ? "Due now" : "المبلغ المطلوب";
+    list.textContent = "";
+    function row(label, value, emphasized) {
+      const wrap = document.createElement("div");
+      const dt = document.createElement("dt");
+      const dd = document.createElement("dd");
+      dt.textContent = label;
+      dd.textContent = value;
+      dd.dir = "ltr";
+      if (emphasized) wrap.className = "is-due";
+      wrap.append(dt, dd);
+      list.appendChild(wrap);
+    }
+    row(courseLabel, formatCheckoutMinor(courseAmount, currency), false);
+    if (discount > 0) row(discountLabel, "−" + formatCheckoutMinor(discount, currency), false);
+    row(dueLabel, formatCheckoutMinor(total, currency), true);
+  }
+
+  function openEmbeddedHyp(checkoutUrl, session, student, promoCode) {
+    const panel = document.querySelector("[data-academy-hyp-embed]");
+    const frame = document.querySelector("[data-academy-hyp-frame]");
+    const shell = document.querySelector("[data-academy-hyp-shell]");
+    if (!panel || !frame) return false;
+    clearHypIframeLoadTimer();
+    paintHypStudent(student);
+    paintHypTotals(session);
+    paintOrderPricingFromSession(session, promoCode);
+    panel.hidden = false;
+    document.body.classList.add("is-hyp-embedded");
+    setPaymentExperience("loading");
+    frame.addEventListener(
+      "load",
+      function () {
+        clearHypIframeLoadTimer();
+        setPaymentExperience("ready");
+      },
+      { once: true },
+    );
+    hypIframeLoadTimer = window.setTimeout(function () {
+      if (shell && shell.classList.contains("is-loading")) {
+        setPaymentExperience("error");
+        const status = document.querySelector("[data-academy-checkout-status]");
+        setStatus(status, t("paymentConnectionError"), true);
+      }
+    }, 45000);
+    frame.src = checkoutUrl;
+    const fallback = document.querySelector("[data-academy-hyp-fallback]");
+    if (fallback) fallback.hidden = false;
+    panel.scrollIntoView({ behavior: "smooth", block: "start" });
+    return true;
+  }
+
+  function closeEmbeddedHyp() {
+    const panel = document.querySelector("[data-academy-hyp-embed]");
+    const frame = document.querySelector("[data-academy-hyp-frame]");
+    const shell = document.querySelector("[data-academy-hyp-shell]");
+    clearHypIframeLoadTimer();
+    if (frame) frame.removeAttribute("src");
+    if (shell) {
+      shell.classList.remove("is-loading", "is-preparing", "is-processing");
+    }
+    if (panel) panel.hidden = true;
+    document.body.classList.remove("is-hyp-embedded");
+    setPaymentExperience("idle");
   }
 
   /** Google OAuth redirect_uri in dev uses localhost — 127.0.0.1 breaks state cookies. */
@@ -264,7 +561,7 @@
         INTENT_KEY,
         JSON.stringify({
           next: nextPath,
-          courseSlug: slug || courseSlug(),
+          courseSlug: slug == null ? courseSlug() : slug,
           locale: api.locale(),
           at: Date.now(),
         }),
@@ -297,6 +594,25 @@
       /* ignore */
     }
   }
+
+  /** Gift continue returns here with an allow-listed path only — never a code or gift token. */
+  function captureRedeemReturnQuery() {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const next = params.get("next");
+      if (next !== "/redeem-gift.html" && next !== "/en/redeem-gift.html") return;
+      saveIntent(next, "");
+      params.delete("next");
+      const cleaned =
+        window.location.pathname +
+        (params.toString() ? "?" + params.toString() : "") +
+        window.location.hash;
+      window.history.replaceState({}, "", cleaned);
+    } catch {
+      /* ignore */
+    }
+  }
+  captureRedeemReturnQuery();
 
   function closeMobileMenu() {
     const menu = document.getElementById("sl-menu");
@@ -360,6 +676,41 @@
     return false;
   }
 
+  var AUTH_GATE_CSS = "/css/auth-gate.css?v=auth-gate-13";
+
+  function authGateStyleReady(link) {
+    if (!link || !link.href || link.href.indexOf("auth-gate.css") === -1) return false;
+    var media = (link.media || "").toLowerCase();
+    if (media && media !== "all" && media !== "screen") return false;
+    return Boolean(link.sheet);
+  }
+
+  function ensureAuthGateStyles() {
+    var links = document.querySelectorAll('link[rel="stylesheet"]');
+    for (var i = 0; i < links.length; i += 1) {
+      if (authGateStyleReady(links[i])) return Promise.resolve();
+    }
+    var link = document.getElementById("seham-auth-gate-css");
+    if (!link) {
+      link = document.createElement("link");
+      link.id = "seham-auth-gate-css";
+      link.rel = "stylesheet";
+      link.href = AUTH_GATE_CSS;
+      document.head.appendChild(link);
+    } else if (!authGateStyleReady(link)) {
+      link.media = "all";
+      if (link.getAttribute("href") !== AUTH_GATE_CSS) link.href = AUTH_GATE_CSS;
+    }
+    if (authGateStyleReady(link)) return Promise.resolve();
+    return new Promise(function (resolve) {
+      var done = function () {
+        resolve();
+      };
+      link.addEventListener("load", done, { once: true });
+      link.addEventListener("error", done, { once: true });
+    });
+  }
+
   function ensureAuthGate() {
     if (authGateDialog) return authGateDialog;
     const dialog = document.createElement("dialog");
@@ -395,7 +746,7 @@
       "</header>" +
       '<div class="sag-actions">' +
       '<button class="sag-google" type="button" data-sag-google>' +
-      '<svg class="sag-google-icon" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h10.6a9 9 0 0 1-3.9 5.9v5h6.3c3.7-3.4 6-8.4 6-14.6Z"/><path fill="#34A853" d="M24 44c5.3 0 9.8-1.8 13-4.9l-6.3-5A12 12 0 0 1 12.8 27H6.2v5.2A20 20 0 0 0 24 44Z"/><path fill="#FBBC05" d="M12.8 27a12 12 0 0 1 0-6v-5.2H6.2a20 20 0 0 0 0 16.4Z"/><path fill="#EA4335" d="M24 12c3 0 5.6 1 7.7 3l5.8-5.8A19 19 0 0 0 24 4 20 20 0 0 0 6.2 15.8l6.6 5.2A12 12 0 0 1 24 12Z"/></svg>' +
+      '<svg class="sag-google-icon" width="22" height="22" viewBox="0 0 48 48" aria-hidden="true"><path fill="#4285F4" d="M43 24.5c0-1.4-.1-2.8-.4-4.1H24v7.8h10.6a9 9 0 0 1-3.9 5.9v5h6.3c3.7-3.4 6-8.4 6-14.6Z"/><path fill="#34A853" d="M24 44c5.3 0 9.8-1.8 13-4.9l-6.3-5A12 12 0 0 1 12.8 27H6.2v5.2A20 20 0 0 0 24 44Z"/><path fill="#FBBC05" d="M12.8 27a12 12 0 0 1 0-6v-5.2H6.2a20 20 0 0 0 0 16.4Z"/><path fill="#EA4335" d="M24 12c3 0 5.6 1 7.7 3l5.8-5.8A19 19 0 0 0 24 4 20 20 0 0 0 6.2 15.8l6.6 5.2A12 12 0 0 1 24 12Z"/></svg>' +
       "<span>" +
       t("authGateGoogle") +
       "</span></button>" +
@@ -451,16 +802,19 @@
     const status = dialog.querySelector("[data-sag-status]");
     const message = opts.statusMessage || "";
     setStatus(status, message, Boolean(opts.statusError));
-    if (typeof dialog.showModal === "function") dialog.showModal();
-    else dialog.setAttribute("open", "");
-    const googleBtn = dialog.querySelector("[data-sag-google]");
-    if (googleBtn) {
-      try {
-        googleBtn.focus({ preventScroll: true });
-      } catch {
-        googleBtn.focus();
+    ensureAuthGateStyles().then(function () {
+      if (dialog.open) return;
+      if (typeof dialog.showModal === "function") dialog.showModal();
+      else dialog.setAttribute("open", "");
+      const googleBtn = dialog.querySelector("[data-sag-google]");
+      if (googleBtn) {
+        try {
+          googleBtn.focus({ preventScroll: true });
+        } catch {
+          googleBtn.focus();
+        }
       }
-    }
+    });
   }
 
   async function studentOwnsCourse(slug) {
@@ -2291,6 +2645,17 @@
         paintSidebarProgress();
       }
       if (locked) locked.hidden = true;
+      const lessonHead = document.querySelector(".lesson-head");
+      if (lessonHead) {
+        const eyebrow = lessonHead.querySelector(".eyebrow");
+        const lead = lessonHead.querySelector("p:not(.eyebrow)");
+        if (eyebrow) eyebrow.textContent = isEnLocale() ? "My library / Your course" : "مكتبتي / كورسك";
+        if (lead) {
+          lead.textContent = isEnLocale()
+            ? "Your course is open. Watch the lessons from this page."
+            : "الكورس مفتوح. يمكن مشاهدة الدروس من هذه الصفحة.";
+        }
+      }
       const head = document.querySelector(".lesson-sidebar h2");
       if (head && mine.course) head.textContent = mine.course.title || head.textContent;
       lessons = mine.lessons || lessons;
@@ -2362,6 +2727,13 @@
     await resolvePaymentReturnStatus(paymentReturn, status, submit);
 
     try {
+      const me = await api.getMe();
+      paintCheckoutCustomer(me && me.student ? me.student : null);
+    } catch {
+      paintCheckoutCustomer(null);
+    }
+
+    try {
       const { course } = await api.getCourse(slug);
       const updatePrice = () => {
         const picked = document.querySelector('input[name="currency"]:checked');
@@ -2370,7 +2742,12 @@
         if (price && row) price.textContent = row.displayAmount;
       };
       document.querySelectorAll('input[name="currency"]').forEach((x) => {
-        x.addEventListener("change", updatePrice);
+        x.addEventListener("change", () => {
+          updatePrice();
+          resetOrderPricingDisplay();
+          clearHypEmbed();
+          closeEmbeddedHyp();
+        });
       });
       updatePrice();
       if (course.status === "coming_soon") {
@@ -2383,6 +2760,41 @@
     } catch {
       /* keep static fallback */
     }
+    const retryPayment = document.querySelector("[data-academy-payment-retry]");
+    const resumeCheckout = () => {
+      closeEmbeddedHyp();
+      clearHypEmbed();
+      resetOrderPricingDisplay();
+      activeSubmit = false;
+      if (submit) {
+        submit.disabled = false;
+        submit.removeAttribute("aria-disabled");
+      }
+      setStatus(status, t("paymentRetryReady"), false);
+    };
+    if (retryPayment) {
+      retryPayment.addEventListener("click", resumeCheckout);
+    }
+    const cancelEmbed = document.querySelector("[data-academy-hyp-cancel]");
+    if (cancelEmbed) {
+      cancelEmbed.addEventListener("click", () => {
+        closeEmbeddedHyp();
+        setStatus(status, t("paymentEmbedPaused"), false);
+        activeSubmit = false;
+        if (submit) {
+          submit.disabled = false;
+          submit.removeAttribute("aria-disabled");
+        }
+      });
+    }
+    const fallbackEmbed = document.querySelector("[data-academy-hyp-fallback]");
+    if (fallbackEmbed) {
+      fallbackEmbed.addEventListener("click", () => {
+        const frame = document.querySelector("[data-academy-hyp-frame]");
+        const url = frame && frame.src;
+        if (isTrustedHypCheckoutUrl(url)) window.location.assign(url);
+      });
+    }
     if (submit) {
       submit.addEventListener("click", async (ev) => {
         ev.preventDefault();
@@ -2392,8 +2804,12 @@
         submit.setAttribute("aria-disabled", "true");
         let redirectingToHyp = false;
         setStatus(status, t("checkoutCreating"), false);
+        setPaymentExperience("preparing");
+        let meStudent = null;
         try {
-          await api.getMe();
+          const me = await api.getMe();
+          meStudent = me && me.student ? me.student : null;
+          paintCheckoutCustomer(meStudent);
         } catch {
           openAuthGate({
             nextPath: isEnLocale() ? "/en/checkout.html" : "/checkout.html",
@@ -2413,6 +2829,14 @@
         const currency = picked ? picked.value : "ILS";
         const promoInput = document.querySelector("[data-academy-promo-code]");
         const promoCode = promoInput && promoInput.value ? String(promoInput.value).trim() : "";
+        const saved = readHypEmbed(currency, promoCode);
+        if (saved) {
+          if (openEmbeddedHyp(saved.url, saved, meStudent, saved.promoCode)) {
+            redirectingToHyp = true;
+            setStatus(status, t("paymentRedirecting"), false);
+            return;
+          }
+        }
         const key = `checkout-${slug}-${currency}-${Date.now()}`;
         try {
           const session = await api.checkoutSession(
@@ -2436,12 +2860,17 @@
             return;
           }
           if (!isTrustedHypCheckoutUrl(checkoutUrl)) {
-            setStatus(status, t("paymentReturnUntrusted"), true);
+            setStatus(status, t("paymentEmbedBlocked"), true);
+            return;
+          }
+          rememberHypEmbed(session, checkoutUrl, currency, promoCode);
+          if (!openEmbeddedHyp(checkoutUrl, session, meStudent, promoCode)) {
+            setStatus(status, t("paymentEmbedBlocked"), true);
+            setPaymentExperience("error");
             return;
           }
           redirectingToHyp = true;
           setStatus(status, t("paymentRedirecting"), false);
-          window.location.assign(checkoutUrl);
         } catch (err) {
           if (err.code === "payment_provider_unavailable")
             setStatus(status, t("checkoutUnavailable"), false);
@@ -2457,9 +2886,15 @@
               nextPath: isEnLocale() ? "/en/checkout.html" : "/checkout.html",
               courseSlug: slug,
             });
-          } else setStatus(status, mapAuthError(err), true);
+          } else {
+            setStatus(status, mapAuthError(err), true);
+            if (err && (err.status >= 500 || err.code === "network_error")) {
+              setPaymentExperience("error");
+            }
+          }
         } finally {
           if (!redirectingToHyp) {
+            setPaymentExperience("idle");
             activeSubmit = false;
             submit.disabled = false;
             submit.removeAttribute("aria-disabled");

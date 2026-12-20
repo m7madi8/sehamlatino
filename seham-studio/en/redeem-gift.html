@@ -8,27 +8,34 @@
 <link href="../img/brand/favicon.png" rel="icon"/>
 <link href="../css/studio.css?v=en-upright-1" rel="stylesheet"/>
 <link href="../css/academy-integration.css?v=11g1" rel="stylesheet"/>
-<link href="../css/gift-redeem.css?v=gift-redeem-1" rel="stylesheet"/>
+<link href="../css/gift-redeem.css?v=gift-redeem-5" rel="stylesheet"/>
 <meta name="seham-api-base" content="/api/academy/v1"/>
 <script defer src="../js/academy-api.js?v=11g2"></script>
 <script defer src="../js/academy-messages.js?v=11g1"></script>
-<script defer src="../js/academy-gift-redeem.js?v=11g2"></script>
+<script defer src="../js/academy-gift-redeem.js?v=gift-redeem-5"></script>
 <script defer src="../js/seham-numerals.js?v=champagne-1"></script>
 </head>
 <body class="page-gift page-gift-redeem">
 <main class="gr" id="main-content">
   <p class="gr-eyebrow">SEHAM LATINO</p>
   <h1 class="gr-title">Claim your gift</h1>
-  <p class="gr-lead">Redeem your gift code to add the experience to your library — no payment required.</p>
+  <p class="gr-lead" data-gift-redeem-lead>Confirm to attach this gift to your account. The code is not used until you confirm.</p>
 
   <section class="gr-summary" data-gift-redeem-summary hidden aria-live="polite">
-    <p class="gr-badge">Your gift was applied successfully</p>
+    <p class="gr-badge" data-gift-redeem-badge>Your gift is ready to confirm</p>
     <h2 class="gr-package" data-gift-redeem-title></h2>
+    <p class="gr-people" data-gift-redeem-people hidden></p>
     <dl class="gr-lines">
       <div><dt>Package price</dt><dd data-gift-redeem-price>—</dd></div>
       <div><dt>Gift discount</dt><dd data-gift-redeem-discount class="gr-discount">−100%</dd></div>
       <div class="gr-total"><dt>Amount due</dt><dd>₪0</dd></div>
     </dl>
+  </section>
+
+  <section class="gr-next" data-gift-redeem-next hidden>
+    <h2 class="gr-next-title" data-gift-redeem-next-title></h2>
+    <p data-gift-redeem-next-body></p>
+    <p><a class="gr-next-link" data-gift-redeem-next-link hidden href="classes.html">Continue scheduling</a></p>
   </section>
 
   <p class="academy-status gr-status" data-gift-redeem-status hidden></p>

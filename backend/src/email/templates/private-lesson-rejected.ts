@@ -15,7 +15,7 @@ export function privateLessonRejectedTemplate(
 ): { subject: string; html: string; text: string } {
   void data.internalNotes
 
-  const name = data.fullName?.trim() || (locale === 'ar' ? 'عزيزتي' : 'there')
+  const name = data.fullName?.trim() || (locale === 'ar' ? 'أهلاً' : 'there')
   const offering = escapeHtml(data.offeringTitle || (locale === 'ar' ? 'الدرس الخاص' : 'your private lesson'))
   const ref = data.requestReference ? escapeHtml(data.requestReference) : ''
   const reason = data.customerRejectionReason?.trim()

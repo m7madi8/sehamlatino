@@ -38,7 +38,9 @@ describe('Hyp hosted URL trust (frontend contract)', () => {
     try {
       const u = new URL(url)
       if (u.protocol !== 'https:') return false
-      return u.hostname.toLowerCase() === 'pay.hyp.co.il'
+      if (u.hostname.toLowerCase() !== 'pay.hyp.co.il') return false
+      const path = u.pathname.replace(/\/+$/, '') || '/'
+      return path === '/p'
     } catch {
       return false
     }
@@ -46,6 +48,7 @@ describe('Hyp hosted URL trust (frontend contract)', () => {
 
   it('accepts official Hyp Pay HTTPS host only', () => {
     expect(isTrustedHypCheckoutUrl('https://pay.hyp.co.il/p/?action=pay')).toBe(true)
+    expect(isTrustedHypCheckoutUrl('https://pay.hyp.co.il/?Amount=50')).toBe(false)
     expect(isTrustedHypCheckoutUrl('http://pay.hyp.co.il/p/')).toBe(false)
     expect(isTrustedHypCheckoutUrl('https://evil.example/p/')).toBe(false)
     expect(isTrustedHypCheckoutUrl('not-a-url')).toBe(false)
