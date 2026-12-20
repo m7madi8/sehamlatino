@@ -65,7 +65,7 @@ export const STUDIO_CHROME: Record<StudioLocale, StudioChromeCopy> = {
     emailAria: 'البريد الإلكتروني',
     footerHeadline: ['اكتشفي نفسك', 'من خلال الرقص'],
     footerColumns: [
-      { title: 'التعلّم', links: [{ href: 'online-course.html', label: 'باتشاتا ليدي ستايل' }, { href: 'courses.html', label: 'الأكاديمية' }] },
+      { title: 'التعلّم', links: [{ href: 'online-course.html', label: 'باتشاتا ليدي ستايل' }] },
       { title: 'نحن هنا', links: [{ href: 'contact.html', label: 'للتواصل' }] },
     ],
     footerLegal: { privacy: 'الخصوصية', accessibility: 'إمكانية الوصول', cookies: 'ملفات الارتباط' },
@@ -103,7 +103,7 @@ export const STUDIO_CHROME: Record<StudioLocale, StudioChromeCopy> = {
     emailAria: 'Email',
     footerHeadline: ['Discover yourself', 'through dance'],
     footerColumns: [
-      { title: 'Learn', links: [{ href: 'online-course.html', label: 'Bachata Lady Style' }, { href: 'courses.html', label: 'Academy' }] },
+      { title: 'Learn', links: [{ href: 'online-course.html', label: 'Bachata Lady Style' }] },
       { title: 'We are here', links: [{ href: 'contact.html', label: 'Contact' }] },
     ],
     footerLegal: { privacy: 'Privacy', accessibility: 'Accessibility', cookies: 'Cookie settings' },
