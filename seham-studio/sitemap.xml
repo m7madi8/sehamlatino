@@ -153,21 +153,6 @@
   </url>
 
   <url>
-    <loc>https://www.sehamlatino.co/faq.html</loc>
-    <xhtml:link rel="alternate" hreflang="ar" href="https://www.sehamlatino.co/faq.html" />
-    <xhtml:link rel="alternate" hreflang="en" href="https://www.sehamlatino.co/en/faq.html" />
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://www.sehamlatino.co/faq.html" />
-    <priority>0.6</priority>
-  </url>
-
-  <url>
-    <loc>https://www.sehamlatino.co/en/faq.html</loc>
-    <xhtml:link rel="alternate" hreflang="ar" href="https://www.sehamlatino.co/faq.html" />
-    <xhtml:link rel="alternate" hreflang="en" href="https://www.sehamlatino.co/en/faq.html" />
-    <priority>0.6</priority>
-  </url>
-
-  <url>
     <loc>https://www.sehamlatino.co/contact.html</loc>
     <xhtml:link rel="alternate" hreflang="ar" href="https://www.sehamlatino.co/contact.html" />
     <xhtml:link rel="alternate" hreflang="en" href="https://www.sehamlatino.co/en/contact.html" />

@@ -13,6 +13,7 @@ export type StudioChromeCopy = {
   menuLinksWithMembership: Array<{ href: string; label: string; membership?: boolean }>
   menuCta: string
   instagramAria: string
+  whatsappAria: string
   emailAria: string
   footerHeadline: [string, string]
   footerColumns: Array<{ title: string; links: Array<{ href: string; label: string }> }>
@@ -57,12 +58,13 @@ export const STUDIO_CHROME: Record<StudioLocale, StudioChromeCopy> = {
     ],
     menuCta: 'التسجيل',
     instagramAria: 'إنستغرام',
+    whatsappAria: 'واتساب',
     emailAria: 'البريد الإلكتروني',
     footerHeadline: ['اكتشفي', 'من خلال الرقص'],
     footerColumns: [
       { title: 'التعلّم', links: [{ href: 'online-course.html', label: 'باتشاتا ليدي ستايل' }, { href: 'courses.html', label: 'الأكاديمية' }] },
       { title: 'الأكاديمية', links: [{ href: 'library.html', label: 'مكتبتي' }, { href: 'membership.html', label: 'العضوية' }] },
-      { title: 'نحن هنا', links: [{ href: 'contact.html', label: 'للتواصل' }, { href: 'faq.html', label: 'الأسئلة الشائعة' }, { href: 'videos.html', label: 'فيديوهات' }] },
+      { title: 'نحن هنا', links: [{ href: 'contact.html', label: 'للتواصل' }, { href: 'videos.html', label: 'فيديوهات' }] },
     ],
     footerLegal: { privacy: 'الخصوصية', accessibility: 'إمكانية الوصول', cookies: 'ملفات الارتباط' },
     footerMotto: 'DANCE · LOVE · GROW',
@@ -95,12 +97,13 @@ export const STUDIO_CHROME: Record<StudioLocale, StudioChromeCopy> = {
     ],
     menuCta: 'Register Now',
     instagramAria: 'Instagram',
+    whatsappAria: 'WhatsApp',
     emailAria: 'Email',
     footerHeadline: ['Discover yourself', 'through dance'],
     footerColumns: [
       { title: 'Learn', links: [{ href: 'online-course.html', label: 'Bachata Lady Style' }, { href: 'courses.html', label: 'Academy' }] },
       { title: 'Academy', links: [{ href: 'library.html', label: 'My library' }, { href: 'membership.html', label: 'Membership' }] },
-      { title: 'We are here', links: [{ href: 'contact.html', label: 'Contact' }, { href: 'faq.html', label: 'FAQs' }, { href: 'videos.html', label: 'Short films' }] },
+      { title: 'We are here', links: [{ href: 'contact.html', label: 'Contact' }, { href: 'videos.html', label: 'Short films' }] },
     ],
     footerLegal: { privacy: 'Privacy', accessibility: 'Accessibility', cookies: 'Cookie settings' },
     footerMotto: 'DANCE · LOVE · GROW',

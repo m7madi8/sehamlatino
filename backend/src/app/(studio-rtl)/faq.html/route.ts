@@ -1,5 +1,5 @@
-import faqAr from '@/studio/content/faq.ar.json'
-import { createStudioHtmlGet } from '@/studio/create-studio-route'
-import type { StudioPageContent } from '@/studio/types'
+import { NextResponse } from 'next/server'
 
-export const GET = createStudioHtmlGet(faqAr as StudioPageContent, 'ar', 'rtl')
+export function GET(request: Request) {
+  return NextResponse.redirect(new URL('/contact.html', request.url), 307)
+}

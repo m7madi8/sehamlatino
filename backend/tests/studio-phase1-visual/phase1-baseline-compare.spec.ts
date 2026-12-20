@@ -33,8 +33,6 @@ const PAGES: Array<{ slug: string; locale: 'ar' | 'en'; path: string; titleNeedl
       path: '/en/accessibility.html',
       titleNeedle: 'Accessibility',
     },
-    { slug: 'faq', locale: 'ar', path: '/faq.html', titleNeedle: 'الأسئلة الشائعة' },
-    { slug: 'faq', locale: 'en', path: '/en/faq.html', titleNeedle: 'FAQ' },
   ]
 
 type Row = {

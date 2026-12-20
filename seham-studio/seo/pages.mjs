@@ -232,38 +232,6 @@ export const PUBLIC_PAGES = [
     },
   },
   {
-    id: 'faq',
-    arFile: 'faq.html',
-    enFile: 'en/faq.html',
-    path: '/faq.html',
-    enPath: '/en/faq.html',
-    sitemapPriority: '0.6',
-    ar: {
-      title: 'الأسئلة الشائعة | كورس الباتشاتا — سهام لاتينو',
-      description:
-        'إجابات عن كورس باتشاتا ليدي ستايل أونلاين: المبتدئات، التسجيل، مدة الوصول، والدروس المسجّلة.',
-      ogTitle: 'أسئلة شائعة — سهام لاتينو',
-      ogDescription: 'كل ما تحتاجين معرفته قبل أن تبدئي رحلتك مع الباتشاتا.',
-      ogImage: '/img/seo/home-hero-ar.jpg',
-      ogImageType: 'image/jpeg',
-      ogLocale: 'ar_AR',
-      schema: 'faq',
-      breadcrumb: { ar: 'الأسئلة الشائعة', en: 'FAQ' },
-    },
-    en: {
-      title: 'FAQ | Online Bachata Lady Style — Seham Latino',
-      description:
-        'Answers about the online Bachata Lady Style course: beginners, access length, recorded lessons, and how enrollment works.',
-      ogTitle: 'FAQ — Seham Latino',
-      ogDescription: 'What to know before you begin your Bachata journey.',
-      ogImage: '/img/seo/home-hero-en.webp',
-      ogImageType: 'image/webp',
-      ogLocale: 'en_US',
-      schema: 'faq',
-      breadcrumb: { ar: 'الأسئلة الشائعة', en: 'FAQ' },
-    },
-  },
-  {
     id: 'contact',
     arFile: 'contact.html',
     enFile: 'en/contact.html',
