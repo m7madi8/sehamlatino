@@ -26,7 +26,6 @@ export const COACHING_MARKETING_HTML_EN = `<main id="main-content" class="sl-coa
     <a href="#women">For women</a>
     <a href="#packages-women">Packages</a>
     <a href="#setup">What you need</a>
-    <a href="#faq">FAQ</a>
     <a href="#form">Registration</a>
   </nav>
 
@@ -130,7 +129,7 @@ export const COACHING_MARKETING_HTML_EN = `<main id="main-content" class="sl-coa
     </blockquote>
   </section>
 
-  <section class="coach-band coach-shell" id="faq" aria-labelledby="faq-title">
+  <section class="coach-band coach-shell" id="faq" aria-labelledby="faq-title" hidden>
     <div class="sl-section-index" dir="ltr">05 &nbsp; / &nbsp; FAQ</div>
     <h2 id="faq-title">FAQ</h2>
     <div class="coach-faq">

@@ -26,7 +26,6 @@ export const COACHING_MARKETING_HTML_AR = `<main id="main-content" class="sl-coa
     <a href="#women">للنساء</a>
     <a href="#packages-women">الرزم</a>
     <a href="#setup">ما تحتاجيه</a>
-    <a href="#faq">أسئلة شائعة</a>
     <a href="#form">استمارة التسجيل</a>
   </nav>
 
@@ -127,7 +126,7 @@ export const COACHING_MARKETING_HTML_AR = `<main id="main-content" class="sl-coa
     </blockquote>
   </section>
 
-  <section class="coach-band coach-shell" id="faq" aria-labelledby="faq-title">
+  <section class="coach-band coach-shell" id="faq" aria-labelledby="faq-title" hidden>
     <div class="sl-section-index" dir="ltr">05 &nbsp; / &nbsp; FAQ</div>
     <h2 id="faq-title">أسئلة شائعة</h2>
     <div class="coach-faq">
