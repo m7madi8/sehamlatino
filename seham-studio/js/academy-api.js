@@ -89,9 +89,12 @@
       headers["Content-Type"] = "application/json";
     }
 
+    const apiRoot = resolveApiRoot();
+    const relPath = path.startsWith("/") ? path : `/${path}`;
+
     let res;
     try {
-      res = await fetch(`${API_BASE}${path}`, {
+      res = await fetch(`${apiRoot}${relPath}`, {
         method: opt.method || "GET",
         credentials: "include",
         cache: "no-store",

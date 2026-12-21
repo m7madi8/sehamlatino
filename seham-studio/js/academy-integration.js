@@ -69,6 +69,53 @@
     return err.message || t("network");
   }
 
+  function mapLogoutError(err) {
+    if (!err || !err.isSehamApi) return t("signOutFailed");
+    if (err.code === "session_still_active") return t("signOutVerifyFailed");
+    if (err.code === "cors_forbidden" || err.status === 403) return t("signOutForbidden");
+    return t("signOutFailed");
+  }
+
+  async function verifySessionSignedOut() {
+    try {
+      await api.getMe();
+      const still = new Error("session_still_active");
+      still.code = "session_still_active";
+      still.isSehamApi = true;
+      throw still;
+    } catch (err) {
+      if (err && err.isSehamApi && err.status === 401) return;
+      throw err;
+    }
+  }
+
+  async function runStudentLogout(opts) {
+    const options = opts || {};
+    const buttons = options.buttons ? [].concat(options.buttons) : [];
+    const onError = typeof options.onError === "function" ? options.onError : function () {};
+    const previous = buttons.map(function (btn) {
+      return { text: btn.textContent, disabled: btn.disabled };
+    });
+    buttons.forEach(function (btn) {
+      btn.disabled = true;
+      btn.classList.add("is-loading");
+      btn.textContent = t("signingOut");
+    });
+    try {
+      await api.logout();
+      await verifySessionSignedOut();
+      applySessionStudent(null);
+      window.location.assign(options.redirect || "index.html");
+    } catch (err) {
+      buttons.forEach(function (btn, index) {
+        btn.disabled = previous[index].disabled;
+        btn.classList.remove("is-loading");
+        btn.textContent = previous[index].text;
+      });
+      onError(mapLogoutError(err), err);
+    }
+  }
+
   function mapAuthErrorCode(code) {
     if (code === "oauth_link_required") return t("googleLinkRequired");
     if (code === "oauth_link_denied") return t("googleLinkDenied");
@@ -1136,7 +1183,10 @@
       const out = el("button", "acct-sheet-btn acct-sheet-out", t("signOut"));
       out.type = "button";
       out.dataset.acctLogout = "1";
-      panel.append(acc, lib, out);
+      const sheetStatus = el("p", "academy-status");
+      sheetStatus.hidden = true;
+      sheetStatus.dataset.acctSheetStatus = "1";
+      panel.append(acc, lib, out, sheetStatus);
       sheet.append(backdrop, panel);
       document.body.appendChild(sheet);
 
@@ -1152,15 +1202,15 @@
         else closeAcctSheet();
       });
       backdrop.addEventListener("click", () => closeAcctSheet());
-      out.addEventListener("click", async () => {
+      out.addEventListener("click", () => {
         closeAcctSheet();
-        try {
-          await api.logout();
-        } catch {
-          /* still leave */
-        }
-        applySessionStudent(null);
-        window.location.assign("index.html");
+        void runStudentLogout({
+          buttons: out,
+          onError: function (message) {
+            setStatus(sheetStatus, message, true);
+            openAcctSheet();
+          },
+        });
       });
       document.addEventListener("keydown", (ev) => {
         if (ev.key === "Escape") closeAcctSheet();
@@ -1386,8 +1436,11 @@
     const logout = el("button", "acct-logout", t("signOut"));
     logout.type = "button";
     logout.dataset.acctPageLogout = "1";
+    const logoutStatus = el("p", "academy-status");
+    logoutStatus.hidden = true;
+    logoutStatus.dataset.acctLogoutStatus = "1";
 
-    root.append(hello, layout, logout);
+    root.append(hello, layout, logoutStatus, logout);
 
     tabs.addEventListener("click", (ev) => {
       const btn = ev.target.closest("[data-acct-tab]");
@@ -1450,14 +1503,14 @@
       }
     });
 
-    logout.addEventListener("click", async () => {
-      try {
-        await api.logout();
-      } catch {
-        /* still leave */
-      }
-      applySessionStudent(null);
-      window.location.assign("index.html");
+    logout.addEventListener("click", () => {
+      setStatus(logoutStatus, "", false);
+      void runStudentLogout({
+        buttons: logout,
+        onError: function (message) {
+          setStatus(logoutStatus, message, true);
+        },
+      });
     });
   }
 

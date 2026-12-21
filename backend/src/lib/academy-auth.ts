@@ -156,11 +156,40 @@ export async function issueStudentSessionCookie(
 }
 
 export function logoutStudentCookie(payload: Payload): string {
+  return logoutStudentClearCookies(payload)[0]!
+}
+
+/**
+ * Expire every variant of the student session cookie browsers may hold
+ * (shared Domain attribute and legacy host-only on the current host).
+ */
+export function logoutStudentClearCookies(payload: Payload): string[] {
   const collection = payload.collections[STUDENTS_COLLECTION].config
-  return generateExpiredPayloadCookie({
-    collectionAuthConfig: collection.auth,
+  const auth = collection.auth
+  if (!auth) return []
+
+  const withConfiguredDomain = generateExpiredPayloadCookie({
+    collectionAuthConfig: auth,
     cookiePrefix: STUDENT_COOKIE_PREFIX,
   })
+  const cookies = [withConfiguredDomain]
+
+  const domain = auth.cookies?.domain
+  if (domain && auth.cookies) {
+    const { domain: _sharedDomain, ...hostOnlyCookieOptions } = auth.cookies
+    void _sharedDomain
+    cookies.push(
+      generateExpiredPayloadCookie({
+        collectionAuthConfig: {
+          ...auth,
+          cookies: hostOnlyCookieOptions,
+        },
+        cookiePrefix: STUDENT_COOKIE_PREFIX,
+      }),
+    )
+  }
+
+  return cookies
 }
 
 /**
