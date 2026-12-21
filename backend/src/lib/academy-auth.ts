@@ -1,6 +1,6 @@
 import type { Payload, PayloadRequest } from 'payload'
 import { getFieldsToSign, jwtSign } from 'payload'
-import { generateExpiredPayloadCookie, generatePayloadCookie } from 'payload/shared'
+import { generateCookie, generateExpiredPayloadCookie, generatePayloadCookie } from 'payload/shared'
 
 import {
   STUDENT_COOKIE_PREFIX,
@@ -159,6 +159,30 @@ export function logoutStudentCookie(payload: Payload): string {
   return logoutStudentClearCookies(payload)[0]!
 }
 
+/** Mirror Payload generateExpiredPayloadCookie; domain omitted → host-only Set-Cookie. */
+function buildExpiredStudentTokenCookie(options: {
+  domain?: string
+  sameSite?: 'Lax' | 'None' | 'Strict' | boolean
+  secure?: boolean
+}): string {
+  const sameSite =
+    typeof options.sameSite === 'string'
+      ? options.sameSite
+      : options.sameSite
+        ? 'Strict'
+        : undefined
+  return generateCookie<false>({
+    name: `${STUDENT_COOKIE_PREFIX}-token`,
+    domain: options.domain,
+    expires: new Date(Date.now() - 1000),
+    httpOnly: true,
+    path: '/',
+    returnCookieAsObject: false,
+    sameSite,
+    secure: options.secure,
+  })
+}
+
 /**
  * Expire every variant of the student session cookie browsers may hold
  * (shared Domain attribute and legacy host-only on the current host).
@@ -176,15 +200,10 @@ export function logoutStudentClearCookies(payload: Payload): string[] {
 
   const domain = auth.cookies?.domain
   if (domain && auth.cookies) {
-    const { domain: _sharedDomain, ...hostOnlyCookieOptions } = auth.cookies
-    void _sharedDomain
     cookies.push(
-      generateExpiredPayloadCookie({
-        collectionAuthConfig: {
-          ...auth,
-          cookies: hostOnlyCookieOptions,
-        },
-        cookiePrefix: STUDENT_COOKIE_PREFIX,
+      buildExpiredStudentTokenCookie({
+        sameSite: auth.cookies.sameSite,
+        secure: auth.cookies.secure,
       }),
     )
   }
