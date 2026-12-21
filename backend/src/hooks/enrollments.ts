@@ -50,6 +50,7 @@ export const validateEnrollmentChange: CollectionBeforeChangeHook = async ({
     id: studentId,
     depth: 0,
     overrideAccess: true,
+    req,
   })
   if (!student) throw new Error('Invalid student reference.')
 
@@ -58,6 +59,7 @@ export const validateEnrollmentChange: CollectionBeforeChangeHook = async ({
     id: courseId,
     depth: 0,
     overrideAccess: true,
+    req,
   })
   if (!course) throw new Error('Invalid course reference.')
 
@@ -82,13 +84,18 @@ export const validateEnrollmentChange: CollectionBeforeChangeHook = async ({
     const now = new Date()
     data.status = startsAt.getTime() > now.getTime() ? 'scheduled' : 'active'
 
-    await recordSecurityAudit(req.payload, 'enrollment_granted', {
-      actorType: 'admin',
-      actorId: req.user?.id,
-      subjectType: 'enrollment',
-      subjectId: `${studentId}:${courseId}`,
-      metadata: { courseSlug: course.slug, source: 'manual' },
-    })
+    await recordSecurityAudit(
+      req.payload,
+      'enrollment_granted',
+      {
+        actorType: 'admin',
+        actorId: req.user?.id,
+        subjectType: 'enrollment',
+        subjectId: `${studentId}:${courseId}`,
+        metadata: { courseSlug: course.slug, source: 'manual' },
+      },
+      req,
+    )
   }
 
   if (operation === 'update' && originalDoc) {
@@ -98,13 +105,18 @@ export const validateEnrollmentChange: CollectionBeforeChangeHook = async ({
     if (data.status === 'revoked' && originalDoc.status !== 'revoked') {
       data.revokedAt = new Date().toISOString()
       if (req.user) data.revokedBy = req.user.id
-      await recordSecurityAudit(req.payload, 'enrollment_revoked', {
-        actorType: 'admin',
-        actorId: req.user?.id,
-        subjectType: 'enrollment',
-        subjectId: String(originalDoc.id),
-        metadata: { reason: String(data.revocationReason ?? '') },
-      })
+      await recordSecurityAudit(
+        req.payload,
+        'enrollment_revoked',
+        {
+          actorType: 'admin',
+          actorId: req.user?.id,
+          subjectType: 'enrollment',
+          subjectId: String(originalDoc.id),
+          metadata: { reason: String(data.revocationReason ?? '') },
+        },
+        req,
+      )
     }
     if (
       data.expiresAt &&
@@ -112,12 +124,17 @@ export const validateEnrollmentChange: CollectionBeforeChangeHook = async ({
       data.expiresAt !== originalDoc.expiresAt &&
       data.status !== 'revoked'
     ) {
-      await recordSecurityAudit(req.payload, 'enrollment_extended', {
-        actorType: 'admin',
-        actorId: req.user?.id,
-        subjectType: 'enrollment',
-        subjectId: String(originalDoc.id),
-      })
+      await recordSecurityAudit(
+        req.payload,
+        'enrollment_extended',
+        {
+          actorType: 'admin',
+          actorId: req.user?.id,
+          subjectType: 'enrollment',
+          subjectId: String(originalDoc.id),
+        },
+        req,
+      )
     }
   }
 

@@ -1,4 +1,4 @@
-import type { Payload } from 'payload'
+import type { Payload, PayloadRequest } from 'payload'
 
 import { SECURITY_AUDIT_COLLECTION } from '@/lib/constants'
 
@@ -71,6 +71,8 @@ export async function recordSecurityAudit(
     subjectId?: number | string
     metadata?: Record<string, string | number | boolean | null>
   },
+  /** When called from a Payload hook mid-transaction, pass the hook `req` to avoid a second pool connection. */
+  req?: PayloadRequest,
 ): Promise<void> {
   try {
     await payload.create({
@@ -84,6 +86,7 @@ export async function recordSecurityAudit(
         metadata: details.metadata,
       },
       overrideAccess: true,
+      ...(req ? { req } : {}),
     })
   } catch (err) {
     payload.logger.error({ err, msg: 'Failed to write security audit log' })
