@@ -1,7 +1,9 @@
 // @vitest-environment node
 import config from '@/payload.config'
 import { GET as giftPageGET } from '@/app/(gift)/gift/[token]/route'
-import { GET as redeemGiftPageGET } from '@/app/(studio-rtl)/redeem-gift.html/route'
+import { createStudioFileGet } from '@/studio/create-studio-route'
+
+const redeemGiftPageGET = createStudioFileGet('redeem-gift.html')
 import { GET as claimGET } from '@/app/api/academy/v1/gifts/claim/[token]/route'
 import { POST as claimContinuePOST } from '@/app/api/academy/v1/gifts/claim/[token]/continue/route'
 import { POST as claimOpenPOST } from '@/app/api/academy/v1/gifts/claim/[token]/open/route'
