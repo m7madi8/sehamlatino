@@ -15,7 +15,17 @@
     return;
   }
 
-  if (section.getBoundingClientRect().top < window.innerHeight * 0.92) {
+  const ioOpts = (window.__sehamReveal && window.__sehamReveal.IO_OPTS) || {
+    threshold: 0,
+    rootMargin: "0px 0px -15% 0px",
+  };
+  const z =
+    window.__sehamReveal && window.__sehamReveal.zone
+      ? window.__sehamReveal.zone(section)
+      : section.getBoundingClientRect().top < window.innerHeight * 0.85
+        ? "in"
+        : "below";
+  if (z === "above" || z === "in") {
     enter();
     return;
   }
@@ -29,7 +39,7 @@
         }
       });
     },
-    { threshold: 0.18, rootMargin: "0px 0px -8% 0px" }
+    ioOpts
   );
   io.observe(section);
 })();

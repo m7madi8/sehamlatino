@@ -608,6 +608,9 @@ export interface GiftVoucher {
 export interface Order {
   id: number;
   orderReference: string;
+  /**
+   * Required for course purchases. Gift orders may be placed without an account.
+   */
   student?: (number | null) | Student;
   orderStatus: 'pending' | 'confirmed' | 'cancelled' | 'expired';
   paymentStatus: 'unpaid' | 'processing' | 'paid' | 'failed' | 'refunded' | 'partially_refunded';
@@ -1548,6 +1551,7 @@ export interface CommerceInvoicesSelect<T extends boolean = true> {
  */
 export interface CheckoutIdempotencySelect<T extends boolean = true> {
   student?: T;
+  guestKey?: T;
   idempotencyKey?: T;
   requestFingerprint?: T;
   order?: T;

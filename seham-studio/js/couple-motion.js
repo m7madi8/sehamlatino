@@ -246,7 +246,7 @@
 
     ScrollTrigger.create({
       trigger: section,
-      start: "top 78%",
+      start: "top 85%",
       once: true,
       onEnter: fire,
     });
@@ -254,10 +254,14 @@
     requestAnimationFrame(function () {
       ScrollTrigger.refresh();
       const rect = section.getBoundingClientRect();
-      if (rect.top < window.innerHeight * 0.78 && rect.bottom > 0) {
+      if (rect.top < window.innerHeight * 0.85 && rect.bottom > 0) {
         fire();
       }
     });
+
+    if (window.__sehamReveal) {
+      window.__sehamReveal.bindScrollTriggerRefresh(ScrollTrigger);
+    }
   }
 
   const failSafe = window.setTimeout(function () {

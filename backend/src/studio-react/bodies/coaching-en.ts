@@ -125,7 +125,7 @@ export const COACHING_MARKETING_HTML_EN = `<main id="main-content" class="sl-coa
       <li>A quiet, comfortable space to dance in, ideally with a mirror so you can see yourself</li>
     </ol>
     <blockquote class="coach-quote">
-      <p>And please don’t forget: this hour is when you step away from everything else — it is only for you, your body, your spirit and your mind. I, Seham Ali, will remind you how royal and beautiful you are 🫶🏻</p>
+      <p>And please don’t forget: this hour is when you step away from everything else — it is only for you, your body, your spirit and your mind. I, Seham Ali, will remind you how royal and beautiful you are</p>
     </blockquote>
   </section>
 

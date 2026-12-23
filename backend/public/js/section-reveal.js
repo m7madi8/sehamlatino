@@ -8,7 +8,8 @@
   if (motionQuery === "legacy" || motionQuery === "full" || motionQuery === "gsap") return;
 
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const START = "top 90%";
+  const START = (window.__sehamReveal && window.__sehamReveal.START) || "top 85%";
+  const REVEAL_RATIO = (window.__sehamReveal && window.__sehamReveal.RATIO) || 0.85;
   const DURATION = 0.5;
   const TRAVEL = 16;
   const EASE = "power2.out";
@@ -86,8 +87,12 @@
   }
 
   function isAboveRevealLine(el) {
+    if (window.__sehamReveal) {
+      const z = window.__sehamReveal.zone(el);
+      return z === "above" || z === "in";
+    }
     const rect = el.getBoundingClientRect();
-    return rect.top < window.innerHeight * 0.9 && rect.bottom > 0;
+    return rect.top < window.innerHeight * REVEAL_RATIO && rect.bottom > 0;
   }
 
   function sectionSkipped(section) {
@@ -239,6 +244,24 @@
           if (isAboveRevealLine(node)) revealBatch([node]);
         });
       });
+
+      if (window.__sehamReveal) {
+        window.__sehamReveal.bindScrollTriggerRefresh(ScrollTrigger, function () {
+          allArmed.forEach(function (node) {
+            if (node.classList.contains("is-seham-reveal-done")) return;
+            if (isAboveRevealLine(node)) revealBatch([node]);
+          });
+        });
+      } else {
+        window.addEventListener("load", function () {
+          ScrollTrigger.refresh();
+        });
+        if (document.fonts && document.fonts.ready) {
+          document.fonts.ready.then(function () {
+            ScrollTrigger.refresh();
+          });
+        }
+      }
     });
 
     window.__sehamSectionRevealCleanup = function () {

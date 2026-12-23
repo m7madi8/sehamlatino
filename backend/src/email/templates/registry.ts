@@ -66,7 +66,14 @@ export function renderNotificationEmail(
     case 'gift_redemption_confirmation':
       return {
         ok: true,
-        email: giftRedemptionTemplate(locale, payload as { courseTitle?: string }),
+        email: giftRedemptionTemplate(
+          locale,
+          {
+            courseTitle: payload.courseTitle as string | undefined,
+            libraryUrl: payload.libraryUrl as string | undefined,
+          },
+          ctx.allowedOrigins,
+        ),
       }
     case 'private_lesson_request_received':
       return {

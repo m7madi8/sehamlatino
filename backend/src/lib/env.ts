@@ -10,6 +10,7 @@ import {
   shouldPushDatabaseSchema,
 } from '@/lib/database-connection'
 import { resolveResendApiKey } from '@/lib/email-credentials'
+import { normalizeLoopbackDevUrl } from '@/lib/loopback-origin'
 import { assertProductionSafeEnv } from '@/lib/production-validation'
 
 export type AppEnv = 'development' | 'test' | 'staging' | 'production'
@@ -168,8 +169,14 @@ export function getEnv(): AcademyEnv {
     )
   }
 
-  const SERVER_URL = requireString('SERVER_URL', process.env.SERVER_URL).replace(/\/$/, '')
-  const FRONTEND_URL = requireString('FRONTEND_URL', process.env.FRONTEND_URL).replace(/\/$/, '')
+  const SERVER_URL = normalizeLoopbackDevUrl(
+    requireString('SERVER_URL', process.env.SERVER_URL),
+    APP_ENV,
+  )
+  const FRONTEND_URL = normalizeLoopbackDevUrl(
+    requireString('FRONTEND_URL', process.env.FRONTEND_URL),
+    APP_ENV,
+  )
 
   try {
     new URL(SERVER_URL)

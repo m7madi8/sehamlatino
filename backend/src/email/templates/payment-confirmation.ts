@@ -1,5 +1,6 @@
+import { detailPanel, proseBlock } from '@/email/components'
 import { formatMinorForEmail } from '@/email/format-money'
-import { greeting, paragraph, renderEmailLayout } from '@/email/layout'
+import { greeting, renderEmailLayout } from '@/email/layout'
 import type { DisplayCurrency } from '@/lib/catalog-currency'
 import { escapeHtml } from '@/lib/escape-html'
 import { normalizeSafePublicUrl } from '@/lib/safe-public-url'
@@ -19,54 +20,57 @@ export function paymentConfirmationTemplate(
   data: PaymentConfirmationData,
   allowedOrigins: string[],
 ): { subject: string; html: string; text: string } {
-  const name = data.customerName?.trim() || (locale === 'ar' ? 'أهلاً' : 'there')
-  const product = escapeHtml(data.productTitle || (locale === 'ar' ? 'خدمتك' : 'your purchase'))
-  const ref = data.orderReference ? escapeHtml(data.orderReference) : ''
+  const name = data.customerName?.trim() || (locale === 'ar' ? 'صديقتنا' : 'there')
+  const product = escapeHtml(data.productTitle || (locale === 'ar' ? 'شرائك' : 'your purchase'))
+  const ref = data.orderReference?.trim()
   const invoiceUrl = normalizeSafePublicUrl(data.invoiceUrl, allowedOrigins)
-
-  let amountLine = ''
-  if (typeof data.amountMinor === 'number' && data.currency) {
-    const display = escapeHtml(formatMinorForEmail(data.amountMinor, data.currency))
-    amountLine =
-      locale === 'ar'
-        ? `المبلغ المدفوع: <strong>${display}</strong> (${escapeHtml(data.currency)}).`
-        : `Amount paid: <strong>${display}</strong> (${escapeHtml(data.currency)}).`
-  }
 
   const paidAt =
     data.paidAt && !Number.isNaN(Date.parse(data.paidAt))
-      ? escapeHtml(
-          new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG' : 'en-GB', {
-            dateStyle: 'medium',
-            timeStyle: 'short',
-          }).format(new Date(data.paidAt)),
-        )
+      ? new Intl.DateTimeFormat(locale === 'ar' ? 'ar-EG' : 'en-GB', {
+          dateStyle: 'medium',
+          timeStyle: 'short',
+        }).format(new Date(data.paidAt))
       : ''
 
-  const subject = locale === 'ar' ? 'تأكيد الدفع' : 'Payment confirmed'
+  const subject = locale === 'ar' ? 'تم استلام دفعتك' : 'Payment received'
 
-  const bodyHtml = paragraph(locale, [
-    greeting(locale, name),
-    locale === 'ar'
-      ? `تم استلام دفعتك لـ <strong>${product}</strong> بنجاح.`
-      : `We have received your payment for <strong>${product}</strong>.`,
-    ref
-      ? locale === 'ar'
-        ? `رقم الطلب: <span style="direction:ltr;display:inline-block;">${ref}</span>`
-        : `Order reference: <span style="direction:ltr;display:inline-block;">${ref}</span>`
-      : '',
-    amountLine,
-    paidAt
-      ? locale === 'ar'
-        ? `تاريخ العملية: ${paidAt}`
-        : `Transaction date: ${paidAt}`
-      : '',
-  ].filter(Boolean))
+  const rows: { label: string; value: string; mono?: boolean }[] = []
+  if (ref) {
+    rows.push({
+      label: locale === 'ar' ? 'رقم الطلب' : 'Order reference',
+      value: escapeHtml(ref),
+      mono: true,
+    })
+  }
+  if (typeof data.amountMinor === 'number' && data.currency) {
+    const display = escapeHtml(formatMinorForEmail(data.amountMinor, data.currency, locale))
+    rows.push({
+      label: locale === 'ar' ? 'المبلغ' : 'Amount',
+      value: `<strong>${display}</strong>`,
+      mono: true,
+    })
+  }
+  if (paidAt) {
+    rows.push({
+      label: locale === 'ar' ? 'وقت العملية' : 'Transaction time',
+      value: escapeHtml(paidAt),
+    })
+  }
+
+  const bodyHtml =
+    proseBlock(locale, [
+      greeting(locale, name),
+      locale === 'ar'
+        ? `استلمنا دفعتك مقابل <strong>${product}</strong> بنجاح.`
+        : `We have successfully received your payment for <strong>${product}</strong>.`,
+    ]) + detailPanel(locale, rows)
 
   const { html, text } = renderEmailLayout({
     locale,
     subject,
-    heading: locale === 'ar' ? 'تم تأكيد الدفع' : 'Payment received',
+    heading: locale === 'ar' ? 'الدفع مكتمل' : 'Payment complete',
+    preheader: locale === 'ar' ? 'تأكيد استلام المبلغ' : 'Payment receipt',
     bodyHtml,
     cta: invoiceUrl
       ? {

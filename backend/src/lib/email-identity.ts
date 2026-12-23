@@ -11,21 +11,21 @@ export const DEFAULT_EMAIL_FROM = `Seham Latino <${SEHAM_EMAIL}>`
 
 export function supportEmailFooterHtml(locale: 'ar' | 'en'): string {
   const mail = escapeHtml(SUPPORT_EMAIL)
-  const label =
-    locale === 'ar' ? 'للدعم الفني والمنصة' : 'Platform & technical support'
-  const note =
+  const supportLabel = locale === 'ar' ? 'الدعم' : 'Support'
+  const replyHint =
     locale === 'ar'
-      ? ' قد يتطلب تفعيل الصندوق وقتا إضافياً؛ للمراسلة الشخصية ردّوا على هذه الرسالة.'
-      : ' Inbox activation may take time; reply to this message for personal correspondence.'
-  return `Seham Latino · ${escapeHtml(label)}: <a href="mailto:${mail}" style="color:${EMAIL_BRAND.burgundy};text-decoration:none;">${mail}</a>.${escapeHtml(note)}`
+      ? 'يمكنك الرد على هذه الرسالة للتواصل مع سهام.'
+      : 'You may reply to this message to reach Seham directly.'
+  return `<strong style="color:${EMAIL_BRAND.deepBurgundy};font-weight:600;">SEHAM LATINO</strong><br>
+    ${escapeHtml(supportLabel)}: <a href="mailto:${mail}" style="color:${EMAIL_BRAND.burgundy};text-decoration:none;">${mail}</a><br>
+    <span style="color:${EMAIL_BRAND.secondary};">${escapeHtml(replyHint)}</span>`
 }
 
 export function supportEmailFooterText(locale: 'ar' | 'en'): string {
-  const label =
-    locale === 'ar' ? 'للدعم الفني والمنصة' : 'Platform & technical support'
-  const note =
+  const replyHint =
     locale === 'ar'
-      ? 'قد يتطلب تفعيل الصندوق وقتاً؛ للمراسلة الشخصية ردّوا على هذه الرسالة.'
-      : 'Inbox activation may take time; reply to this message for personal correspondence.'
-  return `Seham Latino — ${label}: ${SUPPORT_EMAIL}. ${note}`
+      ? 'يمكنك الرد على هذه الرسالة للتواصل مع سهام.'
+      : 'You may reply to this message to reach Seham directly.'
+  const label = locale === 'ar' ? 'الدعم' : 'Support'
+  return `SEHAM LATINO\n${label}: ${SUPPORT_EMAIL}\n${replyHint}`
 }

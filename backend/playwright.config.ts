@@ -36,7 +36,7 @@ export default defineConfig({
   ],
   webServer: {
     command: 'npx tsx scripts/e2e-web-server.mts',
-    url: `${baseURL}/api/ready`,
+    url: `${baseURL}/api/health`,
     reuseExistingServer: false,
     timeout: 300_000,
     stdout: 'pipe',

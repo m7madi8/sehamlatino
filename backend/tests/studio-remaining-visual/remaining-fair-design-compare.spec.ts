@@ -22,8 +22,6 @@ const PAGES: Array<{ label: string; staticPath: string; nextPath: string }> = [
   { label: 'en/lesson', staticPath: '/en/lesson.html', nextPath: '/en/lesson.html' },
   { label: 'ar/checkout', staticPath: '/checkout.html', nextPath: '/checkout.html' },
   { label: 'en/checkout', staticPath: '/en/checkout.html', nextPath: '/en/checkout.html' },
-  { label: 'ar/gift', staticPath: '/gift.html', nextPath: '/gift.html' },
-  { label: 'en/gift', staticPath: '/en/gift.html', nextPath: '/en/gift.html' },
   { label: 'ar/redeem-gift', staticPath: '/redeem-gift.html', nextPath: '/redeem-gift.html' },
   { label: 'en/redeem-gift', staticPath: '/en/redeem-gift.html', nextPath: '/en/redeem-gift.html' },
 ]

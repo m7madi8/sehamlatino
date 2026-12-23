@@ -140,12 +140,32 @@ function LenisPublicRuntime() {
       return true
     }
 
+    const scrollInitialHash = () => {
+      const hash = window.location.hash.replace(/^#/, '')
+      if (!hash) return
+      const key = (() => {
+        const loc = window.location.pathname.replace(/\/$/, '') || '/'
+        if (loc === '/' || loc === '/index.html') return 'home'
+        if (loc === '/en' || loc === '/en/index.html') return 'home'
+        return null
+      })()
+      if (!key) return
+      const target = document.getElementById(hash)
+      if (!target) return
+      lenis.scrollTo(target, { offset: readHeaderAnchorOffset(), immediate: false })
+    }
+
     const onPreloadDone = () => {
       const kit = readGsap()
       kit?.ScrollTrigger.refresh?.()
       lenis.resize?.()
+      scrollInitialHash()
     }
     document.addEventListener('seham:preload-done', onPreloadDone)
+    const hashTimers = [
+      window.setTimeout(scrollInitialHash, 150),
+      window.setTimeout(scrollInitialHash, 900),
+    ]
 
     if (!bindGsap()) {
       lenis.options.autoRaf = true
@@ -172,6 +192,7 @@ function LenisPublicRuntime() {
     domObserver.observe(document.body, { childList: true, subtree: true })
 
     return () => {
+      hashTimers.forEach((id) => window.clearTimeout(id))
       document.removeEventListener('seham:preload-done', onPreloadDone)
       lockObserver.disconnect()
       domObserver.disconnect()

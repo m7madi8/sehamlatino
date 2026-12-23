@@ -9,6 +9,8 @@ import { createReadStream, existsSync, statSync } from 'node:fs'
 import { createServer, request as httpRequest } from 'node:http'
 import path from 'node:path'
 
+import { assertPortFree } from './e2e-port.ts'
+
 const backendRoot = path.resolve(import.meta.dirname, '..')
 const staticRoot = path.resolve(backendRoot, '..', 'seham-studio')
 const port = Number(process.env.FULLSTACK_PORT ?? 3200)
@@ -67,6 +69,8 @@ function proxy(req: import('node:http').IncomingMessage, res: import('node:http'
   })
   req.pipe(upstream)
 }
+
+await assertPortFree('127.0.0.1', port, 'Fullstack static proxy')
 
 const server = createServer((req, res) => {
   const url = req.url || '/'

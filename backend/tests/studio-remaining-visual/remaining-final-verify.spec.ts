@@ -79,24 +79,6 @@ const PAGES: PageDef[] = [
     langSwitchExpectPath: '/checkout.html',
   },
   {
-    path: '/gift.html',
-    sourceFile: 'gift.html',
-    slug: 'gift',
-    htmlDir: 'rtl',
-    bodyClassIncludes: 'page-gift',
-    langSwitchHref: 'en/gift.html',
-    langSwitchExpectPath: '/en/gift.html',
-  },
-  {
-    path: '/en/gift.html',
-    sourceFile: 'en/gift.html',
-    slug: 'gift',
-    htmlDir: 'ltr',
-    bodyClassIncludes: 'page-gift',
-    langSwitchHref: '../gift.html',
-    langSwitchExpectPath: '/gift.html',
-  },
-  {
     path: '/redeem-gift.html',
     sourceFile: 'redeem-gift.html',
     slug: 'redeem-gift',
@@ -207,10 +189,6 @@ for (const p of PAGES) {
       })
       expect(sessionsRes.status()).not.toBe(200)
       expect(sessionsRes.status()).toBeLessThan(500)
-    }
-
-    if (p.slug === 'gift') {
-      expect(await page.locator('header.site-header').isVisible()).toBe(true)
     }
 
     if (p.slug === 'redeem-gift') {

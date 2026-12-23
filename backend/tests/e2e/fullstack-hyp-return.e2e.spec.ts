@@ -28,6 +28,17 @@ async function registerAndLogin(
   expect(loginRes.status()).toBe(200)
 }
 
+test.describe('Hyp checkout — hosted redirect shell', () => {
+  for (const locale of ['en', 'ar'] as const) {
+    const prefix = locale === 'en' ? '/en' : ''
+    test(`${locale}: checkout page has no Hyp iframe embed`, async ({ page, baseURL }) => {
+      await page.goto(`${baseURL!}${prefix}/checkout.html`)
+      await expect(page.locator('[data-academy-hyp-frame]')).toHaveCount(0)
+      await expect(page.locator('[data-academy-hyp-embed]')).toHaveCount(0)
+    })
+  }
+})
+
 test.describe('Hyp return UX — query forgery (2A.4)', () => {
   for (const locale of ['en', 'ar'] as const) {
     const prefix = locale === 'en' ? '/en' : ''

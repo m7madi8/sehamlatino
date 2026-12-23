@@ -1,9 +1,10 @@
 /** Auto-generated from studio JSON bodyHtml — do not edit by hand */
 export const CLASSES_MARKETING_HTML_EN = `<main id="main-content" class="sl-coaching lsp sl-programs">
   <section class="lsp-hero" aria-labelledby="classes-hero-title">
-    <p class="lsp-hero__edition" dir="ltr">SEHAM LATINO / LADY STYLE · IN PERSON</p>
+    <p class="lsp-hero__edition" dir="ltr">SEHAM LATINO / LADY STYLE</p>
     <h1 id="classes-hero-title">Lady Style — in person</h1>
-    <p class="lsp-hero__lede">Choose the path that fits you: individual, at your pace, or a group with shared energy. Each card opens its own page with full details and prices</p>
+    <p class="lsp-hero__lede">Choose the path that fits you: individual, at your pace, or a group with shared energy.</p>
+    <p class="lsp-hero__lede">Each card opens its own page with full details and prices.</p>
   </section>
 
   <section class="lsp-paths" id="paths" aria-label="In-person Lady Style paths">

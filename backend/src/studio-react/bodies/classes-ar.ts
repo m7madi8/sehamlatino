@@ -1,9 +1,10 @@
 /** Auto-generated from studio JSON bodyHtml — do not edit by hand */
 export const CLASSES_MARKETING_HTML_AR = `<main id="main-content" class="sl-coaching lsp sl-programs">
   <section class="lsp-hero" aria-labelledby="classes-hero-title">
-    <p class="lsp-hero__edition" dir="ltr">SEHAM LATINO / LADY STYLE · IN PERSON</p>
+    <p class="lsp-hero__edition" dir="ltr">SEHAM LATINO / LADY STYLE</p>
     <h1 id="classes-hero-title">ليدي ستايل — وجاهي</h1>
-    <p class="lsp-hero__lede">اختاري المسار اللي بناسبك: فردي على وتيرتك، أو مجموعة بطاقة مشتركة. كل بطاقة تفتح صفحة خاصة فيها التفاصيل والأسعار</p>
+    <p class="lsp-hero__lede">اختاري المسار اللي بناسبك: فردي على وتيرتك، أو مجموعة بطاقة مشتركة.</p>
+    <p class="lsp-hero__lede">كل بطاقة تفتح صفحة خاصة فيها التفاصيل والأسعار</p>
   </section>
 
   <section class="lsp-paths" id="paths" aria-label="مسارات ليدي ستايل الوجاهي">

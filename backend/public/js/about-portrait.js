@@ -14,21 +14,38 @@
 
   // Don't hide the portrait while waiting for the visitor to scroll. Arm its
   // existing contour and line transitions just before it crosses the viewport.
-  const reveal = (top) => {
-    if (top < innerHeight * 0.55 || section.matches(":focus-within, :target") ||
-        matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const reveal = () => {
+    if (section.classList.contains("ap-in")) return;
+    if (section.matches(":focus-within, :target")) return;
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      section.classList.add("ap-js", "ap-in", "ap-done");
+      return;
+    }
     section.classList.add("ap-js");
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
         section.classList.add("ap-in");
-        setTimeout(() => section.classList.add("ap-done"), 1600);
+        setTimeout(() => section.classList.add("ap-done"), 2400);
       })
     );
   };
 
-  const top = section.getBoundingClientRect().top;
-  if (top < innerHeight * 0.96) {
-    reveal(top);
+  const ioOpts = (window.__sehamReveal && window.__sehamReveal.IO_OPTS) || {
+    threshold: 0,
+    rootMargin: "0px 0px -15% 0px",
+  };
+  const z =
+    window.__sehamReveal && window.__sehamReveal.zone
+      ? window.__sehamReveal.zone(section)
+      : section.getBoundingClientRect().top < innerHeight * 0.85
+        ? "in"
+        : "below";
+  if (z === "above") {
+    section.classList.add("ap-js", "ap-in", "ap-done");
+    return;
+  }
+  if (z === "in") {
+    reveal();
     return;
   }
 
@@ -36,9 +53,9 @@
     ([entry]) => {
       if (!entry.isIntersecting) return;
       io.disconnect();
-      reveal(entry.boundingClientRect.top);
+      reveal();
     },
-    { rootMargin: "0px 0px 24px" }
+    ioOpts
   );
   io.observe(section);
 })();

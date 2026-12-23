@@ -32,6 +32,11 @@ export default function SectionReveal() {
     document.documentElement.classList.add('js-seham-reveal-pending')
     document.documentElement.classList.remove('js-seham-reveal-ready', 'js-seham-reveal-fallback')
     window.__sehamSectionRevealBoot?.()
+    const win = window as Window & { ScrollTrigger?: { refresh?: () => void } }
+    const refreshSt = () => win.ScrollTrigger?.refresh?.()
+    refreshSt()
+    window.addEventListener('load', refreshSt, { once: true })
+    document.fonts?.ready?.then(refreshSt).catch(() => {})
   }, [pathname])
 
   return null

@@ -93,6 +93,16 @@ html.freedom-motion-settled .freedom-dot.is-active {
   }
 }
 
+/* Phone — only the portrait fades in once; title + carousel stay put */
+@media (max-width: 767.98px) {
+  html.freedom-motion-pending .freedom[data-freedom-portrait] .freedom-title-quiet--solo,
+  html.freedom-motion-pending .freedom-voices .freedom-nav,
+  html.freedom-motion-pending .freedom-voices .freedom-quote.is-active,
+  html.freedom-motion-pending .freedom-voices .freedom-meter {
+    opacity: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   html.freedom-motion-pending .freedom[data-freedom-portrait] .freedom-portrait-img {
     opacity: var(--freedom-portrait-opacity, 0.82) !important;

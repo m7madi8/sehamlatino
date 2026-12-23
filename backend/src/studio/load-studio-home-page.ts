@@ -2,7 +2,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 
 import { resolveStudioHtmlRoot } from './create-studio-route'
-import { injectPublicMotionAssets, normalizeStudioAssetUrls } from './normalize-head'
+import { injectPublicMotionAssets, normalizeStudioPageHtml } from './normalize-head'
 
 export type StudioHomePageDocument = {
   dir: 'rtl' | 'ltr'
@@ -17,7 +17,7 @@ function readNormalizedHomeHtml(relativeSourceFile: string): string {
   if (!fs.existsSync(full)) {
     throw new Error(`Studio home source missing: ${relativeSourceFile}`)
   }
-  return normalizeStudioAssetUrls(fs.readFileSync(full, 'utf8'))
+  return normalizeStudioPageHtml(fs.readFileSync(full, 'utf8'), relativeSourceFile)
 }
 
 export function loadStudioHomePage(relativeSourceFile: string): StudioHomePageDocument {

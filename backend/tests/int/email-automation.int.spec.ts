@@ -139,7 +139,7 @@ describe('Email templates', () => {
     expect(result.ok).toBe(true)
     if (!result.ok) return
     expect(result.email.html).not.toContain('evil.example')
-    expect(result.email.html).toContain('payment link will be sent')
+    expect(result.email.html).toContain('secure payment link')
   })
 
   it('approved template includes CTA for trusted payment URL', () => {
@@ -228,7 +228,7 @@ describe('Email templates', () => {
     )
     expect(result.ok).toBe(true)
     if (!result.ok) return
-    expect(result.email.html).toContain('لم يتم تحصيل أي مبلغ')
+    expect(result.email.html).toContain('لم يُحصَّل أي مبلغ')
     expect(result.email.html).not.toContain('تم تأكيد الدفع واستلام المبلغ')
     expect(result.email.html).toContain('INV-0')
   })
@@ -245,7 +245,7 @@ describe('Email templates', () => {
     )
     expect(result.ok).toBe(true)
     if (!result.ok) return
-    expect(result.email.html).toContain('access to')
+    expect(result.email.html).toContain('is now active')
     expect(result.email.html).toContain('/en/library.html')
     expect(result.email.html).not.toContain('Amount collected')
   })

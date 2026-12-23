@@ -12,9 +12,8 @@
   const html = document.documentElement;
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const perfDiag = window.__sehamPerfDiag;
-  const mobileMq = matchMedia("(max-width: 760px)");
-  const rtl = html.getAttribute("dir") === "rtl";
-
+  const mobileMq = matchMedia("(max-width: 767px)");
+  const phonePortraitMq = matchMedia("(max-width: 767px)");
   let entrancePlayed = false;
   let settled = false;
   let slideTl = null;
@@ -45,8 +44,6 @@
       const current = ctx.current;
       const incoming = ctx.incoming;
       const dir = ctx.dir >= 0 ? 1 : -1;
-      const portrait = portraitNode();
-
       flushSlideDone();
       if (slideTl) {
         slideTl.kill();
@@ -60,16 +57,11 @@
 
       const yOut = dir * -9;
       const yIn = dir * 11;
-      const portraitShift = rtl ? dir * 10 : dir * -10;
 
       slideTl = gsap.timeline({
         defaults: { ease: "power2.out" },
         onComplete() {
           slideTl = null;
-          const portraitFinal = portraitNode();
-          if (portraitFinal) {
-            gsap.set(portraitFinal, { clearProps: "opacity,transform,scale" });
-          }
           gsap.set([current, incoming], { clearProps: "opacity,transform,visibility" });
           flushSlideDone();
         },
@@ -88,32 +80,6 @@
         { autoAlpha: 1, y: 0, duration: 0.38, ease: "power3.out" },
         0.1
       );
-
-      if (portrait) {
-        slideTl.fromTo(
-          portrait,
-          { autoAlpha: 1, scale: 1, x: 0 },
-          {
-            autoAlpha: 0.9,
-            scale: 1.01,
-            x: portraitShift * 0.35,
-            duration: 0.2,
-            ease: "power1.inOut",
-          },
-          0
-        );
-        slideTl.to(
-          portrait,
-          {
-            autoAlpha: 1,
-            scale: 1,
-            x: 0,
-            duration: 0.36,
-            ease: "power2.out",
-          },
-          0.16
-        );
-      }
 
       return true;
     },
@@ -207,6 +173,10 @@
 
   function strip(nodes) {
     nodes.filter(Boolean).forEach(function (node) {
+      if (node.classList && node.classList.contains("freedom-portrait-img")) {
+        gsap.set(node, { clearProps: "opacity,visibility" });
+        return;
+      }
       gsap.set(node, { clearProps: "all" });
     });
   }
@@ -229,17 +199,37 @@
 
     const t = collect();
     const lift = mobileMq.matches ? 11 : 14;
-    /* Screen-right entry (toward portrait side in RTL + LTR editorial layouts) */
-    const portraitFromX = mobileMq.matches ? 36 : 52;
-    const portraitDur = mobileMq.matches ? 0.58 : 0.68;
+    const portraitFadeDur = 0.8;
     const textFade = mobileMq.matches ? 0.44 : 0.5;
+    const phonePortraitOnly = phonePortraitMq.matches;
 
     const quoteP = t.quote ? t.quote.querySelector("p") : null;
     const quoteAttr = t.quote ? t.quote.querySelector(".freedom-attr") : null;
 
-    const animated = [t.portrait, t.title, t.quote, quoteP, quoteAttr, t.prev, t.next, t.meter];
+  const animated = phonePortraitOnly
+      ? [t.portrait]
+      : [t.portrait, t.title, t.quote, quoteP, quoteAttr, t.prev, t.next, t.meter];
 
     whenDecoded(t.portrait).then(function () {
+    if (phonePortraitOnly) {
+      if (t.portrait) {
+        gsap.set(t.portrait, { autoAlpha: 0 });
+        gsap.to(t.portrait, {
+          autoAlpha: 1,
+          duration: portraitFadeDur,
+          ease: "power1.out",
+          onComplete() {
+            finishEntrance(animated);
+            html.classList.remove("freedom-motion-active");
+          },
+        });
+      } else {
+        finishEntrance(animated);
+        html.classList.remove("freedom-motion-active");
+      }
+      return;
+    }
+
     const tl = gsap.timeline({
       defaults: { ease: "power2.out" },
       onComplete() {
@@ -249,21 +239,13 @@
     });
 
     if (t.portrait) {
-      gsap.set(t.portrait, { force3D: true });
-      tl.fromTo(
+      gsap.set(t.portrait, { autoAlpha: 0 });
+      tl.to(
         t.portrait,
         {
-          autoAlpha: 0,
-          x: portraitFromX,
-          scale: 1.025,
-          force3D: true,
-        },
-        {
           autoAlpha: 1,
-          x: 0,
-          scale: 1,
-          duration: portraitDur,
-          ease: "power2.out",
+          duration: portraitFadeDur,
+          ease: "power1.out",
         },
         0
       );
@@ -342,7 +324,7 @@
 
     ScrollTrigger.create({
       trigger: section,
-      start: "top 82%",
+      start: "top 85%",
       once: true,
       onEnter: fire,
     });
@@ -350,10 +332,14 @@
     requestAnimationFrame(function () {
       ScrollTrigger.refresh();
       const rect = section.getBoundingClientRect();
-      if (rect.top < window.innerHeight * 0.82 && rect.bottom > 0) {
+      if (rect.top < window.innerHeight * 0.85 && rect.bottom > 0) {
         fire();
       }
     });
+
+    if (window.__sehamReveal) {
+      window.__sehamReveal.bindScrollTriggerRefresh(ScrollTrigger);
+    }
   }
 
   const failSafe = window.setTimeout(function () {

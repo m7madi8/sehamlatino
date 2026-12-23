@@ -273,10 +273,10 @@
 
     const t = targets();
     const p = motionParams();
-    const startIntro = "top 90%";
-    const startStep = "top 91%";
-    const startCaption = "top 92%";
-    const viewRatio = 0.9;
+    const startIntro = "top 85%";
+    const startStep = "top 85%";
+    const startCaption = "top 85%";
+    const viewRatio = 0.85;
 
     let introDone = !t.intro;
     let stepsDone = 0;
@@ -376,6 +376,10 @@
       ScrollTrigger.refresh();
       revealIfInView();
     });
+
+    if (window.__sehamReveal) {
+      window.__sehamReveal.bindScrollTriggerRefresh(ScrollTrigger, revealIfInView);
+    }
   }
 
   function bindTrigger(gsap, ScrollTrigger) {
@@ -386,7 +390,7 @@
 
     gsap.registerPlugin(ScrollTrigger);
 
-    const start = tabletMq.matches ? "top 82%" : "top 78%";
+    const start = "top 85%";
 
     const fire = function () {
       if (played || aborted) return;
@@ -403,10 +407,19 @@
     requestAnimationFrame(function () {
       ScrollTrigger.refresh();
       const rect = section.getBoundingClientRect();
-      if (rect.top < window.innerHeight * 0.82 && rect.bottom > 0) {
+      if (rect.top < window.innerHeight * 0.85 && rect.bottom > 0) {
         fire();
       }
     });
+
+    if (window.__sehamReveal) {
+      window.__sehamReveal.bindScrollTriggerRefresh(ScrollTrigger, function () {
+        const rect = section.getBoundingClientRect();
+        if (rect.top < window.innerHeight * 0.85 && rect.bottom > 0) {
+          fire();
+        }
+      });
+    }
   }
 
   const failSafe = window.setTimeout(function () {

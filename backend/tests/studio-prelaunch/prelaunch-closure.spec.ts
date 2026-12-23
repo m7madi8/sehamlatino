@@ -68,6 +68,20 @@ test('membership EN redirects to /en/ with ?membership=open', async ({ request }
   expect(new URL(chain.url()).pathname).toMatch(/\/en(\/index\.html)?$/)
 })
 
+test('gift AR stub points to home gift section', async ({ request }) => {
+  const res = await request.get('/gift.html')
+  expect(res.ok()).toBe(true)
+  const body = await res.text()
+  expect(body).toMatch(/index\.html#gift/)
+})
+
+test('gift EN stub points to home gift section', async ({ request }) => {
+  const res = await request.get('/en/gift.html')
+  expect(res.ok()).toBe(true)
+  const body = await res.text()
+  expect(body).toMatch(/index\.html#gift/)
+})
+
 test('/404.html returns 404 and matches source SHA-256', async ({ request }) => {
   const res = await request.get('/404.html')
   expect(res.status()).toBe(404)

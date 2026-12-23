@@ -185,7 +185,15 @@
         return;
       }
       if (url.origin !== location.origin) return;
-      if (url.pathname === location.pathname && url.search === location.search) return;
+      const normPath = (p) => {
+        const x = (p || "").replace(/\/$/, "") || "/";
+        if (x === "/index.html") return "/";
+        if (x === "/en/index.html") return "/en";
+        return x;
+      };
+      if (normPath(url.pathname) === normPath(location.pathname) && url.search === location.search) {
+        return;
+      }
       event.preventDefault();
       if (leaving) return;
       leaving = true;
@@ -212,6 +220,67 @@
   const legacyMotion = MOTION_PROFILE === "legacy";
   const DESKTOP_CHOREO_Q =
     "(min-width: 761px) and (prefers-reduced-motion: no-preference) and (hover: hover) and (pointer: fine)";
+
+  function marketingPathKey(pathname) {
+    const loc = ((pathname != null ? pathname : location.pathname) || "").replace(/\/$/, "") || "/";
+    if (loc === "/" || loc === "/index.html") return "ar-home";
+    if (loc === "/en" || loc === "/en/index.html") return "en-home";
+    return null;
+  }
+
+  function homeKeyFromHashHref(raw) {
+    const pathPart = (raw.split("#")[0] || "").trim();
+    if (!pathPart || pathPart === "#") return marketingPathKey() || "ar-home";
+    const norm = pathPart.replace(/^\.\//, "").replace(/^\//, "");
+    if (norm === "" || norm === "index.html") return "ar-home";
+    if (norm === "en" || norm === "en/index.html") return "en-home";
+    if (norm.startsWith("en/")) return "en-home";
+    return null;
+  }
+
+  function isCurrentMarketingHomeHash(raw) {
+    const hash = raw.includes("#") ? raw.split("#")[1] : "";
+    if (!hash) return false;
+    const here = marketingPathKey();
+    if (!here) return false;
+    const linkKey = homeKeyFromHashHref(raw);
+    return !!linkKey && linkKey === here;
+  }
+
+  function scrollToHashSection(hashId, opts) {
+    const immediate = opts && opts.immediate;
+    const target = document.getElementById(hashId);
+    if (!target) return false;
+    const lenis = window.__sehamLenis;
+    const offset = -100;
+    if (lenis && typeof lenis.scrollTo === "function") {
+      lenis.scrollTo(target, { offset, immediate: !!immediate });
+    } else {
+      target.scrollIntoView({ behavior: reduceMotion || immediate ? "auto" : "smooth", block: "start" });
+    }
+    try {
+      history.replaceState(null, "", `#${hashId}`);
+    } catch (_) {
+      location.hash = hashId;
+    }
+    return true;
+  }
+
+  function bootMarketingHashScroll() {
+    if (!document.body.classList.contains("page-index")) return;
+    const hash = (location.hash || "").replace(/^#/, "");
+    if (!hash) return;
+    const run = () => scrollToHashSection(hash, { immediate: reduceMotion });
+    document.addEventListener("seham:preload-done", run, { once: true });
+    window.addEventListener("hashchange", () => {
+      const next = (location.hash || "").replace(/^#/, "");
+      if (next) window.setTimeout(() => scrollToHashSection(next), 0);
+    });
+    window.setTimeout(run, 120);
+    window.setTimeout(run, 720);
+  }
+
+  bootMarketingHashScroll();
 
   /* ---------- Single scroll rAF bus (header + progress) ---------- */
   let scrollTicking = false;
@@ -693,8 +762,9 @@
       menuLogo.src = menuLogo.src.replace(/logo-ink/i, "logo-white");
     }
 
+    const homeKey = marketingPathKey();
     const path = (location.pathname.split("/").pop() || "index.html").toLowerCase();
-    const currentFile = path === "" ? "index.html" : path;
+    const currentFile = homeKey ? "index.html" : path === "" ? "index.html" : path;
     function syncMenuCurrent() {
       const pageHash = (location.hash || "").replace(/^#/, "").toLowerCase();
       menu.querySelectorAll(".sl-menu__nav a").forEach((a) => {
@@ -871,27 +941,22 @@
       link.addEventListener("click", (e) => {
         const raw = link.getAttribute("href") || "";
         const hash = raw.includes("#") ? raw.split("#")[1] : "";
-        const hrefFile = raw.split("#")[0].split("/").pop().toLowerCase() || "index.html";
-        if (hash && hrefFile === currentFile) {
+        if (hash && isCurrentMarketingHomeHash(raw)) {
           const target = document.getElementById(hash);
           if (target) {
             e.preventDefault();
-            closeMenu();
-            const scrollToSection = () => {
-              const lenis = window.__sehamLenis;
-              if (lenis && typeof lenis.scrollTo === "function") {
-                lenis.scrollTo(target, { offset: -100 });
-              } else {
-                target.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
-              }
-              try {
-                history.replaceState(null, "", `#${hash}`);
-              } catch (_) {
-                location.hash = hash;
-              }
-              syncMenuCurrent();
+            const runScroll = () => {
+              if (scrollToHashSection(hash)) syncMenuCurrent();
             };
-            window.setTimeout(scrollToSection, closing || !menu.open ? 0 : reduceMotion ? 0 : 340);
+            const afterClose = () => {
+              requestAnimationFrame(() => requestAnimationFrame(runScroll));
+            };
+            if (menu.open) {
+              menu.addEventListener("close", afterClose, { once: true });
+              closeMenu();
+            } else {
+              afterClose();
+            }
             return;
           }
         }
@@ -917,16 +982,22 @@
   const coupleGsap =
     isHomepage && document.documentElement.classList.contains("couple-motion-pending");
 
+  function revealZone(el) {
+    if (window.__sehamReveal) return window.__sehamReveal.zone(el);
+    const r = el.getBoundingClientRect();
+    const vh = innerHeight;
+    if (r.bottom <= 0) return "above";
+    if (r.top < vh * 0.85 && r.bottom > 0) return "in";
+    return "below";
+  }
+
+  const REVEAL_IO = (window.__sehamReveal && window.__sehamReveal.IO_OPTS) || {
+    threshold: 0,
+    rootMargin: "0px 0px -15% 0px",
+  };
+
   function initHomeEntrances() {
-    // The original reveal timeouts expire behind the loader. Keep their settled
-    // styles, and only start a finite animation when each group reaches the edge.
     document.body.classList.add("home-motion");
-    document.querySelectorAll(".seham-first-step .motion-ready, .freedom-inner").forEach((node) => {
-      if (philosophyGsap && node.closest(".seham-first-step")) return;
-      if (freedomGsap && node.classList.contains("freedom-inner")) return;
-      node.classList.add("is-visible");
-    });
-    document.querySelector(".academy")?.classList.add("is-in", "academy--static");
 
     const motion = matchMedia("(prefers-reduced-motion: reduce)");
 
@@ -935,12 +1006,11 @@
         if (!entry.isIntersecting) continue;
         const node = entry.target;
         observer.unobserve(node);
-        // Never animate backwards over content reached by a jump, focus or history restore.
-        if (motion.matches || entry.boundingClientRect.top < innerHeight * 0.55 ||
-            node.matches(":focus-within") || node.closest(":target")) continue;
+        node.classList.add("is-visible");
+        if (motion.matches || node.matches(":focus-within") || node.closest(":target")) continue;
         node.classList.add("home-arrive");
       }
-    }, { rootMargin: "18% 0px -12% 0px", threshold: 0.01 });
+    }, REVEAL_IO);
     const groups = [
       ...(philosophyGsap ? [] : [".seham-first-step__intro", ".seham-first-step__step"]),
       ...(freedomGsap ? [] : [".freedom-manifesto", ".freedom-voices"]),
@@ -951,7 +1021,15 @@
       ".sg-photo", ".sg-copy", ".sl-footer__main",
     ];
     const observeGroups = () => {
-      document.querySelectorAll(groups.join(",")).forEach((node) => observer.observe(node));
+      document.querySelectorAll(groups.join(",")).forEach((node) => {
+        const z = revealZone(node);
+        if (z === "above" || z === "in") {
+          node.classList.add("is-visible");
+          if (z === "in" && !motion.matches) node.classList.add("home-arrive");
+          return;
+        }
+        observer.observe(node);
+      });
     };
     if (document.documentElement.classList.contains("is-preloading")) {
       document.addEventListener("seham:preload-done", observeGroups, { once: true });
@@ -991,25 +1069,15 @@
           }
         });
       },
-      /* Eager unlock — empty sections during fast scroll are worse than soft motion */
-      { threshold: 0.01, rootMargin: "12% 0px 8% 0px" }
+      REVEAL_IO
     );
     nodes.forEach((n) => {
       n.classList.add("motion-ready");
-      if (n.getBoundingClientRect().top < innerHeight * 0.98) {
+      const z = revealZone(n);
+      if (z === "above" || z === "in") {
         n.classList.add("is-visible");
       } else {
         io.observe(n);
-        window.setTimeout(() => {
-          if (!n.classList.contains("is-visible")) {
-            n.classList.add("is-visible");
-            try {
-              io.unobserve(n);
-            } catch (_) {
-              /* ignore */
-            }
-          }
-        }, 2600);
       }
     });
 
@@ -1027,24 +1095,14 @@
             }
           });
         },
-        { threshold: 0.04, rootMargin: "16% 0px 10% 0px" }
+        REVEAL_IO
       );
       sectionalIn.forEach((el) => {
-        if (el.getBoundingClientRect().top < innerHeight * 0.96) {
+        const z = revealZone(el);
+        if (z === "above" || z === "in") {
           el.classList.add("is-in");
         } else {
           sectionalIo.observe(el);
-          /* Failsafe: never leave academy/curated permanently invisible */
-          window.setTimeout(() => {
-            if (!el.classList.contains("is-in")) {
-              el.classList.add("is-in");
-              try {
-                sectionalIo.unobserve(el);
-              } catch (_) {
-                /* already disconnected */
-              }
-            }
-          }, 2200);
         }
       });
     }
@@ -1060,9 +1118,10 @@
             }
           });
         },
-        { threshold: 0.04, rootMargin: "12% 0px 8% 0px" }
+        REVEAL_IO
       );
-      if (closingCanvas.getBoundingClientRect().top < innerHeight * 0.96) {
+      const zCanvas = revealZone(closingCanvas);
+      if (zCanvas === "above" || zCanvas === "in") {
         closingCanvas.classList.add("is-in");
       } else {
         canvasIo.observe(closingCanvas);
@@ -1338,11 +1397,21 @@
     requestAnimationFrame(() => section.classList.add("is-portrait-in"));
   };
 
-  if (section.getBoundingClientRect().top < innerHeight * 0.92) {
+  const zPortrait = (() => {
+    const r = section.getBoundingClientRect();
+    if (r.bottom <= 0) return "above";
+    if (r.top < innerHeight * 0.85 && r.bottom > 0) return "in";
+    return "below";
+  })();
+  if (zPortrait === "above" || zPortrait === "in") {
     enter();
     return;
   }
 
+  const portraitIoOpts = (window.__sehamReveal && window.__sehamReveal.IO_OPTS) || {
+    threshold: 0,
+    rootMargin: "0px 0px -15% 0px",
+  };
   const io = new IntersectionObserver(
     (entries) => {
       if (entries.some((e) => e.isIntersecting)) {
@@ -1350,7 +1419,7 @@
         enter();
       }
     },
-    { threshold: 0.18, rootMargin: "8% 0px" }
+    portraitIoOpts
   );
   io.observe(section);
 })();
@@ -1406,7 +1475,7 @@
     const coarsePointer = matchMedia("(pointer: coarse)").matches;
     const narrowView = matchMedia("(max-width: 760px)").matches;
     const needsGesture =
-      !alwaysOn && coarsePointer && narrowView && !reduceMotion && !saveData;
+      !alwaysOn && !eager && coarsePointer && narrowView && !reduceMotion && !saveData;
     const viewPlayRatio = eager
       ? 0.06
       : needsGesture
@@ -1903,10 +1972,14 @@
     document.documentElement.classList.add("js-seham-reveal-pending");
     const link = document.createElement("link");
     link.rel = "stylesheet";
-    link.href = root + "css/section-reveal.css?v=section-reveal-1";
+    link.href = root + "css/section-reveal.css?v=reveal-85-1";
     document.head.appendChild(link);
+    const utils = document.createElement("script");
+    utils.src = root + "js/scroll-reveal-utils.js?v=reveal-85-1";
+    utils.defer = true;
+    document.head.appendChild(utils);
     const script = document.createElement("script");
-    script.src = root + "js/section-reveal.js?v=section-reveal-1";
+    script.src = root + "js/section-reveal.js?v=reveal-85-1";
     script.defer = true;
     document.head.appendChild(script);
   })();

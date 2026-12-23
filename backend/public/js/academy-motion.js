@@ -210,6 +210,10 @@
       revealIfInView();
     });
 
+    if (window.__sehamReveal) {
+      window.__sehamReveal.bindScrollTriggerRefresh(ScrollTrigger, revealIfInView);
+    }
+
     scrollKill = function () {
       ScrollTrigger.getAll().forEach(function (st) {
         const tr = st.trigger;

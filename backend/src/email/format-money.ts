@@ -1,16 +1,22 @@
 import type { DisplayCurrency } from '@/lib/catalog-currency'
 
-export function formatMinorForEmail(amountMinor: number, currency: DisplayCurrency): string {
+export function formatMinorForEmail(
+  amountMinor: number,
+  currency: DisplayCurrency,
+  locale: 'ar' | 'en' = 'ar',
+): string {
   const major = amountMinor / 100
-  const formatted =
-    currency === 'ILS'
-      ? `₪${formatMajor(major)}`
-      : currency === 'USD'
-        ? `$${formatMajor(major)}`
-        : `€${formatMajor(major)}`
-  return formatted
+  const majorStr = formatMajor(major)
+  if (locale === 'en') {
+    if (currency === 'ILS') return `ILS ${majorStr}`
+    if (currency === 'USD') return `USD ${majorStr}`
+    return `EUR ${majorStr}`
+  }
+  if (currency === 'ILS') return `₪${majorStr}`
+  if (currency === 'USD') return `$${majorStr}`
+  return `€${majorStr}`
 }
 
 function formatMajor(value: number): string {
-  return Number.isInteger(value) ? String(value) : value.toFixed(2).replace(/\.?0+$/, '')
+  return value.toFixed(2)
 }

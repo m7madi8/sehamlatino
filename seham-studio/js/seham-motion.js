@@ -160,7 +160,21 @@
       onEnter(el);
     };
 
-    if (el.getBoundingClientRect().top < window.innerHeight * 0.94) {
+    const reveal = window.__sehamReveal;
+    const zone = reveal
+      ? reveal.zone(el)
+      : (() => {
+          const r = el.getBoundingClientRect();
+          if (r.bottom <= 0) return "above";
+          if (r.top < window.innerHeight * 0.85 && r.bottom > 0) return "in";
+          return "below";
+        })();
+    if (zone === "above") {
+      unlockSectionLegacy(el);
+      el.dataset.smSeen = "1";
+      return;
+    }
+    if (zone === "in") {
       run();
       return;
     }
@@ -170,24 +184,19 @@
       return;
     }
 
+    const ioOpts = reveal
+      ? reveal.IO_OPTS
+      : { threshold: 0, rootMargin: "0px 0px -15% 0px" };
     const io = new IntersectionObserver(
       (entries) => {
         if (!entries.some((e) => e.isIntersecting)) return;
         io.disconnect();
         run();
       },
-      Object.assign({ threshold: 0.02, rootMargin: "18% 0px 10% 0px" }, options)
+      Object.assign({}, ioOpts, options)
     );
     io.observe(el);
     state.observers.push(io);
-
-    const failsafe = window.setTimeout(() => {
-      if (el.dataset.smSeen !== "1") {
-        unlockSectionLegacy(el);
-        run();
-      }
-    }, 2600);
-    state.failsafeTimers.push(failsafe);
   }
 
   function unlockSectionLegacy(el) {

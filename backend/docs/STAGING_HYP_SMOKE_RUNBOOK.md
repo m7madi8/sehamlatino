@@ -17,7 +17,7 @@
 |------|--------|----------|
 | 1 | Open `/checkout.html`, sign in | Auth gate clears; checkout form visible |
 | 2 | Choose currency (ILS/USD/EUR) | Price updates from API only |
-| 3 | Click continue checkout | Loading → redirect to `https://pay.hyp.co.il/...` |
+| 3 | Click continue checkout | Status shows preparing/redirect copy → **full browser navigation** (not iframe) to `https://pay.hyp.co.il/p/...` |
 | 4 | Complete Hyp **test** payment | Hyp shows success |
 | 5 | Browser lands on `/checkout.html?order=…&payment=…` | Query cleaned after load |
 | 6 | UI message | **Confirmed** copy only if backend settled (see step 7) |
@@ -40,7 +40,8 @@ Cookie: seham-student-token=…
 
 | Scenario | How to trigger | Expected |
 |----------|----------------|----------|
-| Checkout unavailable | Hyp disabled or SIGN fails | Clear error; button re-enabled; no redirect |
+| Checkout unavailable | Hyp disabled or SIGN fails | Clear error; button re-enabled; no navigation to Hyp |
+| Untrusted checkout URL | (should not occur from API) | Frontend blocks assign; shows blocked message |
 | Declined card | Hyp test decline | Return `payment=failed`; order not settled |
 | User cancel / back | Abandon Hyp page | Order stays unpaid; new attempt = new session if prior failed |
 | Forged URL | Visit `?payment=success&order=FAKE` | No confirmed message; API 404 or pending |

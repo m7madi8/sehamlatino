@@ -1,6 +1,8 @@
-import { greeting, paragraph, renderEmailLayout } from '@/email/layout'
-import { escapeHtml } from '@/lib/escape-html'
+import { detailPanel, proseBlock } from '@/email/components'
+import { formatMinorForEmail } from '@/email/format-money'
+import { greeting, renderEmailLayout } from '@/email/layout'
 import type { DisplayCurrency } from '@/lib/catalog-currency'
+import { escapeHtml } from '@/lib/escape-html'
 import { normalizeSafePublicUrl } from '@/lib/safe-public-url'
 
 export type InvoiceEmailData = {
@@ -13,12 +15,6 @@ export type InvoiceEmailData = {
   issuedAt?: string
 }
 
-function formatAmountLine(locale: 'ar' | 'en', minor: number, currency: DisplayCurrency): string {
-  const major = (minor / 100).toFixed(2)
-  const value = `<span style="direction:ltr;display:inline-block;">${escapeHtml(major)} ${escapeHtml(currency)}</span>`
-  return locale === 'ar' ? `المبلغ: ${value}` : `Amount: ${value}`
-}
-
 export function invoiceEmailTemplate(
   locale: 'ar' | 'en',
   data: InvoiceEmailData,
@@ -27,49 +23,55 @@ export function invoiceEmailTemplate(
   const invoiceUrl = normalizeSafePublicUrl(data.invoiceUrl, allowedOrigins)
   if (!invoiceUrl) return null
 
-  const name = data.customerName?.trim() || (locale === 'ar' ? 'أهلاً' : 'there')
-  const ref = data.orderReference ? escapeHtml(data.orderReference) : ''
-  const invNo = data.invoiceNumber ? escapeHtml(data.invoiceNumber) : ''
+  const name = data.customerName?.trim() || (locale === 'ar' ? 'صديقتنا' : 'there')
+  const ref = data.orderReference?.trim()
+  const invNo = data.invoiceNumber?.trim()
 
   const subject = locale === 'ar' ? 'فاتورتك من سهام لاتينو' : 'Your Seham Latino invoice'
 
-  const lines: string[] = [
-    greeting(locale, name),
-    locale === 'ar'
-      ? 'مرفق رابط فاتورتك الآمن أدناه.'
-      : 'Your secure invoice link is below.',
-  ]
+  const rows: { label: string; value: string; mono?: boolean }[] = []
   if (invNo) {
-    lines.push(
-      locale === 'ar'
-        ? `رقم الفاتورة: <span style="direction:ltr;display:inline-block;">${invNo}</span>`
-        : `Invoice number: <span style="direction:ltr;display:inline-block;">${invNo}</span>`,
-    )
+    rows.push({
+      label: locale === 'ar' ? 'رقم الفاتورة' : 'Invoice number',
+      value: escapeHtml(invNo),
+      mono: true,
+    })
   }
   if (ref) {
-    lines.push(
-      locale === 'ar'
-        ? `مرجع الطلب: <span style="direction:ltr;display:inline-block;">${ref}</span>`
-        : `Order reference: <span style="direction:ltr;display:inline-block;">${ref}</span>`,
-    )
+    rows.push({
+      label: locale === 'ar' ? 'مرجع الطلب' : 'Order reference',
+      value: escapeHtml(ref),
+      mono: true,
+    })
   }
   if (
     typeof data.amountMinor === 'number' &&
     data.currency &&
     Number.isInteger(data.amountMinor)
   ) {
-    lines.push(formatAmountLine(locale, data.amountMinor, data.currency))
+    rows.push({
+      label: locale === 'ar' ? 'المبلغ' : 'Amount',
+      value: escapeHtml(formatMinorForEmail(data.amountMinor, data.currency, locale)),
+      mono: true,
+    })
   }
 
-  const bodyHtml = paragraph(locale, lines)
+  const bodyHtml =
+    proseBlock(locale, [
+      greeting(locale, name),
+      locale === 'ar'
+        ? 'فيما يلي تفاصيل فاتورتك. يمكنك فتحها أو تحميلها من الرابط الآمن أدناه.'
+        : 'Below are your invoice details. You can open or download it from the secure link below.',
+    ]) + detailPanel(locale, rows)
 
   const { html, text } = renderEmailLayout({
     locale,
     subject,
     heading: locale === 'ar' ? 'الفاتورة' : 'Invoice',
+    preheader: locale === 'ar' ? 'رابط الفاتورة الآمن' : 'Secure invoice link',
     bodyHtml,
     cta: {
-      label: locale === 'ar' ? 'تحميل الفاتورة' : 'Download invoice',
+      label: locale === 'ar' ? 'فتح الفاتورة' : 'Open invoice',
       href: invoiceUrl,
     },
   })

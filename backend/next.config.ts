@@ -22,7 +22,7 @@ const nextConfig: NextConfig = {
   ...(dockerStandalone ? { output: 'standalone' as const } : {}),
   /** Populated at build time by studio:sync-public; must ship inside serverless traces. */
   outputFileTracingIncludes: {
-    '/**': ['./studio-html-mirror/**/*'],
+    '/**': ['./studio-html-mirror/**/*', './src/invoice/assets/**/*'],
   },
   async headers() {
     /** Gift links are private bearer URLs: no Referer leakage, no caching, no indexing (all envs). */

@@ -1,6 +1,6 @@
 import { COMMERCE_INVOICES_COLLECTION, ORDERS_COLLECTION } from '@/lib/constants'
 import { getPayloadInstance } from '@/lib/payload-proxy'
-import { renderCommerceInvoiceHtml } from '@/services/commerce-invoice-render'
+import { renderCommerceInvoiceHtmlFromOrder } from '@/services/commerce-invoice-render'
 
 type Params = Promise<{ token: string }>
 
@@ -31,21 +31,16 @@ export async function GET(_request: Request, context: { params: Params }) {
     return new Response('Not found', { status: 404 })
   }
 
-  const locale =
-    (order.customerSnapshot as { checkoutLocale?: string } | undefined)?.checkoutLocale === 'en'
-      ? 'en'
-      : 'ar'
-
-  const html = renderCommerceInvoiceHtml({
-    locale,
+  const html = renderCommerceInvoiceHtmlFromOrder(order, {
     invoiceNumber: invoice.invoiceNumber,
-    orderReference: order.orderReference,
-    customerName: invoice.customerName ?? '',
-    customerEmail: invoice.customerEmail ?? '',
     amountMinor: invoice.amountMinor,
     currency: invoice.currency,
     issuedAt: invoice.issuedAt,
+    customerName: invoice.customerName ?? undefined,
+    customerEmail: invoice.customerEmail ?? undefined,
   })
+
+  if (!html) return new Response('Not found', { status: 404 })
 
   return new Response(html, {
     status: 200,

@@ -79,34 +79,59 @@ export const COACHING_MARKETING_HTML_AR = `<main id="main-content" class="sl-coa
     </div>
     <div class="coach-prose">
       <p>بالنسبة إلي الرقص مش بس حركات، هو كمان طريقة تتعرفي فيها على حالك، تحبيها أكتر وتقوي ثقتك بنفسك.</p>
-      <p>بتقدري تبلشي بدرس واحد وتجربي</p>
-      <p>تكلفة الدرس الخاص الواحد هي 290 شيكل | 87$</p>
-    </div>
-    <div class="coach-offer-block coach-offer" data-offering-slug="lady-style-single">
-      <span class="coach-offer__pick is-display" role="button" aria-disabled="true">اختاري الدرس الواحد</span>
+      <p>بتقدري تبلشي بدرس واحد وتجربي — وإذا حابة تتعلمي بشكل ثابت وتشوفي تقدم عندك، الرزم والأسعار أدناه.</p>
     </div>
   </section>
 
   <section class="coach-band coach-shell" id="packages-women" aria-labelledby="packages-women-title">
     <div class="sl-section-index" dir="ltr">03 &nbsp; / &nbsp; HER PACKAGES</div>
-    <h2 id="packages-women-title" class="visually-hidden">رزم الدروس الخصوصية</h2>
-    <div class="coach-prose">
-      <p>وإذا حابة تتعلمي بشكل ثابت وتشوفي تقدم عندك :</p>
-    </div>
-    <div class="coach-what__rows">
-      <article class="coach-what__row coach-offer" data-offering-slug="lady-style-pack-5">
-        <h3 class="visually-hidden">رزمة 5 دروس خاصة</h3>
-        <div class="coach-offer__body">
-          <p class="coach-offer__price coach-offer__price--literal">رزمة 5 دروس خاصة - 1200 شيكل (240 شيكل لكل درس) | 360$ (72$ لكل درس)</p>
-          <span class="coach-offer__pick is-display" role="button" aria-disabled="true">اختاري هالرزمة</span>
+    <h2 id="packages-women-title">رزم الدروس الخصوصية</h2>
+    <div class="coach-what__rows coach-what__rows--packs">
+      <article class="coach-what__row coach-offer coach-pack" data-offering-slug="lady-style-single">
+        <h3 class="coach-pack__title">درس خاص واحد</h3>
+        <p class="coach-pack__desc">ساعة أونلاين — على مستواكِ ووتيرتك، بدون التزام برزمة</p>
+        <div class="coach-pack__rates" aria-label="الأسعار">
+          <div class="coach-pack__rate coach-pack__rate--ils">
+            <p class="coach-pack__sum coach-pack__sum--ils"><bdi dir="ltr">₪290</bdi></p>
+            <p class="coach-pack__unit"><bdi dir="ltr">290₪</bdi> للدرس</p>
+          </div>
+          <div class="coach-pack__rate coach-pack__rate--usd">
+            <p class="coach-pack__sum coach-pack__sum--usd"><bdi dir="ltr">$87</bdi></p>
+            <p class="coach-pack__unit"><bdi dir="ltr">$87</bdi> للدرس</p>
+          </div>
         </div>
+        <span class="coach-offer__pick is-display" role="button" aria-disabled="true">اختاري الدرس الواحد</span>
       </article>
-      <article class="coach-what__row coach-offer" data-offering-slug="lady-style-pack-10">
-        <h3 class="visually-hidden">رزمة 10 دروس خاصة</h3>
-        <div class="coach-offer__body">
-          <p class="coach-offer__price coach-offer__price--literal">رزمة 10 دروس خاصة - 1900 شيكل (190 شيكل لكل درس) | 569$ (57$ لكل درس)</p>
-          <span class="coach-offer__pick is-display" role="button" aria-disabled="true">اختاري هالرزمة</span>
+      <article class="coach-what__row coach-offer coach-pack" data-offering-slug="lady-style-pack-5">
+        <h3 class="coach-pack__title">رزمة <span class="sl-num">5</span> دروس خاصة</h3>
+        <p class="coach-pack__desc">وتيرة ثابتة وتقدّم واضح — مساحة تبنّي فيها حضورك وستايلك خطوة خطوة</p>
+        <div class="coach-pack__rates" aria-label="الأسعار">
+          <div class="coach-pack__rate coach-pack__rate--ils">
+            <p class="coach-pack__sum coach-pack__sum--ils"><bdi dir="ltr">₪1200</bdi></p>
+            <p class="coach-pack__unit"><bdi dir="ltr">240₪</bdi> للدرس</p>
+          </div>
+          <div class="coach-pack__rate coach-pack__rate--usd">
+            <p class="coach-pack__sum coach-pack__sum--usd"><bdi dir="ltr">$360</bdi></p>
+            <p class="coach-pack__unit"><bdi dir="ltr">$72</bdi> للدرس</p>
+          </div>
         </div>
+        <span class="coach-offer__pick is-display" role="button" aria-disabled="true">اختاري هالرزمة</span>
+      </article>
+      <article class="coach-what__row coach-offer coach-pack coach-pack--featured" data-offering-slug="lady-style-pack-10">
+        <span class="coach-pack__tag">الأوفر</span>
+        <h3 class="coach-pack__title">رزمة <span class="sl-num">10</span> دروس خاصة</h3>
+        <p class="coach-pack__desc">مسار أعمق — استمرار، تكرار مريح، وتطوير أوضح للستايل الأنثوي والإيقاع والحركة</p>
+        <div class="coach-pack__rates" aria-label="الأسعار">
+          <div class="coach-pack__rate coach-pack__rate--ils">
+            <p class="coach-pack__sum coach-pack__sum--ils"><bdi dir="ltr">₪1900</bdi></p>
+            <p class="coach-pack__unit"><bdi dir="ltr">190₪</bdi> للدرس</p>
+          </div>
+          <div class="coach-pack__rate coach-pack__rate--usd">
+            <p class="coach-pack__sum coach-pack__sum--usd"><bdi dir="ltr">$569</bdi></p>
+            <p class="coach-pack__unit"><bdi dir="ltr">$57</bdi> للدرس</p>
+          </div>
+        </div>
+        <span class="coach-offer__pick is-display" role="button" aria-disabled="true">اختاري هالرزمة</span>
       </article>
     </div>
     <p class="coach-duration-note">مدة الدرس - ساعة</p>
@@ -122,7 +147,7 @@ export const COACHING_MARKETING_HTML_AR = `<main id="main-content" class="sl-coa
       <li>مكان هادئ، ملائم ومريح الك ترقصي فيه ومفضل تكوني قدام مراي لتقدري تشوفي حالك.</li>
     </ol>
     <blockquote class="coach-quote">
-      <p>وأهم إشي تنسيش إنّه هاي الساعة اللي فيها بتنقطعي عن كل إشي رح تكون بس إلك إنتِ، لذاتك، لجسمك، لروحك وعقلك. وأنا سهام عليّ أحسّسك قديش إنتِ ملكة وحلوة 🫶🏻</p>
+      <p>وأهم إشي تنسيش إنّه هاي الساعة اللي فيها بتنقطعي عن كل إشي رح تكون بس إلك إنتِ، لذاتك، لجسمك، لروحك وعقلك. وأنا سهام عليّ أحسّسك قديش إنتِ ملكة وحلوة</p>
     </blockquote>
   </section>
 
@@ -155,7 +180,7 @@ export const COACHING_MARKETING_HTML_AR = `<main id="main-content" class="sl-coa
 
   <section class="coach-band coach-shell" id="start" aria-labelledby="start-title">
     <div class="sl-section-index" dir="ltr">06 &nbsp; / &nbsp; BEGIN</div>
-    <h2 id="start-title">جاهزة تبدأين؟</h2>
+    <h2 id="start-title">جاهزه تبدي ؟</h2>
     <ul class="coach-steps">
       <li><span class="coach-spark" aria-hidden="true">✨</span><span>املئي استمارة التسجيل واختاري الدرس أو الرزمة اللي بناسبك</span></li>
       <li><span class="coach-spark" aria-hidden="true">✨</span><span>بقرأها وبرد عليك بنفسي — بدون إيميل تلقائي وبدون صفحة دفع</span></li>

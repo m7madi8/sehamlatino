@@ -3,6 +3,8 @@ import { config as loadEnv } from 'dotenv'
 import fs from 'node:fs'
 import path from 'node:path'
 
+import { assertPortFree } from './e2e-port.ts'
+
 const backendRoot = path.resolve(import.meta.dirname, '..')
 const e2eEnvPath = path.join(backendRoot, 'e2e.env')
 
@@ -18,7 +20,10 @@ if (frontendUrlFromRunner) {
 }
 
 const port = process.env.E2E_PORT ?? '3199'
-const baseUrl = process.env.SERVER_URL ?? `http://127.0.0.1:${port}`
+const host = '127.0.0.1'
+const baseUrl = process.env.SERVER_URL ?? `http://${host}:${port}`
+
+await assertPortFree(host, Number(port), 'E2E backend')
 
 const env = {
   ...process.env,

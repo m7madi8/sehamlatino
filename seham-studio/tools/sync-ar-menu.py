@@ -14,7 +14,7 @@ CANONICAL_NAV_AR = """    <nav class="sl-menu__nav" aria-label="التنقل">
       <a class="sl-menu__link" href="coaching.html"><span>دروس الأونلاين</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v10H4z"/><path d="M8 20h8"/><path d="M12 16v4"/></svg></a>
       <a class="sl-menu__link" href="classes-couples.html"><span>رقص الأزواج</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M4 21v-1a5 5 0 0 1 5-5h0"/><path d="M15 15a5 5 0 0 1 5 5v1"/></svg></a>
       <a class="sl-menu__link" href="self-training.html"><span>التنمية الذاتية</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21S3 15 3 9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6-9 12-9 12Z"/></svg></a>
-      <a class="sl-menu__link" href="gift.html"><span>الهدايا</span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8V21"/><path d="M3 12h18"/><path d="M8 8c0-2 2-3 4-3s4 1 4 3"/></svg></a>
+      <a class="sl-menu__link" href="index.html#gift"><span>الهدايا</span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8V21"/><path d="M3 12h18"/><path d="M8 8c0-2 2-3 4-3s4 1 4 3"/></svg></a>
     </nav>"""
 
 CANONICAL_NAV_EN = """    <nav class="sl-menu__nav" aria-label="Navigation">
@@ -25,7 +25,7 @@ CANONICAL_NAV_EN = """    <nav class="sl-menu__nav" aria-label="Navigation">
       <a class="sl-menu__link" href="coaching.html"><span>Online lessons</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16v10H4z"/><path d="M8 20h8"/><path d="M12 16v4"/></svg></a>
       <a class="sl-menu__link" href="classes-couples.html"><span>Couples dance</span><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M4 21v-1a5 5 0 0 1 5-5h0"/><path d="M15 15a5 5 0 0 1 5 5v1"/></svg></a>
       <a class="sl-menu__link" href="self-training.html"><span>Self development</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21S3 15 3 9a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6-9 12-9 12Z"/></svg></a>
-      <a class="sl-menu__link" href="gift.html"><span>Gifts</span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8V21"/><path d="M3 12h18"/><path d="M8 8c0-2 2-3 4-3s4 1 4 3"/></svg></a>
+      <a class="sl-menu__link" href="index.html#gift"><span>Gifts</span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8V21"/><path d="M3 12h18"/><path d="M8 8c0-2 2-3 4-3s4 1 4 3"/></svg></a>
     </nav>"""
 
 PAGE_CURRENT_HREF: dict[str, str] = {
@@ -37,7 +37,7 @@ PAGE_CURRENT_HREF: dict[str, str] = {
     "online-course.html": "online-course.html",
     "about.html": "about.html",
     "self-training.html": "self-training.html",
-    "gift.html": "gift.html",
+    "gift.html": "index.html#gift",
 }
 
 CURRENT_HREF_RE = re.compile(

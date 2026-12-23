@@ -2842,7 +2842,11 @@ html[dir="ltr"] .freedom-quote p {
 }
 
 @media (max-width: 480px) {
-  .freedom {
+  .editorial-story .freedom[data-freedom-portrait] {
+    padding-block: 32px clamp(28px, 5.5vw, 48px);
+  }
+
+  .freedom:not([data-freedom-portrait]) {
     padding-block: clamp(48px, 12vw, 64px);
   }
 

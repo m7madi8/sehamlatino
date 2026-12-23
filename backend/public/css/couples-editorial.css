@@ -35,8 +35,8 @@
 .page-couples .couples-hero {
   margin-top: clamp(72px, 10vh, 96px);
   padding: clamp(32px, 5vw, 56px) 0 clamp(40px, 6vw, 64px);
-  background: linear-gradient(180deg, var(--cp-cream) 0%, var(--cp-ivory) 100%);
-  border-bottom: 1px solid var(--cp-line);
+  background: transparent;
+  border-bottom: none;
 }
 
 .page-couples .couples-hero__inner {
@@ -217,6 +217,11 @@ html[dir="ltr"] .page-couples .couples-prose {
   gap: clamp(16px, 2.5vw, 20px);
   width: 100%;
   margin-top: clamp(28px, 4vw, 40px);
+  padding: clamp(24px, 4vw, 40px);
+  border-radius: var(--cp-radius);
+  border: 1px solid var(--cp-line);
+  background: var(--cp-cream);
+  box-shadow: 0 14px 44px color-mix(in srgb, var(--cp-wine) 7%, transparent);
 }
 
 @media (min-width: 900px) {
@@ -231,10 +236,10 @@ html[dir="ltr"] .page-couples .couples-prose {
   flex-direction: column;
   gap: 0.5rem;
   padding: clamp(22px, 3vw, 28px);
-  border-radius: var(--cp-radius);
-  border: 1px solid var(--cp-line);
-  background: color-mix(in srgb, var(--cp-ivory) 92%, white);
-  box-shadow: none;
+  border-radius: calc(var(--cp-radius) - 4px);
+  border: 1px solid color-mix(in srgb, var(--cp-wine) 12%, transparent);
+  background: var(--cp-ivory);
+  box-shadow: 0 6px 22px color-mix(in srgb, var(--cp-ink) 6%, transparent);
   margin: 0;
 }
 

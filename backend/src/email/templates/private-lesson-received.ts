@@ -1,4 +1,5 @@
-import { greeting, paragraph, renderEmailLayout } from '@/email/layout'
+import { detailPanel, proseBlock } from '@/email/components'
+import { greeting, renderEmailLayout } from '@/email/layout'
 import { escapeHtml } from '@/lib/escape-html'
 
 export type PrivateLessonReceivedData = {
@@ -12,9 +13,11 @@ export function privateLessonReceivedTemplate(
   locale: 'ar' | 'en',
   data: PrivateLessonReceivedData,
 ): { subject: string; html: string; text: string } {
-  const name = data.fullName?.trim() || (locale === 'ar' ? 'أهلاً' : 'there')
-  const offering = escapeHtml(data.offeringTitle || (locale === 'ar' ? 'الدرس الخاص' : 'your private lesson'))
-  const ref = escapeHtml(data.requestReference || '')
+  const name = data.fullName?.trim() || (locale === 'ar' ? 'صديقتنا' : 'there')
+  const offering = escapeHtml(
+    data.offeringTitle || (locale === 'ar' ? 'الدرس الخاص' : 'your private lesson'),
+  )
+  const ref = data.requestReference?.trim()
   const sessions =
     typeof data.sessionCount === 'number' && data.sessionCount > 0
       ? locale === 'ar'
@@ -23,29 +26,48 @@ export function privateLessonReceivedTemplate(
       : null
 
   const subject =
-    locale === 'ar' ? 'استلمنا طلب الدرس الخاص' : 'We received your private lesson request'
+    locale === 'ar' ? 'وصلنا طلبك للدرس الخاص' : 'We received your private lesson request'
 
-  const bodyHtml = paragraph(locale, [
-    greeting(locale, name),
-    locale === 'ar'
-      ? `شكراً لتواصلك مع سهام لاتينو. استلمنا طلبك لـ <strong>${offering}</strong>${sessions ? ` (${escapeHtml(sessions)})` : ''}.`
-      : `Thank you for reaching out to Seham Latino. We received your request for <strong>${offering}</strong>${sessions ? ` (${escapeHtml(sessions)})` : ''}.`,
-    ref
-      ? locale === 'ar'
-        ? `رقم طلبك: <span style="direction:ltr;display:inline-block;">${ref}</span>`
-        : `Reference: <span style="direction:ltr;display:inline-block;">${ref}</span>`
-      : '',
-    locale === 'ar'
-      ? 'الطلب قيد المراجعة. سنؤكد السعر والتفاصيل النهائية بعد الاتفاق — لا يُعتمد أي مبلغ قبل ذلك.'
-      : 'Your request is under review. Final price and details will be confirmed after we align with you — no amount is final until then.',
-  ].filter(Boolean))
+  const rows: { label: string; value: string; mono?: boolean }[] = []
+  if (ref) {
+    rows.push({
+      label: locale === 'ar' ? 'رقم الطلب' : 'Request reference',
+      value: escapeHtml(ref),
+      mono: true,
+    })
+  }
+  if (sessions) {
+    rows.push({
+      label: locale === 'ar' ? 'الجلسات' : 'Sessions',
+      value: escapeHtml(sessions),
+    })
+  }
+
+  const sessionNote = sessions
+    ? locale === 'ar'
+      ? ` لـ <strong>${offering}</strong> (${escapeHtml(sessions)}).`
+      : ` for <strong>${offering}</strong> (${escapeHtml(sessions)}).`
+    : locale === 'ar'
+      ? ` لـ <strong>${offering}</strong>.`
+      : ` for <strong>${offering}</strong>.`
+
+  const bodyHtml =
+    proseBlock(locale, [
+      greeting(locale, name),
+      locale === 'ar'
+        ? `شكراً لتواصلك معنا. استلمنا طلبك${sessionNote}`
+        : `Thank you for reaching out. We have your request${sessionNote}`,
+      locale === 'ar'
+        ? 'سهام تراجع التفاصيل وتواصل معكِ لتأكيد السعر والمواعيد. لا يُعتمد أي مبلغ قبل الاتفاق معكِ.'
+        : 'Seham will review the details and contact you to confirm price and scheduling. Nothing is final until you agree.',
+    ]) + detailPanel(locale, rows)
 
   const { html, text } = renderEmailLayout({
     locale,
     subject,
-    heading: locale === 'ar' ? 'طلبك وصل إلينا' : 'Your request is with us',
+    heading: locale === 'ar' ? 'طلبك لدينا' : 'Your request is with us',
     preheader:
-      locale === 'ar' ? 'طلب الدرس الخاص قيد المراجعة' : 'Private lesson request under review',
+      locale === 'ar' ? 'الخطوة التالية: المراجعة والتواصل' : 'Next: review and personal follow-up',
     bodyHtml,
   })
 

@@ -60,3 +60,13 @@ for (const dir of DIRS) {
   cpSync(src, dest, { recursive: true, force: true })
   console.log('synced', dir, '-> public/' + dir)
 }
+
+if (process.env.SKIP_SYNC_VERIFY !== '1') {
+  const { spawnSync } = await import('node:child_process')
+  const verify = spawnSync(
+    'npx',
+    ['tsx', path.join(path.dirname(fileURLToPath(import.meta.url)), 'studio-sync-verify.mts')],
+    { stdio: 'inherit', cwd: path.join(root, 'backend'), shell: true },
+  )
+  if (verify.status !== 0) process.exit(verify.status ?? 1)
+}

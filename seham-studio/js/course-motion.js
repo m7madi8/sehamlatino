@@ -212,16 +212,25 @@
     });
   }
 
-  function refreshLater(ScrollTrigger) {
-    if (document.fonts && document.fonts.ready) {
+  function refreshLater(ScrollTrigger, gsap, scopeEl) {
+    const bumpInView = function () {
+      if (window.__sehamReveal && gsap) {
+        window.__sehamReveal.gsapSettleInView(gsap, "[data-reveal]", scopeEl);
+      }
+    };
+    if (window.__sehamReveal) {
+      window.__sehamReveal.bindScrollTriggerRefresh(ScrollTrigger, bumpInView);
+    } else if (document.fonts && document.fonts.ready) {
       document.fonts.ready.then(function () {
         ScrollTrigger.refresh();
+        bumpInView();
       });
     }
-    const video = scope.querySelector(".course-hero__media video");
+    const video = scopeEl.querySelector(".course-hero__media video");
     if (video) {
       const bump = function () {
         ScrollTrigger.refresh();
+        bumpInView();
       };
       video.addEventListener("loadeddata", bump, { once: true });
       video.addEventListener("loadedmetadata", bump, { once: true });
@@ -230,6 +239,7 @@
       "load",
       function () {
         ScrollTrigger.refresh();
+        bumpInView();
       },
       { once: true }
     );
@@ -419,7 +429,7 @@
       revealUp('[data-reveal="block"]', { duration: 1.05 });
       revealUp('[data-reveal="feature"]', { stagger: 0.1, duration: 0.95 });
       revealUp('[data-reveal="stage"]', { stagger: 0.09 });
-      revealUp('[data-reveal="lesson"]', { stagger: 0.07, start: "top 88%" });
+      revealUp('[data-reveal="lesson"]', { stagger: 0.07, start: START });
       revealUp('[data-reveal="include"]', { stagger: 0.08 });
 
       gsap.utils.toArray('[data-reveal="rule-band"]').forEach(function (band, index) {
@@ -486,7 +496,7 @@
     settled = true;
     html.classList.remove("js-course-motion-pending");
     html.classList.add("js-course-motion-ready");
-    refreshLater(ScrollTrigger);
+    refreshLater(ScrollTrigger, gsap, scope);
   }
 
   const root = siteRoot();

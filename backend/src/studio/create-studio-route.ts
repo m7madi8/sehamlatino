@@ -2,16 +2,24 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 
+import { normalizeStudioPageHtml } from './normalize-head'
 import { renderStudioDocument } from './render-document'
 import type { StudioPageContent } from './types'
 
 /** Vercel/serverless: cwd is project root (`backend/`). Dev fallback: monorepo `seham-studio/`. */
 export function resolveStudioHtmlRoot(): string {
+  const siblingStudio = path.resolve(process.cwd(), '..', 'seham-studio')
+  const preferSource =
+    process.env.NODE_ENV === 'development' ||
+    process.env.APP_ENV === 'development' ||
+    process.env.STUDIO_HTML_SOURCE === 'seham-studio'
+  if (preferSource && fs.existsSync(siblingStudio)) {
+    return siblingStudio
+  }
   const cwdMirror = path.join(process.cwd(), 'studio-html-mirror')
   if (fs.existsSync(cwdMirror)) {
     return cwdMirror
   }
-  const siblingStudio = path.resolve(process.cwd(), '..', 'seham-studio')
   if (fs.existsSync(siblingStudio)) {
     return siblingStudio
   }
@@ -35,7 +43,8 @@ export function createStudioFileGet(relativeSourceFile: string, status = 200) {
     if (!sourceBytes) {
       return new Response('Not Found', { status: 404 })
     }
-    return new Response(sourceBytes, { status, headers: htmlResponseHeaders })
+    const html = normalizeStudioPageHtml(sourceBytes.toString('utf8'), relativeSourceFile)
+    return new Response(html, { status, headers: htmlResponseHeaders })
   }
 }
 
@@ -46,7 +55,11 @@ export function createStudioHtmlGet(
 ) {
   return function GET() {
     const sourceBytes = readSourceBytes(content.sourceFile)
-    const body = sourceBytes ?? Buffer.from(renderStudioDocument(content, lang, dir), 'utf8')
+    if (sourceBytes) {
+      const html = normalizeStudioPageHtml(sourceBytes.toString('utf8'), content.sourceFile)
+      return new Response(html, { headers: htmlResponseHeaders })
+    }
+    const body = Buffer.from(renderStudioDocument(content, lang, dir), 'utf8')
     return new Response(body, {
       headers: htmlResponseHeaders,
     })

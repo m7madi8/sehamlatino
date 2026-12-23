@@ -20,24 +20,25 @@ export default defineConfig({
   workers: 1,
   reporter: [['list']],
   outputDir: './test-results/playwright-fullstack',
-  globalSetup: './tests/e2e/global-setup.ts',
   use: {
     baseURL: siteURL,
     trace: 'retain-on-failure',
     screenshot: 'on',
   },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], channel: 'chromium' } }],
+  // Use installed Google Chrome locally (Playwright-bundled Chromium may be absent on some dev machines).
+  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'], channel: 'chrome' } }],
   webServer: [
     {
-      command: 'npx tsx scripts/e2e-web-server.mts',
-      url: `${backendURL}/api/ready`,
+      command: 'npx tsx scripts/e2e-fullstack-backend-server.mts',
+      url: `${backendURL}/api/health`,
       reuseExistingServer: false,
-      timeout: 300_000,
+      timeout: 600_000,
       env: {
         ...process.env,
         E2E_PORT,
         SERVER_URL: backendURL,
         FRONTEND_URL: siteURL,
+        VERCEL_ENV: 'local',
       },
     },
     {

@@ -26,7 +26,7 @@ export const ABOUT_MARKETING_HTML_AR = `<main class="sms-editorial" id="main-con
   <section class="beginnings" id="beginnings" aria-labelledby="beginnings-title">
     <div class="shell opening-grid" data-story>
       <figure class="opening-photo">
-        <img src="img/story-editorial/seham-studio-portrait.jpg?v=story-white-1" alt="سهام تبتسم في الاستوديو بقميص أبيض وتنورة عنابية" width="1600" height="2001" loading="lazy" decoding="async">
+        <img src="img/story-editorial/seham-studio-portrait.jpg?v=story-white-1" alt="سهام تبتسم في الاستوديو بقميص أبيض وتنورة عنابية" width="1600" height="2001" sizes="(min-width: 1024px) 40vw, 100vw" loading="lazy" decoding="async">
       </figure>
       <div class="chapter-copy">
         <p class="kicker">البدايات</p>

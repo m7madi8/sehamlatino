@@ -38,13 +38,13 @@ export const AR_MENU_LINKS: StudioChromeCopy['menuLinks'] = [
   { href: 'coaching.html', label: 'دروس الأونلاين' },
   { href: 'classes-couples.html', label: 'رقص الأزواج' },
   { href: 'self-training.html', label: 'التنمية الذاتية' },
-  { href: 'gift.html', label: 'الهدايا' },
+  { href: 'index.html#gift', label: 'الهدايا' },
 ]
 
 export const AR_MENU_LINKS_WITH_MEMBERSHIP: StudioChromeCopy['menuLinksWithMembership'] = [
   ...AR_MENU_LINKS.slice(0, -1),
   { href: 'membership.html', label: 'العضوية', membership: true },
-  { href: 'gift.html', label: 'الهدايا' },
+  { href: 'index.html#gift', label: 'الهدايا' },
 ]
 
 export const STUDIO_CHROME: Record<StudioLocale, StudioChromeCopy> = {
@@ -119,7 +119,7 @@ export const MENU_LINKS_COACHING_EN_PATH: StudioChromeCopy['menuLinks'] = [
   { href: 'classes-couples.html', label: 'رقص الأزواج' },
   { href: 'self-training.html', label: 'التنمية الذاتية' },
   { href: 'membership.html', label: 'العضوية', membership: true },
-  { href: 'gift.html', label: 'الهدايا' },
+  { href: 'index.html#gift', label: 'الهدايا' },
 ]
 
 export { MENU_SVG }

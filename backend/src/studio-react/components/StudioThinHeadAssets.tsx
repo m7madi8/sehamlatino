@@ -7,7 +7,7 @@ export function StudioThinHeadAssets() {
       <meta content="#f6eee6" name="theme-color" />
       <link href="/img/brand/favicon.png" rel="icon" />
       <link href="/css/studio.css?v=autour-nums-1" rel="stylesheet" />
-      <link href="/css/sl-menu.css?v=sl-menu-wine-3" rel="stylesheet" />
+      <link href="/css/sl-menu.css?v=sl-menu-wa-1" rel="stylesheet" />
       <Script defer src="/js/studio.js?v=consent-1" strategy="afterInteractive" />
     </>
   )

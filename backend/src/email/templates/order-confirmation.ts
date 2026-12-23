@@ -1,5 +1,6 @@
+import { detailPanel, proseBlock } from '@/email/components'
 import { formatMinorForEmail } from '@/email/format-money'
-import { greeting, paragraph, renderEmailLayout } from '@/email/layout'
+import { greeting, renderEmailLayout } from '@/email/layout'
 import type { DisplayCurrency } from '@/lib/catalog-currency'
 import { escapeHtml } from '@/lib/escape-html'
 import { normalizeSafePublicUrl } from '@/lib/safe-public-url'
@@ -20,74 +21,82 @@ export function orderConfirmationTemplate(
   data: OrderConfirmationData,
   allowedOrigins: string[],
 ): { subject: string; html: string; text: string } {
-  const name = data.customerName?.trim() || (locale === 'ar' ? 'أهلاً' : 'there')
+  const name = data.customerName?.trim() || (locale === 'ar' ? '' : '')
+  const greetName = name || (locale === 'ar' ? 'صديقتنا' : 'there')
   const course = escapeHtml(data.courseTitle || (locale === 'ar' ? 'طلبك' : 'your order'))
-  const ref = data.orderReference ? escapeHtml(data.orderReference) : ''
-  const invoiceNumber = data.invoiceNumber ? escapeHtml(data.invoiceNumber) : ''
+  const ref = data.orderReference?.trim()
+  const invoiceNumber = data.invoiceNumber?.trim()
   const invoiceUrl = normalizeSafePublicUrl(data.invoiceUrl, allowedOrigins)
-  const collected = typeof data.amountMinor === 'number' && data.amountMinor > 0
+  const collected =
+    typeof data.amountMinor === 'number' && data.amountMinor > 0
 
-  const subject = locale === 'ar' ? 'تأكيد الطلب والفاتورة' : 'Your order and invoice'
+  const subject = locale === 'ar' ? 'تأكيد طلبك' : 'Your order is confirmed'
 
-  const lines = [
-    greeting(locale, name),
+  const intro =
     locale === 'ar'
-      ? `تم إنشاء طلبك لـ <strong>${course}</strong> وإتمام العملية.`
-      : `Your order for <strong>${course}</strong> has been created and completed.`,
-    collected
-      ? locale === 'ar'
-        ? 'تم تأكيد الدفع واستلام المبلغ بنجاح.'
-        : 'Your payment was received successfully.'
-      : locale === 'ar'
-        ? 'تم تأكيد الطلب. لم يتم تحصيل أي مبلغ، لأن الخصم غطى السعر بالكامل.'
-        : 'Your order is confirmed. No payment was collected, because the discount covered the full price.',
-    ref
-      ? locale === 'ar'
-        ? `رقم الطلب: <span style="direction:ltr;display:inline-block;">${ref}</span>`
-        : `Order reference: <span style="direction:ltr;display:inline-block;">${ref}</span>`
-      : '',
-    invoiceNumber
-      ? locale === 'ar'
-        ? `رقم الفاتورة: <span style="direction:ltr;display:inline-block;">${invoiceNumber}</span>`
-        : `Invoice number: <span style="direction:ltr;display:inline-block;">${invoiceNumber}</span>`
-      : '',
-  ]
+      ? collected
+        ? `تم تأكيد طلبك لـ <strong>${course}</strong>، واستلمنا الدفع بنجاح.`
+        : `تم تأكيد طلبك لـ <strong>${course}</strong> بشكل كامل. لم يُحصَّل أي مبلغ — الخصم غطّى المبلغ بالكامل.`
+      : collected
+        ? `Your order for <strong>${course}</strong> is confirmed, and your payment was received.`
+        : `Your order for <strong>${course}</strong> is complete. No payment was collected — your discount covered the full amount.`
 
+  const rows: { label: string; value: string; mono?: boolean }[] = []
+  if (ref) {
+    rows.push({
+      label: locale === 'ar' ? 'رقم الطلب' : 'Order reference',
+      value: escapeHtml(ref),
+      mono: true,
+    })
+  }
+  if (invoiceNumber) {
+    rows.push({
+      label: locale === 'ar' ? 'رقم الفاتورة' : 'Invoice number',
+      value: escapeHtml(invoiceNumber),
+      mono: true,
+    })
+  }
   if (typeof data.amountMinor === 'number' && data.currency) {
-    const display = escapeHtml(formatMinorForEmail(data.amountMinor, data.currency))
-    lines.push(
-      collected
+    const display = escapeHtml(formatMinorForEmail(data.amountMinor, data.currency, locale))
+    rows.push({
+      label: collected
         ? locale === 'ar'
-          ? `المبلغ المحصّل: <strong>${display}</strong> (${escapeHtml(data.currency)}).`
-          : `Amount collected: <strong>${display}</strong> (${escapeHtml(data.currency)}).`
+          ? 'المبلغ المحصّل'
+          : 'Amount paid'
         : locale === 'ar'
-          ? `المبلغ المستحق: <strong>${display}</strong> (${escapeHtml(data.currency)}).`
-          : `Amount due: <strong>${display}</strong> (${escapeHtml(data.currency)}).`,
-    )
+          ? 'الإجمالي'
+          : 'Order total',
+      value: `<strong>${display}</strong>`,
+      mono: true,
+    })
+  }
+  if (
+    typeof data.discountMinor === 'number' &&
+    data.discountMinor > 0 &&
+    data.currency
+  ) {
+    const discount = escapeHtml(formatMinorForEmail(data.discountMinor, data.currency, locale))
+    rows.push({
+      label: locale === 'ar' ? 'الخصم' : 'Discount applied',
+      value: discount,
+      mono: true,
+    })
   }
 
-  if (typeof data.discountMinor === 'number' && data.discountMinor > 0 && data.currency) {
-    const discount = escapeHtml(formatMinorForEmail(data.discountMinor, data.currency))
-    lines.push(
-      locale === 'ar'
-        ? `الخصم: <strong>${discount}</strong> (${escapeHtml(data.currency)}).`
-        : `Discount: <strong>${discount}</strong> (${escapeHtml(data.currency)}).`,
-    )
-  }
-
-  const bodyHtml = paragraph(locale, lines.filter(Boolean))
+  const bodyHtml =
+    proseBlock(locale, [greeting(locale, greetName), intro]) + detailPanel(locale, rows)
 
   const { html, text } = renderEmailLayout({
     locale,
     subject,
-    heading: locale === 'ar' ? 'تأكيد الطلب' : 'Order confirmed',
+    heading: locale === 'ar' ? 'طلبك مؤكَّد' : 'Order confirmed',
     preheader: collected
       ? locale === 'ar'
-        ? 'تم تأكيد الدفع والفاتورة'
-        : 'Payment and invoice confirmed'
+        ? 'تفاصيل الطلب والفاتورة'
+        : 'Order details and invoice'
       : locale === 'ar'
-        ? 'تم تأكيد الطلب من دون تحصيل مبلغ'
-        : 'Order confirmed with no amount collected',
+        ? 'طلب مكتمل بخصم كامل'
+        : 'Order completed with full discount',
     bodyHtml,
     cta: invoiceUrl
       ? {

@@ -79,7 +79,7 @@
             duration: 0.85,
             ease: "power3.out",
             immediateRender: false,
-            scrollTrigger: { trigger: el, start: "top 88%", once: true },
+            scrollTrigger: { trigger: el, start: "top 85%", once: true },
           });
         });
       });

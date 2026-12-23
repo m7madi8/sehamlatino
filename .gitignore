@@ -23,3 +23,5 @@ seham-studio/Untitled
 # Local studio archive — use seham-studio/ directory in Git, not this blob
 seham-studio.zip
 
+.vercel
+.env*.local
