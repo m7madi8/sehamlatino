@@ -100,9 +100,14 @@
 <link href="../img/brand/favicon.png" rel="icon"/>
 <link href="../css/studio.css?v=en-upright-1" rel="stylesheet"/>
 <link href="../css/sl-menu.css?v=sl-menu-wa-1" rel="stylesheet"/>
-<link href="../css/coaching-v2.css?v=display-cta-1" rel="stylesheet"/>
-<link href="../css/programs-layout.css?v=prog-2" rel="stylesheet"/>
+<link href="../css/coaching-v2.css?v=coach-pack-prices-1" rel="stylesheet"/>
+<link href="../css/programs-layout.css?v=prog-coach-prices-1" rel="stylesheet"/>
+<link href="../css/program-motion.css?v=program-motion-1" rel="stylesheet"/>
+<script>
+  document.documentElement.classList.add("js-program-motion-pending");
+</script>
 <script defer src="../js/studio.js?v=consent-1"></script>
+<script defer src="../js/program-motion.js?v=program-motion-1"></script>
 <script defer src="../js/academy-api.js?v=plr-1"></script>
 <script defer src="../js/coaching-request.js?v=plr-4"></script>
 </head>
@@ -210,8 +215,8 @@
       </div>
       <div class="coach-stat">
         <dt>
-          <span class="coach-stat__icon coach-stat__icon--spark" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="m12 4 1.15 3.45 3.6.15-2.85 2.1 1.05 3.5L12 11.2 9.15 13.2l1.05-3.5-2.85-2.1 3.6-.15L12 4Z"/></svg>
+          <span class="coach-stat__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.25"/><path d="m10 8.8 5.8 3.2-5.8 3.2V8.8z"/></svg>
           </span>
           <span class="coach-stat__label">Start</span>
         </dt>
@@ -224,43 +229,65 @@
     <div class="sl-section-index" dir="ltr">02 &nbsp; / &nbsp; FOR HER</div>
     <div class="coach-what__head">
       <h2 id="women-title">Individual Bachata Lady Style lessons — online</h2>
-      <p class="coach-what__lede">A Bachata Lady Style dance lesson just for you. We work on body movement, posture, rhythm and feminine style until you find yours</p>
     </div>
     <div class="coach-prose">
       <p>For me, dance is not only moves — it is also a way to meet yourself, love yourself more, and strengthen your confidence.</p>
-      <p>You can begin with one lesson to try it. If you want steady learning and clear progress, there is a package of <span class="sl-num">5</span> private lessons or <span class="sl-num">10</span> private lessons — details and prices below.</p>
+      <p>You can begin with one lesson to try it — and if you want steady learning and clear progress, packages and prices are below.</p>
     </div>
   </section>
 
   <section class="coach-band coach-shell" id="packages-women" aria-labelledby="packages-women-title">
     <div class="sl-section-index" dir="ltr">03 &nbsp; / &nbsp; HER PACKAGES</div>
     <h2 id="packages-women-title">Private lesson packages</h2>
-    <div class="coach-what__rows">
-      <article class="coach-what__row coach-offer" data-offering-slug="lady-style-single">
-        <h3>Single private lesson</h3>
-        <div class="coach-offer__body">
-          <p>Try a session at your pace — with no package commitment. One hour, online</p>
-          <p class="coach-offer__price"><span>Price</span> <b>290 ₪</b> <small>87$</small></p>
-          <span class="coach-offer__pick is-display" role="button" aria-disabled="true">Choose this package</span>
+    <div class="coach-what__rows coach-what__rows--packs">
+      <article class="coach-what__row coach-offer coach-pack" data-offering-slug="lady-style-single">
+        <h3 class="coach-pack__title">One private lesson</h3>
+        <p class="coach-pack__desc">One hour online — at your level and your pace, with no package commitment</p>
+        <div class="coach-pack__rates" aria-label="Prices">
+          <div class="coach-pack__rate coach-pack__rate--ils">
+            <p class="coach-pack__sum coach-pack__sum--ils"><bdi dir="ltr">₪290</bdi></p>
+            <p class="coach-pack__unit"><bdi dir="ltr">₪290</bdi> per lesson</p>
+          </div>
+          <div class="coach-pack__rate coach-pack__rate--usd">
+            <p class="coach-pack__sum coach-pack__sum--usd"><bdi dir="ltr">$87</bdi></p>
+            <p class="coach-pack__unit"><bdi dir="ltr">$87</bdi> per lesson</p>
+          </div>
         </div>
+        <span class="coach-offer__pick is-display" role="button" aria-disabled="true">Choose the single lesson</span>
       </article>
-      <article class="coach-what__row coach-offer" data-offering-slug="lady-style-pack-5">
-        <h3>Package of <span class="sl-num">5</span> private lessons</h3>
-        <div class="coach-offer__body">
-          <p>If you want steady learning and visible progress — enough space to build presence and style step by step</p>
-          <p class="coach-offer__price"><span>Price</span> <b>1200 ₪</b> <small>240 ₪ per lesson · 360$ · 72$ per lesson</small></p>
-          <span class="coach-offer__pick is-display" role="button" aria-disabled="true">Choose this package</span>
+      <article class="coach-what__row coach-offer coach-pack" data-offering-slug="lady-style-pack-5">
+        <h3 class="coach-pack__title">Package of <span class="sl-num">5</span> private lessons</h3>
+        <p class="coach-pack__desc">A steady pace and clear progress — space to build your presence and style step by step</p>
+        <div class="coach-pack__rates" aria-label="Prices">
+          <div class="coach-pack__rate coach-pack__rate--ils">
+            <p class="coach-pack__sum coach-pack__sum--ils"><bdi dir="ltr">₪1200</bdi></p>
+            <p class="coach-pack__unit"><bdi dir="ltr">₪240</bdi> per lesson</p>
+          </div>
+          <div class="coach-pack__rate coach-pack__rate--usd">
+            <p class="coach-pack__sum coach-pack__sum--usd"><bdi dir="ltr">$360</bdi></p>
+            <p class="coach-pack__unit"><bdi dir="ltr">$72</bdi> per lesson</p>
+          </div>
         </div>
+        <span class="coach-offer__pick is-display" role="button" aria-disabled="true">Choose this package</span>
       </article>
-      <article class="coach-what__row coach-offer" data-offering-slug="lady-style-pack-10">
-        <h3>Package of <span class="sl-num">10</span> private lessons</h3>
-        <div class="coach-offer__body">
-          <p>For a deeper path: continuity, comfortable repetition, and clearer development of feminine style, rhythm and movement</p>
-          <p class="coach-offer__price"><span>Price</span> <b>1900 ₪</b> <small>190 ₪ per lesson · 569$ · 57$ per lesson</small></p>
-          <span class="coach-offer__pick is-display" role="button" aria-disabled="true">Choose this package</span>
+      <article class="coach-what__row coach-offer coach-pack coach-pack--featured" data-offering-slug="lady-style-pack-10">
+        <span class="coach-pack__tag">Best value</span>
+        <h3 class="coach-pack__title">Package of <span class="sl-num">10</span> private lessons</h3>
+        <p class="coach-pack__desc">A deeper path — continuity, comfortable repetition, and clearer development of feminine style, rhythm, and movement</p>
+        <div class="coach-pack__rates" aria-label="Prices">
+          <div class="coach-pack__rate coach-pack__rate--ils">
+            <p class="coach-pack__sum coach-pack__sum--ils"><bdi dir="ltr">₪1900</bdi></p>
+            <p class="coach-pack__unit"><bdi dir="ltr">₪190</bdi> per lesson</p>
+          </div>
+          <div class="coach-pack__rate coach-pack__rate--usd">
+            <p class="coach-pack__sum coach-pack__sum--usd"><bdi dir="ltr">$569</bdi></p>
+            <p class="coach-pack__unit"><bdi dir="ltr">$57</bdi> per lesson</p>
+          </div>
         </div>
+        <span class="coach-offer__pick is-display" role="button" aria-disabled="true">Choose this package</span>
       </article>
     </div>
+    <p class="coach-duration-note">Lesson length — one hour</p>
   </section>
 
   <section class="coach-band coach-shell" id="setup" aria-labelledby="setup-title">
@@ -273,7 +300,7 @@
       <li>A quiet, comfortable space to dance in, ideally with a mirror so you can see yourself</li>
     </ol>
     <blockquote class="coach-quote">
-      <p>And please don’t forget: this hour is when you step away from everything else — it is only for you, your body, your spirit and your mind. I, Seham Ali, will remind you how royal and beautiful you are 🫶🏻</p>
+      <p>And most importantly, do not forget that this hour when you disconnect from everything else will be only for you — for yourself, your body, your spirit, and your mind. And I, Seham, will help you feel how royal and beautiful you are</p>
     </blockquote>
   </section>
 
@@ -308,9 +335,24 @@
     <div class="sl-section-index" dir="ltr">06 &nbsp; / &nbsp; BEGIN</div>
     <h2 id="start-title">Ready to begin?</h2>
     <ul class="coach-steps">
-      <li><span class="coach-spark" aria-hidden="true">✨</span><span>Fill the registration form and choose the lesson or package that fits you</span></li>
-      <li><span class="coach-spark" aria-hidden="true">✨</span><span>I read it and reply myself — no auto email and no payment page</span></li>
-      <li><span class="coach-spark" aria-hidden="true">✨</span><span>We coordinate the online session time for the package you chose</span></li>
+      <li>
+        <span class="coach-step__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 12 2 2 4-4"/></svg>
+        </span>
+        <span>Fill the registration form and choose the lesson or package that fits you</span>
+      </li>
+      <li>
+        <span class="coach-step__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+        </span>
+        <span>I read it and reply myself — no auto email and no payment page</span>
+      </li>
+      <li>
+        <span class="coach-step__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.25"/><path d="M12 8.2v4.1l2.7 1.6"/></svg>
+        </span>
+        <span>We coordinate the online session time for the package you chose</span>
+      </li>
     </ul>
   </section>
 

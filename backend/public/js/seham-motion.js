@@ -268,6 +268,14 @@
   }
 
   function choreoHero(gsap) {
+    const root = document.documentElement;
+    if (
+      root.classList.contains("hero-cinema-settled") ||
+      root.classList.contains("hero-lang-skip") ||
+      root.classList.contains("motion-native")
+    ) {
+      return;
+    }
     const hero = document.querySelector("[data-cinematic-hero]");
     if (!hero) return;
     const h1 = hero.querySelector(".hero-enter--2");
@@ -290,7 +298,7 @@
 
   function choreoAcademy(gsap) {
     const section = document.querySelector(".academy");
-    if (!section) return;
+    if (!section || section.classList.contains("academy--static")) return;
     const body = section.querySelector(".academy-flagship-body");
     if (!body) return;
     body.classList.add("sm-academy-copy");

@@ -443,14 +443,14 @@ html[dir="rtl"] .read-progress {
   text-align: center;
 }
 
-.btn:hover,
-.button:hover,
-.course-cta:hover,
-.whatsapp-submit-btn:hover {
-  background: var(--deep);
-  border-color: var(--deep);
-  transform: translateY(-1.5px);
-  box-shadow: var(--shadow-soft);
+@media (hover: hover) and (pointer: fine) {
+  .btn:hover,
+  .button:hover,
+  .course-cta:hover,
+  .whatsapp-submit-btn:hover {
+    transform: translateY(-1.5px);
+    box-shadow: var(--shadow-soft);
+  }
 }
 
 .btn:active,
@@ -464,11 +464,7 @@ html[dir="rtl"] .read-progress {
   color: var(--garnet);
 }
 
-.btn.outline:hover,
-.button.outline:hover {
-  background: var(--garnet);
-  color: #fff;
-}
+/* outline hover — sl-buttons.css */
 
 .btn.on-dark,
 .about-copy .btn,
@@ -479,14 +475,7 @@ html[dir="rtl"] .read-progress {
   border-color: var(--paper);
 }
 
-.btn.on-dark:hover,
-.about-copy .btn:hover,
-.library-room-banner .btn:hover,
-.locked-layer .btn:hover {
-  background: #fff;
-  border-color: #fff;
-  color: var(--deep);
-}
+/* on-dark hover — sl-buttons.css */
 
 .text-link {
   display: inline-flex;
@@ -1047,7 +1036,10 @@ html[dir="ltr"] .head-cta:focus-visible .cta-arrow {
   object-fit: cover;
   /* Desktop campaign still: subject on the left, copy space on the right */
   object-position: 18% 42%;
-  animation: heroReveal 0.9s var(--ease-silk) both;
+  animation: none;
+  opacity: 1;
+  transform: none;
+  filter: none;
   background: var(--deep);
 }
 
@@ -1123,7 +1115,7 @@ html[dir="rtl"] .hero-stage .hero-still {
   }
 }
 
-@media (min-width: 1367px) {
+@media (min-width: 1100px) {
   html[dir="rtl"] .page-index .hero-stage .hero-still,
   html[dir="rtl"] .page-index .hero-stage img.hero-still {
     /* Keep the open cream field under the Arabic copy; the figure stays left */
@@ -1131,7 +1123,20 @@ html[dir="rtl"] .hero-stage .hero-still {
   }
 }
 
-@media (min-width: 1367px) {
+@media (min-width: 1100px) {
+  .page-index .home-hero {
+    --hero-copy-width: min(40rem, 44vw);
+    --hero-copy-gap: 1.15rem;
+    --hero-copy-drop: clamp(2.5rem, 8.5vh, 6.5rem);
+    --hero-copy-nudge-y: clamp(1.25rem, 5vh, 3.5rem);
+    --hero-copy-pad-block: calc(var(--header-h) + 0.35rem) 6.5vh;
+    --hero-copy-edge: clamp(1.15rem, 2.6vw, 3rem);
+    --hero-h1-size: clamp(2.7rem, 4.4vw, 4.75rem);
+    --hero-lede-size: clamp(1.06rem, 1.42vw, 1.3rem);
+    --hero-btn-height: 54px;
+    --hero-btn-size: 1rem;
+  }
+
   html[dir="rtl"] .page-index .hero-stage::after {
     background: linear-gradient(
       to top,
@@ -1152,14 +1157,16 @@ html[dir="rtl"] .hero-stage .hero-still {
   }
 
   html[dir="rtl"] .page-index .hero-content {
-    width: min(43rem, 48vw);
+    width: var(--hero-copy-width);
     max-width: none;
     margin-inline: 0 auto;
     align-self: center;
-    gap: 1.35rem;
-    padding-block: calc(var(--header-h) + 0.5rem) 8vh;
-    padding-inline-start: clamp(1.5rem, 3.2vw, 4.25rem);
-    padding-inline-end: 1.25rem;
+    margin-block-start: var(--hero-copy-drop);
+    translate: 0 var(--hero-copy-nudge-y);
+    gap: var(--hero-copy-gap);
+    padding-block: var(--hero-copy-pad-block);
+    padding-inline-start: var(--hero-copy-edge);
+    padding-inline-end: 1.15rem;
   }
 
   html[dir="rtl"] .page-index .hero-content h1,
@@ -1169,20 +1176,20 @@ html[dir="rtl"] .hero-stage .hero-still {
   }
 
   html[dir="rtl"] .page-index .hero-content h1 {
-    font-size: clamp(3.35rem, 5.35vw, 5.65rem);
-    line-height: 1.18;
+    font-size: var(--hero-h1-size);
+    line-height: 1.2;
   }
 
   html[dir="rtl"] .page-index .hero-content > p:not(.eyebrow) {
-    font-size: clamp(1.28rem, 1.72vw, 1.58rem);
-    line-height: 1.6;
+    font-size: var(--hero-lede-size);
+    line-height: 1.58;
   }
 
   html[dir="rtl"] .page-index .hero-actions .btn {
-    min-height: 60px;
-    min-width: 13.75rem;
-    padding-inline: 1.95rem;
-    font-size: 1.08rem;
+    min-height: var(--hero-btn-height);
+    min-width: 12.75rem;
+    padding-inline: 1.65rem;
+    font-size: var(--hero-btn-size);
   }
 
   html[dir="rtl"] .page-index .site-header:not(.scrolled) {
@@ -1230,8 +1237,45 @@ html[dir="rtl"] .hero-stage .hero-still {
   }
 }
 
+@media (min-width: 1100px) {
+  html[dir="ltr"] .page-index .home-hero {
+    align-items: center;
+  }
+
+  html[dir="ltr"] .page-index .hero-content {
+    width: var(--hero-copy-width);
+    max-width: none;
+    margin-inline-start: var(--hero-copy-edge);
+    margin-inline-end: auto;
+    align-self: center;
+    margin-block-start: var(--hero-copy-drop);
+    translate: 0 var(--hero-copy-nudge-y);
+    gap: var(--hero-copy-gap);
+    padding-block: var(--hero-copy-pad-block);
+    padding-inline-start: 1.15rem;
+    padding-inline-end: var(--hero-copy-edge);
+  }
+
+  html[dir="ltr"] .page-index .hero-content h1 {
+    font-size: var(--hero-h1-size);
+    line-height: 1.12;
+  }
+
+  html[dir="ltr"] .page-index .hero-content > p:not(.eyebrow) {
+    font-size: var(--hero-lede-size);
+    line-height: 1.58;
+  }
+
+  html[dir="ltr"] .page-index .hero-actions .btn {
+    min-height: var(--hero-btn-height);
+    min-width: 12.75rem;
+    padding-inline: 1.65rem;
+    font-size: var(--hero-btn-size);
+  }
+}
+
 /* Arabic homepage — iPad: floor copy + CTA like mobile */
-@media (min-width: 761px) and (max-width: 1366px) {
+@media (min-width: 761px) and (max-width: 1099px) {
   html[dir="rtl"] .page-index .home-hero {
     min-height: 100svh;
     height: 100svh;
@@ -1415,11 +1459,6 @@ html[dir="rtl"] .hero-content > p {
 @media (min-width: 761px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .hero-stage {
     overflow: hidden;
-  }
-
-  .page-index .hero-picture {
-    top: -14px;
-    height: calc(100% + 28px);
   }
 }
 
@@ -1913,17 +1952,11 @@ html[dir="ltr"] .academy-btn {
   transition: transform 0.3s var(--ease-silk);
 }
 
-.academy-btn--solid:hover,
-.academy-btn--solid:focus-visible {
-  background: var(--deep);
-  border-color: var(--deep);
-  transform: translateY(-1px);
-}
-
-.academy-btn--ghost:hover,
-.academy-btn--ghost:focus-visible {
-  border-color: var(--academy-gold-soft);
-  background: var(--academy-gold-faint);
+@media (hover: hover) and (pointer: fine) {
+  .academy-btn--solid:hover,
+  .academy-btn--solid:focus-visible {
+    transform: translateY(-1px);
+  }
 }
 
 .academy-btn:focus-visible {
@@ -2430,6 +2463,20 @@ html[dir="ltr"] .academy-soon-badge {
   font-weight: 400;
 }
 
+.freedom-title-quiet--solo {
+  font-size: clamp(1.85rem, 3.4vw, 2.75rem);
+  line-height: 1.32;
+  color: var(--garnet);
+}
+
+html[dir="ltr"] .freedom-title-quiet--solo {
+  font-family: var(--english-display);
+  font-weight: 300;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-size: clamp(1.65rem, 3vw, 2.35rem);
+}
+
 .freedom-title-lead {
   display: block;
   font-family: var(--arabic-display);
@@ -2798,7 +2845,7 @@ html[dir="ltr"] .freedom-quote p {
   .freedom[data-freedom-portrait] {
     display: grid;
     align-items: end;
-    min-height: clamp(640px, 78vh, 860px);
+    min-height: clamp(560px, 70vh, 760px);
     padding-block: clamp(40px, 4.5vw, 64px) 0;
     /* Keep clip — mask must hit alpha 0 before this edge (no hard photo cut) */
     overflow: hidden;
@@ -2833,7 +2880,7 @@ html[dir="ltr"] .freedom-quote p {
     top: 0;
     bottom: 0;
     z-index: 1;
-    width: clamp(520px, 46vw, 720px);
+    width: clamp(380px, 36vw, 540px);
     height: 100%;
     /* Fade runway lives on the image, not a hard clip box */
     overflow: visible;
@@ -2846,11 +2893,11 @@ html[dir="ltr"] .freedom-quote p {
     bottom: 0;
     left: 0;
     /* Longer runway so the veil can dissolve fully into cream */
-    width: calc(100% + clamp(96px, 11vw, 168px));
+    width: calc(100% + clamp(72px, 8vw, 128px));
     max-width: none;
     height: 100%;
     object-fit: cover;
-    object-position: 42% 12%;
+    object-position: 44% 14%;
     opacity: var(--freedom-portrait-opacity);
     filter: saturate(1.03) contrast(1.02) brightness(1.015);
     /*
@@ -3020,7 +3067,7 @@ html[dir="ltr"] .freedom-quote p {
 
 @media (min-width: 1200px) and (max-width: 1439.98px) {
   .freedom[data-freedom-portrait] .freedom-portrait {
-    width: clamp(480px, 44vw, 600px);
+    width: clamp(340px, 34vw, 480px);
   }
 
   .freedom[data-freedom-portrait] .freedom-manifesto,
@@ -3032,7 +3079,7 @@ html[dir="ltr"] .freedom-quote p {
 
 @media (min-width: 1920px) {
   .freedom[data-freedom-portrait] .freedom-portrait {
-    width: min(720px, 42vw);
+    width: min(540px, 36vw);
   }
 
   .freedom[data-freedom-portrait] .freedom-inner {
@@ -5465,12 +5512,7 @@ html[dir="ltr"] .page-online-course .course-hero__lede {
   transition: background-color 0.28s var(--ease-silk), color 0.28s var(--ease-silk), border-color 0.28s var(--ease-silk);
 }
 
-.page-online-course .course-cta:hover,
-.page-online-course .course-cta:focus-visible {
-  background: var(--deep);
-  border-color: var(--deep);
-  color: var(--ivory);
-}
+/* course-cta hover — sl-buttons.css */
 
 .page-online-course .course-cta .cta-arrow {
   width: 1em;
@@ -5781,26 +5823,13 @@ html[dir="ltr"] .page-online-course .course-syllabus strong {
   border-color: var(--ivory);
 }
 
-.page-online-course .course-enroll .course-cta:hover,
-.page-online-course .course-enroll .course-cta:focus-visible,
-.page-online-course .course-enroll .course-cta--cart:hover,
-.page-online-course .course-enroll .course-cta--cart:focus-visible {
-  background: var(--blush);
-  border-color: var(--blush);
-  color: var(--deep);
-}
-
 .page-online-course .course-enroll .button.outline {
   background: transparent;
   color: var(--ivory);
   border-color: color-mix(in srgb, var(--ivory) 45%, transparent);
 }
 
-.page-online-course .course-enroll .button.outline:hover,
-.page-online-course .course-enroll .button.outline:focus-visible {
-  border-color: var(--ivory);
-  background: color-mix(in srgb, var(--ivory) 8%, transparent);
-}
+/* enroll CTA hovers — sl-buttons.css */
 
 .page-online-course .course-enroll .text-link {
   color: var(--ivory);
@@ -7394,26 +7423,16 @@ html[dir="ltr"] .benefit-strip span:not(:last-child) {
     display: none !important;
   }
 
-  /* Mobile static still — hero-phone WebP via <picture> (no cinema video) */
-  .home-hero:not(:has(.hero-cinema-video)) .hero-stage {
-    background-image: url("../img/hero/hero-phone-720.webp");
-    background-position: 50% 28%;
-    background-size: cover;
-    background-repeat: no-repeat;
-  }
-
+  /* Mobile static still — <picture> is the sole hero raster (no duplicate CSS poster) */
   .home-hero:not(:has(.hero-cinema-video)) .hero-stage .hero-picture,
   .home-hero:not(:has(.hero-cinema-video)) .hero-stage .hero-picture .hero-still {
     display: block !important;
     object-fit: cover;
     object-position: 50% 28%;
-    animation: heroReveal 0.9s var(--ease-silk) both;
-  }
-
-  /* Arabic homepage — approved mobile still */
-  html[dir="rtl"] .page-index .home-hero:not(:has(.hero-cinema-video)) .hero-stage {
-    background-image: url("../img/hero/hero-phone-ar-720.webp");
-    background-position: 50% 22%;
+    animation: none;
+    opacity: 1;
+    transform: none;
+    filter: none;
   }
 
   html[dir="rtl"] .page-index .home-hero:not(:has(.hero-cinema-video)) .hero-stage .hero-picture .hero-still {
@@ -7564,28 +7583,44 @@ html[dir="ltr"] .benefit-strip span:not(:last-child) {
     display: none;
   }
 
-  .js-motion .home-hero[data-cinematic-hero] .hero-enter {
+  /* Legacy stack only — motion-native hero copy is GSAP-owned (hero-cinema.js). */
+  html:not(.motion-native) .js-motion .home-hero[data-cinematic-hero] .hero-enter {
     opacity: 0;
     transform: translateY(0.7rem);
   }
 
-  .js-motion .home-hero[data-cinematic-hero].is-cinema-entered .hero-enter {
+  html:not(.motion-native)
+    .js-motion
+    .home-hero[data-cinematic-hero].is-cinema-entered
+    .hero-enter {
     animation: heroCinemaCopy 0.72s var(--ease-silk) both;
   }
 
-  .js-motion .home-hero[data-cinematic-hero].is-cinema-entered .hero-enter--1 {
+  html:not(.motion-native)
+    .js-motion
+    .home-hero[data-cinematic-hero].is-cinema-entered
+    .hero-enter--1 {
     animation-delay: 0.12s;
   }
 
-  .js-motion .home-hero[data-cinematic-hero].is-cinema-entered .hero-enter--2 {
+  html:not(.motion-native)
+    .js-motion
+    .home-hero[data-cinematic-hero].is-cinema-entered
+    .hero-enter--2 {
     animation-delay: 0.22s;
   }
 
-  .js-motion .home-hero[data-cinematic-hero].is-cinema-entered .hero-enter--3 {
+  html:not(.motion-native)
+    .js-motion
+    .home-hero[data-cinematic-hero].is-cinema-entered
+    .hero-enter--3 {
     animation-delay: 0.34s;
   }
 
-  .js-motion .home-hero[data-cinematic-hero].is-cinema-entered .hero-enter--4 {
+  html:not(.motion-native)
+    .js-motion
+    .home-hero[data-cinematic-hero].is-cinema-entered
+    .hero-enter--4 {
     animation-delay: 0.46s;
   }
 
@@ -8708,4 +8743,5 @@ html[dir="rtl"] .page-checkout .checkout-secure {
     padding-inline: 0.35rem;
   }
 }
+
 

@@ -1472,6 +1472,7 @@
   .sg[dir="ltr"] h2 {
     font-size: clamp(34px, 10.2vw, 40px);
   }
+
 }
 
 @media (prefers-reduced-motion: reduce) {

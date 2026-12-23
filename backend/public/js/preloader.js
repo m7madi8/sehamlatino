@@ -5,9 +5,17 @@
   var PRELOADER_ENABLED = true;
   var intro = document.getElementById("intro");
   var timer = null;
+  var skipLangToggle = false;
+
+  try {
+    skipLangToggle = sessionStorage.getItem("seham-lang-toggle") === "1";
+    if (skipLangToggle) sessionStorage.removeItem("seham-lang-toggle");
+  } catch (e) {
+    skipLangToggle = false;
+  }
 
   function finish() {
-    if (!intro) return;
+    if (!intro || intro.hidden) return;
     intro.classList.remove("run");
     intro.hidden = true;
     intro.setAttribute("aria-hidden", "true");
@@ -20,7 +28,7 @@
     }
   }
 
-  if (!PRELOADER_ENABLED || !intro) {
+  if (!PRELOADER_ENABLED || !intro || skipLangToggle) {
     document.documentElement.classList.remove("is-preloading");
     document.body.classList.remove("is-preloading");
     if (intro) intro.hidden = true;
@@ -47,7 +55,17 @@
     void intro.offsetWidth;
     intro.classList.add("run");
 
-    timer = setTimeout(finish, duration);
+    intro.addEventListener(
+      "animationend",
+      function onCurtainEnd(event) {
+        if (event.target !== intro || event.animationName !== "curtain") return;
+        intro.removeEventListener("animationend", onCurtainEnd);
+        clearTimeout(timer);
+        finish();
+      }
+    );
+
+    timer = setTimeout(finish, duration + 120);
   }
 
   if (document.readyState === "loading") {

@@ -1,0 +1,197 @@
+/* Hero-only GSAP choreography — resting layout unchanged; motion gates only. */
+
+/* Background raster: always static on open (copy motion stays in hero-cinema.js). */
+body.page-index .home-hero[data-cinematic-hero] .hero-stage,
+body.page-index .home-hero[data-cinematic-hero] .hero-picture {
+  opacity: 1 !important;
+  animation: none !important;
+  filter: none !important;
+  clip-path: none !important;
+  transition: none !important;
+  transform: none !important;
+}
+
+body.page-index .home-hero[data-cinematic-hero] .hero-stage .hero-still,
+body.page-index .home-hero[data-cinematic-hero] .hero-stage .hero-picture .hero-still {
+  opacity: 1 !important;
+  animation: none !important;
+  filter: none !important;
+  clip-path: none !important;
+  transition: none !important;
+}
+
+html.is-preloading.motion-native body.page-index .home-hero[data-cinematic-hero] .hero-enter {
+  opacity: 0;
+  transform: none;
+  animation: none !important;
+}
+
+html.hero-cinema-pending.motion-native body.page-index .hero-stage .hero-still,
+html.hero-cinema-pending.motion-native body.page-index .hero-stage .hero-picture .hero-still,
+html.hero-cinema-active.motion-native body.page-index .hero-stage .hero-still,
+html.hero-cinema-active.motion-native body.page-index .hero-stage .hero-picture .hero-still {
+  animation: none !important;
+}
+
+html.hero-cinema-pending.motion-native.js-motion .home-hero[data-cinematic-hero] .hero-enter,
+html.hero-cinema-active.motion-native.js-motion .home-hero[data-cinematic-hero].is-cinema-entered .hero-enter {
+  animation: none !important;
+}
+
+/* Lede + CTA: hidden only while cinema is running — not after settle (avoid beating GSAP clearProps). */
+html.hero-cinema-pending.motion-native.js-motion:not(.hero-cinema-settled)
+  .home-hero[data-cinematic-hero]:not(.hero-cinema-copy-ready)
+  .hero-enter--3,
+html.hero-cinema-active.motion-native.js-motion:not(.hero-cinema-settled)
+  .home-hero[data-cinematic-hero]:not(.hero-cinema-copy-ready)
+  .hero-enter--3,
+html.hero-cinema-pending.motion-native.js-motion:not(.hero-cinema-settled)
+  .home-hero[data-cinematic-hero]:not(.hero-cinema-copy-ready)
+  .hero-enter--4,
+html.hero-cinema-active.motion-native.js-motion:not(.hero-cinema-settled)
+  .home-hero[data-cinematic-hero]:not(.hero-cinema-copy-ready)
+  .hero-enter--4 {
+  opacity: 0;
+  transform: none;
+}
+
+/* LCP: headline visible as soon as the curtain lifts (is-preloading gone); lede/CTA stay on GSAP */
+html.hero-cinema-pending.motion-native:not(.is-preloading) body.page-index
+  .home-hero[data-cinematic-hero] .hero-enter--2,
+html.hero-cinema-active.motion-native:not(.is-preloading) body.page-index
+  .home-hero[data-cinematic-hero] .hero-enter--2 {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+  animation: none !important;
+}
+
+html.hero-cinema-settled.motion-native .home-hero[data-cinematic-hero] .hero-enter,
+html.hero-cinema-fallback.motion-native .home-hero[data-cinematic-hero] .hero-enter,
+html.hero-cinema-settled.motion-native.js-motion .home-hero[data-cinematic-hero] .hero-enter--3,
+html.hero-cinema-settled.motion-native.js-motion .home-hero[data-cinematic-hero] .hero-enter--4,
+html.hero-lang-skip.motion-native body.page-index .home-hero[data-cinematic-hero] .hero-enter {
+  opacity: 1 !important;
+  visibility: visible !important;
+  transform: none !important;
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.hero-cinema-pending.motion-native .home-hero[data-cinematic-hero] .hero-enter,
+  html.hero-cinema-active.motion-native .home-hero[data-cinematic-hero] .hero-enter {
+    opacity: 1 !important;
+    visibility: visible !important;
+    transform: none !important;
+    animation: none !important;
+  }
+
+  html.hero-cinema-pending.motion-native,
+  html.hero-cinema-active.motion-native {
+    /* RM fail-open: pending/active gates must not hide copy. */
+  }
+
+  html.hero-cinema-pending.motion-native:not(.hero-cinema-settled):not(.hero-cinema-fallback)
+    .home-hero[data-cinematic-hero]:not(.hero-cinema-copy-ready)
+    .hero-enter--3,
+  html.hero-cinema-pending.motion-native:not(.hero-cinema-settled):not(.hero-cinema-fallback)
+    .home-hero[data-cinematic-hero]:not(.hero-cinema-copy-ready)
+    .hero-enter--4,
+  html.hero-cinema-active.motion-native:not(.hero-cinema-settled):not(.hero-cinema-fallback)
+    .home-hero[data-cinematic-hero]:not(.hero-cinema-copy-ready)
+    .hero-enter--3,
+  html.hero-cinema-active.motion-native:not(.hero-cinema-settled):not(.hero-cinema-fallback)
+    .home-hero[data-cinematic-hero]:not(.hero-cinema-copy-ready)
+    .hero-enter--4 {
+    opacity: 1 !important;
+    visibility: visible !important;
+  }
+}
+
+/* iPad + desktop — EN only: flip still; AR keeps original art direction from studio.css */
+@media (min-width: 761px) {
+  body.page-index .home-hero .hero-stage .hero-picture .hero-still,
+  body.page-index .home-hero .hero-stage img.hero-still {
+    animation: none !important;
+  }
+
+  html[dir="ltr"] body.page-index .home-hero .hero-stage .hero-picture .hero-still,
+  html[dir="ltr"] body.page-index .home-hero .hero-stage img.hero-still {
+    transform: scaleX(-1);
+    /* Anchor subject after mirror — high % was cropping to empty field */
+    object-position: 22% 42%;
+  }
+
+  @media (min-width: 761px) and (max-width: 1366px) and (orientation: landscape) {
+    html[dir="ltr"] body.page-index .hero-stage .hero-picture .hero-still,
+    html[dir="ltr"] body.page-index .hero-stage img.hero-still {
+      object-position: 50% 42%;
+    }
+  }
+
+  @media (min-width: 761px) and (max-width: 1366px) and (orientation: portrait) {
+    html[dir="ltr"] body.page-index .hero-stage .hero-picture .hero-still,
+    html[dir="ltr"] body.page-index .hero-stage img.hero-still {
+      object-position: 50% 22%;
+    }
+  }
+
+  @media (min-width: 1100px) {
+    html[dir="ltr"] body.page-index .hero-stage .hero-picture .hero-still,
+    html[dir="ltr"] body.page-index .hero-stage img.hero-still {
+      object-position: 48% 40%;
+    }
+  }
+}
+
+/* English desktop campaign — match Arabic light hero (was stuck on mobile dark overlay) */
+@media (min-width: 1100px) {
+  html[dir="ltr"] .page-index .hero-stage::after {
+    background: linear-gradient(
+      to top,
+      color-mix(in srgb, #2b0010 16%, transparent) 0%,
+      transparent 24%
+    );
+  }
+
+  html[dir="ltr"] .page-index .home-hero {
+    --hero-heading: var(--wine-deep);
+    --hero-description: #5c3340;
+    --hero-secondary: var(--wine-deep);
+  }
+
+  html[dir="ltr"] .page-index .hero-content h1,
+  html[dir="ltr"] .page-index .hero-content > p:not(.eyebrow) {
+    text-shadow: none;
+  }
+
+  html[dir="ltr"] .page-index .site-header:not(.scrolled) {
+    color: var(--garnet);
+  }
+
+  html[dir="ltr"] .page-index .site-header:not(.scrolled) .brand img {
+    filter: var(--logo-filter-garnet);
+  }
+
+  html[dir="ltr"] .page-index .site-header:not(.scrolled) .language,
+  html[dir="ltr"] .page-index .site-header:not(.scrolled) .lib-btn,
+  html[dir="ltr"] .page-index .site-header:not(.scrolled) .menu-trigger,
+  html[dir="ltr"] .page-index .site-header:not(.scrolled) .acct-menu-btn {
+    color: var(--garnet);
+    border-color: color-mix(in srgb, var(--garnet) 48%, transparent);
+  }
+
+  html[dir="ltr"] .page-index .site-header:not(.scrolled) .lib-btn {
+    background: color-mix(in srgb, #fff 55%, transparent);
+  }
+
+  html[dir="ltr"] .page-index .site-header:not(.scrolled) .head-cta {
+    background: var(--garnet);
+    color: #fff;
+    border-color: var(--garnet);
+  }
+
+  html[dir="ltr"] .page-index .site-header:not(.scrolled) .head-signature {
+    color: var(--garnet);
+  }
+}

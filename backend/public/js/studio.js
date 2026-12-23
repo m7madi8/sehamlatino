@@ -1,4 +1,14 @@
 (() => {
+  if (!window.__sehamScheduleStRefresh) {
+    let stRefreshTimer = 0;
+    window.__sehamScheduleStRefresh = function () {
+      window.clearTimeout(stRefreshTimer);
+      stRefreshTimer = window.setTimeout(function () {
+        if (window.ScrollTrigger) window.ScrollTrigger.refresh();
+      }, 180);
+    };
+  }
+
   function siteRootFromScript(src) {
     const base = src.replace(/studio\.js.*$/, "");
     return /\/js\/$/.test(base) || base.endsWith("js/") ? base.replace(/js\/$/, "") : base;
@@ -20,6 +30,34 @@
       "https://fonts.googleapis.com/css2?family=Aref+Ruqaa:wght@400;700&family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400&family=Jost:wght@300;400;600&family=Tajawal:wght@400;500;700&display=swap";
     document.head.append(pre1, pre2, fonts);
   }
+
+  /* Skip signature intro when switching AR ↔ EN (set on .language click). */
+  document.addEventListener(
+    "click",
+    function (event) {
+      const link = event.target && event.target.closest && event.target.closest("a.language");
+      if (!link || link.target === "_blank") return;
+      try {
+        sessionStorage.setItem("seham-lang-toggle", "1");
+        sessionStorage.setItem("seham-hero-instant", "1");
+      } catch (_) {
+        /* ignore */
+      }
+    },
+    true
+  );
+
+  (function loadSlButtons() {
+    if (document.getElementById("seham-sl-buttons-css")) return;
+    const src = [...document.scripts].map((s) => s.src).find((u) => /studio\.js/.test(u));
+    if (!src) return;
+    const root = siteRootFromScript(src);
+    const css = document.createElement("link");
+    css.id = "seham-sl-buttons-css";
+    css.rel = "stylesheet";
+    css.href = root + "css/sl-buttons.css?v=sl-btn-1";
+    document.head.appendChild(css);
+  })();
 
   (function loadSehamNumerals() {
     if (document.getElementById("seham-numerals-js")) return;
@@ -237,7 +275,9 @@
     already reveals sections with IntersectionObserver, and a second
     scroll engine would measure layout on the same frames.
   */
+  const reactLenisRoot = document.documentElement.dataset.lenisReact === "1";
   const lenisAllowed =
+    !reactLenisRoot &&
     (legacyMotion || MOTION_PROFILE === "lenis" || (perfDiag && perfDiag.lenis === true)) &&
     !reduceMotion &&
     !(perfDiag && perfDiag.lenis === false) &&
@@ -348,8 +388,8 @@
     },
     {
       sel: ".freedom",
-      ar: "مساحة للحركة",
-      en: "Space to Be Yourself",
+      ar: "آراء الطالبات",
+      en: "Student voices",
       script: "auto",
     },
     {
@@ -861,13 +901,77 @@
   const gsapDesktopWillRun =
     gsapStackIntent && matchMedia(DESKTOP_CHOREO_Q).matches && !(perfDiag && perfDiag.gsap === false);
 
+  const philosophyGsap =
+    isHomepage && document.documentElement.classList.contains("philosophy-motion-pending");
+  const freedomGsap =
+    isHomepage && document.documentElement.classList.contains("freedom-motion-pending");
+  const slcGsap =
+    isHomepage && document.documentElement.classList.contains("slc-motion-pending");
+  const coupleGsap =
+    isHomepage && document.documentElement.classList.contains("couple-motion-pending");
+
+  function initHomeEntrances() {
+    // The original reveal timeouts expire behind the loader. Keep their settled
+    // styles, and only start a finite animation when each group reaches the edge.
+    document.body.classList.add("home-motion");
+    document.querySelectorAll(".seham-first-step .motion-ready, .freedom-inner").forEach((node) => {
+      if (philosophyGsap && node.closest(".seham-first-step")) return;
+      if (freedomGsap && node.classList.contains("freedom-inner")) return;
+      node.classList.add("is-visible");
+    });
+    document.querySelector(".academy")?.classList.add("is-in", "academy--static");
+
+    const motion = matchMedia("(prefers-reduced-motion: reduce)");
+
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        const node = entry.target;
+        observer.unobserve(node);
+        // Never animate backwards over content reached by a jump, focus or history restore.
+        if (motion.matches || entry.boundingClientRect.top < innerHeight * 0.55 ||
+            node.matches(":focus-within") || node.closest(":target")) continue;
+        node.classList.add("home-arrive");
+      }
+    }, { rootMargin: "0px 0px 12px" });
+    const groups = [
+      ...(philosophyGsap ? [] : [".seham-first-step__intro", ".seham-first-step__step"]),
+      ...(freedomGsap ? [] : [".freedom-manifesto", ".freedom-voices"]),
+      ".ho-copy", ".ho-frame",
+      ".sip .studio-art", ".sip .chapter.studio .intro",
+      ...(coupleGsap ? [] : [".sip .couple-stage"]),
+      ...(slcGsap ? [] : [".slc-portrait", ".slc-copy"]),
+      ".sg-photo", ".sg-copy", ".sl-footer__main",
+    ];
+    const observeGroups = () => {
+      document.querySelectorAll(groups.join(",")).forEach((node) => observer.observe(node));
+    };
+    if (document.documentElement.classList.contains("is-preloading")) {
+      document.addEventListener("seham:preload-done", observeGroups, { once: true });
+    } else {
+      observeGroups();
+    }
+    const finishOnFocus = (event) => event.target.closest(".home-arrive")?.classList.remove("home-arrive");
+    document.addEventListener("focusin", finishOnFocus);
+    motion.addEventListener("change", () => {
+      observer.disconnect();
+      document.removeEventListener("seham:preload-done", observeGroups);
+      document.removeEventListener("focusin", finishOnFocus);
+      document.querySelectorAll(".home-arrive").forEach((node) => node.classList.remove("home-arrive"));
+    }, { once: true });
+  }
+
   if ("IntersectionObserver" in window && !reduceMotion && !(perfDiag && perfDiag.decor === false)) {
+    const homeEntrances = isHomepage && !gsapStackIntent;
+    if (homeEntrances) initHomeEntrances();
     document.documentElement.classList.add("js-motion");
     const nodes = [
       ...document.querySelectorAll(
         ".reveal-line, .reveal-media, .reveal-measure, .section-heading, .feature-card, .product-editorial, .course-tile, .social-grid, .upcoming, .coming-index, .voices, .freedom-inner, .final-cta, .seham-first-step__intro, .seham-first-step__step"
       ),
     ].filter((n) => {
+      if (philosophyGsap && n.closest(".seham-first-step")) return false;
+      if (homeEntrances && n.classList.contains("is-visible")) return false;
       if (!gsapDesktopWillRun) return true;
       return !(n.classList.contains("freedom-inner") || n.classList.contains("final-cta"));
     });
@@ -902,7 +1006,10 @@
       }
     });
 
-    const sectionalIn = gsapDesktopWillRun ? [] : document.querySelectorAll(".curated, .academy");
+    const sectionalIn =
+      gsapDesktopWillRun || homeEntrances
+        ? []
+        : document.querySelectorAll(".curated, .academy:not(.academy--static)");
     if (sectionalIn.length) {
       const sectionalIo = new IntersectionObserver(
         (entries) => {
@@ -1088,6 +1195,38 @@
         return;
       }
 
+      const gsapBridge = window.__sehamFreedomGsap;
+      if (gsapBridge?.enabled && typeof gsapBridge.runTransition === "function") {
+        incoming.hidden = false;
+        incoming.classList.add("is-entering");
+        current.classList.add("is-leaving");
+        const used = gsapBridge.runTransition({
+          current,
+          incoming,
+          dir,
+          onComplete() {
+            current.classList.remove("is-active", "is-leaving");
+            current.hidden = true;
+            current.style.opacity = "";
+            current.style.transform = "";
+            current.style.transition = "";
+
+            incoming.classList.remove("is-entering");
+            incoming.classList.add("is-active");
+            incoming.style.opacity = "";
+            incoming.style.transform = "";
+            incoming.style.transition = "";
+
+            index = target;
+            syncChrome();
+            animating = false;
+          },
+        });
+        if (used) return;
+        current.classList.remove("is-leaving");
+        incoming.classList.remove("is-entering");
+      }
+
       incoming.hidden = false;
       incoming.classList.add("is-entering");
       incoming.style.opacity = "0";
@@ -1171,6 +1310,7 @@
 (() => {
   const section = document.querySelector(".freedom[data-freedom-portrait]");
   if (!section || !section.querySelector(".freedom-portrait-img")) return;
+  if (document.documentElement.classList.contains("freedom-motion-pending")) return;
   if (!("IntersectionObserver" in window)) {
     section.classList.add("is-portrait-in");
     return;
@@ -1272,19 +1412,49 @@
     let userPaused = reduceMotion || saveData || needsGesture;
     let sourceArmed = false;
     let playPending = false;
+    const soundControl =
+      media.hasAttribute("data-living-sound") &&
+      media.querySelector("[data-course-video-sound]");
+    let userWantsSound = false;
+    const isEnPage = document.documentElement.lang === "en";
+
+    const applyMutePolicy = () => {
+      if (soundControl && userWantsSound) {
+        video.muted = false;
+        video.defaultMuted = false;
+        video.removeAttribute("muted");
+      } else {
+        video.muted = true;
+        video.defaultMuted = true;
+        video.setAttribute("muted", "");
+      }
+    };
+
+    const syncSoundControl = () => {
+      if (!soundControl) return;
+      soundControl.setAttribute("aria-pressed", userWantsSound ? "true" : "false");
+      soundControl.setAttribute(
+        "aria-label",
+        userWantsSound
+          ? isEnPage
+            ? "Mute video"
+            : "كتم صوت الفيديو"
+          : isEnPage
+            ? "Turn on video sound"
+            : "تشغيل صوت الفيديو"
+      );
+    };
 
     if (reduceMotion || saveData) media.classList.add("is-reduced");
 
     video.removeAttribute("controls");
     video.controls = false;
-    video.muted = true;
-    video.defaultMuted = true;
+    applyMutePolicy();
     video.playsInline = true;
     video.loop = true;
     video.autoplay = alwaysOn;
     video.setAttribute("playsinline", "");
     video.setAttribute("webkit-playsinline", "");
-    video.setAttribute("muted", "");
     video.setAttribute("loop", "");
     if (alwaysOn) video.setAttribute("autoplay", "");
     video.setAttribute("disablepictureinpicture", "");
@@ -1327,8 +1497,7 @@
       if (perfDiag && perfDiag.video === false) return;
       playPending = true;
       armSource();
-      video.muted = true;
-      video.defaultMuted = true;
+      applyMutePolicy();
       video.playsInline = true;
       video.loop = true;
       video.controls = false;
@@ -1343,6 +1512,22 @@
         playPending = false;
       }
     };
+
+    if (soundControl) {
+      syncSoundControl();
+      soundControl.addEventListener("click", (event) => {
+        event.preventDefault();
+        event.stopPropagation();
+        userWantsSound = !userWantsSound;
+        applyMutePolicy();
+        syncSoundControl();
+        if (userPaused && !reduceMotion && !saveData) {
+          userPaused = false;
+          shouldPlay = true;
+        }
+        tryPlay();
+      });
+    }
 
     const pauseSoftly = () => {
       if (alwaysOn) return;
@@ -1482,7 +1667,15 @@
   const still = hero.querySelector(".hero-still");
   const stage = hero.querySelector(".hero-stage");
   if (!video) {
-    hero.classList.add("is-cinema-ready", "is-cinema-entered");
+    const markStaticHeroReady = () => {
+      hero.classList.add("is-cinema-ready", "is-cinema-entered");
+    };
+    const root = document.documentElement;
+    if (root.classList.contains("is-preloading")) {
+      document.addEventListener("seham:preload-done", markStaticHeroReady, { once: true });
+    } else {
+      markStaticHeroReady();
+    }
     return;
   }
 
@@ -1691,6 +1884,26 @@
   });
 
   /* ---------- Course page: mobile enroll bar visibility ---------- */
+  (function loadSectionReveal() {
+    const motionQuery = new URLSearchParams(location.search).get("motion");
+    if (motionQuery === "legacy" || motionQuery === "full" || motionQuery === "gsap") return;
+    if (document.querySelector('script[src*="section-reveal.js"]')) return;
+    const rootFromStudio = [...document.scripts]
+      .map((s) => s.src)
+      .find((src) => /studio\.js/.test(src));
+  if (!rootFromStudio) return;
+    const root = rootFromStudio.replace(/js\/studio\.js.*$/, "");
+    document.documentElement.classList.add("js-seham-reveal-pending");
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = root + "css/section-reveal.css?v=section-reveal-1";
+    document.head.appendChild(link);
+    const script = document.createElement("script");
+    script.src = root + "js/section-reveal.js?v=section-reveal-1";
+    script.defer = true;
+    document.head.appendChild(script);
+  })();
+
   if (document.body.classList.contains("page-online-course")) {
     const bar = document.querySelector("[data-course-bar]");
     const enroll = document.querySelector("[data-course-enroll]");

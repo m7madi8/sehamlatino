@@ -1,62 +1,36 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 
-/** Migrated marketing `.html` paths (must match URL_ROUTE_MAP + index aliases). */
-const STUDIO_HTML_PATHS = new Set([
-  '/index.html',
-  '/about.html',
-  '/online-course.html',
-  '/courses.html',
-  '/classes.html',
-  '/classes-individual.html',
-  '/classes-groups.html',
-  '/classes-couples.html',
-  '/coaching.html',
-  '/self-training.html',
-  '/faq.html',
-  '/contact.html',
-  '/videos.html',
-  '/privacy.html',
-  '/accessibility.html',
-  '/account.html',
-  '/library.html',
-  '/lesson.html',
-  '/register.html',
-  '/checkout.html',
-  '/gift.html',
-  '/redeem-gift.html',
-  '/membership.html',
-  '/404.html',
-  '/en/index.html',
-  '/en/about.html',
-  '/en/online-course.html',
-  '/en/courses.html',
-  '/en/classes.html',
-  '/en/classes-individual.html',
-  '/en/classes-groups.html',
-  '/en/classes-couples.html',
-  '/en/coaching.html',
-  '/en/self-training.html',
-  '/en/faq.html',
-  '/en/contact.html',
-  '/en/videos.html',
-  '/en/privacy.html',
-  '/en/accessibility.html',
-  '/en/account.html',
-  '/en/library.html',
-  '/en/lesson.html',
-  '/en/register.html',
-  '/en/checkout.html',
-  '/en/gift.html',
-  '/en/redeem-gift.html',
-  '/en/membership.html',
-])
+import type { AppEnv } from '@/lib/env'
+
+/** API + ops probes often use 127.0.0.1 in Playwright; HTML pages still canonicalize to localhost. */
+export function shouldSkipLoopbackCanonicalRedirect(pathname: string): boolean {
+  return pathname.startsWith('/api/')
+}
+
+/** Dev/test only: 127.0.0.1 and localhost do not share cookies — canonicalize to localhost. */
+function loopbackCanonicalRedirect(request: NextRequest): NextResponse | null {
+  const appEnv = process.env.APP_ENV as AppEnv | undefined
+  if (appEnv !== 'development' && appEnv !== 'test') return null
+
+  if (shouldSkipLoopbackCanonicalRedirect(request.nextUrl.pathname)) return null
+
+  const host = request.headers.get('host') ?? ''
+  if (!host.startsWith('127.0.0.1')) return null
+
+  const url = request.nextUrl.clone()
+  url.hostname = 'localhost'
+  return NextResponse.redirect(url, 307)
+}
+
+import { isStudioMarketingPath, STUDIO_HTML_PATHS } from '@/studio/studio-paths'
 
 export function middleware(request: NextRequest) {
+  const loopback = loopbackCanonicalRedirect(request)
+  if (loopback) return loopback
+
   const { pathname } = request.nextUrl
-  if (!pathname.endsWith('.html')) {
-    return NextResponse.next()
-  }
+
   if (
     pathname.startsWith('/api') ||
     pathname.startsWith('/admin') ||
@@ -65,15 +39,24 @@ export function middleware(request: NextRequest) {
   ) {
     return NextResponse.next()
   }
-  if (STUDIO_HTML_PATHS.has(pathname)) {
+
+  if (isStudioMarketingPath(pathname)) {
+    const requestHeaders = new Headers(request.headers)
+    requestHeaders.set('x-studio-pathname', pathname)
+    return NextResponse.next({ request: { headers: requestHeaders } })
+  }
+
+  if (!pathname.endsWith('.html')) {
     return NextResponse.next()
   }
 
   const url = request.nextUrl.clone()
   url.pathname = '/404.html'
-  return NextResponse.rewrite(url)
+  const requestHeaders = new Headers(request.headers)
+  requestHeaders.set('x-studio-pathname', '/404.html')
+  return NextResponse.rewrite(url, { request: { headers: requestHeaders } })
 }
 
 export const config = {
-  matcher: ['/((?!api|admin|os|_next|favicon.ico).*)'],
+  matcher: ['/((?!_next/static|_next/image|favicon.ico).*)'],
 }

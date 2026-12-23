@@ -1,0 +1,64 @@
+/* Academy course cards — wrapper scroll reveal only (inner copy stays static). */
+
+html.academy-motion-pending.js-motion .academy.is-in .academy-flagship,
+html.academy-motion-pending.js-motion .academy.is-in .academy-soon {
+  opacity: 0;
+  transform: translate3d(0, 48px, 0);
+  transition: none !important;
+}
+
+html.academy-motion-pending.js-motion .academy.is-in .academy-card--revealed,
+html.academy-motion-settled .academy .academy-flagship,
+html.academy-motion-settled .academy .academy-soon,
+html.academy-motion-fallback .academy .academy-flagship,
+html.academy-motion-fallback .academy .academy-soon {
+  opacity: 1;
+  transform: none;
+}
+
+/* No inner entrance — whole card moves as one unit */
+html.academy-motion-pending.js-motion .academy.is-in :is(
+    .academy-display,
+    .academy-lead,
+    .academy-upcoming-heading,
+    .academy-status,
+    .academy-course-title,
+    .academy-level,
+    .academy-desc,
+    .academy-specs,
+    .academy-specs > div,
+    .academy-commerce,
+    .academy-price,
+    .academy-btn,
+    .academy-flagship-media,
+    .academy-flagship-video,
+    .academy-soon-media,
+    .academy-soon-media img,
+    .academy-soon-badge,
+    .academy-soon-title,
+    .academy-soon-level
+  ) {
+  opacity: 1 !important;
+  transform: none !important;
+  clip-path: none !important;
+  transition: none !important;
+  animation: none !important;
+}
+
+html.academy-motion-pending .home-motion .home-arrive:is(
+    .academy-display,
+    .academy-lead,
+    .academy-flagship,
+    .academy-upcoming-heading,
+    .academy-soon
+  ) {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.academy-motion-pending.js-motion .academy .academy-flagship,
+  html.academy-motion-pending.js-motion .academy .academy-soon {
+    opacity: 1;
+    transform: none;
+  }
+}

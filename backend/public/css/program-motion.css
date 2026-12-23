@@ -1,0 +1,82 @@
+/* Program sub-pages — motion (fail-open) */
+
+.cm-hero-line {
+  display: block;
+  overflow: hidden;
+}
+
+.cm-hero-line__inner {
+  display: block;
+}
+
+html.js-program-motion-active.js-program-motion-pending .sl-programs .coach-hero__copy,
+html.js-program-motion-active.js-program-motion-pending .sl-programs .coach-hero__media,
+html.js-program-motion-active.js-program-motion-pending .sl-programs .coach-hero h1 .cm-hero-line__inner,
+html.js-program-motion-active.js-program-motion-pending .sl-programs .lsp-hero,
+html.js-program-motion-active.js-program-motion-pending .sl-programs .lsp-hero h1 .cm-hero-line__inner,
+html.js-program-motion-active.js-program-motion-pending .sl-programs [data-reveal] {
+  opacity: 0;
+}
+
+html.js-program-motion-fallback .sl-programs [data-reveal],
+html.js-program-motion-fallback .sl-programs .coach-hero__copy,
+html.js-program-motion-fallback .sl-programs .coach-hero__media,
+html.js-program-motion-fallback .sl-programs .lsp-hero {
+  opacity: 1 !important;
+  transform: none !important;
+  clip-path: none !important;
+}
+
+.sl-coaching-nav {
+  position: relative;
+}
+
+.sl-coaching-nav .sl-course-nav__indicator {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--sl-gold, #b89a68) 85%, #5a1428),
+    color-mix(in srgb, var(--sl-gold, #b89a68) 55%, #e8d3a6)
+  );
+  pointer-events: none;
+  will-change: transform, width;
+}
+
+html[dir="rtl"] .sl-coaching-nav .sl-course-nav__indicator {
+  left: auto;
+  right: 0;
+  transform-origin: right center;
+}
+
+.sl-programs [data-reveal-rule] {
+  position: relative;
+}
+
+.sl-programs [data-reveal-rule]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  inset-inline: 0;
+  height: 1px;
+  background: color-mix(in srgb, var(--sl-line, #e5d8cf) 88%, transparent);
+  transform: scaleX(var(--cm-rule-scale, 1));
+  transform-origin: right center;
+}
+
+html[dir="ltr"] .sl-programs [data-reveal-rule]::before {
+  transform-origin: left center;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sl-programs [data-reveal],
+  .sl-programs .coach-hero__copy,
+  .sl-programs .lsp-hero {
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
+  }
+}

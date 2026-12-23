@@ -12,12 +12,12 @@
   const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (reduce || !("IntersectionObserver" in window)) return;
 
-  section.classList.add("ap-js");
-
-  let revealed = false;
-  const reveal = () => {
-    if (revealed) return;
-    revealed = true;
+  // Don't hide the portrait while waiting for the visitor to scroll. Arm its
+  // existing contour and line transitions just before it crosses the viewport.
+  const reveal = (top) => {
+    if (top < innerHeight * 0.55 || section.matches(":focus-within, :target") ||
+        matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    section.classList.add("ap-js");
     requestAnimationFrame(() =>
       requestAnimationFrame(() => {
         section.classList.add("ap-in");
@@ -28,29 +28,17 @@
 
   const top = section.getBoundingClientRect().top;
   if (top < innerHeight * 0.96) {
-    reveal();
+    reveal(top);
     return;
   }
 
   const io = new IntersectionObserver(
-    (entries) => {
-      if (entries.some((e) => e.isIntersecting)) {
-        io.disconnect();
-        reveal();
-      }
+    ([entry]) => {
+      if (!entry.isIntersecting) return;
+      io.disconnect();
+      reveal(entry.boundingClientRect.top);
     },
-    { threshold: 0.08, rootMargin: "18% 0px 10% 0px" }
+    { rootMargin: "0px 0px 24px" }
   );
   io.observe(section);
-
-  window.setTimeout(() => {
-    if (!revealed) {
-      try {
-        io.disconnect();
-      } catch (_) {
-        /* ignore */
-      }
-      reveal();
-    }
-  }, 2400);
 })();

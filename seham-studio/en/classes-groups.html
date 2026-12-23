@@ -100,9 +100,14 @@
 <link href="../css/studio.css?v=en-upright-1" rel="stylesheet"/>
 <link href="../css/sl-menu.css?v=sl-menu-wa-1" rel="stylesheet"/>
 <link href="../css/coaching-v2.css?v=display-cta-1" rel="stylesheet"/>
-<link href="../css/lady-style-paths.css?v=lsp-6" rel="stylesheet"/>
-<link href="../css/programs-layout.css?v=prog-2" rel="stylesheet"/>
+<link href="../css/lady-style-paths.css?v=lsp-prices-1" rel="stylesheet"/>
+<link href="../css/programs-layout.css?v=prog-prices-1" rel="stylesheet"/>
+<link href="../css/program-motion.css?v=program-motion-1" rel="stylesheet"/>
+<script>
+  document.documentElement.classList.add("js-program-motion-pending");
+</script>
 <script defer src="../js/studio.js?v=consent-1"></script>
+<script defer src="../js/program-motion.js?v=program-motion-1"></script>
 </head>
 <body class="page-classes page-coaching">
 <a class="skip" href="#main-content">Skip to content</a>
@@ -147,19 +152,20 @@
 
 <main id="main-content" class="sl-coaching lsp sl-programs">
   <section class="lsp-hero" aria-labelledby="classes-hero-title">
-    <p class="lsp-hero__edition" dir="ltr">SEHAM LATINO / LADY STYLE · IN PERSON</p>
+    <p class="lsp-hero__edition" dir="ltr">SEHAM LATINO / LADY STYLE · GROUPS</p>
     <h1 id="classes-hero-title">Groups — Lady Style in person</h1>
     <p class="lsp-hero__lede">A beginners course and a company teams workshop — details and prices below</p>
   </section>
 
-<a class="lsp-back" href="classes.html">← All in-person paths</a>
-  <section class="lsp-path lsp-shell" id="groups" aria-labelledby="groups-title">
+  <a class="lsp-back" href="classes.html">← All in-person paths</a>
+
+  <section class="lsp-path lsp-shell" id="corporate" aria-labelledby="corporate-title">
     <header class="lsp-path__head">
       <p class="lsp-path__kicker">Lady Style · in person</p>
-      <h2 id="groups-title">Groups</h2>
+      <h2 id="groups-path-title">Groups</h2>
     </header>
 
-    <article class="lsp-offer" id="corporate" aria-labelledby="corporate-title">
+    <article class="lsp-offer" aria-labelledby="corporate-title">
       <h3 id="corporate-title">Bachata Lady Style dance workshop — group (companies)</h3>
       <p>A workshop built especially for women at work: high-tech, factories, and any workplace that wants to give employees a beautiful hour away from the work routine.</p>
       <p>We learn Bachata foundations in an easy, joyful way that also suits anyone with no dance experience. With Latin music, we build a dance from everything we learned</p>
@@ -168,14 +174,24 @@
       <dl class="lsp-facts">
         <div class="lsp-fact"><dt>Duration</dt><dd>One and a half hours</dd></div>
         <div class="lsp-fact"><dt>For whom?</dt><dd>Company and factory employees, with no dance experience needed</dd></div>
-        <div class="lsp-fact"><dt>Workshop fee</dt><dd>1300 ILS</dd></div>
       </dl>
+      <div class="lsp-prices lsp-prices--solo">
+        <div class="lsp-price">
+          <div>
+            <strong>Workshop fee</strong>
+            <span>One and a half hours · group rate</span>
+          </div>
+          <b>1300 ₪</b>
+        </div>
+      </div>
       <div class="lsp-actions">
-        <span class="btn is-display" role="button" aria-disabled="true">Enquire for companies <svg class="cta-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g class="cta-arrow__ltr"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></g><g class="cta-arrow__rtl"><path d="M17 7H7v10"/><path d="m17 17-10-10"/></g></svg></span>
+        <span class="btn is-display" role="button" aria-disabled="true">Book company workshop <svg class="cta-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g class="cta-arrow__ltr"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></g><g class="cta-arrow__rtl"><path d="M17 7H7v10"/><path d="m17 17-10-10"/></g></svg></span>
       </div>
     </article>
+  </section>
 
-    <article class="lsp-offer" id="beginners" aria-labelledby="beginners-title">
+  <section class="lsp-path lsp-shell" id="beginners-course" aria-labelledby="beginners-title">
+    <article class="lsp-offer" id="beginners">
       <h3 id="beginners-title">Bachata Lady Style beginners course</h3>
       <p>Dance is not only steps. It is a journey to discover yourself, your confidence, and your real beauty.</p>
       <p>When I began teaching Bachata Lady Style, I saw how every movement and every note gives strength to each woman in front of me. My aim is that you feel the power inside you, live a sense of freedom, and connect deeply with your body and spirit through movement and dance.</p>
@@ -220,14 +236,13 @@
           <li>Missing sessions during the course does not grant a refund.</li>
           <li>In special cases only, part of the fee may be transferred to another course, with prior approval and clear terms.</li>
         </ol>
-        <p class="lsp-note">Thank you for your understanding and respect 🙏 You are always welcome in our space — a space meant to be fair, safe, and full of love and dance 💃❤️ Come with good energy, and with one thing in mind: you, and only you ✨</p>
+        <p class="lsp-note">Thank you for your understanding and respect 🙏 You are always welcome in our space — a space meant to be fair, safe, and full of love and dance 💃 Come with good energy, and with one thing in mind: you, and only you.</p>
       </div>
       <div class="lsp-actions">
         <span class="btn is-display" role="button" aria-disabled="true">Register for the beginners course <svg class="cta-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g class="cta-arrow__ltr"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></g><g class="cta-arrow__rtl"><path d="M17 7H7v10"/><path d="m17 17-10-10"/></g></svg></span>
       </div>
     </article>
   </section>
-
 </main>
 
 <footer class="sl-footer" lang="en" dir="ltr">

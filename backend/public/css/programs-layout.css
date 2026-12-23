@@ -60,22 +60,45 @@ main.sl-programs {
   margin-top: 1rem !important;
 }
 
-@media (min-width: 720px) {
-  .page-coaching main.sl-programs #packages-women .coach-what__rows {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px;
-    align-items: start;
-  }
+.page-coaching main.sl-programs #packages-women .coach-what__rows--packs {
+  display: grid;
+  gap: 24px;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: stretch;
+  overflow: visible;
+  margin-bottom: 0.5rem;
+}
 
-  .page-coaching main.sl-programs #packages-women .coach-what__row {
-    grid-template-columns: 1fr;
-    padding: 16px 18px;
-    border: 1px solid color-mix(in srgb, var(--sl-wine, #6b1a32) 14%, transparent);
-    border-radius: 18px;
-    background: linear-gradient(168deg, #fdf9f5 0%, #f8f2eb 100%);
-    border-bottom: 1px solid color-mix(in srgb, var(--sl-wine, #6b1a32) 14%, transparent);
+@media (min-width: 720px) {
+  .page-coaching main.sl-programs #packages-women .coach-what__rows--packs {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+@media (min-width: 1040px) {
+  .page-coaching main.sl-programs #packages-women .coach-what__rows--packs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.page-coaching main.sl-programs #packages-women .coach-pack {
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  height: 100%;
+  min-height: 0;
+  padding: 32px;
+  overflow: visible;
+  border: 1px solid color-mix(in srgb, var(--sl-wine, #6b1a32) 14%, transparent);
+  border-radius: 18px;
+  background: linear-gradient(168deg, #fdf9f5 0%, #f8f2eb 100%);
+}
+
+.page-coaching main.sl-programs #packages-women .coach-pack--featured {
+  border: 2px solid var(--sl-wine, #5a1428);
+  padding-top: 44px;
 }
 
 /* Couples: empty title-only band */
@@ -192,12 +215,7 @@ main.sl-programs {
 }
 
 .page-classes main.sl-programs .lsp-prices {
-  margin: 6px 0 14px;
-  gap: 6px;
-}
-
-.page-classes main.sl-programs .lsp-price {
-  padding: 12px 0;
+  margin: 20px 0 24px;
 }
 
 .page-classes main.sl-programs .lsp-note {

@@ -212,18 +212,17 @@
   border: 1px solid var(--sl-line);
   border-radius: 22px;
   padding: 22px 18px 20px;
-  background: linear-gradient(165deg, #fdf9f5 0%, #f6efe8 100%);
+  background: #faf7f3;
   min-height: 132px;
   display: flex;
   flex-direction: column;
   gap: 14px;
-  box-shadow: 0 14px 36px color-mix(in srgb, var(--sl-wine) 5%, transparent);
-  transition: border-color 0.35s var(--ease-silk, ease), box-shadow 0.35s var(--ease-silk, ease);
+  box-shadow: none;
+  transition: border-color 0.25s ease;
 }
 
 .page-coaching .coach-stat:hover {
-  border-color: color-mix(in srgb, var(--sl-gold) 55%, var(--sl-line));
-  box-shadow: 0 18px 40px color-mix(in srgb, var(--sl-wine) 8%, transparent);
+  border-color: color-mix(in srgb, var(--sl-wine) 22%, var(--sl-line));
 }
 
 .page-coaching .coach-stat dt {
@@ -241,21 +240,15 @@
   width: 46px;
   height: 46px;
   border-radius: 50%;
-  color: #7a4e52;
-  background: radial-gradient(circle at 30% 25%, #fff 0%, color-mix(in srgb, var(--sl-gold) 22%, #f8f0e8) 100%);
-  border: 1px solid color-mix(in srgb, var(--sl-gold) 42%, var(--sl-line));
-  box-shadow: inset 0 1px 0 color-mix(in srgb, #fff 70%, transparent);
+  color: #6f4a4e;
+  background: #f3ece4;
+  border: 1px solid var(--sl-line);
+  box-shadow: none;
 }
 
 .page-coaching .coach-stat__icon svg {
   width: 22px;
   height: 22px;
-}
-
-.page-coaching .coach-stat__icon--spark {
-  color: #8f6840;
-  background: radial-gradient(circle at 30% 25%, #fff 0%, color-mix(in srgb, var(--sl-gold) 35%, #f5ead8) 100%);
-  border-color: color-mix(in srgb, var(--sl-gold) 58%, var(--sl-line));
 }
 
 .page-coaching .coach-stat__label {
@@ -336,6 +329,15 @@
   border-top: 1px solid color-mix(in srgb, var(--sl-wine) 16%, transparent);
 }
 
+.page-coaching #packages-women .coach-what__row.coach-pack {
+  padding-block: 0;
+  border-top: none;
+}
+
+.page-coaching #packages-women .coach-what__row.coach-pack:last-child {
+  border-bottom: none;
+}
+
 .page-coaching .coach-what__row:last-child {
   border-bottom: 1px solid color-mix(in srgb, var(--sl-wine) 16%, transparent);
 }
@@ -347,6 +349,12 @@
   font-weight: 700;
   line-height: 1.55;
   color: #6b1a32;
+}
+
+.page-coaching #packages-women .coach-pack__title {
+  margin: 0;
+  font-size: clamp(1.05rem, 1.8vw, 1.22rem);
+  color: var(--sl-wine);
 }
 
 .page-coaching .coach-what__row p {
@@ -414,6 +422,117 @@ html[dir="ltr"] .page-coaching .coach-offer.is-selected {
   color: var(--sl-wine);
 }
 
+/* —— Online packs (#packages-women) —— */
+.page-coaching #packages-women .coach-pack__tag {
+  position: absolute;
+  z-index: 1;
+  top: 16px;
+  inset-inline-start: 16px;
+  pointer-events: none;
+  padding: 0.28rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--sl-wine);
+  background: linear-gradient(165deg, #e8d3a6 0%, var(--sl-gold, #b89a68) 100%);
+  box-shadow: 0 1px 0 color-mix(in srgb, var(--sl-wine) 12%, transparent);
+}
+
+.page-coaching #packages-women {
+  overflow: visible;
+}
+
+.page-coaching #packages-women .coach-pack__desc {
+  margin: 0;
+  max-width: none;
+  flex: 1 1 auto;
+  min-height: 5.25rem;
+  font-size: 0.98rem;
+  line-height: 1.85;
+  color: #654d50;
+}
+
+.page-coaching #packages-women .coach-pack__rates {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: start;
+  gap: 0;
+}
+
+.page-coaching #packages-women .coach-pack__rate {
+  display: grid;
+  gap: 0.35rem;
+}
+
+.page-coaching #packages-women .coach-pack__rate--ils {
+  padding-inline-end: 18px;
+  text-align: end;
+}
+
+.page-coaching #packages-women .coach-pack__rate--usd {
+  padding-inline-start: 18px;
+  text-align: start;
+  border-inline-start: 1px solid color-mix(in srgb, var(--sl-wine) 18%, #e5d8cf);
+}
+
+.page-coaching #packages-women .coach-pack__sum {
+  margin: 0;
+  white-space: nowrap;
+  line-height: 1.1;
+}
+
+.page-coaching #packages-women .coach-pack__sum bdi {
+  font-family: var(--sl-numeral-font, "Autour One", "Jost", sans-serif);
+  font-weight: 700;
+  color: var(--sl-wine);
+}
+
+.page-coaching #packages-women .coach-pack__sum--ils bdi {
+  font-size: 40px;
+}
+
+.page-coaching #packages-women .coach-pack__sum--usd bdi {
+  font-size: 28px;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--sl-wine) 88%, #493137);
+}
+
+.page-coaching #packages-women .coach-pack__unit {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.5;
+  color: #8a7376;
+}
+
+.page-coaching #packages-women .coach-pack__unit bdi {
+  font-family: var(--sl-numeral-font, "Autour One", "Jost", sans-serif);
+  font-weight: 500;
+  color: #8a7376;
+}
+
+.page-coaching #packages-women .coach-pack .coach-offer__pick {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  text-align: center;
+  margin-top: auto;
+  flex-shrink: 0;
+  justify-self: stretch;
+}
+
+.page-coaching #packages-women .coach-pack.coach-offer {
+  margin-inline: 0;
+}
+
+.page-coaching #packages-women .coach-pack.coach-offer:hover {
+  background: linear-gradient(168deg, #fdf9f5 0%, #f8f2eb 100%);
+}
+
+.page-coaching #packages-women .coach-pack.coach-offer:focus-within {
+  background: linear-gradient(168deg, #fdf9f5 0%, #f8f2eb 100%);
+}
+
 .page-coaching .coach-offer__price small {
   display: block;
   width: 100%;
@@ -476,18 +595,24 @@ html[dir="ltr"] .page-coaching .coach-offer.is-selected {
   color: #4a3336;
 }
 
-.page-coaching .coach-offer__price--literal {
+.page-coaching .coach-what__row p.coach-offer__price--literal,
+.page-coaching p.coach-offer__price.coach-offer__price--literal {
   display: block;
   font-size: 1.05rem;
   line-height: 1.85;
-  color: #4a3336;
+  font-weight: 600;
+  color: var(--sl-wine);
 }
 
-.page-coaching .coach-offer__price--literal span,
-.page-coaching .coach-offer__price--literal b,
-.page-coaching .coach-offer__price--literal small {
+.page-coaching .coach-what__row p.coach-offer__price--literal span,
+.page-coaching .coach-what__row p.coach-offer__price--literal b,
+.page-coaching .coach-what__row p.coach-offer__price--literal small,
+.page-coaching p.coach-offer__price.coach-offer__price--literal span,
+.page-coaching p.coach-offer__price.coach-offer__price--literal b,
+.page-coaching p.coach-offer__price.coach-offer__price--literal small {
   display: inline;
   font: inherit;
+  font-weight: inherit;
   color: inherit;
 }
 
@@ -694,7 +819,7 @@ html[dir="ltr"] .page-coaching .coach-quote cite {
 
 .page-coaching .coach-steps li {
   display: grid;
-  grid-template-columns: 2rem 1fr;
+  grid-template-columns: 36px 1fr;
   gap: 14px;
   align-items: start;
   font-size: 16px;
@@ -702,9 +827,22 @@ html[dir="ltr"] .page-coaching .coach-quote cite {
   color: #654d50;
 }
 
-.page-coaching .coach-steps .coach-spark {
-  font-size: 1.1rem;
-  line-height: 1.2;
+.page-coaching .coach-step__icon {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  margin-top: 0.1em;
+  border-radius: 50%;
+  color: #6f4a4e;
+  background: #f3ece4;
+  border: 1px solid var(--sl-line);
+  box-shadow: none;
+}
+
+.page-coaching .coach-step__icon svg {
+  width: 17px;
+  height: 17px;
 }
 
 /* FAQ */

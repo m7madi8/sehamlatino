@@ -34,7 +34,6 @@
       "@type": "Organization",
       "@id": "https://www.sehamlatino.co/#organization",
       "name": "Seham Latino",
-      "alternateName": "سهام لاتينو",
       "url": "https://www.sehamlatino.co/",
       "description": "An academy for Bachata and Latin dance — Lady Style, couples, and self-development — online and in person",
       "founder": {
@@ -48,7 +47,6 @@
       "@type": "Person",
       "@id": "https://www.sehamlatino.co/#seham",
       "name": "Seham Atallah",
-      "alternateName": "سهام عطاالله",
       "jobTitle": "Latin Dance Instructor",
       "url": "https://www.sehamlatino.co/about.html",
       "worksFor": {
@@ -99,8 +97,13 @@
 <link href="../img/brand/favicon.png" rel="icon"/>
 <link href="../css/studio.css?v=en-upright-1" rel="stylesheet"/>
 <link href="../css/sl-menu.css?v=sl-menu-wa-1" rel="stylesheet"/>
-<link href="../css/coaching-v2.css?v=coach-faq-1" rel="stylesheet"/>
+<link href="../css/coaching-v2.css?v=coach-step-icons-1" rel="stylesheet"/>
+<link href="../css/program-motion.css?v=program-motion-1" rel="stylesheet"/>
+<script>
+  document.documentElement.classList.add("js-program-motion-pending");
+</script>
 <script defer src="../js/studio.js?v=consent-1"></script>
+<script defer src="../js/program-motion.js?v=program-motion-1"></script>
 <script defer src="../js/coach-form-steps.js?v=1"></script>
 </head>
 <body class="page-coaching">
@@ -217,8 +220,8 @@
       </div>
       <div class="coach-stat">
         <dt>
-          <span class="coach-stat__icon coach-stat__icon--spark" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="m12 4 1.15 3.45 3.6.15-2.85 2.1 1.05 3.5L12 11.2 9.15 13.2l1.05-3.5-2.85-2.1 3.6-.15L12 4Z"/><path d="M5.5 6.5l.6 1.2 1.3.1-.95.75.4 1.25-1.35-.9-1.35.9.4-1.25-.95-.75 1.3-.1.6-1.2Z" opacity=".85"/><path d="M18 17.5l.45.9.95.1-.7.55.3.95-1-.65-1 .65.3-.95-.7-.55.95-.1.45-.9Z" opacity=".85"/></svg>
+          <span class="coach-stat__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="10" cy="8" r="3.25"/><path d="M20 21v-2a4 4 0 0 0-2.6-3.74"/><path d="M15.5 4.1a3.25 3.25 0 0 1 0 6.3"/></svg>
           </span>
           <span class="coach-stat__label">First meeting</span>
         </dt>
@@ -240,7 +243,7 @@
     <div class="sl-section-index" dir="ltr">03 &nbsp; / &nbsp; THE PRACTICE</div>
     <header class="coach-what__head">
       <h2 id="what-title">What is self development?</h2>
-      <p class="coach-what__lede">Self development is a one-to-one (<span class="sl-num" dir="ltr">1:1</span>) path of <span class="sl-num" dir="ltr">12</span> meetings. We start from where you are today and what moved you toward change, and we define what you truly want.</p>
+      <p class="coach-what__lede">A one-to-one (<span class="sl-num" dir="ltr">1:1</span>) path of <span class="sl-num" dir="ltr">12</span> meetings. We start from where you are today and what moved you toward change, and we define what you truly want.</p>
     </header>
     <div class="coach-what__rows">
       <article class="coach-what__row">
@@ -271,12 +274,11 @@
       <li class="coach-topics__other">Something else</li>
     </ul>
     <aside class="coach-meet">
-      <h3>The first meeting is free</h3>
-      <p>It’s an introductory meeting where we get to know each other. I explain the coaching path, and we explore your needs and goals to see together whether the path is right for you. Then we decide whether we want to continue the journey together.</p>
+      <h3>The free meeting:</h3>
+      <p>It’s an introductory meeting where we get to know each other. I explain the training path, and we explore your needs and goals to see together whether the path is right for you. Then we decide whether we want to continue the journey together.</p>
     </aside>
     <blockquote class="coach-quote">
       <p>It’s enough to be “real with yourself” about what you want to change. That’s where change begins — with a small decision that gives you the chance to take the first step.</p>
-      <cite>Seham</cite>
     </blockquote>
   </section>
 
@@ -315,8 +317,28 @@
     </div>
   </section>
 
+  <section class="coach-band coach-shell" id="start" aria-labelledby="start-title">
+    <div class="sl-section-index" dir="ltr">06 &nbsp; / &nbsp; BEGIN</div>
+    <h2 id="start-title">Ready to start your journey?</h2>
+    <p class="coach-what__lede">Fill in the registration form — ten minutes of your time</p>
+    <ul class="coach-steps">
+      <li>
+        <span class="coach-step__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
+        </span>
+        <span>I’ll read it and reply myself — no automatic email and no payment page.</span>
+      </li>
+      <li>
+        <span class="coach-step__icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="5.5" width="16" height="15" rx="2.5"/><path d="M8 3.5v4M16 3.5v4M4 10.5h16"/><circle cx="12" cy="15.5" r="2.25"/></svg>
+        </span>
+        <span>We’ll set the first meeting — a free introductory meeting, online or in person.</span>
+      </li>
+    </ul>
+  </section>
+
   <section class="coach-form-section coach-shell" id="form" aria-labelledby="form-title">
-    <div class="sl-section-index" dir="ltr">06 &nbsp; / &nbsp; REGISTRATION</div>
+    <div class="sl-section-index" dir="ltr">07 &nbsp; / &nbsp; REGISTRATION</div>
     <h2 id="form-title">Registration form</h2>
     <p class="coach-form-intro">What you write here reaches me before our first meeting, and it stays between us. Fields marked * are required</p>
     <div class="coach-form-wrap">
@@ -389,21 +411,6 @@
             </div>
           </div>
         </form>
-      </div>
-    </div>
-  </section>
-
-  <section class="coach-enroll" id="enroll" aria-labelledby="enroll-title">
-    <div class="coach-enroll__panel">
-      <div>
-        <h2 id="enroll-title">Self development</h2>
-        <ul class="coach-enroll-facts">
-          <li><span class="sl-num" dir="ltr">12</span> sessions</li>
-          <li>One hour per session, once a week</li>
-          <li>Online or in person</li>
-          <li>First meeting is free</li>
-        </ul>
-        <a class="btn" href="#form">Fill in the form <svg class="cta-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g class="cta-arrow__ltr"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></g><g class="cta-arrow__rtl"><path d="M17 7H7v10"/><path d="m17 17-10-10"/></g></svg></a>
       </div>
     </div>
   </section>

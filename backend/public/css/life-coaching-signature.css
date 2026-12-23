@@ -73,6 +73,129 @@
   -webkit-mask-composite: source-in;
 }
 
+/* Transparent cutout portrait (homepage) */
+.slc-portrait.is-cutout::before {
+  content: none;
+  display: none;
+}
+
+.slc-portrait.is-cutout picture {
+  display: block;
+  position: relative;
+  pointer-events: none;
+}
+
+.slc-portrait.is-cutout picture::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0.6%;
+  margin-inline: auto;
+  width: min(32%, 88px);
+  height: 9px;
+  pointer-events: none;
+  opacity: 0.38;
+  filter: blur(4px);
+  background: radial-gradient(
+    ellipse 100% 100% at 50% 50%,
+    color-mix(in srgb, #5a1428 24%, transparent),
+    transparent 72%
+  );
+}
+
+.slc-portrait.is-cutout::after {
+  content: none;
+  display: none;
+}
+
+.slc-portrait.is-cutout img {
+  position: static;
+  display: block;
+  width: auto;
+  object-fit: contain;
+  object-position: center bottom;
+  margin: 0;
+  mask-image: none;
+  -webkit-mask-image: none;
+  filter: none;
+  box-shadow: none;
+  transform: none;
+}
+
+/* Soft fade — lower-left of the figure (Arabic homepage) */
+.slc[dir="rtl"] .slc-portrait.is-cutout img {
+  -webkit-mask-image: radial-gradient(
+    ellipse 54% 46% at 2% 100%,
+    transparent 0%,
+    rgba(0, 0, 0, 0.25) 46%,
+    #000 72%
+  );
+  mask-image: radial-gradient(
+    ellipse 54% 46% at 2% 100%,
+    transparent 0%,
+    rgba(0, 0, 0, 0.25) 46%,
+    #000 72%
+  );
+}
+
+@media (min-width: 761px) {
+  .slc:has(.slc-portrait.is-cutout) {
+    overflow: visible;
+  }
+
+  .slc:has(.slc-portrait.is-cutout) .slc-portrait.is-cutout {
+    position: relative;
+    inset: auto;
+    top: auto;
+    left: auto;
+    right: auto;
+    bottom: auto;
+    width: 100%;
+    min-width: 0;
+    height: 100%;
+    max-height: none;
+    align-self: end;
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    overflow: visible;
+    z-index: 0;
+    margin: 0;
+  }
+
+  .slc[dir="rtl"]:has(.slc-portrait.is-cutout) .slc-portrait.is-cutout {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .slc[dir="ltr"]:has(.slc-portrait.is-cutout) .slc-portrait.is-cutout {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .slc[dir="rtl"]:has(.slc-portrait.is-cutout) .slc-copy {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .slc[dir="ltr"]:has(.slc-portrait.is-cutout) .slc-copy {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .slc-portrait.is-cutout picture {
+    flex: 0 1 auto;
+    max-width: 100%;
+    height: auto;
+  }
+
+  .slc-portrait.is-cutout img {
+    height: min(88vh, 760px);
+    max-width: 100%;
+  }
+}
+
 .slc-copy {
   grid-column: 1;
   max-width: 520px;
@@ -359,6 +482,43 @@
     object-position: 22% 18%;
     mask-image: radial-gradient(ellipse 68% 70% at 40% 38%, #000 0%, #000 52%, rgba(0, 0, 0, 0.7) 74%, transparent 100%);
     -webkit-mask-image: radial-gradient(ellipse 68% 70% at 40% 38%, #000 0%, #000 52%, rgba(0, 0, 0, 0.7) 74%, transparent 100%);
+  }
+
+  .slc-portrait.is-cutout {
+    position: relative;
+    inset: auto;
+    left: auto;
+    right: auto;
+    width: 100%;
+    max-width: 100%;
+    height: auto;
+    min-height: 0;
+    flex: none;
+    order: -1;
+    z-index: auto;
+    display: flex;
+    justify-content: center;
+    align-items: flex-end;
+    overflow: visible;
+    mask-image: none;
+    -webkit-mask-image: none;
+  }
+
+  .slc-portrait.is-cutout img,
+  .slc[dir="ltr"] .slc-portrait.is-cutout img,
+  .slc[dir="rtl"] .slc-portrait.is-cutout img {
+    position: static;
+    width: auto;
+    max-width: 100%;
+    height: min(68vh, 520px);
+    left: auto;
+    right: auto;
+    transform: none;
+    object-fit: contain;
+    object-position: center bottom;
+    mask-image: none;
+    -webkit-mask-image: none;
+    filter: none;
   }
 
   .slc-copy,

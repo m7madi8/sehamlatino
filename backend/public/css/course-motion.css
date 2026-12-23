@@ -1,108 +1,140 @@
-/* Online course motion — initial states only under .js-course-motion */
-html.js-course-motion .page-online-course .sl-course-v2 [data-cm-reveal],
-html.js-course-motion .page-online-course .sl-course-v2 .course-hero__copy > *:not(.course-hero__actions),
-html.js-course-motion .page-online-course .sl-course-v2 .course-hero__actions,
-html.js-course-motion .page-online-course .sl-course-v2 .course-hero__media,
-html.js-course-motion .page-online-course .sl-course-v2 .course-about__mast,
-html.js-course-motion .page-online-course .sl-course-v2 .course-about__body .course-prose > p,
-html.js-course-motion .page-online-course .sl-course-v2 .course-audience__layout,
-html.js-course-motion .page-online-course .sl-course-v2 .course-highlights > li,
-html.js-course-motion .page-online-course .sl-course-v2 .course-method__tips,
-html.js-course-motion .page-online-course .sl-course-v2 .course-outcomes,
-html.js-course-motion .page-online-course .sl-course-v2 .course-outcome-list > li,
-html.js-course-motion .page-online-course .sl-course-v2 .course-syllabus-block > .sl-section-index,
-html.js-course-motion .page-online-course .sl-course-v2 .course-syllabus-block > h3,
-html.js-course-motion .page-online-course .sl-course-v2 .course-stage,
-html.js-course-motion .page-online-course .sl-course-v2 .course-includes > li,
-html.js-course-motion .page-online-course .sl-course-v2 .course-enroll__panel > * {
+/* Lady Style Online — motion (fail-open: visible without JS) */
+
+.cm-hero-line {
+  display: block;
+  overflow: hidden;
+}
+
+.cm-hero-line__inner {
+  display: block;
+}
+
+/* Pending: hide only after motion script marks active (sync set in JS) */
+html.js-course-motion-active.js-course-motion-pending .page-online-course .sl-course-v2 .course-hero__copy,
+html.js-course-motion-active.js-course-motion-pending .page-online-course .sl-course-v2 .course-hero__media,
+html.js-course-motion-active.js-course-motion-pending .page-online-course .sl-course-v2 .course-hero h1 .cm-hero-line__inner,
+html.js-course-motion-active.js-course-motion-pending .page-online-course .sl-course-v2 .course-hero__copy .sl-edition,
+html.js-course-motion-active.js-course-motion-pending .page-online-course .sl-course-v2 .course-hero__copy .eyebrow,
+html.js-course-motion-active.js-course-motion-pending .page-online-course .sl-course-v2 .course-hero__copy .course-hero__lede,
+html.js-course-motion-active.js-course-motion-pending .page-online-course .sl-course-v2 .course-hero__copy .course-facts,
+html.js-course-motion-active.js-course-motion-pending .page-online-course .sl-course-v2 .course-hero__copy .course-price,
+html.js-course-motion-active.js-course-motion-pending .page-online-course .sl-course-v2 .course-hero__copy .course-hero__actions,
+html.js-course-motion-active.js-course-motion-pending .page-online-course .sl-course-v2 .course-hero__copy .fine,
+html.js-course-motion-active.js-course-motion-pending .page-online-course .sl-course-v2 [data-reveal] {
   opacity: 0;
-  transform: translate3d(0, 28px, 0);
-  will-change: opacity, transform;
 }
 
-html.js-course-motion .page-online-course .sl-course-v2 .course-hero__media {
-  transform: scale(1.045);
-  transform-origin: center center;
+html.js-course-motion-fallback .page-online-course .sl-course-v2 [data-reveal],
+html.js-course-motion-fallback .page-online-course .sl-course-v2 .course-hero__copy,
+html.js-course-motion-fallback .page-online-course .sl-course-v2 .course-hero__media {
+  opacity: 1 !important;
+  transform: none !important;
+  clip-path: none !important;
 }
 
-html.js-course-motion-ready .page-online-course .sl-course-v2 [data-cm-reveal],
-html.js-course-motion-ready .page-online-course .sl-course-v2 .course-hero__copy > *,
-html.js-course-motion-ready .page-online-course .sl-course-v2 .course-hero__media,
-html.js-course-motion-ready .page-online-course .sl-course-v2 .course-about__mast,
-html.js-course-motion-ready .page-online-course .sl-course-v2 .course-about__body .course-prose > p,
-html.js-course-motion-ready .page-online-course .sl-course-v2 .course-audience__layout,
-html.js-course-motion-ready .page-online-course .sl-course-v2 .course-highlights > li,
-html.js-course-motion-ready .page-online-course .sl-course-v2 .course-method__tips,
-html.js-course-motion-ready .page-online-course .sl-course-v2 .course-outcomes,
-html.js-course-motion-ready .page-online-course .sl-course-v2 .course-outcome-list > li,
-html.js-course-motion-ready .page-online-course .sl-course-v2 .course-syllabus-block > .sl-section-index,
-html.js-course-motion-ready .page-online-course .sl-course-v2 .course-syllabus-block > h3,
-html.js-course-motion-ready .page-online-course .sl-course-v2 .course-stage,
-html.js-course-motion-ready .page-online-course .sl-course-v2 .course-includes > li,
-html.js-course-motion-ready .page-online-course .sl-course-v2 .course-enroll__panel > * {
-  /* GSAP owns transform/opacity after boot; unlock if needed */
+/* Section tab indicator (GSAP moves x/width) */
+.page-online-course .sl-course-nav {
+  position: relative;
 }
 
-/* CTA micro-motion (desktop hover only) */
+.page-online-course .sl-course-nav__indicator {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--sl-gold, #b89a68) 85%, #5a1428),
+    color-mix(in srgb, var(--sl-gold, #b89a68) 55%, #e8d3a6)
+  );
+  pointer-events: none;
+  will-change: transform, width;
+}
+
+html[dir="rtl"] .page-online-course .sl-course-nav__indicator {
+  left: auto;
+  right: 0;
+  transform-origin: right center;
+}
+
+/* Band rule draw (RTL: from right) */
+.page-online-course .sl-course-v2 [data-reveal-rule] {
+  position: relative;
+}
+
+.page-online-course .sl-course-v2 [data-reveal-rule]::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  inset-inline: 0;
+  height: 1px;
+  background: color-mix(in srgb, var(--sl-line, #e5d8cf) 88%, transparent);
+  transform: scaleX(var(--cm-rule-scale, 1));
+  transform-origin: right center;
+}
+
+html[dir="ltr"] .page-online-course .sl-course-v2 [data-reveal-rule]::before {
+  transform-origin: left center;
+}
+
+/* Feature columns — package-style cards */
 @media (hover: hover) and (pointer: fine) {
-  .page-online-course .sl-course-v2 .course-cta,
-  .page-online-course .mobile-course-bar .btn,
-  .page-online-course .head-cta {
-    transition:
-      transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
-      background-color 0.28s ease,
-      border-color 0.28s ease,
-      color 0.28s ease,
-      box-shadow 0.28s ease;
-  }
-
-  .page-online-course .sl-course-v2 .course-cta:hover,
-  .page-online-course .mobile-course-bar .btn:hover,
-  .page-online-course .head-cta:hover {
-    transform: translateY(-2px);
-  }
-
-  .page-online-course .sl-course-v2 .course-cta:active,
-  .page-online-course .mobile-course-bar .btn:active,
-  .page-online-course .head-cta:active {
-    transform: translateY(0) scale(0.98);
-  }
-
-  .page-online-course .sl-course-v2 .course-cta .cta-arrow,
-  .page-online-course .mobile-course-bar .btn .cta-arrow,
-  .page-online-course .head-cta .cta-arrow {
-    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  html[dir="rtl"] .page-online-course .sl-course-v2 .course-cta:hover .cta-arrow,
-  html[dir="rtl"] .page-online-course .mobile-course-bar .btn:hover .cta-arrow,
-  html[dir="rtl"] .page-online-course .head-cta:hover .cta-arrow {
-    transform: translateX(-3px);
-  }
-
-  html[dir="ltr"] .page-online-course .sl-course-v2 .course-cta:hover .cta-arrow,
-  html[dir="ltr"] .page-online-course .mobile-course-bar .btn:hover .cta-arrow,
-  html[dir="ltr"] .page-online-course .head-cta:hover .cta-arrow {
-    transform: translateX(3px);
-  }
-
   .page-online-course .sl-course-v2 .course-highlights > li {
-    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    transition:
+      transform 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 0.35s ease,
+      box-shadow 0.35s ease;
   }
 
   .page-online-course .sl-course-v2 .course-highlights > li:hover {
-    transform: translateY(-3px);
-  }
-
-  .page-online-course .sl-course-v2 .course-highlights > li:hover .course-highlights__icon {
-    transform: translateY(-2px);
-  }
-
-  .page-online-course .sl-course-v2 .course-highlights__icon {
-    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    transform: translateY(-4px);
+    border-color: color-mix(in srgb, var(--sl-gold, #b89a68) 55%, var(--sl-line)) !important;
   }
 }
 
+@media (max-width: 760px) {
+  .page-online-course .sl-course-v2 .course-highlights > li:hover {
+    transform: none;
+  }
+}
+
+/* Course CTAs — motion only (colors/stacking: sl-buttons.css) */
+@media (hover: hover) and (pointer: fine) {
+  .page-online-course .sl-course-v2 .course-cta,
+  .page-online-course .sl-course-v2 .course-cta--cart,
+  .page-online-course .mobile-course-bar .btn {
+    overflow: hidden;
+    transition:
+      transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+      border-color 0.3s ease,
+      color 0.3s ease,
+      background-color 0.35s ease;
+  }
+
+  .page-online-course .sl-course-v2 .course-cta::before,
+  .page-online-course .sl-course-v2 .course-cta--cart::before {
+    content: none;
+    display: none;
+  }
+
+  .page-online-course .sl-course-v2 .course-cta .cta-arrow,
+  .page-online-course .sl-course-v2 .course-cta--cart .cta-arrow {
+    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  html[dir="rtl"] .page-online-course .sl-course-v2 .course-cta:hover .cta-arrow,
+  html[dir="rtl"] .page-online-course .sl-course-v2 .course-cta--cart:hover .cta-arrow {
+    transform: translateX(-4px);
+  }
+
+  html[dir="ltr"] .page-online-course .sl-course-v2 .course-cta:hover .cta-arrow,
+  html[dir="ltr"] .page-online-course .sl-course-v2 .course-cta--cart:hover .cta-arrow {
+    transform: translateX(4px);
+  }
+}
+
+/* Legacy nav underline fallback when indicator absent */
 .page-online-course .sl-course-nav a {
   position: relative;
 }
@@ -115,9 +147,13 @@ html.js-course-motion-ready .page-online-course .sl-course-v2 .course-enroll__pa
   height: 2px;
   background: color-mix(in srgb, var(--sl-gold, #b89a68) 80%, #5a1428);
   transform: scaleX(0);
-  transform-origin: center;
+  transform-origin: right center;
   transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
   border-radius: 2px;
+}
+
+html[dir="ltr"] .page-online-course .sl-course-nav a::after {
+  transform-origin: left center;
 }
 
 .page-online-course .sl-course-nav a.is-active::after,
@@ -125,31 +161,21 @@ html.js-course-motion-ready .page-online-course .sl-course-v2 .course-enroll__pa
   transform: scaleX(1);
 }
 
-html[dir="rtl"] .page-online-course .sl-course-nav a::after {
-  transform-origin: right center;
-}
-
-html[dir="ltr"] .page-online-course .sl-course-nav a::after {
-  transform-origin: left center;
+.page-online-course .sl-course-nav:has(.sl-course-nav__indicator) a::after {
+  display: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  html.js-course-motion .page-online-course .sl-course-v2 [data-cm-reveal],
-  html.js-course-motion .page-online-course .sl-course-v2 .course-hero__copy > *,
-  html.js-course-motion .page-online-course .sl-course-v2 .course-hero__media,
-  html.js-course-motion .page-online-course .sl-course-v2 .course-about__mast,
-  html.js-course-motion .page-online-course .sl-course-v2 .course-about__body .course-prose > p,
-  html.js-course-motion .page-online-course .sl-course-v2 .course-audience__layout,
-  html.js-course-motion .page-online-course .sl-course-v2 .course-highlights > li,
-  html.js-course-motion .page-online-course .sl-course-v2 .course-method__tips,
-  html.js-course-motion .page-online-course .sl-course-v2 .course-outcomes,
-  html.js-course-motion .page-online-course .sl-course-v2 .course-outcome-list > li,
-  html.js-course-motion .page-online-course .sl-course-v2 .course-syllabus-block > .sl-section-index,
-  html.js-course-motion .page-online-course .sl-course-v2 .course-syllabus-block > h3,
-  html.js-course-motion .page-online-course .sl-course-v2 .course-stage,
-  html.js-course-motion .page-online-course .sl-course-v2 .course-includes > li,
-  html.js-course-motion .page-online-course .sl-course-v2 .course-enroll__panel > * {
+  html.js-course-motion-pending .page-online-course .sl-course-v2 [data-reveal],
+  html.js-course-motion-active .page-online-course .sl-course-v2 [data-reveal],
+  html.js-course-motion-pending .page-online-course .sl-course-v2 .course-hero__copy,
+  html.js-course-motion-pending .page-online-course .sl-course-v2 .course-hero__media {
     opacity: 1 !important;
     transform: none !important;
+    clip-path: none !important;
+  }
+
+  .page-online-course .sl-course-v2 .course-highlights > li:hover {
+    transform: none;
   }
 }

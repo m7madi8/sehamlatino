@@ -85,7 +85,6 @@ html[lang="en"] .sms-editorial .byline {
 
 .sms-editorial h1,
 .sms-editorial h2,
-.sms-editorial .opening-question,
 .sms-editorial .pull-quote,
 .sms-editorial .story-lines li,
 .sms-editorial .movement-steps li {
@@ -222,14 +221,23 @@ html[lang="en"] .sms-editorial .primary-link {
   color: var(--sms-gold-text);
 }
 
-/* Beginnings: portrait beside the questions. */
+/* Beginnings: portrait beside the questions; vision keeps the editorial pair grid. */
 .sms-editorial .opening-grid,
 .sms-editorial .vision-inner {
   display: grid;
+  padding-block: clamp(3.5rem, 8vw, 6.5rem);
+}
+
+.sms-editorial .opening-grid {
+  grid-template-columns: 1fr;
+  gap: clamp(1.75rem, 4vw, 4.5rem);
+  align-items: start;
+}
+
+.sms-editorial .vision-inner {
   grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
   gap: clamp(1.75rem, 4vw, 4.5rem);
   align-items: start;
-  padding-block: clamp(3.5rem, 8vw, 6.5rem);
 }
 
 html[dir="rtl"] .sms-editorial .opening-grid,
@@ -272,11 +280,19 @@ html[dir="rtl"] .sms-editorial .vision-inner {
   background: #4a2428;
 }
 
-.sms-editorial .opening-question,
 .sms-editorial h2 {
   color: var(--sms-wine);
   font-size: clamp(1.85rem, 3.1vw, 2.85rem);
   line-height: 1.4;
+}
+
+.sms-editorial .opening-question {
+  color: var(--sms-ink);
+  font-family: var(--sms-body);
+  font-size: inherit;
+  font-weight: 700;
+  line-height: 1.85;
+  letter-spacing: 0;
 }
 
 html[lang="en"] .sms-editorial h2 {
@@ -291,9 +307,22 @@ html[lang="en"] .sms-editorial h2 {
 }
 
 .sms-editorial .chapter-copy,
-.sms-editorial .story-continue,
 .sms-editorial .story-flow {
   max-width: 40rem;
+}
+
+.sms-editorial .beginnings .chapter-copy {
+  max-width: none;
+  width: 100%;
+  margin-inline: 0;
+}
+
+.sms-editorial .beginnings .chapter-copy .kicker,
+.sms-editorial .beginnings .chapter-copy h2,
+.sms-editorial .beginnings .chapter-copy > p {
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
 }
 
 .sms-editorial .pull-quote {
@@ -307,14 +336,77 @@ html[lang="en"] .sms-editorial h2 {
   line-height: 1.45;
 }
 
-.sms-editorial .story-continue {
-  padding-block: clamp(3rem, 7vw, 5.5rem);
-}
-
-/* The path: one cinematic photograph, then a narrow reading column. */
-.sms-editorial .path-photo {
+.sms-editorial .story-dual {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: clamp(1.75rem, 4vw, 4rem);
+  align-items: start;
   width: min(76rem, calc(100% - 2 * var(--sms-gutter)));
   margin-inline: auto;
+  padding-block: clamp(2.5rem, 6vw, 4rem);
+}
+
+html[dir="rtl"] .sms-editorial .story-dual {
+  direction: rtl;
+}
+
+.sms-editorial .story-dual__prose {
+  max-width: none;
+  margin: 0;
+  font-size: clamp(1.02rem, 1.2vw, 1.125rem);
+  line-height: 2;
+  color: var(--sms-ink);
+}
+
+.sms-editorial .story-dual__prose p {
+  margin: 0;
+}
+
+.sms-editorial .story-dual__pull {
+  margin: 0;
+  padding-inline-start: clamp(1rem, 2vw, 1.35rem);
+  border-inline-start: 2px solid var(--sms-champagne, #c9a46c);
+  font-family: var(--sms-display, "Aref Ruqaa", serif);
+  font-size: clamp(1.35rem, 2.35vw, 1.9rem);
+  line-height: 1.6;
+  color: var(--sms-wine);
+}
+
+.sms-editorial .story-continue {
+  width: min(76rem, calc(100% - 2 * var(--sms-gutter)));
+  max-width: none;
+  margin-inline: auto;
+  padding-block: clamp(3rem, 7vw, 5.5rem);
+  font-size: clamp(1.02rem, 1.2vw, 1.125rem);
+  line-height: 2;
+  color: var(--sms-ink);
+}
+
+html[dir="rtl"] .sms-editorial .story-continue {
+  direction: rtl;
+  text-align: right;
+}
+
+html[dir="ltr"] .sms-editorial .story-continue {
+  text-align: left;
+}
+
+.sms-editorial .story-continue p {
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+}
+
+/* The path: photo + copy share one frame so edges align. */
+.sms-editorial .path-frame {
+  width: min(76rem, calc(100% - 2 * var(--sms-gutter)));
+  margin-inline: auto;
+}
+
+.sms-editorial .path-photo {
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
   border-radius: var(--sms-radius);
   overflow: hidden;
 }
@@ -327,7 +419,125 @@ html[lang="en"] .sms-editorial h2 {
 }
 
 .sms-editorial .path-copy {
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
   padding-block: clamp(3rem, 7vw, 5.5rem);
+  font-size: clamp(1.02rem, 1.2vw, 1.125rem);
+  line-height: 2;
+  color: var(--sms-ink);
+}
+
+html[dir="rtl"] .sms-editorial .path-copy {
+  direction: rtl;
+  text-align: right;
+}
+
+html[dir="ltr"] .sms-editorial .path-copy {
+  text-align: left;
+}
+
+.sms-editorial .path-copy .kicker,
+.sms-editorial .path-copy h2,
+.sms-editorial .path-copy p,
+.sms-editorial .path-copy .story-lines {
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+}
+
+.sms-editorial .path-copy h2 {
+  margin-block-end: clamp(1.25rem, 3vw, 2rem);
+}
+
+.sms-editorial .path-copy p + p {
+  margin-block-start: 1rem;
+}
+
+.sms-editorial .path-copy .story-lines {
+  margin-block: 1.25rem 1.5rem;
+  text-align: center;
+}
+
+.sms-editorial .path-copy .story-lines li {
+  width: 100%;
+  max-width: none;
+  margin-inline: 0;
+  text-align: center;
+}
+
+.sms-editorial .vision .story-flow > .story-lines:not(.movement-steps) {
+  text-align: center;
+}
+
+.sms-editorial .vision .story-flow > .story-lines:not(.movement-steps) li {
+  text-align: center;
+}
+
+@media (min-width: 1024px) {
+  .sms-editorial .path-copy p,
+  .sms-editorial .story-continue p {
+    font-size: 20px;
+    line-height: 2;
+    font-family: var(--sms-body);
+    font-weight: 400;
+  }
+
+  .sms-editorial .beginnings .opening-grid {
+    grid-template-columns: clamp(460px, 38vw, 600px) minmax(0, 1fr);
+    column-gap: 64px;
+    align-items: center;
+    justify-content: stretch;
+  }
+
+  .sms-editorial .beginnings .opening-photo {
+    width: 100%;
+    max-width: none;
+    margin-inline: 0;
+    aspect-ratio: 4 / 5;
+    flex-shrink: 0;
+  }
+
+  .sms-editorial .beginnings .opening-photo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-height: none;
+    aspect-ratio: 4 / 5;
+    object-fit: cover;
+    object-position: 42% 24%;
+  }
+
+  .sms-editorial .beginnings .chapter-copy {
+    min-width: 0;
+  }
+
+  .sms-editorial .beginnings .chapter-copy h2,
+  html[lang="en"] .sms-editorial .beginnings .chapter-copy h2 {
+    font-size: 24px;
+    line-height: 1.9;
+    letter-spacing: 0;
+    margin-block-end: 24px;
+    color: var(--sms-ink);
+    font-family: var(--sms-body);
+    font-weight: 700;
+  }
+
+  .sms-editorial .beginnings .chapter-copy > p:not(.kicker) {
+    font-size: 21px;
+    line-height: 1.9;
+  }
+}
+
+@media (max-width: 1023px) {
+  .sms-editorial .beginnings .opening-grid {
+    grid-template-columns: 1fr;
+    align-items: start;
+  }
+
+  .sms-editorial .beginnings .opening-photo {
+    width: 100%;
+  }
 }
 
 .sms-editorial .story-lines,
@@ -405,9 +615,15 @@ html[lang="en"] .sms-editorial h2 {
 @media (max-width: 860px) {
   .sms-editorial .hero,
   .sms-editorial .opening-grid,
-  .sms-editorial .vision-inner {
+  .sms-editorial .vision-inner,
+  .sms-editorial .story-dual,
+  .sms-editorial .story-dual--even {
     grid-template-columns: 1fr;
     min-height: 0;
+  }
+
+  .sms-editorial .story-dual__pull {
+    padding-inline-start: 1rem;
   }
 
   .sms-editorial .hero-art {

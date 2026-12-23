@@ -1,0 +1,36 @@
+/* Couples dance (.chapter.couple) — motion shell only. */
+
+html.couple-motion-pending .sip .couple .intro :is(h2, .sub, .bodycopy, .cta) {
+  opacity: 0;
+}
+
+html.couple-motion-pending .sip .couple-stage :is(.couple-photo, .couple-shadow) {
+  opacity: 0;
+}
+
+html.couple-motion-pending .sip .couple-art .gold-gesture {
+  opacity: 0;
+}
+
+html.couple-motion-pending .home-motion .home-arrive.couple-stage,
+html.couple-motion-pending .home-motion .home-arrive.sip .couple .intro,
+html.couple-motion-pending .home-motion .home-arrive:is(.sip .couple .sub, .sip .couple .bodycopy) {
+  animation: none !important;
+}
+
+html.couple-motion-settled .sip .couple-stage :is(.couple-photo, .couple-shadow),
+html.couple-motion-fallback .sip .couple-stage :is(.couple-photo, .couple-shadow) {
+  opacity: 1;
+}
+
+html.couple-motion-active .sip .couple-stage .couple-photo {
+  backface-visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.couple-motion-pending .sip .couple .intro :is(h2, .sub, .bodycopy, .cta),
+  html.couple-motion-pending .sip .couple-stage :is(.couple-photo, .couple-shadow),
+  html.couple-motion-pending .sip .couple-art .gold-gesture {
+    opacity: 1;
+  }
+}

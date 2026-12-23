@@ -1,2 +1,187 @@
 /* Homepage sections keep their natural height.
    The hero already fills one screen in studio.css — do not clip later chapters. */
+
+/* Entrance effects only. Backwards fill covers the stagger, then releases
+   every property to the original stylesheet, including image masks. */
+@keyframes home-title {
+  from {
+    opacity: 0.18;
+    translate: 0 var(--home-lift);
+    clip-path: inset(-1em -1em 78%);
+  }
+  to {
+    clip-path: inset(-1em -1em -1em);
+  }
+}
+
+@keyframes home-copy {
+  from { opacity: 0; translate: 0 calc(var(--home-lift) * 0.65); }
+}
+
+@keyframes home-unveil {
+  from {
+    opacity: 0.12;
+    clip-path: ellipse(68% 14% at 50% 0%);
+  }
+  to { clip-path: ellipse(100% 135% at 50% 0%); }
+}
+
+@keyframes home-soft {
+  from { opacity: 0.25; }
+}
+
+.page-index.home-motion {
+  --home-lift: 16px;
+  --home-title: home-title 0.78s var(--ease-silk) backwards;
+  --home-copy: home-copy 0.62s var(--ease-silk) backwards;
+  --home-image: home-unveil 0.94s cubic-bezier(0.32, 0, 0.18, 1) backwards;
+}
+
+@media (max-width: 1100px) {
+  .page-index.home-motion { --home-lift: 12px; }
+}
+
+@media (max-width: 760px) {
+  .page-index.home-motion { --home-lift: 8px; }
+
+  /* The original mobile cinema entrance otherwise runs underneath the loader. */
+  html.hero-cinema-active.js-motion .page-index.home-motion .home-hero[data-cinematic-hero].is-cinema-entered .hero-enter,
+  html.hero-cinema-pending.js-motion .page-index.home-motion .home-hero[data-cinematic-hero].is-cinema-entered .hero-enter {
+    animation: none;
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  html:not(.hero-cinema-active):not(.hero-cinema-pending).js-motion .page-index.home-motion .home-hero[data-cinematic-hero].is-cinema-entered .hero-enter {
+    animation: none;
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+html:not(.hero-cinema-pending):not(.hero-cinema-active).js-motion .page-index.home-motion .home-hero[data-cinematic-hero].home-arrive .hero-enter--2 {
+  animation: home-title 0.85s var(--ease-silk) 0.12s backwards;
+}
+
+html:not(.hero-cinema-pending):not(.hero-cinema-active).js-motion .page-index.home-motion .home-hero[data-cinematic-hero].home-arrive .hero-enter--3 {
+  animation: var(--home-copy) 0.26s;
+}
+
+html:not(.hero-cinema-pending):not(.hero-cinema-active).js-motion .page-index.home-motion .home-hero[data-cinematic-hero].home-arrive .hero-enter--4 {
+  animation: home-copy 0.55s var(--ease-silk) 0.39s backwards;
+}
+
+html:not(.philosophy-motion-pending):not(.philosophy-motion-active) .home-motion .home-arrive.seham-first-step__intro,
+html:not(.academy-motion-pending):not(.academy-motion-active) .home-motion .home-arrive.academy-display,
+html:not(.slc-motion-pending):not(.slc-motion-active) .home-motion .home-arrive:is(.slc-copy) > h2,
+.home-motion .home-arrive:is(.ho-copy, .intro, .sg-copy) > h2,
+html:not(.academy-motion-pending):not(.academy-motion-active)
+  .home-motion
+  .home-arrive
+  .academy-upcoming-heading {
+  animation: var(--home-title);
+}
+
+html:not(.philosophy-motion-pending):not(.philosophy-motion-active) .home-motion .home-arrive.seham-first-step__step,
+html:not(.academy-motion-pending):not(.academy-motion-active) .home-motion .home-arrive.academy-lead,
+html:not(.academy-motion-pending):not(.academy-motion-active)
+  .home-motion
+  .home-arrive
+  :is(.academy-status, .academy-course-title, .academy-level, .academy-desc, .academy-specs),
+.home-motion .home-arrive .freedom-title-quiet {
+  animation: var(--home-copy);
+}
+
+html:not(.philosophy-motion-pending):not(.philosophy-motion-active) .home-motion .home-arrive.seham-first-step__step:nth-child(2),
+html:not(.academy-motion-pending):not(.academy-motion-active) .home-motion .home-arrive.academy-lead,
+html:not(.academy-motion-pending):not(.academy-motion-active)
+  .home-motion
+  .home-arrive
+  .academy-course-title {
+  animation-delay: 0.06s;
+}
+html:not(.philosophy-motion-pending):not(.philosophy-motion-active) .home-motion .home-arrive.seham-first-step__step:nth-child(3),
+html:not(.academy-motion-pending):not(.academy-motion-active) .home-motion .home-arrive.academy-level {
+  animation-delay: 0.12s;
+}
+html:not(.philosophy-motion-pending):not(.philosophy-motion-active) .home-motion .home-arrive.seham-first-step__step:nth-child(4),
+html:not(.academy-motion-pending):not(.academy-motion-active) .home-motion .home-arrive.academy-desc {
+  animation-delay: 0.18s;
+}
+html:not(.academy-motion-pending):not(.academy-motion-active) .home-motion .home-arrive .academy-specs {
+  animation-delay: 0.24s;
+}
+
+.home-motion .home-arrive .freedom-title-lead {
+  animation: var(--home-title) 0.11s;
+}
+
+/* Set the portrait's opening pose in one frame, not a reverse transition. */
+.page-index .about-portrait.ap-js:not(.ap-in) :is(.ap-photo, .ap-photo img, .ap-foundation,
+  .ap-blob, .ap-contour path, .ap-name, .ap-line-in, .ap-bio, .ap-cta) {
+  transition: none;
+}
+
+html:not(.slc-motion-pending):not(.slc-motion-active) .home-motion .home-arrive .slc-lead,
+.home-motion .home-arrive :is(.ho-intro, .sub, .sg-desc) {
+  animation: var(--home-copy) 0.12s;
+}
+
+html:not(.slc-motion-pending):not(.slc-motion-active) .home-motion .home-arrive .slc-details,
+.home-motion .home-arrive .bodycopy {
+  animation: var(--home-copy) 0.2s;
+}
+
+/* Reveal photos on their own layer; never animate the video or the individual slides. */
+.home-motion .home-arrive .academy-soon-media img,
+.home-motion .home-arrive.studio-art,
+html:not(.couple-motion-pending):not(.couple-motion-active) .home-motion .home-arrive.couple-stage,
+html:not(.slc-motion-pending):not(.slc-motion-active) .home-motion .home-arrive.slc-portrait > img,
+.home-motion .home-arrive.sg-photo > img {
+  animation: var(--home-image);
+}
+
+.home-motion .home-arrive .academy-soon:nth-child(2) img { animation-delay: 0.09s; }
+.home-motion .home-arrive .academy-soon-copy { animation: var(--home-copy) 0.15s; }
+.home-motion .home-arrive .academy-soon:nth-child(2) .academy-soon-copy { animation-delay: 0.24s; }
+
+html:not(.freedom-motion-pending):not(.freedom-motion-active) .home-motion .home-arrive.freedom-voices,
+html:not(.freedom-motion-pending):not(.freedom-motion-active) .home-motion .home-arrive.freedom-manifesto,
+.home-motion .home-arrive .sl-footer__headline,
+.home-motion .home-arrive .sl-footer__links {
+  animation: home-soft 0.5s var(--ease-silk) backwards;
+}
+
+.home-motion .home-arrive .sl-footer__links { animation-delay: 0.05s; }
+
+/* Academy — static block (no GSAP / scroll / CSS entrance) */
+.js-motion .academy.academy--static :is(
+    .academy-display,
+    .academy-lead,
+    .academy-flagship,
+    .academy-upcoming-heading,
+    .academy-soon,
+    .academy-status,
+    .academy-course-title,
+    .academy-level,
+    .academy-desc,
+    .academy-specs,
+    .academy-commerce,
+    .academy-soon-badge,
+    .academy-soon-title,
+    .academy-soon-level,
+    .academy-soon-media img,
+    .academy-flagship-video
+  ) {
+  opacity: 1;
+  transform: none;
+  transition: none;
+  animation: none;
+  clip-path: none;
+}
+
+.js-motion .academy.academy--static .academy-flagship-media,
+.js-motion .academy.academy--static .academy-soon-media {
+  clip-path: none;
+  overflow: visible;
+}

@@ -41,28 +41,13 @@
   animation: seham-auth-gate-in 0.42s var(--sag-ease) both;
 }
 
-.seham-auth-gate[open] .sag-panel-inner > * {
-  animation: sag-rise 0.55s var(--sag-ease) both;
+
+.seham-auth-gate[open] .sag-photo {
+  animation: sag-photo-enter 0.82s var(--sag-ease) both;
 }
 
-.seham-auth-gate[open] .sag-brand {
-  animation-delay: 0.04s;
-}
-
-.seham-auth-gate[open] .sag-intro {
-  animation-delay: 0.1s;
-}
-
-.seham-auth-gate[open] .sag-actions {
-  animation-delay: 0.16s;
-}
-
-.seham-auth-gate[open] .sag-note {
-  animation-delay: 0.22s;
-}
-
-.seham-auth-gate[open] .sag-visual {
-  animation: sag-visual-in 0.7s var(--sag-ease) both;
+.seham-auth-gate[open] .sag-panel-inner {
+  animation: sag-rise 0.62s var(--sag-ease) 0.08s both;
 }
 
 @keyframes seham-auth-gate-in {
@@ -85,26 +70,42 @@
   }
 }
 
-@keyframes sag-visual-in {
+@keyframes sag-photo-enter {
   from {
     opacity: 0;
+    transform: scale(1.04);
   }
   to {
     opacity: 1;
+    transform: scale(1);
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .seham-auth-gate[open],
+  .seham-auth-gate[open] .sag-panel-inner,
   .seham-auth-gate[open] .sag-panel-inner > *,
-  .seham-auth-gate[open] .sag-visual,
   .seham-auth-gate .sag-photo {
     animation: none !important;
+    transform: none !important;
   }
 
   .seham-auth-gate .sag-google,
   .seham-auth-gate .sag-close {
     transition: none !important;
+  }
+
+  @media (max-width: 767px) {
+    .seham-auth-gate .sag-photo-stage {
+      -webkit-mask-image: none !important;
+      mask-image: none !important;
+    }
+
+    .seham-auth-gate .sag-google.is-loading .sag-google-progress {
+      animation: none !important;
+      transform: scaleX(0.55);
+      opacity: 0.85;
+    }
   }
 }
 
@@ -113,66 +114,20 @@
   --sag-body: var(--body-en, "Cormorant Garamond", Georgia, serif);
 }
 
-/* ── Scene: full-viewport editorial split ───────────────── */
+/* ── Shared layout primitives ── */
 
 .sag-scene {
-  display: grid;
-  grid-template-columns: minmax(0, 1.08fr) minmax(340px, 0.92fr);
-  direction: ltr;
+  width: 100%;
+  background: var(--sag-cream);
+}
+
+.sag-photo-stage {
   width: 100%;
   height: 100%;
-  min-height: 100%;
-  min-height: 100svh;
-  min-height: 100dvh;
-  align-items: stretch;
-  gap: 0;
-  padding: 0;
-  background: var(--sag-cream);
-  isolation: isolate;
-  overflow: hidden;
 }
 
-/* ── Visual column ──────────────────────────────────────── */
-
-.sag-visual {
-  position: relative;
-  min-width: 0;
-  min-height: 0;
-  height: 100%;
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  isolation: isolate;
-  padding: clamp(8px, 1.5vh, 20px) 0 clamp(8px, 1.5vh, 20px) clamp(8px, 1.5vw, 24px);
-}
-
-.sag-visual::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  z-index: 2;
-  background:
-    linear-gradient(
-      to right,
-      transparent 0%,
-      transparent 72%,
-      color-mix(in srgb, var(--sag-cream) 45%, transparent) 90%,
-      var(--sag-cream) 100%
-    ),
-    linear-gradient(
-      to bottom,
-      color-mix(in srgb, var(--sag-cream) 70%, transparent) 0%,
-      transparent 8%,
-      transparent 84%,
-      color-mix(in srgb, var(--sag-cream) 55%, transparent) 94%,
-      var(--sag-cream) 100%
-    ),
-    radial-gradient(
-      ellipse 92% 72% at 44% 46%,
-      transparent 48%,
-      color-mix(in srgb, var(--sag-wine) 4%, transparent) 100%
-    );
+.sag-google-progress {
+  display: none;
 }
 
 .sag-photo {
@@ -180,85 +135,112 @@
   width: 100%;
   height: 100%;
   max-width: none;
-  object-fit: contain;
-  object-position: center 40%;
+  object-fit: cover;
   user-select: none;
   pointer-events: none;
-  mask-image:
-    linear-gradient(to bottom, transparent 0%, #000 6%, #000 88%, transparent 100%),
-    linear-gradient(to right, transparent 0%, #000 4%, #000 90%, transparent 100%);
-  mask-composite: intersect;
-  -webkit-mask-image:
-    linear-gradient(to bottom, transparent 0%, #000 6%, #000 88%, transparent 100%),
-    linear-gradient(to right, transparent 0%, #000 4%, #000 90%, transparent 100%);
-  -webkit-mask-composite: source-in;
+  border: 0;
+  transform: scale(1);
+  transform-origin: center center;
 }
-
-@media (prefers-reduced-motion: no-preference) {
-  .seham-auth-gate[open] .sag-photo {
-    animation: sag-photo-breathe 28s ease-in-out both;
-  }
-}
-
-@keyframes sag-photo-breathe {
-  0%,
-  100% {
-    transform: scale(1);
-  }
-  50% {
-    transform: scale(1.012);
-  }
-}
-
-/* ── Panel: open editorial column (not a floating card) ─── */
 
 .sag-panel {
-  direction: rtl;
-  position: relative;
-  z-index: 3;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  min-width: 0;
-  min-height: 0;
-  height: 100%;
-  margin: 0;
-  padding: clamp(36px, 7vh, 72px) clamp(28px, 5.5vw, 80px) clamp(36px, 7vh, 72px)
-    clamp(20px, 3vw, 48px);
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
   text-align: center;
-}
-
-.sag-panel::before {
-  content: "";
-  position: absolute;
-  inset-inline-start: 0;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 1px;
-  height: min(58%, 360px);
-  background: linear-gradient(
-    to bottom,
-    transparent,
-    var(--sag-gold-line) 18%,
-    var(--sag-gold-line) 82%,
-    transparent
-  );
-  pointer-events: none;
-}
-
-.seham-auth-gate[dir="ltr"] .sag-panel {
-  direction: ltr;
 }
 
 .sag-panel-inner {
   width: 100%;
-  max-width: 420px;
-  margin: 0 auto;
+  margin-inline: auto;
+}
+
+/* ── Desktop / tablet (≥768): full-bleed photo + floating glass panel ── */
+
+@media (min-width: 768px) {
+  .sag-scene {
+    position: relative;
+    direction: ltr;
+    height: 100%;
+    min-height: 100svh;
+    min-height: 100dvh;
+    isolation: isolate;
+    overflow: hidden;
+  }
+
+  .sag-bg {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+  }
+
+  .sag-photo {
+    min-height: 100svh;
+    min-height: 100dvh;
+    object-position: 34% 44%;
+    mask-image: none;
+    -webkit-mask-image: none;
+  }
+
+  .seham-auth-gate[dir="ltr"] .sag-photo {
+    object-position: 66% 44%;
+  }
+
+  .sag-scene::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background: linear-gradient(
+      to left,
+      color-mix(in srgb, #f5eee5 82%, transparent) 0%,
+      color-mix(in srgb, #f5eee5 38%, transparent) 18%,
+      transparent 46%
+    );
+  }
+
+  .seham-auth-gate[dir="ltr"] .sag-scene::after {
+    background: linear-gradient(
+      to right,
+      color-mix(in srgb, #f5eee5 82%, transparent) 0%,
+      color-mix(in srgb, #f5eee5 38%, transparent) 18%,
+      transparent 46%
+    );
+  }
+
+  .sag-panel {
+    direction: rtl;
+    position: absolute;
+    z-index: 2;
+    inset-inline-end: 8vw;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 440px;
+    max-width: min(440px, calc(100% - 16vw));
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .seham-auth-gate[dir="ltr"] .sag-panel {
+    direction: ltr;
+  }
+
+  .sag-panel-inner {
+    max-width: 440px;
+    padding: 48px;
+    border-radius: 28px;
+    background: rgba(245, 238, 229, 0.72);
+    -webkit-backdrop-filter: blur(18px);
+    backdrop-filter: blur(18px);
+    border: 1px solid color-mix(in srgb, #fffaf4 72%, var(--sag-gold) 28%);
+    box-shadow: 0 22px 56px color-mix(in srgb, var(--sag-wine) 7%, transparent);
+  }
 }
 
 .sag-close {
@@ -414,173 +396,45 @@
   max-width: 38ch;
   margin-inline: auto;
   font: 400 0.875rem / 1.65 var(--sag-body);
-  color: var(--sag-muted);
+  color: color-mix(in srgb, var(--sag-ink) 72%, transparent);
   text-wrap: pretty;
 }
 
-/* ── Large desktop: give the portrait more presence ─────── */
+/* ── Large breakpoints: keep face clear of the glass panel ── */
 
-@media (min-width: 1280px) {
-  .sag-scene {
-    grid-template-columns: minmax(0, 1.15fr) minmax(380px, 0.85fr);
+@media (min-width: 1366px) {
+  .seham-auth-gate[dir="rtl"] .sag-photo {
+    object-position: 30% 42%;
   }
 
-  .sag-visual {
-    padding-inline-start: clamp(20px, 3vw, 48px);
-  }
-
-  .sag-panel-inner {
-    max-width: 440px;
-  }
-}
-
-@media (min-width: 1600px) {
-  .sag-scene {
-    grid-template-columns: minmax(0, 1.2fr) minmax(400px, 0.8fr);
-  }
-}
-
-/* ── Checkout · large screens: hero image fills viewport height ── */
-
-@media (min-width: 640px) {
-  .page-checkout .seham-auth-gate .sag-scene {
-    grid-template-columns: minmax(0, 1.28fr) minmax(300px, 0.72fr);
-  }
-
-  .page-checkout .seham-auth-gate .sag-visual {
-    position: relative;
-    padding: 0;
-    display: block;
-    height: 100%;
-    min-height: 100dvh;
-  }
-
-  .page-checkout .seham-auth-gate .sag-photo {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    min-height: 100%;
-    object-fit: cover;
-    object-position: center 36%;
-    transform: scale(1.06);
-    transform-origin: center center;
-    mask-image:
-      linear-gradient(to bottom, transparent 0%, #000 4%, #000 96%, transparent 100%),
-      linear-gradient(to right, transparent 0%, #000 2%, #000 78%, transparent 100%);
-    -webkit-mask-image:
-      linear-gradient(to bottom, transparent 0%, #000 4%, #000 96%, transparent 100%),
-      linear-gradient(to right, transparent 0%, #000 2%, #000 78%, transparent 100%);
-  }
-
-  .page-checkout .seham-auth-gate .sag-visual::after {
-    background:
-      linear-gradient(
-        to right,
-        transparent 0%,
-        transparent 58%,
-        color-mix(in srgb, var(--sag-cream) 35%, transparent) 82%,
-        var(--sag-cream) 100%
-      ),
-      linear-gradient(
-        to bottom,
-        var(--sag-cream) 0%,
-        transparent 6%,
-        transparent 94%,
-        var(--sag-cream) 100%
-      );
-  }
-
-  .page-checkout .seham-auth-gate .sag-panel::before {
-    height: min(52%, 320px);
-  }
-}
-
-@media (min-width: 1440px) {
-  .page-checkout .seham-auth-gate .sag-scene {
-    grid-template-columns: minmax(0, 1.38fr) minmax(320px, 0.62fr);
-  }
-
-  .page-checkout .seham-auth-gate .sag-photo {
-    transform: scale(1.08);
-    object-position: center 34%;
+  .seham-auth-gate[dir="ltr"] .sag-photo {
+    object-position: 70% 42%;
   }
 }
 
 @media (min-width: 1920px) {
-  .page-checkout .seham-auth-gate .sag-scene {
-    grid-template-columns: minmax(0, 1.45fr) minmax(340px, 0.55fr);
+  .seham-auth-gate[dir="rtl"] .sag-photo {
+    object-position: 28% 40%;
   }
 
-  .page-checkout .seham-auth-gate .sag-photo {
-    transform: scale(1.1);
-  }
-}
-
-/* ── Tablet (iPad): same split as desktop, tuned spacing ─── */
-
-@media (min-width: 640px) and (max-width: 1100px) {
-  .sag-scene {
-    display: grid;
-    grid-template-columns: minmax(0, 1.05fr) minmax(300px, 0.95fr);
-    min-height: 100dvh;
-    height: 100%;
-    overflow: hidden;
-  }
-
-  .sag-visual {
-    order: unset;
-    flex: unset;
-    width: auto;
-    height: 100%;
-    min-height: 0;
-    max-height: none;
-    flex: unset;
-  }
-
-  .sag-panel {
-    order: unset;
-    flex: unset;
-    height: 100%;
-    justify-content: center;
-  }
-
-  .sag-panel::before {
-    display: block;
-  }
-
-  .sag-photo {
-    position: relative;
-    inset: unset;
-    height: 100%;
-    object-fit: contain;
-    transform: none;
-    mask-composite: intersect;
-    -webkit-mask-composite: source-in;
-  }
-
-  .sag-panel {
-    padding: clamp(28px, 5vh, 48px) clamp(22px, 3.5vw, 40px);
-  }
-
-  .sag-brand {
-    width: 112px;
-    margin-bottom: 22px;
-  }
-
-  .sag-intro h2 {
-    font-size: clamp(1.7rem, 2.4vw + 0.5rem, 2.2rem);
-  }
-
-  .sag-intro p {
-    margin-bottom: 28px;
-    font-size: 1rem;
+  .seham-auth-gate[dir="ltr"] .sag-photo {
+    object-position: 72% 40%;
   }
 }
 
-/* ── Phones only: stacked form-first (iPad keeps desktop split) ── */
+@media (min-width: 2560px) {
+  .seham-auth-gate[dir="rtl"] .sag-photo {
+    object-position: 26% 38%;
+  }
 
-@media (max-width: 639px) {
+  .seham-auth-gate[dir="ltr"] .sag-photo {
+    object-position: 74% 38%;
+  }
+}
+
+/* ── Tablet only (768–1023): stacked strip + glass card ─── */
+
+@media (min-width: 768px) and (max-width: 1023px) {
   .seham-auth-gate {
     overflow: auto;
     -webkit-overflow-scrolling: touch;
@@ -595,32 +449,145 @@
     overflow: visible;
   }
 
-  .sag-visual {
-    order: -1;
+  .sag-scene::after {
+    display: none;
+  }
+
+  .sag-bg {
     position: relative;
+    flex: 0 0 45svh;
     width: 100%;
-    flex: 0 0 clamp(220px, 44svh, 400px);
-    height: clamp(220px, 44svh, 400px);
-    min-height: 220px;
-    max-height: min(48svh, 420px);
-    padding: 0;
+    height: 45svh;
+    min-height: 200px;
+    max-width: none;
+    border-radius: 0;
     overflow: hidden;
   }
 
-  .sag-visual::after {
-    background:
-      linear-gradient(
-        to bottom,
-        color-mix(in srgb, var(--sag-cream) 35%, transparent) 0%,
-        transparent 22%,
-        transparent 48%,
-        var(--sag-cream) 100%
-      ),
-      radial-gradient(
-        ellipse 80% 90% at 50% 36%,
-        transparent 35%,
-        color-mix(in srgb, var(--sag-wine) 4%, transparent) 100%
-      );
+  .sag-photo {
+    min-height: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center 32%;
+  }
+
+  .seham-auth-gate[dir="ltr"] .sag-photo {
+    object-position: center 32%;
+  }
+
+  .sag-panel {
+    position: relative;
+    inset: auto;
+    top: auto;
+    transform: none;
+    width: 100%;
+    max-width: none;
+    flex: 1 1 auto;
+    padding: clamp(12px, 3vw, 20px) clamp(20px, 5vw, 32px)
+      max(28px, env(safe-area-inset-bottom, 0px));
+  }
+
+  .sag-panel-inner {
+    max-width: min(100%, 28rem);
+    margin-inline: auto;
+    padding: clamp(28px, 6vw, 40px);
+  }
+
+  .sag-brand {
+    width: clamp(120px, 28vw, 148px);
+    margin-bottom: clamp(18px, 4vw, 24px);
+  }
+
+  .sag-intro h2 {
+    font-size: clamp(1.85rem, 5.2vw, 2.35rem);
+  }
+
+  .sag-intro p {
+    margin-bottom: clamp(22px, 4vw, 28px);
+  }
+}
+
+@media (min-width: 768px) and (max-width: 1023px) and (max-height: 720px) {
+  .sag-bg {
+    flex-basis: 38svh;
+    height: 38svh;
+    min-height: 180px;
+  }
+}
+
+/* ── Phones only (<768): single flex column ───────────────── */
+
+@media (max-width: 767px) {
+  .seham-auth-gate {
+    overflow-x: hidden;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    background: var(--sag-cream);
+  }
+
+  .seham-auth-gate[open],
+  .seham-auth-gate[open] .sag-photo,
+  .seham-auth-gate[open] .sag-panel-inner {
+    animation: none !important;
+  }
+
+  .sag-scene {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+    min-height: 100dvh;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+
+  .sag-scene::after {
+    content: none;
+    display: none;
+  }
+
+  .sag-bg {
+    position: relative;
+    flex: none;
+    width: 100%;
+    height: 52svh;
+    overflow: hidden;
+    background: var(--sag-cream);
+  }
+
+  .sag-photo-stage {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    will-change: mask-image, -webkit-mask-image;
+    -webkit-mask-image: linear-gradient(
+      128deg,
+      #000 0%,
+      #000 calc(var(--sag-sweep, 118%) - 9%),
+      transparent calc(var(--sag-sweep, 118%) + 14%)
+    );
+    mask-image: linear-gradient(
+      128deg,
+      #000 0%,
+      #000 calc(var(--sag-sweep, 118%) - 9%),
+      transparent calc(var(--sag-sweep, 118%) + 14%)
+    );
+  }
+
+  .seham-auth-gate.sag-motion-pending:not(.sag-motion-done) .sag-photo-stage {
+    --sag-sweep: -18%;
+  }
+
+  .seham-auth-gate.sag-motion-done .sag-photo-stage,
+  .seham-auth-gate.sag-motion-static .sag-photo-stage {
+    --sag-sweep: 118%;
+    -webkit-mask-image: none;
+    mask-image: none;
+  }
+
+  .seham-auth-gate.sag-motion-pending:not(.sag-motion-done) .sag-photo {
+    transform: scale(1.12);
   }
 
   .sag-photo {
@@ -628,156 +595,210 @@
     inset: 0;
     width: 100%;
     height: 100%;
+    min-height: 0;
     object-fit: cover;
-    object-position: center 26%;
-    transform: scale(1.14);
-    transform-origin: center 22%;
-    mask-image: linear-gradient(to bottom, transparent 0%, #000 6%, #000 72%, transparent 100%);
-    -webkit-mask-image: linear-gradient(
-      to bottom,
-      transparent 0%,
-      #000 6%,
-      #000 72%,
-      transparent 100%
-    );
-    mask-composite: unset;
-    -webkit-mask-composite: unset;
+    object-position: center 32%;
+    transform-origin: center center;
+    will-change: transform, opacity;
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 70%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 0%, #000 70%, transparent 100%);
   }
 
-  .seham-auth-gate[open] .sag-photo {
-    animation: none;
+  .seham-auth-gate[dir="ltr"] .sag-photo {
+    object-position: center 32%;
+  }
+
+  .seham-auth-gate.sag-motion-done .sag-photo,
+  .seham-auth-gate.sag-motion-static .sag-photo {
+    transform: scale(1);
+  }
+
+  .seham-auth-gate[dir="rtl"].sag-motion-pending:not(.sag-motion-done) .sag-title-clip h2 {
+    clip-path: inset(0 100% 0 0);
+    -webkit-clip-path: inset(0 100% 0 0);
+  }
+
+  .seham-auth-gate[dir="ltr"].sag-motion-pending:not(.sag-motion-done) .sag-title-clip h2 {
+    clip-path: inset(0 0 0 100%);
+    -webkit-clip-path: inset(0 0 0 100%);
+  }
+
+  .seham-auth-gate.sag-motion-pending:not(.sag-motion-done) .sag-brand,
+  .seham-auth-gate.sag-motion-pending:not(.sag-motion-done) .sag-intro p,
+  .seham-auth-gate.sag-motion-pending:not(.sag-motion-done) .sag-google,
+  .seham-auth-gate.sag-motion-pending:not(.sag-motion-done) .sag-note {
+    opacity: 0;
+  }
+
+  .seham-auth-gate.sag-motion-pending:not(.sag-motion-done) .sag-google {
+    pointer-events: auto;
   }
 
   .sag-panel {
-    order: 0;
-    flex: 1 1 auto;
-    align-items: center;
-    justify-content: flex-start;
+    position: static;
+    flex: none;
     width: 100%;
-    height: auto;
-    padding: clamp(8px, 2.5vw, 16px) clamp(22px, 6vw, 36px)
-      max(32px, env(safe-area-inset-bottom, 0px));
+    max-width: none;
+    margin: 0;
+    padding: 0 24px max(24px, env(safe-area-inset-bottom, 0px));
+    transform: none;
+    inset: auto;
+    z-index: auto;
   }
 
-  .sag-panel::before {
-    display: none;
+  .seham-auth-gate[dir="rtl"] .sag-panel {
+    direction: rtl;
+  }
+
+  .seham-auth-gate[dir="ltr"] .sag-panel {
+    direction: ltr;
   }
 
   .sag-panel-inner {
-    max-width: min(100%, 28rem);
-    padding-top: 4px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+    max-width: none;
+    padding: 16px 0 0;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 
-  .sag-close {
-    inset-inline-end: 10px;
-    top: 10px;
-    z-index: 5;
+  .sag-google-progress {
+    display: block;
   }
 
   .sag-brand {
-    width: clamp(132px, 36vw, 168px);
-    margin-bottom: clamp(18px, 4.5vw, 24px);
+    width: 96px;
+    margin: 0;
+  }
+
+  .sag-intro {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+    margin: 0;
+  }
+
+  .sag-title-clip {
+    overflow: visible;
+    width: 100%;
+    margin: 0;
   }
 
   .sag-intro h2 {
-    font-size: clamp(2.05rem, 8.2vw, 2.55rem);
-    margin-bottom: clamp(10px, 2.8vw, 14px);
+    margin: 0;
+    padding: 0;
+    font-size: 32px;
+    line-height: 1.6;
+    overflow: visible;
+    color: var(--sag-wine);
   }
 
   .sag-intro p {
-    margin-bottom: clamp(22px, 5.5vw, 30px);
-    font-size: clamp(1rem, 3.8vw, 1.08rem);
-    max-width: 38ch;
+    margin: 0;
+    max-width: 34ch;
+    font-size: max(16px, 1rem);
+    line-height: 1.55;
+    color: color-mix(in srgb, var(--sag-ink) 78%, transparent);
+  }
+
+  .sag-actions {
+    width: 100%;
+    gap: 16px;
+    margin: 0;
+    padding: 0;
   }
 
   .sag-google {
+    position: relative;
+    overflow: hidden;
+    width: 100%;
     min-height: 56px;
-    font-size: 1.04rem;
-    padding: 14px 22px;
+    height: 56px;
+    padding: 0 22px;
+    font-size: max(16px, 1rem);
+  }
+
+  .sag-google:hover {
+    transform: none;
+    box-shadow: none;
+  }
+
+  .sag-google:active:not(:disabled):not(.is-loading) {
+    transform: scale(0.98);
+  }
+
+  .sag-google[disabled],
+  .sag-google.is-loading {
+    opacity: 0.92;
+    pointer-events: none;
+    transform: none;
+  }
+
+  .sag-google-progress {
+    position: absolute;
+    inset-inline: 0;
+    bottom: 0;
+    height: 2px;
+    background: color-mix(in srgb, var(--sag-gold) 88%, #fff);
+    transform: scaleX(0);
+    transform-origin: left center;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .seham-auth-gate[dir="rtl"] .sag-google-progress {
+    transform-origin: right center;
+  }
+
+  .sag-google.is-loading .sag-google-progress {
+    opacity: 1;
+    animation: sag-gold-progress 1.05s ease-in-out infinite;
+  }
+
+  @keyframes sag-gold-progress {
+    0% {
+      transform: scaleX(0);
+    }
+    55% {
+      transform: scaleX(0.72);
+    }
+    100% {
+      transform: scaleX(1);
+    }
   }
 
   .sag-status {
-    font-size: 0.92rem;
+    min-height: 2.75em;
+    font-size: 0.94rem;
+    color: color-mix(in srgb, var(--sag-ink) 72%, transparent);
+  }
+
+  .sag-status.is-error {
+    color: var(--sag-wine);
   }
 
   .sag-note {
-    margin-top: clamp(16px, 4vw, 22px);
-    font-size: 0.88rem;
-    max-width: 40ch;
-    margin-inline: auto;
+    margin: 0;
+    max-width: 36ch;
+    font-size: clamp(0.82rem, 3.2vw, 0.88rem);
+    line-height: 1.6;
+    color: color-mix(in srgb, var(--sag-ink) 78%, transparent);
   }
 }
 
-/* Short phones / keyboard open: keep a larger visual, slightly reduced */
-
-@media (max-width: 639px) and (max-height: 720px) {
-  .sag-visual {
-    flex: 0 0 clamp(180px, 34svh, 300px);
-    height: clamp(180px, 34svh, 300px);
-    min-height: 180px;
-    max-height: min(38svh, 320px);
-  }
-
-  .sag-photo {
-    transform: scale(1.1);
-  }
-
-  .sag-brand {
-    width: clamp(120px, 32vw, 148px);
-    margin-bottom: 16px;
-  }
-
-  .sag-intro h2 {
-    font-size: clamp(1.85rem, 7.5vw, 2.15rem);
-    margin-bottom: 8px;
-  }
-
-  .sag-intro p {
-    margin-bottom: 18px;
-    font-size: 0.92rem;
-    line-height: 1.55;
-  }
-
-  .sag-note {
-    margin-top: 14px;
-  }
-}
-
-@media (max-width: 639px) and (max-height: 560px) {
-  .sag-visual {
-    display: block;
-    flex: 0 0 clamp(140px, 28svh, 200px);
-    height: clamp(140px, 28svh, 200px);
-    min-height: 140px;
-    max-height: 200px;
-  }
-
-  .sag-photo {
-    transform: scale(1.08);
-  }
-
-  .sag-panel {
-    align-items: center;
-    justify-content: center;
-    min-height: 0;
-    padding-top: 12px;
-  }
-}
-
-@media (max-width: 380px) {
-  .sag-panel {
-    padding-inline: 16px;
-  }
-
-  .sag-intro h2 {
-    font-size: 1.55rem;
-    padding-inline: 4px;
-  }
-
-  .sag-google {
-    gap: 10px;
-    padding-inline: 14px;
-    font-size: 0.95rem;
+@media (max-width: 767px) and (max-height: 700px) {
+  .sag-bg {
+    height: 46svh;
   }
 }
 

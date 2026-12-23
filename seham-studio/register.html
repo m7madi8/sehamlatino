@@ -57,7 +57,7 @@
 <main class="inner-content" id="main-content">
   <div class="register-wrapper">
     <div class="register-header">
-      <span class="course-badge">استفسري عن الأماكن المتاحة 🌸</span>
+      <span class="course-badge">احجزي مكانك في الدورة 🌸</span>
       <h1 class="register-title">
         باتشاتا <em>ليدي ستايل</em> الدورة
       </h1>
@@ -163,7 +163,7 @@ document.getElementById('registrationForm').addEventListener('submit', function 
   e.preventDefault();
   const data = new FormData(this);
   const body = Array.from(data.entries()).map(function (entry) { return entry[0] + ': ' + entry[1]; }).join('\n');
-  location.href = 'mailto:support@sehamlatino.co?subject=' + encodeURIComponent('استفسار عن التسجيل') + '&body=' + encodeURIComponent(body);
+  location.href = 'mailto:support@sehamlatino.co?subject=' + encodeURIComponent('حجز التسجيل') + '&body=' + encodeURIComponent(body);
 });
 </script>
 </body>

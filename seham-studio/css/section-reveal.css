@@ -1,0 +1,21 @@
+/* Section scroll fades — armed targets only; visible without JS */
+
+html.js-seham-reveal-pending [data-seham-reveal].is-seham-reveal-armed {
+  opacity: 0;
+  transform: translate3d(0, 24px, 0);
+  will-change: opacity, transform;
+}
+
+html.js-seham-reveal-fallback [data-seham-reveal],
+html.js-seham-reveal-ready .is-seham-reveal-done,
+html:not(.js-seham-reveal-pending) [data-seham-reveal] {
+  opacity: 1;
+  transform: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.js-seham-reveal-pending [data-seham-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

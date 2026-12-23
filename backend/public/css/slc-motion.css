@@ -1,0 +1,49 @@
+/* Self development (.slc) — motion shell only; resting design unchanged. */
+
+html.slc-motion-pending .slc-portrait img {
+  opacity: 0;
+}
+
+html.slc-motion-pending .slc-copy :is(.slc-eyebrow, .slc-latin, .slc-lead, .slc-details, .slc-cta) {
+  opacity: 0;
+}
+
+html.slc-motion-pending .slc h2 {
+  opacity: 0;
+}
+
+html.slc-motion-pending .home-motion .home-arrive:is(.slc-portrait, .slc-copy) {
+  animation: none !important;
+}
+
+html.slc-motion-pending .home-motion .home-arrive.slc-copy > h2,
+html.slc-motion-pending .home-motion .home-arrive.slc-copy .slc-lead,
+html.slc-motion-pending .home-motion .home-arrive.slc-copy .slc-details,
+html.slc-motion-pending .home-motion .home-arrive:is(.slc-portrait) > img {
+  animation: none !important;
+}
+
+html.slc-motion-settled .slc-portrait img,
+html.slc-motion-fallback .slc-portrait img {
+  opacity: 1;
+}
+
+html.slc-motion-active .slc-portrait.is-cutout picture {
+  overflow: hidden;
+}
+
+html.slc-motion-active .slc-portrait img {
+  backface-visibility: hidden;
+}
+
+html.slc-motion-settled .slc-portrait.is-cutout picture {
+  overflow: visible;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.slc-motion-pending .slc-portrait img,
+  html.slc-motion-pending .slc-copy :is(.slc-eyebrow, .slc-latin, .slc-lead, .slc-details, .slc-cta),
+  html.slc-motion-pending .slc h2 {
+    opacity: 1;
+  }
+}

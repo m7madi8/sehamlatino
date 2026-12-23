@@ -18,7 +18,14 @@
     }
   }
 
+  function assignTrustedHypCheckoutUrl(url) {
+    if (!isTrustedHypCheckoutUrl(url)) return false;
+    global.location.assign(String(url));
+    return true;
+  }
+
   global.SehamHypCheckout = {
     isTrustedHypCheckoutUrl: isTrustedHypCheckoutUrl,
+    assignTrustedHypCheckoutUrl: assignTrustedHypCheckoutUrl,
   };
 })(window);

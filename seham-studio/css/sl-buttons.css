@@ -1,0 +1,299 @@
+/* Seham Latino — shared button stacking & hover colors (AR + EN)
+   Root issue: ::before fills at z-index 0 paint above non-positioned text nodes.
+   Fix: isolation + fill at z-index -1; icons/labels at z-index 1. */
+
+:root {
+  --sl-btn-wine: var(--garnet, #5a1428);
+  --sl-btn-wine-deep: var(--deep, #3d0818);
+  --sl-btn-cream: var(--ivory, #faf4ed);
+  --sl-btn-paper: var(--paper, #fbf6f0);
+  --sl-btn-gold: var(--hero-gold, #c2a371);
+  --sl-btn-ink: #1a1308;
+}
+
+/* Interactive shell — all primary CTAs */
+.btn,
+.button,
+.course-cta,
+.whatsapp-submit-btn,
+.academy-btn,
+.head-cta,
+.lib-btn,
+.sl-menu__cta,
+.sip .cta,
+.slc-cta,
+.sg .sg-cta,
+.ho-primary,
+.ho-path,
+.sag-google,
+.sl-cc__btn,
+.sl-cc__btn--accept,
+.gr-submit,
+.mem-stage__cta,
+.mem-invite__submit,
+.seham-gift-modal .slg-next,
+.seham-inperson-modal .sipm-cta,
+.seham-membership-modal .slm-cta,
+.seham-first-step__cta,
+.about-portrait .ap-cta,
+.cta-buy,
+.xp-cta,
+.xp-cta--solid,
+.mobile-course-bar .btn,
+.btn-lesson-action,
+.acct-sheet-btn,
+.acct-logout,
+.page-account .btn,
+.page-library .btn--library,
+.coach-offer__pick,
+.coach-form-next,
+.couples-cta .btn {
+  position: relative;
+  isolation: isolate;
+  z-index: 0;
+}
+
+.btn > *,
+.button > *,
+.course-cta > *,
+.whatsapp-submit-btn > *,
+.academy-btn > *,
+.head-cta > *,
+.lib-btn > *,
+.sl-menu__cta > *,
+.sip .cta > *,
+.slc-cta > *,
+.sg .sg-cta > *,
+.ho-primary > *,
+.ho-path > *,
+.sag-google > *,
+.sl-cc__btn > *,
+.gr-submit > *,
+.mem-stage__cta > *,
+.mem-invite__submit > *,
+.seham-gift-modal .slg-next > *,
+.seham-inperson-modal .sipm-cta > *,
+.seham-membership-modal .slm-cta > *,
+.seham-first-step__cta > *,
+.about-portrait .ap-cta > *,
+.cta-buy > *,
+.xp-cta > *,
+.xp-cta--solid > *,
+.mobile-course-bar .btn > *,
+.btn-lesson-action > *,
+.acct-sheet-btn > *,
+.acct-logout > *,
+.page-account .btn > *,
+.page-library .btn--library > *,
+.coach-offer__pick > *,
+.coach-form-next > *,
+.couples-cta .btn > *,
+.sl-btn__label {
+  position: relative;
+  z-index: 1;
+}
+
+/* Optional fill layer — always behind label text */
+.sl-btn__fill,
+.btn.sl-btn--fill::before,
+.button.sl-btn--fill::before,
+.course-cta.sl-btn--fill::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  /* ── Solid burgundy on light ── */
+  .btn:not(.outline):not(.on-dark):not(.btn--library):hover,
+  .btn:not(.outline):not(.on-dark):not(.btn--library):focus-visible,
+  .button:not(.outline):not(.on-dark):hover,
+  .button:not(.outline):not(.on-dark):focus-visible,
+  .course-cta:not(.course-cta--cart):not(.outline):hover,
+  .course-cta:not(.course-cta--cart):not(.outline):focus-visible,
+  .whatsapp-submit-btn:not(.outline):hover,
+  .whatsapp-submit-btn:not(.outline):focus-visible {
+    background: var(--sl-btn-wine-deep);
+    border-color: var(--sl-btn-wine-deep);
+    color: var(--sl-btn-cream);
+  }
+
+  /* ── Outline → filled burgundy ── */
+  .btn.outline:hover,
+  .btn.outline:focus-visible,
+  .button.outline:hover,
+  .button.outline:focus-visible {
+    background: var(--sl-btn-wine);
+    border-color: var(--sl-btn-wine);
+    color: var(--sl-btn-cream);
+  }
+
+  /* ── Cream / paper on dark ── */
+  .btn.on-dark:hover,
+  .btn.on-dark:focus-visible,
+  .about-copy .btn:hover,
+  .about-copy .btn:focus-visible,
+  .library-room-banner .btn:hover,
+  .library-room-banner .btn:focus-visible,
+  .locked-layer .btn:hover,
+  .locked-layer .btn:focus-visible {
+    background: var(--sl-btn-gold);
+    border-color: var(--sl-btn-gold);
+    color: var(--sl-btn-wine);
+  }
+
+  /* ── Academy homepage ── */
+  .academy-btn--solid:hover,
+  .academy-btn--solid:focus-visible {
+    background: var(--sl-btn-wine-deep);
+    border-color: var(--sl-btn-wine-deep);
+    color: var(--sl-btn-cream);
+  }
+
+  .academy-btn--ghost:hover,
+  .academy-btn--ghost:focus-visible {
+    background: color-mix(in srgb, var(--sl-btn-gold) 22%, transparent);
+    border-color: var(--sl-btn-gold);
+    color: var(--sl-btn-wine);
+  }
+
+  /* ── Online course v2 — gold CTA on burgundy hero ── */
+  .page-online-course .sl-course-v2 .course-hero .course-cta:hover,
+  .page-online-course .sl-course-v2 .course-hero .course-cta:focus-visible {
+    background: color-mix(in srgb, var(--sl-btn-gold) 92%, #fff);
+    border-color: color-mix(in srgb, var(--sl-btn-gold) 92%, #fff);
+    color: var(--sl-btn-ink);
+  }
+
+  /* ── Cream cart CTA on burgundy enroll card ── */
+  .page-online-course .sl-course-v2 .course-enroll--offer .course-cta:hover,
+  .page-online-course .sl-course-v2 .course-enroll--offer .course-cta:focus-visible,
+  .page-online-course .sl-course-v2 .course-enroll--offer .course-cta--cart:hover,
+  .page-online-course .sl-course-v2 .course-enroll--offer .course-cta--cart:focus-visible,
+  .page-online-course .sl-course-v2 .course-cta--cart:hover,
+  .page-online-course .sl-course-v2 .course-cta--cart:focus-visible {
+    background: var(--sl-btn-gold);
+    border-color: var(--sl-btn-gold);
+    color: var(--sl-btn-wine);
+  }
+
+  .page-online-course .course-enroll .course-cta:hover,
+  .page-online-course .course-enroll .course-cta:focus-visible,
+  .page-online-course .course-enroll .course-cta--cart:hover,
+  .page-online-course .course-enroll .course-cta--cart:focus-visible {
+    background: var(--sl-btn-gold);
+    border-color: var(--sl-btn-gold);
+    color: var(--sl-btn-wine);
+  }
+
+  /* Outline on burgundy enroll panel */
+  .page-online-course .course-enroll .button.outline:hover,
+  .page-online-course .course-enroll .button.outline:focus-visible {
+    background: var(--sl-btn-wine);
+    border-color: var(--sl-btn-cream);
+    color: var(--sl-btn-cream);
+  }
+
+  .page-online-course .sl-course-v2 .course-cta:hover,
+  .page-online-course .sl-course-v2 .course-cta--cart:hover,
+  .page-online-course .mobile-course-bar .btn:hover {
+    transform: translateY(-2px);
+  }
+
+  .page-online-course .sl-course-v2 .course-cta:active,
+  .page-online-course .sl-course-v2 .course-cta--cart:active,
+  .page-online-course .mobile-course-bar .btn:active {
+    transform: translateY(0);
+  }
+
+  /* ── Header / menu ── */
+  .head-cta:hover,
+  .head-cta:focus-visible,
+  .sl-menu__cta:hover,
+  .sl-menu__cta:focus-visible {
+    color: var(--sl-btn-cream);
+  }
+
+  .sip .cta:hover,
+  .sip .cta:focus-visible,
+  .slc-cta:hover,
+  .slc-cta:focus-visible,
+  .sg .sg-cta:hover,
+  .sg .sg-cta:focus-visible {
+    background: var(--sl-btn-wine-deep);
+    border-color: var(--sl-btn-wine-deep);
+    color: var(--sl-btn-cream);
+  }
+
+  .ho-primary:hover,
+  .ho-primary:focus-visible {
+    background: var(--sl-btn-wine-deep);
+    border-color: var(--sl-btn-wine-deep);
+    color: var(--sl-btn-cream);
+  }
+
+  .hero-actions .btn:hover,
+  .hero-actions .btn:focus-visible {
+    background: color-mix(in srgb, var(--hero-cta-bg, var(--sl-btn-gold)) 88%, #fff);
+    border-color: color-mix(in srgb, var(--hero-cta-bg, var(--sl-btn-gold)) 88%, #fff);
+    color: var(--hero-cta-text, var(--sl-btn-ink));
+  }
+
+  .sag-google:hover,
+  .sag-google:focus-visible {
+    background: #fffaf4;
+    border-color: color-mix(in srgb, var(--sl-btn-gold) 75%, transparent);
+    color: var(--sl-btn-wine);
+  }
+
+  .sl-cc__btn--accept:hover,
+  .sl-cc__btn--accept:focus-visible {
+    background: var(--sl-btn-wine-deep);
+    border-color: var(--sl-btn-wine-deep);
+    color: var(--sl-btn-cream);
+  }
+
+  .page-library .btn--library:hover,
+  .page-library .btn--library:focus-visible {
+    background: var(--sl-btn-wine-deep);
+    border-color: var(--sl-btn-wine-deep);
+    color: var(--sl-btn-cream);
+  }
+
+  .page-couples .couples-cta .btn.is-display:hover,
+  .page-couples .couples-cta .btn.is-display:focus-visible {
+    background: var(--sl-btn-wine-deep);
+    border-color: var(--sl-btn-wine-deep);
+    color: var(--sl-btn-cream);
+  }
+
+  .seham-inperson-modal .sipm-cta:hover,
+  .seham-inperson-modal .sipm-cta:focus-visible,
+  .seham-gift-modal .slg-next:not(:disabled):hover,
+  .seham-gift-modal .slg-next:not(:disabled):focus-visible {
+    background: var(--sl-btn-wine-deep);
+    border-color: var(--sl-btn-wine-deep);
+    color: var(--sl-btn-cream);
+  }
+
+  .about-portrait .ap-cta:hover,
+  .about-portrait .ap-cta:focus-visible {
+    background: var(--sl-btn-gold);
+    border-color: var(--sl-btn-gold);
+    color: var(--sl-btn-wine);
+  }
+}
+
+/* Disabled — readable, no hover tricks */
+.btn:disabled,
+.btn[aria-disabled="true"],
+.button:disabled,
+.course-cta[aria-disabled="true"],
+.sag-google[disabled],
+.sag-google.is-loading {
+  opacity: 0.55;
+  pointer-events: none;
+}

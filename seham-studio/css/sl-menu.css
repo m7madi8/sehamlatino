@@ -351,6 +351,11 @@ html[dir="ltr"] .sl-menu {
 .sl-menu__social a:nth-child(2) { --sl-item-delay: 660ms; }
 .sl-menu__social a:nth-child(n + 3) { --sl-item-delay: 695ms; }
 
+.sl-menu__wa svg {
+  fill: currentColor;
+  stroke: none;
+}
+
 .sl-menu__logo {
   --sl-item-delay: 140ms;
   --sl-item-dur: 380ms;

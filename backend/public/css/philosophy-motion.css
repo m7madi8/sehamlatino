@@ -1,0 +1,51 @@
+/* Philosophy / first-step — GSAP entrances only (layout unchanged at rest). */
+
+html.philosophy-motion-pending.js-motion .seham-first-step .motion-ready {
+  opacity: 1;
+  transform: none;
+  transition: none;
+}
+
+html.philosophy-motion-pending .seham-first-step .seham-first-step__edition,
+html.philosophy-motion-pending .seham-first-step .seham-first-step__title,
+html.philosophy-motion-pending .seham-first-step .seham-first-step__lede,
+html.philosophy-motion-pending .seham-first-step .seham-first-step__num,
+html.philosophy-motion-pending .seham-first-step .seham-first-step__step-title,
+html.philosophy-motion-pending .seham-first-step .seham-first-step__step-text,
+html.philosophy-motion-pending .seham-first-step .seham-first-step__caption {
+  opacity: 0;
+}
+
+html.philosophy-motion-settled .seham-first-step .seham-first-step__edition,
+html.philosophy-motion-settled .seham-first-step .seham-first-step__title,
+html.philosophy-motion-settled .seham-first-step .seham-first-step__lede,
+html.philosophy-motion-settled .seham-first-step .seham-first-step__num,
+html.philosophy-motion-settled .seham-first-step .seham-first-step__step-title,
+html.philosophy-motion-settled .seham-first-step .seham-first-step__step-text,
+html.philosophy-motion-settled .seham-first-step .seham-first-step__caption,
+html.philosophy-motion-fallback .seham-first-step .seham-first-step__edition,
+html.philosophy-motion-fallback .seham-first-step .seham-first-step__title,
+html.philosophy-motion-fallback .seham-first-step .seham-first-step__lede,
+html.philosophy-motion-fallback .seham-first-step .seham-first-step__num,
+html.philosophy-motion-fallback .seham-first-step .seham-first-step__step-title,
+html.philosophy-motion-fallback .seham-first-step .seham-first-step__step-text,
+html.philosophy-motion-fallback .seham-first-step .seham-first-step__caption {
+  opacity: 1;
+}
+
+html.philosophy-motion-active .home-motion .home-arrive:is(.seham-first-step__intro, .seham-first-step__step),
+html.philosophy-motion-pending .home-motion .home-arrive:is(.seham-first-step__intro, .seham-first-step__step) {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.philosophy-motion-pending .seham-first-step .seham-first-step__edition,
+  html.philosophy-motion-pending .seham-first-step .seham-first-step__title,
+  html.philosophy-motion-pending .seham-first-step .seham-first-step__lede,
+  html.philosophy-motion-pending .seham-first-step .seham-first-step__num,
+  html.philosophy-motion-pending .seham-first-step .seham-first-step__step-title,
+  html.philosophy-motion-pending .seham-first-step .seham-first-step__step-text,
+  html.philosophy-motion-pending .seham-first-step .seham-first-step__caption {
+    opacity: 1;
+  }
+}

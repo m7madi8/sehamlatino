@@ -49,11 +49,11 @@ body {
   /* ——— Freedom / testimonials ——— */
   .editorial-story .freedom[data-freedom-portrait] {
     /* Soft continuity only — keep clear air under Academy cards */
-    --freedom-rise: clamp(28px, 2.5vw, 48px);
+    --freedom-rise: clamp(18px, 1.8vw, 32px);
     min-height: clamp(570px, 40vw, 800px);
     align-items: center;
-    margin-top: calc(var(--freedom-rise) * -1);
-    padding-block: calc(clamp(88px, 7.5vw, 128px) + var(--freedom-rise))
+    margin-top: calc(var(--freedom-rise) * -0.35);
+    padding-block: calc(clamp(96px, 7.8vw, 136px) + var(--freedom-rise))
       clamp(78px, 6vw, 120px);
     overflow: visible;
     contain: none;
@@ -68,11 +68,11 @@ body {
   }
 
   .editorial-story .freedom[data-freedom-portrait] .freedom-portrait {
-    width: 46%;
+    width: 40%;
     left: 0;
-    top: 0;
+    top: auto;
     bottom: 0;
-    height: 100%;
+    height: 88%;
     z-index: 2;
     overflow: hidden;
   }
@@ -379,9 +379,9 @@ body {
   /* ——— Freedom / testimonials ——— */
   .editorial-story .freedom[data-freedom-portrait] {
     /* Soft join into Academy — one surface, no floating crown gap */
-    --freedom-rise: clamp(12px, 3vw, 28px);
-    margin-top: calc(var(--freedom-rise) * -1);
-    padding-block: clamp(28px, 5vw, 48px) clamp(34px, 6vw, 64px);
+    --freedom-rise: clamp(6px, 1.5vw, 14px);
+    margin-top: 0;
+    padding-block: clamp(42px, 6.5vw, 62px) clamp(34px, 6vw, 64px);
   }
 
   .editorial-story .freedom[data-freedom-portrait]::before {
@@ -661,12 +661,12 @@ body {
 /* Portrait tablets — balanced intermediate composition */
 @media (min-width: 768px) and (max-width: 1023px) {
   .editorial-story .freedom[data-freedom-portrait] {
-    padding-block: clamp(56px, 6vw, 84px) clamp(40px, 5vw, 68px);
+    padding-block: clamp(68px, 7vw, 96px) clamp(40px, 5vw, 68px);
   }
 
   .editorial-story .freedom[data-freedom-portrait] .freedom-portrait {
-    width: min(48%, 420px);
-    height: clamp(240px, 34vw, 320px);
+    width: min(45%, 400px);
+    height: clamp(230px, 32vw, 305px);
   }
 
   .editorial-story .freedom-inner {
@@ -699,8 +699,8 @@ body {
 /* Compact landscape tablets — approach desktop without crossing 1200 */
 @media (min-width: 1024px) and (max-width: 1199px) {
   .editorial-story .freedom[data-freedom-portrait] .freedom-portrait {
-    width: min(42%, 440px);
-    height: clamp(260px, 30vw, 340px);
+    width: min(38%, 400px);
+    height: clamp(240px, 28vw, 310px);
   }
 
   .editorial-story .freedom-inner {

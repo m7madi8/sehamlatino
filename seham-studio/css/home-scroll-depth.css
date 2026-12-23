@@ -1,0 +1,13 @@
+/* Homepage scroll depth — compositor hints only while scrolling. */
+
+html.home-scroll-depth-active .freedom-portrait-img,
+html.home-scroll-depth-active .slc-portrait.is-cutout img {
+  backface-visibility: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.home-scroll-depth-active .freedom-portrait-img,
+  html.home-scroll-depth-active .slc-portrait.is-cutout img {
+    transform: none !important;
+  }
+}

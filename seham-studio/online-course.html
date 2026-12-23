@@ -117,20 +117,20 @@
 <link href="img/brand/favicon.png" rel="icon"/>
 <link href="css/studio.css?v=en-upright-1" rel="stylesheet"/>
 <link href="css/sl-menu.css?v=sl-menu-wa-1" rel="stylesheet"/>
-<link href="css/course-v2.css?v=audience-pad-2" rel="stylesheet"/>
-<link href="css/course-motion.css?v=course-motion-1" rel="stylesheet"/>
+<link href="css/course-v2.css?v=course-rhythm-1" rel="stylesheet"/>
+<link href="css/course-motion.css?v=course-motion-2" rel="stylesheet"/>
 <script>
-  document.documentElement.classList.add("js-course-motion");
+  document.documentElement.classList.add("js-course-motion-pending");
 </script>
-<script defer src="js/studio.js?v=consent-1"></script>
+<script defer src="js/studio.js?v=video-sound-1"></script>
 <script defer src="js/course-stages.js?v=stages-motion-1"></script>
-<script defer src="js/course-motion.js?v=course-motion-1"></script>
+<script defer src="js/course-motion.js?v=course-motion-2"></script>
 <meta name="seham-api-base" content="/api/academy/v1"/>
 <link href="css/academy-integration.css?v=08a1" rel="stylesheet"/>
-<link href="/css/auth-gate.css?v=auth-gate-13" rel="stylesheet"/>
+<link href="/css/auth-gate.css?v=auth-gate-14" rel="stylesheet"/>
 <script defer src="js/academy-api.js?v=auth-gate-6"></script>
 <script defer src="js/academy-messages.js?v=auth-gate-6"></script>
-<script defer src="js/academy-integration.js?v=auth-gate-13"></script>
+<script defer src="js/academy-integration.js?v=auth-gate-14"></script>
 </head>
 <body class="page-online-course" data-seham-course-slug="bachata-lady-style">
 <a class="skip" href="#main-content">إلى المحتوى</a>
@@ -175,8 +175,12 @@
 
 <main id="main-content" class="course-page sl-course-v2">
   <section class="course-hero" aria-labelledby="course-hero-title">
-    <div class="course-hero__media" data-living-photo data-living-eager data-living-always>
+    <div class="course-hero__media" data-living-photo data-living-eager data-living-always data-living-sound>
       <video class="academy-flagship-video" muted loop playsinline autoplay preload="auto" aria-hidden="true" tabindex="-1" disablepictureinpicture disableremoteplayback controlslist="nodownload nofullscreen noremoteplayback" data-src="assets/video/Mixxxx.mp4"></video>
+      <button type="button" class="course-hero__sound" data-course-video-sound aria-pressed="false" aria-label="تشغيل صوت الفيديو">
+        <svg class="course-hero__sound-icon course-hero__sound-icon--off" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="m16 9 5 5"/><path d="m21 9 5 5"/></svg>
+        <svg class="course-hero__sound-icon course-hero__sound-icon--on" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5Z"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a9 9 0 0 1 0 12.73"/></svg>
+      </button>
       <span class="course-hero__badge">THE ONLINE ACADEMY / 01</span>
     </div>
     <div class="course-hero__copy">
@@ -205,6 +209,8 @@
     <a href="#includes">ماذا تشمل</a>
   </nav>
 
+  <div class="sl-course-rail">
+
   <div class="sl-chapter sl-chapter--experience">
     <div class="sl-section-index" dir="ltr">01 &nbsp; / &nbsp; THE EXPERIENCE</div>
     <section class="course-band course-about" id="about" aria-labelledby="about-title">
@@ -224,16 +230,14 @@
         </div>
       </div>
     </section>
-  </div>
 
-  <div class="sl-chapter sl-chapter--audience">
     <section class="course-band course-audience" id="audience" aria-labelledby="audience-title">
-      <div class="course-shell course-audience__layout">
-        <div class="course-audience__mast">
+      <div class="course-shell course-about__layout">
+        <div class="course-about__mast">
           <h2 id="audience-title">لمن هذه الدورة</h2>
           <p class="course-eyebrow">باتشاتا ليدي ستايل للمبتدئات — كورس أونلاين</p>
         </div>
-        <div class="course-audience__body">
+        <div class="course-about__body">
           <div class="course-prose course-prose--audience">
             <p>صممت هذا الكورس للمرأة اللي بدها تتعلم الباتشاتا، لكن ما بدها يكون هدفها فقط إنها تحفظ خطوات أكثر</p>
             <p>بدها تشعر بجسمها أكثر. تتحرك بثقة أكبر. تكتشف أنوثتها بطريقتها. وتلاقي أسلوب يشبهها هي، مش نسخة عن حدا ثاني</p>
@@ -289,28 +293,6 @@
         </header>
 
         <div class="course-journey">
-          <div class="course-outcomes" id="outcomes">
-            <h3>ستخوضين خلال الكورس</h3>
-            <ol class="course-outcome-list">
-          <li>
-            <span class="course-outcome-list__num" aria-hidden="true">01</span>
-            <p><strong>بناء أساس قوي في الباتشاتا ليدي ستايل</strong> — من الخطوات الأساسية والإيقاع إلى الوقفة، الحضور والشعور بالراحة داخل جسدك</p>
-          </li>
-          <li>
-            <span class="course-outcome-list__num" aria-hidden="true">02</span>
-            <p><strong>التعرّف على لغة جسدك</strong> — رح نتعلم تقنيات حركة اليدين، الخصر، القدمين، الأكتاف والجسم، ونكتشف كيف تخلي الحركة طبيعية ومتّصلة</p>
-          </li>
-          <li>
-            <span class="course-outcome-list__num" aria-hidden="true">03</span>
-            <p><strong>الربط بين الحركة والتعبير</strong> — رح نشتغل على الموجات (waves)، العزل، وتنسيق الجزء العلوي والسفلي من الجسم (connect and disconnect)</p>
-          </li>
-          <li>
-            <span class="course-outcome-list__num" aria-hidden="true">04</span>
-            <p><strong>رقصة تجمع كل شيء + جلسة تمكين خاصة</strong> — رح نجمع كل اللي تعلمناه معًا في رقصة، ونختم بتجربة تتجاوز الرقص لتفتح مساحة للوعي، الثقة، والتعبير عن نفسك</p>
-          </li>
-            </ol>
-          </div>
-
           <div class="course-syllabus-block" id="lessons">
         <div class="sl-section-index" dir="ltr">03 &nbsp; / &nbsp; THE LESSONS</div>
         <h3>مواضيع الكورس</h3>
@@ -378,39 +360,44 @@
   </div>
 
   <div class="sl-chapter sl-chapter--close">
-  <section class="course-band course-includes-band" id="includes" aria-labelledby="includes-title">
-    <div class="course-shell">
-      <h2 id="includes-title">ماذا تشمل</h2>
-      <ul class="course-includes">
-        <li>12 شهر من تاريخ التسجيل</li>
-        <li>مشاهدة أونلاين — الدروس غير قابلة للتحميل</li>
-        <li>ارجعي لأي درس وأعيديه قد ما بدك</li>
-        <li>تعلّمي بالسرعة اللي بتناسبك</li>
-        <li>بدون شريك</li>
-        <li>المشاهدة على أي جهاز</li>
-      </ul>
-    </div>
-  </section>
-
-  <section class="course-band course-enroll" id="checkout" aria-labelledby="enroll-title" data-course-enroll>
-    <div class="course-shell course-enroll__panel">
-      <div class="course-enroll__primary">
-        <h2 id="enroll-title">التسجيل</h2>
-        <p class="course-product-price" dir="ltr">₪335</p>
-        <div class="course-product-actions">
-          <a class="button course-cta course-cta--cart" href="checkout.html">أضيفي إلى السلة <svg class="cta-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g class="cta-arrow__ltr"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></g><g class="cta-arrow__rtl"><path d="M17 7H7v10"/><path d="m17 17-10-10"/></g></svg></a>
+    <section class="course-band course-enroll course-enroll--offer" id="includes" aria-labelledby="includes-title" data-course-enroll>
+      <div class="course-shell course-enroll__panel">
+        <header class="course-enroll__mast">
+          <h2 id="includes-title">ماذا تشمل</h2>
+        </header>
+        <ul class="course-includes course-includes--offer">
+          <li>
+            <span class="course-includes__check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+            <span>12 شهر وصول عبر حسابك من تاريخ التسجيل</span>
+          </li>
+          <li>
+            <span class="course-includes__check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+            <span>مشاهدة أونلاين، والدروس غير قابلة للتحميل</span>
+          </li>
+          <li>
+            <span class="course-includes__check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+            <span>على الهاتف والجهاز اللوحي والكمبيوتر</span>
+          </li>
+          <li>
+            <span class="course-includes__check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+            <span>بدون شريك، وبالسرعة اللي بتناسبك</span>
+          </li>
+          <li>
+            <span class="course-includes__check" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+            <span>ارجعي لأي درس وأعيديه قد ما بدك</span>
+          </li>
+        </ul>
+        <div class="course-enroll__buy">
+          <p class="course-product-price" dir="ltr" data-academy-price data-academy-currency="ILS">₪335</p>
+          <div class="course-product-actions">
+            <a class="button course-cta course-cta--cart" href="checkout.html">أضيفي إلى السلة <svg class="cta-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g class="cta-arrow__ltr"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></g><g class="cta-arrow__rtl"><path d="M17 7H7v10"/><path d="m17 17-10-10"/></g></svg></a>
+          </div>
+          <p class="course-checkout-note course-checkout-note--last">بعد الشراء، تابعي من <a href="library.html">مكتبتي</a> أو من حسابك</p>
         </div>
       </div>
-      <div class="course-enroll__aside">
-        <ul class="course-checkout-trust">
-          <li>12 شهر من الوصول عبر حسابك</li>
-          <li>مشاهدة أونلاين — بدون تحميل</li>
-          <li>يعمل على الهاتف والجهاز اللوحي والكمبيوتر</li>
-        </ul>
-        <p class="course-checkout-note course-checkout-note--last">بعد الشراء، تابعي من <a href="library.html">مكتبتي</a> أو من حسابك</p>
-      </div>
-    </div>
-  </section>
+    </section>
+  </div>
+
   </div>
 </main>
 

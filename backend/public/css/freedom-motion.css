@@ -1,0 +1,111 @@
+/* Testimonials / Freedom — motion shell only (resting design unchanged). */
+
+html.freedom-motion-pending.js-motion .freedom[data-freedom-portrait] .freedom-portrait-img {
+  opacity: 0 !important;
+  transform: none !important;
+  transition: none !important;
+}
+
+html.freedom-motion-pending .freedom[data-freedom-portrait] .freedom-title-quiet--solo,
+html.freedom-motion-pending .freedom-voices .freedom-nav,
+html.freedom-motion-pending .freedom-voices .freedom-quote.is-active,
+html.freedom-motion-pending .freedom-voices .freedom-meter {
+  opacity: 0;
+  transition: none;
+}
+
+html.freedom-motion-pending .home-motion .home-arrive:is(.freedom-manifesto, .freedom-voices) {
+  animation: none !important;
+}
+
+html.freedom-motion-pending .freedom-inner.reveal-line:not(.is-visible) {
+  opacity: 1;
+}
+
+html.freedom-motion-fallback .freedom[data-freedom-portrait] .freedom-portrait-img,
+html.freedom-motion-settled .freedom[data-freedom-portrait] .freedom-portrait-img {
+  transition: none;
+}
+
+html.freedom-motion-active .freedom-quote.is-leaving,
+html.freedom-motion-active .freedom-quote.is-entering {
+  transition: none !important;
+}
+
+/* Carousel micro-feedback (resting sizes/colors unchanged) */
+html.freedom-motion-settled .freedom-nav {
+  transition:
+    background-color 260ms var(--ease-soft),
+    color 260ms var(--ease-soft),
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 260ms var(--ease-soft),
+    opacity 220ms var(--ease-soft);
+}
+
+html.freedom-motion-settled .freedom-nav:active:not(:disabled) {
+  transform: scale(0.97);
+  opacity: 0.94;
+}
+
+html.freedom-motion-settled .freedom-dot {
+  transition:
+    background-color 280ms var(--ease-soft),
+    transform 380ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 240ms var(--ease-soft);
+}
+
+html.freedom-motion-settled .freedom-dot.is-active {
+  transform: scale(1.18);
+}
+
+/* Decorative silk — almost imperceptible drift (desktop editorial layout only) */
+@media (min-width: 1200px) {
+  html.freedom-motion-settled:not(.freedom-motion-fallback) .editorial-story .editorial-silk--bridge::before {
+    animation: freedom-silk-drift 34s ease-in-out infinite alternate;
+  }
+
+  html[dir="ltr"].freedom-motion-settled:not(.freedom-motion-fallback)
+    .editorial-story
+    .editorial-silk--bridge::before {
+    animation-name: freedom-silk-drift-ltr;
+  }
+}
+
+@keyframes freedom-silk-drift {
+  from {
+    transform: translateY(-50%) translateX(0);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(-50%) translateX(7px);
+    opacity: 0.98;
+  }
+}
+
+@keyframes freedom-silk-drift-ltr {
+  from {
+    transform: translateY(-50%) scaleX(-1) translateX(0);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(-50%) scaleX(-1) translateX(-7px);
+    opacity: 0.98;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html.freedom-motion-pending .freedom[data-freedom-portrait] .freedom-portrait-img {
+    opacity: var(--freedom-portrait-opacity, 0.82) !important;
+  }
+
+  html.freedom-motion-pending .freedom-title-quiet--solo,
+  html.freedom-motion-pending .freedom-voices .freedom-nav,
+  html.freedom-motion-pending .freedom-voices .freedom-quote.is-active,
+  html.freedom-motion-pending .freedom-voices .freedom-meter {
+    opacity: 1;
+  }
+
+  html.freedom-motion-settled .editorial-story .editorial-silk--bridge::before {
+    animation: none !important;
+  }
+}

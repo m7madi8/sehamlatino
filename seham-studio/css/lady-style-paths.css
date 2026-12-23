@@ -37,6 +37,7 @@
   font: 11px/1.5 var(--english-display, Jost, sans-serif);
   letter-spacing: 0.19em;
   color: #e6d3a6;
+  text-align: end;
 }
 
 .page-classes .lsp-hero h1,
@@ -93,10 +94,14 @@ html[lang="en"] .page-classes .lsp-offer h3 {
 }
 
 .page-classes .lsp:has(> #paths.lsp-paths) .lsp-hero__lede {
-  margin-top: 10px;
-  font-size: clamp(14.5px, 1.5vw, 16px);
-  line-height: 1.7;
-  max-width: 36ch;
+  margin-top: clamp(16px, 2.2vw, 22px);
+  font-size: clamp(15px, 1.55vw, 17px);
+  line-height: 2;
+  max-width: 40ch;
+}
+
+.page-classes .lsp:has(> #paths.lsp-paths) .lsp-hero__lede + .lsp-hero__lede {
+  margin-top: 0.85em;
 }
 
 .page-classes .lsp:has(> #paths.lsp-paths) .lsp-paths {
@@ -473,42 +478,90 @@ html[lang="en"] .page-classes .lsp-offer h3 {
 
 .page-classes .lsp-prices {
   display: grid;
-  gap: 10px;
-  margin: 8px 0 22px;
+  gap: clamp(12px, 2vw, 16px);
+  margin: 22px 0 26px;
+}
+
+@media (min-width: 640px) {
+  .page-classes .lsp-prices:has(> .lsp-price:nth-child(2):last-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .page-classes .lsp-prices:has(> .lsp-price:nth-child(3)) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+.page-classes .lsp-prices--solo {
+  max-width: 22.5rem;
 }
 
 .page-classes .lsp-price {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) max-content;
-  gap: 12px;
-  align-items: baseline;
-  padding: 16px 0;
-  border-bottom: 1px solid color-mix(in srgb, var(--lsp-wine) 12%, transparent);
+  --lsp-price-bg: linear-gradient(165deg, #fffdfb 0%, #f7efe6 100%);
+  --lsp-price-border: color-mix(in srgb, var(--lsp-gold) 32%, var(--lsp-line));
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 100%;
+  padding: 20px 18px 18px;
+  border: 1px solid var(--lsp-price-border);
+  border-radius: 24px;
+  background:
+    radial-gradient(120% 85% at 100% 0%, color-mix(in srgb, var(--lsp-gold) 16%, transparent), transparent 52%),
+    var(--lsp-price-bg);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #fff 75%, transparent),
+    0 14px 34px color-mix(in srgb, var(--lsp-wine) 8%, transparent);
+}
+
+@media (min-width: 640px) {
+  .page-classes .lsp-prices:has(> .lsp-price:nth-child(3)) > .lsp-price:nth-child(2) {
+    --lsp-price-border: var(--lsp-gold);
+    --lsp-price-bg: linear-gradient(165deg, #fff 0%, #f9f0e4 100%);
+    box-shadow:
+      inset 0 1px 0 color-mix(in srgb, #fff 90%, transparent),
+      0 18px 42px color-mix(in srgb, var(--lsp-wine) 11%, transparent);
+  }
+
+  .page-classes .lsp-prices:has(> .lsp-price:nth-child(2):last-child) > .lsp-price:nth-child(2) {
+    --lsp-price-border: var(--lsp-gold);
+    --lsp-price-bg: linear-gradient(165deg, #fff 0%, #f9f0e4 100%);
+  }
 }
 
 .page-classes .lsp-price strong {
   display: block;
-  font-size: 17px;
+  font-size: 1.05rem;
+  line-height: 1.35;
   color: var(--lsp-wine);
 }
 
 .page-classes .lsp-price span:not(.sl-num) {
   display: block;
-  margin-top: 4px;
-  font-size: 14px;
+  margin-top: 6px;
+  font-size: 0.9rem;
+  line-height: 1.65;
   color: #654d50;
 }
 
 .page-classes .lsp-price b {
+  display: inline-flex;
+  align-items: baseline;
+  align-self: flex-start;
+  margin-top: auto;
+  padding: 10px 16px;
+  border-radius: 14px;
   font-family: var(--sl-numeral-font, "Autour One", "Jost", sans-serif);
   font-weight: 400;
-  font-size: 28px;
+  font-size: clamp(1.35rem, 2.2vw, 1.65rem);
   line-height: 1.1;
-  color: var(--lsp-wine);
+  color: #fbf6f0;
+  background: linear-gradient(135deg, var(--lsp-wine) 0%, var(--lsp-deep) 100%);
+  box-shadow: 0 8px 18px color-mix(in srgb, var(--lsp-wine) 28%, transparent);
   direction: ltr;
   unicode-bidi: isolate;
   white-space: nowrap;
-  min-width: max-content;
 }
 
 .page-classes .lsp-price .sl-num {
@@ -520,25 +573,42 @@ html[lang="en"] .page-classes .lsp-offer h3 {
 
 .page-classes .lsp-pack-price {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 8px 14px;
-  margin: 18px 0 0;
-  padding-top: 14px;
-  border-top: 1px solid color-mix(in srgb, var(--lsp-wine) 12%, transparent);
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 20px 0 0;
+  padding: 20px 18px 18px;
+  max-width: 22.5rem;
+  border: 1px solid color-mix(in srgb, var(--lsp-gold) 32%, var(--lsp-line));
+  border-radius: 24px;
+  background:
+    radial-gradient(120% 85% at 100% 0%, color-mix(in srgb, var(--lsp-gold) 16%, transparent), transparent 52%),
+    linear-gradient(165deg, #fffdfb 0%, #f7efe6 100%);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, #fff 75%, transparent),
+    0 14px 34px color-mix(in srgb, var(--lsp-wine) 8%, transparent);
 }
 
 .page-classes .lsp-pack-price span:not(.sl-num) {
-  font-size: 14px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   color: var(--lsp-gold-text);
 }
 
 .page-classes .lsp-pack-price b {
+  display: inline-flex;
+  align-items: baseline;
+  padding: 10px 16px;
+  border-radius: 14px;
   font-family: var(--sl-numeral-font, "Autour One", "Jost", sans-serif);
   font-weight: 400;
-  font-size: 28px;
+  font-size: clamp(1.35rem, 2.2vw, 1.65rem);
   line-height: 1.1;
-  color: var(--lsp-wine);
+  color: #fbf6f0;
+  background: linear-gradient(135deg, var(--lsp-wine) 0%, var(--lsp-deep) 100%);
+  box-shadow: 0 8px 18px color-mix(in srgb, var(--lsp-wine) 28%, transparent);
   direction: ltr;
   unicode-bidi: isolate;
   white-space: nowrap;
@@ -552,7 +622,8 @@ html[lang="en"] .page-classes .lsp-offer h3 {
 }
 
 .page-classes .lsp-pack-price small {
-  font-size: 14px;
+  font-size: 0.9rem;
+  line-height: 1.6;
   color: #654d50;
 }
 
@@ -572,22 +643,22 @@ html[lang="en"] .page-classes .lsp-offer h3 {
 }
 
 .page-classes .lsp-fit li {
-  position: relative;
-  padding: 8px 0 8px 0;
-  padding-inline-start: 18px;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.7rem;
+  padding: 10px 0;
   color: #654d50;
   line-height: 1.8;
 }
 
 .page-classes .lsp-fit li::before {
   content: "";
-  position: absolute;
-  inset-inline-start: 0;
-  top: 1.05em;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--lsp-gold);
+  flex-shrink: 0;
+  width: 1.28rem;
+  height: 1.28rem;
+  margin-top: 0.12em;
+  background: center / contain no-repeat
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none'%3E%3Ccircle cx='10' cy='10' r='8.25' stroke='%23c9a46c' stroke-width='1.35' fill='%23fbf6f0'/%3E%3Cpath d='M6.35 10.15 8.55 12.35 13.65 7.65' stroke='%235a1428' stroke-width='1.65' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
 }
 
 .page-classes .lsp-policy {
@@ -652,8 +723,12 @@ html[lang="en"] .page-classes .lsp-offer h3 {
     grid-template-columns: 1fr;
   }
 
-  .page-classes .lsp-price {
+  .page-classes .lsp-prices:not(.lsp-prices--solo) {
     grid-template-columns: 1fr;
+  }
+
+  .page-classes .lsp-prices--solo {
+    max-width: none;
   }
 
   .page-classes .lsp:has(> #paths.lsp-paths) {
