@@ -127,10 +127,9 @@ html[lang="en"] .sip .studio h2 {
   transform: translateY(-2px);
 }
 
-.sip .cta span {
+.sip .cta .cta-arrow {
   color: var(--sip-gold);
-  font-size: 21px;
-  line-height: 1;
+  font-size: 1.25em;
 }
 
 .sip .studio-art {

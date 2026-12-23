@@ -495,8 +495,8 @@ html[dir="rtl"] .read-progress {
 
 /* ---------- Direction-aware CTA arrow (Lucide ArrowUpLeft / ArrowUpRight) ---------- */
 .cta-arrow {
-  width: 15px;
-  height: 15px;
+  width: 1em;
+  height: 1em;
   display: block;
   flex: 0 0 auto;
   flex-shrink: 0;
@@ -523,26 +523,44 @@ html[dir="rtl"] .cta-arrow__rtl {
 .btn .cta-arrow,
 .button .cta-arrow,
 .course-cta .cta-arrow,
-.book-ig .cta-arrow {
-  width: 15px;
-  height: 15px;
+.book-ig .cta-arrow,
+.slc-cta .cta-arrow,
+.sg .sg-cta .cta-arrow,
+.sip .cta .cta-arrow,
+.slg-next .cta-arrow,
+.ho-primary__arrow .cta-arrow {
+  width: 1em;
+  height: 1em;
 }
 
 .text-link .cta-arrow {
-  width: 13px;
-  height: 13px;
+  width: 0.92em;
+  height: 0.92em;
 }
 
 .head-cta .cta-arrow {
-  width: 14px;
-  height: 14px;
+  width: 0.95em;
+  height: 0.95em;
+}
+
+.slc-cta .cta-arrow {
+  color: #e4cfa6;
+}
+
+.sip .cta .cta-arrow {
+  color: var(--sip-gold);
+  font-size: 1.25em;
 }
 
 .btn:hover .cta-arrow,
 .button:hover .cta-arrow,
 .course-cta:hover .cta-arrow,
 .text-link:hover .cta-arrow,
-.book-ig:hover .cta-arrow {
+.book-ig:hover .cta-arrow,
+.slc-cta:hover .cta-arrow,
+.sg .sg-cta:hover .cta-arrow,
+.sip .cta:hover .cta-arrow,
+.slg-next:hover:not(:disabled) .cta-arrow {
   transform: translateX(-2px);
 }
 
@@ -550,7 +568,11 @@ html[dir="ltr"] .btn:hover .cta-arrow,
 html[dir="ltr"] .button:hover .cta-arrow,
 html[dir="ltr"] .course-cta:hover .cta-arrow,
 html[dir="ltr"] .text-link:hover .cta-arrow,
-html[dir="ltr"] .book-ig:hover .cta-arrow {
+html[dir="ltr"] .book-ig:hover .cta-arrow,
+html[dir="ltr"] .slc-cta:hover .cta-arrow,
+html[dir="ltr"] .sg .sg-cta:hover .cta-arrow,
+html[dir="ltr"] .sip .cta:hover .cta-arrow,
+html[dir="ltr"] .slg-next:hover:not(:disabled) .cta-arrow {
   transform: translateX(2px);
 }
 
@@ -560,11 +582,19 @@ html[dir="ltr"] .book-ig:hover .cta-arrow {
   .course-cta:hover .cta-arrow,
   .text-link:hover .cta-arrow,
   .book-ig:hover .cta-arrow,
+  .slc-cta:hover .cta-arrow,
+  .sg .sg-cta:hover .cta-arrow,
+  .sip .cta:hover .cta-arrow,
+  .slg-next:hover:not(:disabled) .cta-arrow,
   html[dir="ltr"] .btn:hover .cta-arrow,
   html[dir="ltr"] .button:hover .cta-arrow,
   html[dir="ltr"] .course-cta:hover .cta-arrow,
   html[dir="ltr"] .text-link:hover .cta-arrow,
-  html[dir="ltr"] .book-ig:hover .cta-arrow {
+  html[dir="ltr"] .book-ig:hover .cta-arrow,
+  html[dir="ltr"] .slc-cta:hover .cta-arrow,
+  html[dir="ltr"] .sg .sg-cta:hover .cta-arrow,
+  html[dir="ltr"] .sip .cta:hover .cta-arrow,
+  html[dir="ltr"] .slg-next:hover:not(:disabled) .cta-arrow {
     transform: none;
   }
 }

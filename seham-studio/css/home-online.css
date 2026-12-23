@@ -174,16 +174,21 @@
 }
 
 .ho-primary__arrow {
+  display: inline-flex;
+  align-items: center;
   font-size: 1.15em;
   line-height: 1;
+}
+
+.ho-primary__arrow .cta-arrow {
   transition: transform 0.3s var(--ease-out, ease);
 }
 
-.ho[dir="rtl"] .ho-primary:hover .ho-primary__arrow {
+.ho[dir="rtl"] .ho-primary:hover .ho-primary__arrow .cta-arrow {
   transform: translateX(-3px);
 }
 
-.ho[dir="ltr"] .ho-primary:hover .ho-primary__arrow {
+.ho[dir="ltr"] .ho-primary:hover .ho-primary__arrow .cta-arrow {
   transform: translateX(3px);
 }
 

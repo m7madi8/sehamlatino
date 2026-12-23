@@ -18,6 +18,7 @@
 
   let played = false;
   let aborted = false;
+  let sequenceStarted = false;
 
   function failOpen() {
     if (aborted) return;
@@ -70,6 +71,7 @@
 
   function targets() {
     return {
+      intro: section.querySelector(".seham-first-step__intro"),
       edition: section.querySelector(".seham-first-step__edition"),
       title: section.querySelector(".seham-first-step__title"),
       lede: section.querySelector(".seham-first-step__lede"),
@@ -91,28 +93,8 @@
     });
   }
 
-  function runSequence(gsap, ScrollTrigger) {
-    if (played || aborted) return;
-    played = true;
-    window.__sehamPhilosophyMotion = true;
-    html.classList.add("philosophy-motion-active");
-
-    const t = targets();
-    const lift = mobileMq.matches ? 8 : tabletMq.matches ? 11 : 14;
-    const clipAxis = html.getAttribute("dir") === "rtl" ? "right" : "left";
-
-    const titleClipFrom =
-      clipAxis === "right"
-        ? "inset(0 100% 0 0)"
-        : "inset(0 0 0 100%)";
-    const titleClipMid = "inset(0 0 0 0)";
-
-    const allAnimated = [
-      t.edition,
-      t.title,
-      t.lede,
-      t.caption,
-    ].concat(
+  function allAnimatedNodes(t) {
+    return [t.edition, t.title, t.lede, t.caption].concat(
       t.steps.reduce(function (acc, step) {
         return acc.concat([
           step.querySelector(".seham-first-step__num"),
@@ -121,105 +103,159 @@
         ]);
       }, [])
     );
+  }
 
-    const tl = gsap.timeline({
-      defaults: { ease: "power3.out" },
-      onComplete: function () {
-        if (aborted) return;
-        aborted = true;
-        html.classList.remove("philosophy-motion-pending");
-        html.classList.add("philosophy-motion-settled");
-        stripInline(allAnimated);
-        t.steps.forEach(function (step) {
-          step.classList.add("is-visible");
-        });
-        section.querySelector(".seham-first-step__intro")?.classList.add("is-visible");
-      },
+  function motionParams() {
+    const lift = mobileMq.matches ? 8 : tabletMq.matches ? 11 : 14;
+    const clipAxis = html.getAttribute("dir") === "rtl" ? "right" : "left";
+    const titleClipFrom =
+      clipAxis === "right" ? "inset(0 100% 0 0)" : "inset(0 0 0 100%)";
+    const numDur = mobileMq.matches ? 0.42 : 0.52;
+    const titleDur = mobileMq.matches ? 0.48 : 0.58;
+    const textDur = mobileMq.matches ? 0.4 : 0.48;
+    const stepGap = mobileMq.matches ? 0.22 : tabletMq.matches ? 0.28 : 0.34;
+    const stepsStart = mobileMq.matches ? 0.42 : 0.48;
+    return {
+      lift,
+      titleClipFrom,
+      titleClipMid: "inset(0 0 0 0)",
+      numDur,
+      titleDur,
+      textDur,
+      stepGap,
+      stepsStart,
+    };
+  }
+
+  function markSequenceStarted() {
+    if (sequenceStarted || aborted) return;
+    sequenceStarted = true;
+    played = true;
+    window.__sehamPhilosophyMotion = true;
+    html.classList.add("philosophy-motion-active");
+    window.clearTimeout(failSafe);
+  }
+
+  function settleSection(gsap, t) {
+    if (aborted) return;
+    aborted = true;
+    html.classList.remove("philosophy-motion-pending");
+    html.classList.add("philosophy-motion-settled");
+    stripInline(allAnimatedNodes(t));
+    t.steps.forEach(function (step) {
+      step.classList.add("is-visible");
     });
+    t.intro?.classList.add("is-visible");
+  }
 
+  function appendIntroTimeline(tl, t, p, at) {
     if (t.edition) {
       tl.fromTo(
         t.edition,
-        { autoAlpha: 0, y: lift * 0.35 },
-        { autoAlpha: 0.65, y: 0, duration: mobileMq.matches ? 0.42 : 0.55 },
-        0
+        { autoAlpha: 0, y: p.lift * 0.35 },
+        {
+          autoAlpha: 0.65,
+          y: 0,
+          duration: mobileMq.matches ? 0.42 : 0.55,
+        },
+        at
       );
     }
-
     if (t.title) {
       tl.fromTo(
         t.title,
         {
           autoAlpha: 0,
-          y: lift,
-          clipPath: titleClipFrom,
+          y: p.lift,
+          clipPath: p.titleClipFrom,
         },
         {
           autoAlpha: 1,
           y: 0,
-          clipPath: titleClipMid,
+          clipPath: p.titleClipMid,
           duration: mobileMq.matches ? 0.72 : 0.95,
           ease: "power4.out",
         },
-        0.08
+        at + 0.08
       );
     }
-
     if (t.lede) {
+      const ledeAt =
+        at === 0
+          ? mobileMq.matches
+            ? "-=0.38"
+            : "-=0.52"
+          : mobileMq.matches
+            ? at + 0.34
+            : at + 0.43;
       tl.fromTo(
         t.lede,
-        { autoAlpha: 0, y: lift * 0.7 },
+        { autoAlpha: 0, y: p.lift * 0.7 },
         { autoAlpha: 1, y: 0, duration: mobileMq.matches ? 0.5 : 0.68 },
-        mobileMq.matches ? "-=0.38" : "-=0.52"
+        ledeAt
       );
     }
+  }
 
-    const stepGap = mobileMq.matches ? 0.22 : tabletMq.matches ? 0.28 : 0.34;
-    const numDur = mobileMq.matches ? 0.42 : 0.52;
-    const titleDur = mobileMq.matches ? 0.48 : 0.58;
-    const textDur = mobileMq.matches ? 0.4 : 0.48;
-    const stepsStart = mobileMq.matches ? 0.42 : 0.48;
+  function appendStepTimeline(tl, step, p, at) {
+    const num = step.querySelector(".seham-first-step__num");
+    const title = step.querySelector(".seham-first-step__step-title");
+    const text = step.querySelector(".seham-first-step__step-text");
+
+    if (num) {
+      tl.fromTo(
+        num,
+        { autoAlpha: 0, scale: 0.9, transformOrigin: "50% 100%" },
+        { autoAlpha: 1, scale: 1, duration: p.numDur, ease: "power2.out" },
+        at
+      );
+    }
+    if (title) {
+      tl.fromTo(
+        title,
+        {
+          autoAlpha: 0,
+          y: p.lift * 0.55,
+          clipPath: "inset(100% 0 0 0)",
+        },
+        {
+          autoAlpha: 1,
+          y: 0,
+          clipPath: "inset(0% 0 0 0)",
+          duration: p.titleDur,
+          ease: "power3.out",
+        },
+        at + 0.1
+      );
+    }
+    if (text) {
+      tl.fromTo(
+        text,
+        { autoAlpha: 0, y: p.lift * 0.45 },
+        { autoAlpha: 1, y: 0, duration: p.textDur },
+        at + 0.2
+      );
+    }
+  }
+
+  function runSequence(gsap) {
+    if (played || aborted) return;
+    markSequenceStarted();
+
+    const t = targets();
+    const p = motionParams();
+
+    const tl = gsap.timeline({
+      defaults: { ease: "power3.out" },
+      onComplete: function () {
+        settleSection(gsap, t);
+      },
+    });
+
+    appendIntroTimeline(tl, t, p, 0);
 
     t.steps.forEach(function (step, index) {
-      const num = step.querySelector(".seham-first-step__num");
-      const title = step.querySelector(".seham-first-step__step-title");
-      const text = step.querySelector(".seham-first-step__step-text");
-      const at = stepsStart + index * stepGap;
-
-      if (num) {
-        tl.fromTo(
-          num,
-          { autoAlpha: 0, scale: 0.9, transformOrigin: "50% 100%" },
-          { autoAlpha: 1, scale: 1, duration: numDur, ease: "power2.out" },
-          at
-        );
-      }
-      if (title) {
-        tl.fromTo(
-          title,
-          {
-            autoAlpha: 0,
-            y: lift * 0.55,
-            clipPath: "inset(100% 0 0 0)",
-          },
-          {
-            autoAlpha: 1,
-            y: 0,
-            clipPath: "inset(0% 0 0 0)",
-            duration: titleDur,
-            ease: "power3.out",
-          },
-          at + 0.1
-        );
-      }
-      if (text) {
-        tl.fromTo(
-          text,
-          { autoAlpha: 0, y: lift * 0.45 },
-          { autoAlpha: 1, y: 0, duration: textDur },
-          at + 0.2
-        );
-      }
+      appendStepTimeline(tl, step, p, p.stepsStart + index * p.stepGap);
     });
 
     if (t.caption) {
@@ -232,14 +268,129 @@
     }
   }
 
-  function bindTrigger(gsap, ScrollTrigger) {
+  function bindMobileTriggers(gsap, ScrollTrigger) {
     gsap.registerPlugin(ScrollTrigger);
 
-    const start = mobileMq.matches ? "top 88%" : tabletMq.matches ? "top 82%" : "top 78%";
+    const t = targets();
+    const p = motionParams();
+    const startIntro = "top 90%";
+    const startStep = "top 91%";
+    const startCaption = "top 92%";
+    const viewRatio = 0.9;
+
+    let introDone = !t.intro;
+    let stepsDone = 0;
+    let captionDone = !t.caption;
+    const stepAnimated = new WeakSet();
+
+    function maybeSettle() {
+      if (introDone && stepsDone >= t.steps.length && captionDone) {
+        settleSection(gsap, t);
+      }
+    }
+
+    function playIntro() {
+      if (introDone || aborted) return;
+      introDone = true;
+      markSequenceStarted();
+      const tl = gsap.timeline({ defaults: { ease: "power3.out" } });
+      appendIntroTimeline(tl, t, p, 0);
+      tl.eventCallback("onComplete", maybeSettle);
+      t.intro?.classList.add("is-visible");
+    }
+
+    function playStep(step) {
+      if (stepAnimated.has(step) || aborted) return;
+      stepAnimated.add(step);
+      stepsDone += 1;
+      markSequenceStarted();
+      const tl = gsap.timeline({
+        defaults: { ease: "power3.out" },
+        onComplete: function () {
+          step.classList.add("is-visible");
+          maybeSettle();
+        },
+      });
+      appendStepTimeline(tl, step, p, 0);
+    }
+
+    function playCaption() {
+      if (captionDone || aborted || !t.caption) return;
+      captionDone = true;
+      markSequenceStarted();
+      gsap.fromTo(
+        t.caption,
+        { autoAlpha: 0 },
+        {
+          autoAlpha: 1,
+          duration: 0.45,
+          ease: "power3.out",
+          onComplete: maybeSettle,
+        }
+      );
+    }
+
+    function bindOne(triggerEl, start, fire) {
+      if (!triggerEl) return;
+      ScrollTrigger.create({
+        trigger: triggerEl,
+        start: start,
+        once: true,
+        onEnter: fire,
+      });
+    }
+
+    bindOne(t.intro, startIntro, playIntro);
+    t.steps.forEach(function (step) {
+      bindOne(step, startStep, function () {
+        playStep(step);
+      });
+    });
+    bindOne(t.caption, startCaption, playCaption);
+
+    function revealIfInView() {
+      if (aborted || html.classList.contains("philosophy-motion-settled")) return;
+      if (t.intro && !introDone && isElementInView(t.intro, viewRatio)) playIntro();
+      t.steps.forEach(function (step) {
+        if (!stepAnimated.has(step) && isElementInView(step, viewRatio)) playStep(step);
+      });
+      if (t.caption && !captionDone && isElementInView(t.caption, viewRatio)) playCaption();
+    }
+
+    function isElementInView(el, ratio) {
+      const rect = el.getBoundingClientRect();
+      return rect.top < window.innerHeight * ratio && rect.bottom > 0;
+    }
+
+    requestAnimationFrame(function () {
+      ScrollTrigger.refresh();
+      revealIfInView();
+    });
+
+    mobileMq.addEventListener("change", function () {
+      ScrollTrigger.refresh();
+      revealIfInView();
+    });
+    window.addEventListener("pageshow", function (event) {
+      if (!event.persisted) return;
+      ScrollTrigger.refresh();
+      revealIfInView();
+    });
+  }
+
+  function bindTrigger(gsap, ScrollTrigger) {
+    if (mobileMq.matches) {
+      bindMobileTriggers(gsap, ScrollTrigger);
+      return;
+    }
+
+    gsap.registerPlugin(ScrollTrigger);
+
+    const start = tabletMq.matches ? "top 82%" : "top 78%";
 
     const fire = function () {
       if (played || aborted) return;
-      runSequence(gsap, ScrollTrigger);
+      runSequence(gsap);
     };
 
     ScrollTrigger.create({
@@ -259,7 +410,12 @@
   }
 
   const failSafe = window.setTimeout(function () {
-    if (!played) failOpen();
+    if (
+      !html.classList.contains("philosophy-motion-settled") &&
+      !html.classList.contains("philosophy-motion-fallback")
+    ) {
+      failOpen();
+    }
   }, 8000);
 
   const root = siteRoot();
@@ -280,7 +436,6 @@
         failOpen();
         return;
       }
-      window.clearTimeout(failSafe);
       if (document.documentElement.classList.contains("is-preloading")) {
         document.addEventListener(
           "seham:preload-done",
@@ -294,7 +449,6 @@
       }
     })
     .catch(function () {
-      window.clearTimeout(failSafe);
       failOpen();
     });
 })();
