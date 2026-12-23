@@ -186,13 +186,16 @@ function LenisPublicRuntime() {
   return null
 }
 
+const LENIS_DESKTOP_MQ =
+  '(min-width: 768px) and (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference)'
+
 export default function SmoothScroll() {
   const [enabled, setEnabled] = useState(false)
   const [anchorOffset, setAnchorOffset] = useState(-88)
 
   useEffect(() => {
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)')
-    const update = () => setEnabled(!mq.matches)
+    const mq = window.matchMedia(LENIS_DESKTOP_MQ)
+    const update = () => setEnabled(mq.matches)
     update()
     mq.addEventListener('change', update)
     return () => mq.removeEventListener('change', update)
