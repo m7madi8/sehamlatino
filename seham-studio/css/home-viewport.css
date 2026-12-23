@@ -5,12 +5,12 @@
    every property to the original stylesheet, including image masks. */
 @keyframes home-title {
   from {
-    opacity: 0.18;
+    opacity: 0;
     translate: 0 var(--home-lift);
-    clip-path: inset(-1em -1em 78%);
   }
   to {
-    clip-path: inset(-1em -1em -1em);
+    opacity: 1;
+    translate: 0 0;
   }
 }
 
@@ -20,10 +20,13 @@
 
 @keyframes home-unveil {
   from {
-    opacity: 0.12;
-    clip-path: ellipse(68% 14% at 50% 0%);
+    opacity: 0;
+    scale: 1.03;
   }
-  to { clip-path: ellipse(100% 135% at 50% 0%); }
+  to {
+    opacity: 1;
+    scale: 1;
+  }
 }
 
 @keyframes home-soft {
@@ -32,9 +35,9 @@
 
 .page-index.home-motion {
   --home-lift: 16px;
-  --home-title: home-title 0.78s var(--ease-silk) backwards;
-  --home-copy: home-copy 0.62s var(--ease-silk) backwards;
-  --home-image: home-unveil 0.94s cubic-bezier(0.32, 0, 0.18, 1) backwards;
+  --home-title: home-title 0.52s var(--ease-silk) backwards;
+  --home-copy: home-copy 0.45s var(--ease-silk) backwards;
+  --home-image: home-unveil 0.55s cubic-bezier(0.32, 0, 0.18, 1) backwards;
 }
 
 @media (max-width: 1100px) {

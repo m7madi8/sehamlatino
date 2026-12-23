@@ -8,9 +8,9 @@
   if (motionQuery === "legacy" || motionQuery === "full" || motionQuery === "gsap") return;
 
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const START = "top 85%";
-  const DURATION = 0.7;
-  const TRAVEL = 24;
+  const START = "top 90%";
+  const DURATION = 0.5;
+  const TRAVEL = 16;
   const EASE = "power2.out";
 
   let gsapCtx = null;
@@ -87,7 +87,7 @@
 
   function isAboveRevealLine(el) {
     const rect = el.getBoundingClientRect();
-    return rect.top < window.innerHeight * 0.85 && rect.bottom > 0;
+    return rect.top < window.innerHeight * 0.9 && rect.bottom > 0;
   }
 
   function sectionSkipped(section) {
@@ -161,25 +161,12 @@
     return armed;
   }
 
-  function bindLenis(ScrollTrigger) {
-    const lenis = window.__sehamLenis;
-    if (!lenis) return null;
-    const onScroll = function () {
-      ScrollTrigger.update();
-    };
-    lenis.on("scroll", onScroll);
-    return function () {
-      lenis.off("scroll", onScroll);
-    };
-  }
-
   function mount(gsap, ScrollTrigger) {
     if (gsapCtx) {
       gsapCtx.revert();
       gsapCtx = null;
     }
     window.__sehamSectionReveal = true;
-    const unbindLenis = bindLenis(ScrollTrigger);
 
     gsapCtx = gsap.context(function () {
       if (body.classList.contains("page-index")) {
@@ -213,9 +200,9 @@
           overwrite: "auto",
           onComplete: function () {
             batch.forEach(function (node) {
-              gsap.set(node, { clearProps: "transform" });
-              node.classList.add("is-seham-reveal-done");
+              gsap.set(node, { clearProps: "transform", willChange: "auto" });
               node.classList.remove("is-seham-reveal-armed");
+              node.classList.add("is-seham-reveal-done");
               node.removeAttribute("data-seham-reveal");
             });
           },
@@ -255,7 +242,6 @@
     });
 
     window.__sehamSectionRevealCleanup = function () {
-      unbindLenis?.();
       if (gsapCtx) {
         gsapCtx.revert();
         gsapCtx = null;

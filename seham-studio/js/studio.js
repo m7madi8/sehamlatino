@@ -269,6 +269,12 @@
   addEventListener("scroll", onScroll, { passive: true });
   updateChrome();
 
+  if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(function () {
+      window.__sehamScheduleStRefresh?.();
+    });
+  }
+
   /*
     One Lenis instance, desktop wheel only.
     Touch stays native. GSAP ScrollTrigger is not loaded: the live site
@@ -293,7 +299,7 @@
           dialog.setAttribute("data-lenis-prevent", "");
         });
         const lenis = new Lenis({
-          lerp: 0.092,
+          lerp: 0.13,
           smoothWheel: true,
           syncTouch: false,
           wheelMultiplier: 1,
@@ -325,6 +331,7 @@
         };
         lenis.on("scroll", () => {
           if (!rafId && !lenis.isStopped) wake();
+          if (window.ScrollTrigger) window.ScrollTrigger.update();
         });
         const syncLock = () => {
           if (document.documentElement.classList.contains("is-scroll-locked")) lenis.stop();
@@ -933,7 +940,7 @@
             node.matches(":focus-within") || node.closest(":target")) continue;
         node.classList.add("home-arrive");
       }
-    }, { rootMargin: "0px 0px 12px" });
+    }, { rootMargin: "18% 0px -12% 0px", threshold: 0.01 });
     const groups = [
       ...(philosophyGsap ? [] : [".seham-first-step__intro", ".seham-first-step__step"]),
       ...(freedomGsap ? [] : [".freedom-manifesto", ".freedom-voices"]),

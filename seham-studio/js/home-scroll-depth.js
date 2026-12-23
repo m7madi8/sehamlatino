@@ -59,7 +59,7 @@
           trigger: trigger,
           start: opts.start || "top bottom",
           end: opts.end || "bottom top",
-          scrub: opts.scrub != null ? opts.scrub : 0.45,
+          scrub: opts.scrub != null ? opts.scrub : 0.28,
           invalidateOnRefresh: true,
         },
       }
@@ -104,7 +104,7 @@
           target: freedomImg,
           trigger: freedom,
           travel: travelPortrait,
-          scrub: 0.5,
+          scrub: 0.32,
         });
       }
 
@@ -115,7 +115,7 @@
           target: slcImg,
           trigger: slc,
           travel: 12,
-          scrub: 0.48,
+          scrub: 0.3,
         });
       }
     }
@@ -136,7 +136,7 @@
               trigger: editorial,
               start: "top 75%",
               end: "top 35%",
-              scrub: 0.55,
+              scrub: 0.32,
             },
           }
         );
@@ -152,7 +152,7 @@
               trigger: editorial,
               start: "40% top",
               end: "85% top",
-              scrub: 0.5,
+              scrub: 0.3,
             },
           }
         );
@@ -172,7 +172,7 @@
               trigger: closing,
               start: "top bottom",
               end: "bottom top",
-              scrub: 0.6,
+              scrub: 0.32,
             },
           }
         );

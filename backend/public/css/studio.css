@@ -579,6 +579,7 @@ html[dir="ltr"] .book-ig:hover .cta-arrow {
   position: sticky;
   top: 0;
   z-index: 40;
+  contain: layout style paint;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
@@ -3087,17 +3088,19 @@ html[dir="ltr"] .freedom-quote p {
   }
 }
 
-/* Portrait entrance — quiet, once */
-.js-motion .freedom[data-freedom-portrait] .freedom-portrait-img {
+/* Portrait entrance — opacity only, once (GSAP path uses freedom-motion.css) */
+.js-motion:not(.freedom-motion-pending):not(.freedom-motion-settled)
+  .freedom[data-freedom-portrait]
+  .freedom-portrait-img {
   opacity: 0;
-  transform: translate3d(-22px, 0, 0);
-  transition:
-    opacity 1.25s var(--ease-soft) 0.08s,
-    transform 1.35s var(--ease-soft) 0.08s;
+  transform: none;
+  transition: opacity 0.8s ease-out;
 }
 
-.js-motion[dir="ltr"] .freedom[data-freedom-portrait] .freedom-portrait-img {
-  transform: translate3d(22px, 0, 0);
+.js-motion:not(.freedom-motion-pending):not(.freedom-motion-settled)
+  .freedom[data-freedom-portrait].is-portrait-in
+  .freedom-portrait-img {
+  opacity: var(--freedom-portrait-opacity, 0.82);
 }
 
 .js-motion .freedom[data-freedom-portrait].is-portrait-in .freedom-portrait-img {

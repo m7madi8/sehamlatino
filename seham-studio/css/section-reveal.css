@@ -2,7 +2,7 @@
 
 html.js-seham-reveal-pending [data-seham-reveal].is-seham-reveal-armed {
   opacity: 0;
-  transform: translate3d(0, 24px, 0);
+  transform: translate3d(0, 16px, 0);
   will-change: opacity, transform;
 }
 
