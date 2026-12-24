@@ -1,8 +1,8 @@
 // @vitest-environment node
 import config from '@/payload.config'
-import { GET as meGET } from '@/app/api/academy/v1/auth/me/route'
-import { POST as loginPOST } from '@/app/api/academy/v1/auth/login/route'
-import { POST as logoutPOST } from '@/app/api/academy/v1/auth/logout/route'
+import { GET as meGET } from '@/server/academy-v1/routes/auth/me'
+import { POST as loginPOST } from '@/server/academy-v1/routes/auth/login'
+import { POST as logoutPOST } from '@/server/academy-v1/routes/auth/logout'
 import { logoutStudentClearCookies } from '@/lib/academy-auth'
 import { normalizeEmail } from '@/lib/normalize-email'
 import { STUDENTS_COLLECTION } from '@/lib/constants'

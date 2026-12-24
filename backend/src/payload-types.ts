@@ -711,6 +711,10 @@ export interface RegistrationRequest {
   location: string;
   gender: 'female' | 'male' | 'other' | 'prefer_not_say';
   customerNotes?: string | null;
+  /**
+   * Optional checkout promo — validated server-side when payment link is issued.
+   */
+  promoCode?: string | null;
   preferredLocale: 'ar' | 'en';
   audienceEligibilityAtSubmit?: ('all' | 'female_only' | 'male_only') | null;
   linkedStudent?: (number | null) | Student;
@@ -997,7 +1001,7 @@ export interface CheckoutIdempotency {
   createdAt: string;
 }
 /**
- * Checkout promo codes. 100% codes settle internally without Hyp; fixed final price codes charge via Hyp.
+ * Checkout promo codes. 100% codes settle internally without Hyp; partial percent and fixed-final codes charge via Hyp.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "promo-codes".
@@ -1016,6 +1020,10 @@ export interface PromoCode {
   enabled: boolean;
   maxRedemptionsPerStudent: number;
   /**
+   * When true, student may redeem multiple times (still one redemption row per order).
+   */
+  repeatablePerStudent?: boolean | null;
+  /**
    * Empty means no global cap.
    */
   maxTotalRedemptions?: number | null;
@@ -1024,7 +1032,7 @@ export interface PromoCode {
   createdAt: string;
 }
 /**
- * One row per student per promo code. Written only by checkout settlement.
+ * Written at checkout — one row per order; repeat promos may have many rows per student.
  *
  * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "promo-redemptions".
@@ -1032,7 +1040,8 @@ export interface PromoCode {
 export interface PromoRedemption {
   id: number;
   promo: number | PromoCode;
-  student: number | Student;
+  student?: (number | null) | Student;
+  enforceStudentOnce?: boolean | null;
   order: number | Order;
   updatedAt: string;
   createdAt: string;
@@ -1599,6 +1608,7 @@ export interface RegistrationRequestsSelect<T extends boolean = true> {
   location?: T;
   gender?: T;
   customerNotes?: T;
+  promoCode?: T;
   preferredLocale?: T;
   audienceEligibilityAtSubmit?: T;
   linkedStudent?: T;
@@ -1779,6 +1789,7 @@ export interface PromoCodesSelect<T extends boolean = true> {
   fixedFinalCurrency?: T;
   enabled?: T;
   maxRedemptionsPerStudent?: T;
+  repeatablePerStudent?: T;
   maxTotalRedemptions?: T;
   notes?: T;
   updatedAt?: T;
@@ -1791,6 +1802,7 @@ export interface PromoCodesSelect<T extends boolean = true> {
 export interface PromoRedemptionsSelect<T extends boolean = true> {
   promo?: T;
   student?: T;
+  enforceStudentOnce?: T;
   order?: T;
   updatedAt?: T;
   createdAt?: T;

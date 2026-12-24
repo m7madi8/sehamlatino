@@ -25,6 +25,8 @@ const SUBJECT_HREF: Record<string, (id: string) => string> = {
   payment: (id) => `/os/payments/${id}`,
   gift_voucher: (id) => `/os/gifts/vouchers/${id}`,
   gift_product: (id) => `/os/gifts/products/${id}/edit`,
+  private_lesson_request: (id) => `/os/private-lessons/${id}`,
+  registration_request: (id) => `/os/registration-requests/${id}`,
 }
 
 type Props = {

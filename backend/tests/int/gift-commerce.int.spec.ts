@@ -4,17 +4,17 @@ import { GET as giftPageGET } from '@/app/(gift)/gift/[token]/route'
 import { createStudioFileGet } from '@/studio/create-studio-route'
 
 const redeemGiftPageGET = createStudioFileGet('redeem-gift.html')
-import { GET as claimGET } from '@/app/api/academy/v1/gifts/claim/[token]/route'
-import { POST as claimContinuePOST } from '@/app/api/academy/v1/gifts/claim/[token]/continue/route'
-import { POST as claimOpenPOST } from '@/app/api/academy/v1/gifts/claim/[token]/open/route'
-import { POST as claimRevealPOST } from '@/app/api/academy/v1/gifts/claim/[token]/reveal/route'
-import { GET as giftsGET } from '@/app/api/academy/v1/gifts/route'
-import { POST as checkoutPOST } from '@/app/api/academy/v1/gifts/checkout/route'
-import { POST as redeemPOST } from '@/app/api/academy/v1/me/gifts/redeem/route'
+import { GET as claimGET } from '@/server/academy-v1/routes/gifts/claim/[token]'
+import { POST as claimContinuePOST } from '@/server/academy-v1/routes/gifts/claim/[token]/continue'
+import { POST as claimOpenPOST } from '@/server/academy-v1/routes/gifts/claim/[token]/open'
+import { POST as claimRevealPOST } from '@/server/academy-v1/routes/gifts/claim/[token]/reveal'
+import { GET as giftsGET } from '@/server/academy-v1/routes/gifts'
+import { POST as checkoutPOST } from '@/server/academy-v1/routes/gifts/checkout'
+import { POST as redeemPOST } from '@/server/academy-v1/routes/me/gifts/redeem'
 import {
   GET as redeemSessionGET,
   POST as redeemSessionPOST,
-} from '@/app/api/academy/v1/me/gifts/redeem-session/route'
+} from '@/server/academy-v1/routes/me/gifts/redeem-session'
 import {
   COURSES_COLLECTION,
   ENROLLMENTS_COLLECTION,
@@ -324,6 +324,32 @@ describe('Gift commerce & redemption (Phase 11 + delivery pipeline)', { timeout:
         overrideAccess: true,
       })
     }
+  })
+
+  it('rejects promoCode on gift checkout even when sent manually', async () => {
+    const student = await createStudent('gift-promo')
+    const cookie = await mintStudentSessionCookie(payload, { id: student.id, email: student.email })
+    const res = await checkoutPOST(
+      new Request('http://localhost/api/academy/v1/gifts/checkout', {
+        method: 'POST',
+        headers: {
+          cookie,
+          'content-type': 'application/json',
+          'Idempotency-Key': `gift-promo-${Date.now()}`,
+        },
+        body: JSON.stringify({
+          giftSlug: 'online-course-gift',
+          currency: 'ILS',
+          promoCode: 'LATINO5VIP',
+          ...explicitGiftSender(),
+          recipientName: 'Mira',
+          recipientWhatsAppCountryCode: '+972',
+          recipientWhatsAppNationalNumber: '501234567',
+        }),
+      }),
+    )
+    expect(res.status).toBe(403)
+    expect(((await res.json()) as { code?: string }).code).toBe('promo_gift_excluded')
   })
 
   it('rejects client-supplied prices and invalid recipient phones', async () => {

@@ -96,9 +96,14 @@
 
   function markPackagePickerTrigger(el) {
     if (!el || shouldSkipLink(el)) return;
+    var picker = el.getAttribute("data-registration-package-picker") || "lady-style";
     el.setAttribute("data-seham-registration-open", "");
-    el.setAttribute("data-registration-package-picker", "lady-style");
-    el.setAttribute("data-service-kind", "private_lesson_offering");
+    el.setAttribute("data-registration-package-picker", picker);
+    if (picker === "lady-style") {
+      el.setAttribute("data-service-kind", "private_lesson_offering");
+    } else if (picker === "in-person-lady") {
+      el.setAttribute("data-service-kind", "studio_offering");
+    }
     el.setAttribute("aria-haspopup", "dialog");
     el.setAttribute("aria-controls", "seham-registration-modal");
     if (el.classList.contains("is-display")) {
@@ -183,12 +188,20 @@
       markOpenTrigger(el, ctx);
     });
 
-    document.querySelectorAll(".coach-packages-register, [data-registration-package-picker]").forEach(function (el) {
+    document.querySelectorAll(".coach-packages-register, .lsp-packages-register, [data-registration-package-picker]").forEach(function (el) {
       markPackagePickerTrigger(el);
     });
 
+    var pathNow = (location.pathname || "").toLowerCase();
+    if (pathNow.indexOf("coaching") !== -1) {
+      document.querySelectorAll(".head-cta, .registration-modal-cta, a[href='#form'], a.btn[href='#form']").forEach(function (el) {
+        if (shouldSkipLink(el)) return;
+        markPackagePickerTrigger(el);
+      });
+    }
+
     document.querySelectorAll(".btn.is-display, .whatsapp-submit-btn.is-display").forEach(function (el) {
-      if (el.classList.contains("coach-packages-register")) return;
+      if (el.classList.contains("coach-packages-register") || el.classList.contains("lsp-packages-register")) return;
       if (el.hasAttribute("data-seham-registration-open")) return;
       markOpenTrigger(el, ctx);
     });

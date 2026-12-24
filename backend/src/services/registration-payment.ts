@@ -29,6 +29,12 @@ import { loadOrderByReference, assertOrderChargeable } from '@/services/commerce
 import { CommerceError } from '@/services/commerce-errors'
 import { assertPaymentProviderAvailable } from '@/services/payment-provider'
 import { resolveRegistrationService } from '@/services/registration-catalog'
+import {
+  mapPromoCommerceError,
+  recordRegistrationPromoRedemption,
+  resolveRegistrationPromoPricing,
+  readRegistrationPromoCode,
+} from '@/services/promo-registration'
 import type { CatalogLocale } from '@/lib/catalog-dto'
 
 const COMMERCE_CTX = { commerceSystem: true as const }
@@ -77,10 +83,38 @@ export function resolveApprovedPriceMinor(input: {
   return assertPrivateLessonApprovedPriceMinor(input.staffPriceMinor)
 }
 
+export async function resolveRegistrationWhatsAppCharge(
+  payload: Payload,
+  doc: RegistrationRequest,
+): Promise<{ amountMinor: number; currency: string }> {
+  const approval = doc.approvalSnapshot
+  const fallbackCurrency = String(approval?.currency ?? 'ILS')
+  const linkedOrderId =
+    typeof doc.linkedOrder === 'object' && doc.linkedOrder
+      ? doc.linkedOrder.id
+      : typeof doc.linkedOrder === 'number'
+        ? doc.linkedOrder
+        : null
+  if (linkedOrderId) {
+    const order = await payload.findByID({
+      collection: ORDERS_COLLECTION,
+      id: linkedOrderId,
+      overrideAccess: true,
+    })
+    if (order && typeof order.totalMinor === 'number') {
+      return { amountMinor: order.totalMinor, currency: String(order.currency ?? fallbackCurrency) }
+    }
+  }
+  if (typeof approval?.finalPriceMinor === 'number') {
+    return { amountMinor: approval.finalPriceMinor, currency: fallbackCurrency }
+  }
+  throw new RegistrationPaymentError('Approval snapshot missing price.', 'price_missing', 400)
+}
+
 async function createRegistrationOrder(
   payload: Payload,
   doc: RegistrationRequest,
-  totalMinor: number,
+  subtotalMinor: number,
   currency: DisplayCurrency,
   courseId: number | null,
   courseSlug: string | null,
@@ -101,7 +135,7 @@ async function createRegistrationOrder(
         ? doc.linkedStudent
         : null
 
-  const customerSnapshot = {
+  const customerSnapshot: Record<string, unknown> = {
     studentId,
     email: doc.email,
     firstName,
@@ -113,16 +147,37 @@ async function createRegistrationOrder(
     snapshottedAt: now.toISOString(),
   }
 
-  const pricingSnapshot = {
-    registrationRequestId: doc.id,
-    requestReference: doc.requestReference,
-    serviceKind: doc.serviceKind,
-    amountMinor: totalMinor,
-    currency,
-    snapshottedAt: now.toISOString(),
-  }
+  const promoCode = readRegistrationPromoCode(doc)
 
   return withPgTransaction(async (client) => {
+    const pricing = await resolveRegistrationPromoPricing(
+      client,
+      doc,
+      slug,
+      currency,
+      subtotalMinor,
+    ).catch((err: unknown) => {
+      mapPromoCommerceError(err)
+    })
+
+    const { subtotalMinor: subtotal, discountMinor, totalMinor } = pricing
+    const pricingSnapshot = {
+      registrationRequestId: doc.id,
+      requestReference: doc.requestReference,
+      serviceKind: doc.serviceKind,
+      amountMinor: subtotal,
+      currency,
+      snapshottedAt: now.toISOString(),
+      ...(promoCode ? { promoCode, discountMinor, discountKind: pricing.amountsMeta?.discountKind } : {}),
+      ...(pricing.amountsMeta?.discountPercent != null
+        ? { discountPercent: pricing.amountsMeta.discountPercent }
+        : {}),
+    }
+
+    if (promoCode) {
+      customerSnapshot.promoCode = promoCode
+    }
+
     const inserted = await client.query<{ id: number }>(
       `INSERT INTO orders (
           order_reference, student_id, registration_request_id,
@@ -135,8 +190,8 @@ async function createRegistrationOrder(
           'unpaid'::enum_orders_payment_status,
           'unfulfilled'::enum_orders_fulfillment_status,
           $4::enum_orders_currency,
-          $5, 0, 0, $5,
-          $6::jsonb, $7::jsonb, $8::timestamptz, now(), now()
+          $5, $6, 0, $7,
+          $8::jsonb, $9::jsonb, $10::timestamptz, now(), now()
         )
         RETURNING id`,
       [
@@ -144,6 +199,8 @@ async function createRegistrationOrder(
         studentId,
         doc.id,
         currency,
+        subtotal,
+        discountMinor,
         totalMinor,
         JSON.stringify(pricingSnapshot),
         JSON.stringify(customerSnapshot),
@@ -151,6 +208,10 @@ async function createRegistrationOrder(
       ],
     )
     const orderId = inserted.rows[0]!.id
+
+    if (pricing.promo) {
+      await recordRegistrationPromoRedemption(client, doc, pricing.promo, orderId)
+    }
 
     const access =
       productType === 'online_course' && courseId && courseSlug
@@ -181,7 +242,7 @@ async function createRegistrationOrder(
         productType,
         title,
         slug,
-        totalMinor,
+        subtotal,
         currency,
         access?.kind ?? null,
         access?.value ?? null,
@@ -215,7 +276,13 @@ export async function issueRegistrationPayment(
     /** Integration tests only — mock Hyp APISign without real network. */
     hypFetch?: HypFetchFn
   },
-): Promise<{ checkoutUrl: string; orderReference: string }> {
+): Promise<{
+  checkoutUrl: string
+  orderReference: string
+  totalMinor: number
+  discountMinor: number
+  subtotalMinor: number
+}> {
   const doc = await payload.findByID({
     collection: REGISTRATION_REQUESTS_COLLECTION,
     id: requestId,
@@ -238,7 +305,7 @@ export async function issueRegistrationPayment(
   }
 
   const pricingMode = (snap?.pricingMode as ServicePricingMode) ?? service.pricingMode
-  const totalMinor = resolveApprovedPriceMinor({
+  const subtotalMinor = resolveApprovedPriceMinor({
     pricingMode,
     defaultPriceMinor: service.defaultPriceMinor,
     staffPriceMinor: input.finalPriceMinor,
@@ -249,7 +316,7 @@ export async function issueRegistrationPayment(
     service.currency ??
     'ILS'
 
-  assertIntegerMinor(totalMinor, 'amountMinor')
+  assertIntegerMinor(subtotalMinor, 'amountMinor')
   assertPaymentProviderAvailable()
 
   let checkout: CheckoutResult
@@ -271,7 +338,16 @@ export async function issueRegistrationPayment(
       const existing = await loadOrderByReference(payload, orderRow.orderReference)
       if (existing) {
         assertOrderChargeable(existing)
-        if (existing.totalMinor !== totalMinor || existing.currency !== currency) {
+        if (existing.currency !== currency || existing.subtotalMinor !== subtotalMinor) {
+          throw new RegistrationPaymentError(
+            'Existing order price mismatch — contact support.',
+            'order_snapshot_mismatch',
+            409,
+          )
+        }
+        const expectedPromo = readRegistrationPromoCode(doc)
+        const snap = existing.pricingSnapshot as { promoCode?: string } | null
+        if (expectedPromo && snap?.promoCode !== expectedPromo) {
           throw new RegistrationPaymentError(
             'Existing order price mismatch — contact support.',
             'order_snapshot_mismatch',
@@ -293,7 +369,7 @@ export async function issueRegistrationPayment(
         checkout = await createRegistrationOrder(
           payload,
           doc,
-          totalMinor,
+          subtotalMinor,
           currency,
           service.courseId ?? null,
           service.slug,
@@ -305,7 +381,7 @@ export async function issueRegistrationPayment(
       checkout = await createRegistrationOrder(
         payload,
         doc,
-        totalMinor,
+        subtotalMinor,
         currency,
         service.courseId ?? null,
         service.slug,
@@ -317,7 +393,7 @@ export async function issueRegistrationPayment(
     checkout = await createRegistrationOrder(
       payload,
       doc,
-      totalMinor,
+      subtotalMinor,
       currency,
       service.courseId ?? null,
       service.slug,
@@ -342,5 +418,18 @@ export async function issueRegistrationPayment(
     context: COMMERCE_CTX,
   })
 
-  return { checkoutUrl: hosted.checkoutUrl, orderReference: checkout.orderReference }
+  const settled =
+    orderDoc ??
+    (await loadOrderByReference(payload, checkout.orderReference))
+  const totalMinor = settled?.totalMinor ?? checkout.totalMinor
+  const discountMinor = settled?.discountMinor ?? 0
+  const orderSubtotal = settled?.subtotalMinor ?? subtotalMinor
+
+  return {
+    checkoutUrl: hosted.checkoutUrl,
+    orderReference: checkout.orderReference,
+    totalMinor,
+    discountMinor,
+    subtotalMinor: orderSubtotal,
+  }
 }

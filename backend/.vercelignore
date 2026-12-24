@@ -1,0 +1,16 @@
+.env
+.env.*
+!.env.example
+node_modules
+.next
+coverage
+test-results
+playwright-report
+blob-report
+playwright/.cache
+backups
+studio-html-mirror
+media
+e2e.env
+**/*.source.mp4
+public/assets/video/*.source.mp4

@@ -1,7 +1,7 @@
 // @vitest-environment node
 import config from '@/payload.config'
-import { GET as publicSyllabusGET } from '@/app/api/academy/v1/courses/[slug]/syllabus/route'
-import { GET as mySyllabusGET } from '@/app/api/academy/v1/me/courses/[slug]/syllabus/route'
+import { GET as publicSyllabusGET } from '@/server/academy-v1/routes/courses/[slug]/syllabus'
+import { GET as mySyllabusGET } from '@/server/academy-v1/routes/me/courses/[slug]/syllabus'
 import {
   COURSES_COLLECTION,
   ENROLLMENTS_COLLECTION,

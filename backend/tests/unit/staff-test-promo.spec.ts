@@ -19,10 +19,19 @@ describe('staff test promo (MOHAMED100)', () => {
     expect(isStaffTestPrivatePromoCheckout('OTHER', 'bachata-lady-style')).toBe(false)
   })
 
-  it('allows LATINO5VIP on bachata-lady-style only', () => {
-    expect(isStaffTestPrivatePromoCheckout(LATINO5VIP_PROMO_CODE, 'bachata-lady-style')).toBe(true)
-    expect(isStaffTestPrivatePromoCheckout('latino5vip', 'bachata-lady-style')).toBe(true)
-    expect(isStaffTestPrivatePromoCheckout(LATINO5VIP_PROMO_CODE, 'other-course')).toBe(false)
+  it('does not treat LATINO5VIP as private bachata bypass', () => {
+    expect(isStaffTestPrivatePromoCheckout(LATINO5VIP_PROMO_CODE, 'bachata-lady-style')).toBe(false)
+    expect(isStaffTestPrivatePromoCheckout('latino5vip', 'other-course')).toBe(false)
+  })
+
+  it('allows LATINO5VIP on private courses via visibility helper', () => {
+    expect(() =>
+      assertCourseVisibleForPromoCheckout(
+        { status: 'published', visibility: 'private' },
+        LATINO5VIP_PROMO_CODE,
+        'any-course',
+      ),
+    ).not.toThrow()
   })
 
   it('blocks private course unless staff test promo pair', () => {

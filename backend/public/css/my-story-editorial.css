@@ -412,10 +412,12 @@ html[dir="ltr"] .sms-editorial .story-continue {
 }
 
 .sms-editorial .path-photo img {
+  display: block;
   width: 100%;
-  height: min(78vh, 46rem);
-  object-fit: cover;
-  object-position: center 42%;
+  height: auto;
+  aspect-ratio: 1920 / 1440;
+  object-fit: contain;
+  object-position: center;
 }
 
 .sms-editorial .path-copy {
@@ -475,6 +477,12 @@ html[dir="ltr"] .sms-editorial .path-copy {
 }
 
 @media (min-width: 1024px) {
+  .sms-editorial .path-photo img {
+    aspect-ratio: 1920 / 1296;
+    object-fit: cover;
+    object-position: center top;
+  }
+
   .sms-editorial .path-copy p,
   .sms-editorial .story-continue p {
     font-size: 20px;
@@ -656,10 +664,6 @@ html[dir="ltr"] .sms-editorial .path-copy {
 
   .sms-editorial .vision-photo video {
     max-height: none;
-  }
-
-  .sms-editorial .path-photo img {
-    height: 70vw;
   }
 
   .sms-editorial .chapters {

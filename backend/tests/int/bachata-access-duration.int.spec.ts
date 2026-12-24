@@ -1,10 +1,10 @@
 // @vitest-environment node
 import config from '@/payload.config'
-import { POST as checkoutPOST } from '@/app/api/academy/v1/checkout/sessions/route'
-import { GET as courseAccessGET } from '@/app/api/academy/v1/me/courses/[slug]/route'
-import { GET as lessonAccessGET } from '@/app/api/academy/v1/me/lessons/[id]/route'
-import { GET as libraryGET } from '@/app/api/academy/v1/me/library/route'
-import { GET as playbackGET } from '@/app/api/academy/v1/me/lessons/[id]/playback/route'
+import { POST as checkoutPOST } from '@/server/academy-v1/routes/checkout/sessions'
+import { GET as courseAccessGET } from '@/server/academy-v1/routes/me/courses/[slug]'
+import { GET as lessonAccessGET } from '@/server/academy-v1/routes/me/lessons/[id]'
+import { GET as libraryGET } from '@/server/academy-v1/routes/me/library'
+import { GET as playbackGET } from '@/server/academy-v1/routes/me/lessons/[id]/playback'
 import {
   BACHATA_LADY_STYLE_ACCESS_POLICY,
   BACHATA_LADY_STYLE_SLUG,

@@ -17,12 +17,12 @@ export function RefundReviewForm({ locale, refundId, status }: Props) {
   if (status !== 'requested' && status !== 'approved') return null
 
   return (
-    <div className="os-button-row">
+    <div className="os-cluster">
       {status === 'requested' ? (
         <>
           <button
             type="button"
-            className="os-btn os-btn--primary"
+            className="os-btn"
             disabled={pending}
             onClick={() => start(() => void refundApprove(refundId))}
           >
@@ -30,7 +30,7 @@ export function RefundReviewForm({ locale, refundId, status }: Props) {
           </button>
           <button
             type="button"
-            className="os-btn os-btn--ghost"
+            className="os-btn os-btn--quiet"
             disabled={pending}
             onClick={() => start(() => void refundReject(refundId))}
           >

@@ -74,8 +74,8 @@ export async function ServiceOfferingsTable({ payload, locale }: Props) {
 
   return (
     <div className="os-stack">
-      <div className="os-toolbar">
-        <a className="os-button os-button--primary" href="/admin/collections/service-offerings/create">
+      <div className="os-cluster os-cluster--end">
+        <a className="os-btn" href="/admin/collections/service-offerings/create">
           {t(locale, 'serviceOfferingCreate')}
         </a>
       </div>

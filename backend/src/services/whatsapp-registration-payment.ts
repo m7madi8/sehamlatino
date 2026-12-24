@@ -4,6 +4,7 @@ import { getEnv } from '@/lib/env'
 import { isDisplayCurrency } from '@/lib/catalog-currency'
 import { formatMinorForEmail } from '@/email/format-money'
 import { REGISTRATION_REQUESTS_COLLECTION } from '@/lib/constants'
+import { resolveRegistrationWhatsAppCharge } from '@/services/registration-payment'
 import {
   isWhatsAppGiftConfigured,
   sanitizeWhatsAppError,
@@ -300,8 +301,12 @@ export async function processDueRegistrationWhatsAppRetries(payload: Payload): P
   for (const doc of rows.docs) {
     if (!doc.paymentLinkUrl || !doc.whatsappE164) continue
     const snap = doc.serviceSnapshot as { title?: string } | null
-    const approval = doc.approvalSnapshot
-    if (typeof approval?.finalPriceMinor !== 'number') continue
+    let charge: { amountMinor: number; currency: string }
+    try {
+      charge = await resolveRegistrationWhatsAppCharge(payload, doc)
+    } catch {
+      continue
+    }
     await deliverRegistrationPaymentWhatsApp(
       payload,
       {
@@ -310,8 +315,8 @@ export async function processDueRegistrationWhatsAppRetries(payload: Payload): P
         toE164: doc.whatsappE164,
         fullName: doc.fullName,
         serviceTitle: snap?.title ?? 'Seham Latino',
-        amountMinor: approval.finalPriceMinor,
-        currency: String(approval.currency ?? 'ILS'),
+        amountMinor: charge.amountMinor,
+        currency: charge.currency,
         paymentUrl: doc.paymentLinkUrl,
       },
       { forceResend: true },

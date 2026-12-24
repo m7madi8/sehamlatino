@@ -19,10 +19,14 @@ export async function enqueueRegistrationNotification(
     recipient: string
     locale: CatalogLocale
     templatePayload: Record<string, unknown>
+    eventSuffix?: string
   },
 ): Promise<void> {
   const notificationType = KIND_TO_TYPE[input.kind]
-  const eventReference = `${notificationType}:${input.requestReference}:${input.kind}`
+  const suffix = input.eventSuffix?.trim()
+  const eventReference = suffix
+    ? `${notificationType}:${input.requestReference}:${input.kind}:${suffix}`
+    : `${notificationType}:${input.requestReference}:${input.kind}`
   await enqueueNotification(payload, {
     eventReference,
     notificationType,
@@ -34,4 +38,20 @@ export async function enqueueRegistrationNotification(
       ...input.templatePayload,
     },
   })
+}
+
+export async function safeEnqueueRegistrationNotification(
+  payload: Payload,
+  input: Parameters<typeof enqueueRegistrationNotification>[1],
+): Promise<void> {
+  try {
+    await enqueueRegistrationNotification(payload, input)
+  } catch (err) {
+    payload.logger.error({
+      msg: 'registration_notification_enqueue_failed',
+      kind: input.kind,
+      requestReference: input.requestReference,
+      error: err instanceof Error ? err.message : 'unknown',
+    })
+  }
 }

@@ -228,7 +228,7 @@ export function buildPgPoolConfig(connectionString: string, env: EnvSource = pro
     connectionString,
     max: resolvePoolMax(env),
     idleTimeoutMillis: serverless ? 5_000 : 30_000,
-    connectionTimeoutMillis: serverless ? 15_000 : 10_000,
+    connectionTimeoutMillis: serverless ? 30_000 : 10_000,
     allowExitOnIdle: serverless,
   }
 }

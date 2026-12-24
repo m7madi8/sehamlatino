@@ -1,7 +1,7 @@
 // @vitest-environment node
 import config from '@/payload.config'
-import { GET as libraryGET } from '@/app/api/academy/v1/me/library/route'
-import { POST as checkoutPOST } from '@/app/api/academy/v1/checkout/sessions/route'
+import { GET as libraryGET } from '@/server/academy-v1/routes/me/library'
+import { POST as checkoutPOST } from '@/server/academy-v1/routes/checkout/sessions'
 import {
   COURSES_COLLECTION,
   ENROLLMENTS_COLLECTION,
@@ -16,6 +16,7 @@ import { normalizeEmail } from '@/lib/normalize-email'
 import { withPgTransaction } from '@/lib/pg-pool'
 import { isPromoCodeInput, normalizePromoCode } from '@/lib/promo-code'
 import { resetEnvCacheForTests } from '@/lib/env'
+import { GLOBAL_PROMO_COURSE_SLUG } from '@/lib/latino5vip-promo'
 import {
   LATINO5VIP_PROMO_CODE,
   STAFF_TEST_PROMO_CODE,
@@ -838,10 +839,10 @@ describe('Promo checkout (MOHAMED100 path)', { timeout: 120_000 }, () => {
       })
       expect(row.totalDocs).toBe(1)
       const promo = row.docs[0]!
-      expect(promo.courseSlug).toBe(STAFF_TEST_PROMO_COURSE_SLUG)
-      expect(promo.discountKind).toBe('fixed_final_price')
-      expect(promo.fixedFinalPriceMinor).toBe(500)
-      expect(promo.fixedFinalCurrency).toBe('ILS')
+      expect(promo.courseSlug).toBe(GLOBAL_PROMO_COURSE_SLUG)
+      expect(promo.discountKind).toBe('percent_off')
+      expect(promo.percentOff).toBe(99)
+      expect(promo.repeatablePerStudent).toBe(true)
       expect(promo.enabled).toBe(true)
     })
   })

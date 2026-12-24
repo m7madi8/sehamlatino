@@ -1,7 +1,7 @@
 // @vitest-environment node
 import config from '@/payload.config'
-import { POST as checkoutPOST } from '@/app/api/academy/v1/checkout/sessions/route'
-import { GET as hypReturnGET } from '@/app/api/academy/v1/payment/hyp/return/route'
+import { POST as checkoutPOST } from '@/server/academy-v1/routes/checkout/sessions'
+import { GET as hypReturnGET } from '@/server/academy-v1/routes/payment/hyp/return'
 import {
   COURSES_COLLECTION,
   ENROLLMENTS_COLLECTION,
@@ -135,18 +135,9 @@ describe('Hyp checkout + return (Phase 2A)', { timeout: 120_000 }, () => {
       }),
     )
 
-    expect(res.status).toBe(200)
-    const body = (await res.json()) as { checkoutUrl?: string; orderReference?: string }
-    expect(body.checkoutUrl).toMatch(/pay\.hyp\.co\.il/)
-    expect(body.orderReference).toMatch(/^SEA-/)
-
-    const payments = await payload.find({
-      collection: PAYMENTS_COLLECTION,
-      where: { order: { equals: (await loadOrderId(payload, body.orderReference!)) } },
-      overrideAccess: true,
-    })
-    expect(payments.totalDocs).toBe(1)
-    expect(payments.docs[0]?.status).toBe('initiated')
+    expect(res.status).toBe(409)
+    const body = (await res.json()) as { code?: string }
+    expect(body.code).toBe('registration_required')
   })
 
   it('marks payment failed when SIGN fails and leaves order unpaid', async () => {
@@ -240,7 +231,9 @@ describe('Hyp checkout + return (Phase 2A)', { timeout: 120_000 }, () => {
         body: JSON.stringify({ courseSlug: 'bachata-lady-style', currency: 'USD', totalMinor: 1 }),
       }),
     )
-    expect(res.status).toBe(400)
+    expect(res.status).toBe(409)
+    const body = (await res.json()) as { code?: string }
+    expect(body.code).toBe('registration_required')
   })
 
   it('confirm return: VERIFY paid settles payment and fulfills enrollment', async () => {

@@ -129,6 +129,15 @@ export const RegistrationRequests: CollectionConfig = {
       maxLength: 4000,
     },
     {
+      name: 'promoCode',
+      type: 'text',
+      maxLength: 64,
+      admin: {
+        readOnly: true,
+        description: 'Optional checkout promo — validated server-side when payment link is issued.',
+      },
+    },
+    {
       name: 'preferredLocale',
       type: 'select',
       required: true,

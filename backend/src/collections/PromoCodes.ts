@@ -20,7 +20,7 @@ export const PromoCodes: CollectionConfig = {
       'maxTotalRedemptions',
     ],
     description:
-      'Checkout promo codes. 100% codes settle internally without Hyp; fixed final price codes charge via Hyp.',
+      'Checkout promo codes. 100% codes settle internally without Hyp; partial percent and fixed-final codes charge via Hyp.',
   },
   access: {
     create: commerceCreateDenied,
@@ -105,6 +105,15 @@ export const PromoCodes: CollectionConfig = {
       defaultValue: 1,
       min: 1,
       admin: { readOnly: true },
+    },
+    {
+      name: 'repeatablePerStudent',
+      type: 'checkbox',
+      defaultValue: false,
+      admin: {
+        readOnly: true,
+        description: 'When true, student may redeem multiple times (still one redemption row per order).',
+      },
     },
     {
       name: 'maxTotalRedemptions',

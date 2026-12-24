@@ -13,6 +13,7 @@ import {
 } from '@/academy-os/actions/private-lessons'
 import type { OsLocale } from '@/academy-os/i18n/messages'
 import { t } from '@/academy-os/i18n/messages'
+import { isStaffActionFail } from '@/academy-os/lib/staff-action-result'
 import { DISPLAY_CURRENCIES } from '@/lib/catalog-currency'
 import type { PrivateLessonRequestStatus } from '@/lib/private-lesson-constants'
 
@@ -46,13 +47,21 @@ export function PrivateLessonRequestOpsForm({
   function run(action: () => Promise<unknown>) {
     setError(null)
     start(() => {
-      action().catch((e: Error) => setError(e.message))
+      action()
+        .then((result) => {
+          if (isStaffActionFail(result)) setError(result.error)
+        })
+        .catch((e: Error) => setError(e.message))
     })
   }
 
   return (
     <div className="os-stack">
-      {error ? <p className="os-alert os-alert--danger">{error}</p> : null}
+      {error ? (
+        <p className="os-banner os-banner--error" role="alert">
+          {error}
+        </p>
+      ) : null}
 
       <form
         className="os-stack"
@@ -121,7 +130,7 @@ export function PrivateLessonRequestOpsForm({
           </label>
           <label className="os-field">
             <span className="os-field__label">{t(locale, 'fieldCurrency')}</span>
-            <select className="os-input" value={currency} onChange={(e) => setCurrency(e.target.value)}>
+            <select className="os-select" value={currency} onChange={(e) => setCurrency(e.target.value)}>
               {DISPLAY_CURRENCIES.map((c) => (
                 <option key={c} value={c}>
                   {c}
@@ -133,7 +142,7 @@ export function PrivateLessonRequestOpsForm({
             <span className="os-field__label">{t(locale, 'plrAgreementDetails')}</span>
             <textarea className="os-textarea" rows={3} value={agreement} onChange={(e) => setAgreement(e.target.value)} />
           </label>
-          <button type="submit" className="os-btn os-btn--primary" disabled={pending}>
+          <button type="submit" className="os-btn" disabled={pending}>
             {t(locale, 'plrApprove')}
           </button>
         </form>
@@ -173,7 +182,7 @@ export function PrivateLessonRequestOpsForm({
           </label>
           <label className="os-field">
             <span className="os-field__label">{t(locale, 'fieldCurrency')}</span>
-            <select className="os-input" value={currency} onChange={(e) => setCurrency(e.target.value)}>
+            <select className="os-select" value={currency} onChange={(e) => setCurrency(e.target.value)}>
               {DISPLAY_CURRENCIES.map((c) => (
                 <option key={c} value={c}>
                   {c}

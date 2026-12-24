@@ -32,6 +32,10 @@
   padding-inline: var(--os-space-4) var(--os-space-3);
 }
 
+.os-rail__close {
+  display: none;
+}
+
 .os-rail__brand {
   display: flex;
   align-items: center;
@@ -231,6 +235,11 @@
 
   .os-rail__head {
     height: 72px;
+  }
+
+  .os-rail__close {
+    display: inline-grid;
+    margin-inline-start: auto;
   }
 
   .os-nav-item {

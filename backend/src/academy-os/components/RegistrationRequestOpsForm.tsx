@@ -12,6 +12,7 @@ import {
 } from '@/academy-os/actions/registration-requests'
 import type { OsLocale } from '@/academy-os/i18n/messages'
 import { t } from '@/academy-os/i18n/messages'
+import { isStaffActionFail } from '@/academy-os/lib/staff-action-result'
 import { DISPLAY_CURRENCIES } from '@/lib/catalog-currency'
 import type { RegistrationRequestStatus } from '@/lib/registration-constants'
 
@@ -21,6 +22,7 @@ type Props = {
   status: RegistrationRequestStatus
   internalNotes?: string | null
   pricingMode?: string | null
+  approvedPriceMinor?: number | null
   whatsappStatus?: string | null
   whatsappPaidStatus?: string | null
   whatsappLastError?: string | null
@@ -33,6 +35,7 @@ export function RegistrationRequestOpsForm({
   status,
   internalNotes,
   pricingMode = 'quote_required',
+  approvedPriceMinor,
   whatsappStatus,
   whatsappPaidStatus,
   whatsappLastError,
@@ -49,15 +52,24 @@ export function RegistrationRequestOpsForm({
   function run(action: () => Promise<unknown>) {
     setError(null)
     start(() => {
-      action().catch((e: Error) => setError(e.message))
+      action()
+        .then((result) => {
+          if (isStaffActionFail(result)) setError(result.error)
+        })
+        .catch((e: Error) => setError(e.message))
     })
   }
 
-  const needsPrice = pricingMode === 'quote_required'
+  const resumeAccepted = status === 'accepted'
+  const needsPrice = pricingMode === 'quote_required' && !resumeAccepted
 
   return (
     <div className="os-stack">
-      {error ? <p className="os-alert os-alert--danger">{error}</p> : null}
+      {error ? (
+        <p className="os-banner os-banner--error" role="alert">
+          {error}
+        </p>
+      ) : null}
 
       <form
         className="os-stack"
@@ -86,12 +98,16 @@ export function RegistrationRequestOpsForm({
         </button>
       ) : null}
 
-      {status === 'under_review' || status === 'new' ? (
+      {status === 'under_review' || status === 'new' || resumeAccepted ? (
         <form
           className="os-stack"
           onSubmit={(e) => {
             e.preventDefault()
-            const minor = needsPrice ? Number(priceMinor) : undefined
+            const minor = needsPrice
+              ? Number(priceMinor)
+              : resumeAccepted && typeof approvedPriceMinor === 'number'
+                ? approvedPriceMinor
+                : undefined
             if (needsPrice && (minor === undefined || !Number.isFinite(minor) || minor <= 0)) {
               setError(t(locale, 'regPriceRequired'))
               return
@@ -134,7 +150,7 @@ export function RegistrationRequestOpsForm({
             <span className="os-field__label">{t(locale, 'plrAgreementDetails')}</span>
             <textarea className="os-textarea" rows={3} value={agreement} onChange={(e) => setAgreement(e.target.value)} />
           </label>
-          <button type="submit" className="os-btn os-btn--primary" disabled={pending}>
+          <button type="submit" className="os-btn" disabled={pending}>
             {t(locale, 'regApproveAndPay')}
           </button>
         </form>
@@ -142,12 +158,16 @@ export function RegistrationRequestOpsForm({
 
       {status === 'payment_pending' ? (
         <div className="os-stack">
-          <p className="os-text-muted">
+          <p className="os-muted">
             {t(locale, 'regWhatsAppStatus')}: {whatsappStatus ?? '—'}
             {typeof whatsappAttempts === 'number' ? ` (${whatsappAttempts})` : ''}
             {whatsappPaidStatus ? ` · ${t(locale, 'regWhatsAppPaidStatus')}: ${whatsappPaidStatus}` : ''}
           </p>
-          {whatsappLastError ? <p className="os-alert os-alert--warning">{whatsappLastError}</p> : null}
+          {whatsappLastError ? (
+            <p className="os-banner os-banner--warning" role="status">
+              {whatsappLastError}
+            </p>
+          ) : null}
           <button
             type="button"
             className="os-btn os-btn--secondary"

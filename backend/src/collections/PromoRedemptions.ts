@@ -8,7 +8,7 @@ export const PromoRedemptions: CollectionConfig = {
   admin: {
     group: 'COMMERCE',
     hidden: true,
-    description: 'One row per student per promo code. Written only by checkout settlement.',
+    description: 'Written at checkout — one row per order; repeat promos may have many rows per student.',
   },
   access: {
     create: commerceCreateDenied,
@@ -18,7 +18,7 @@ export const PromoRedemptions: CollectionConfig = {
   },
   timestamps: true,
   graphQL: { disableQueries: true, disableMutations: true },
-  indexes: [{ fields: ['promo', 'student'], unique: true }],
+  indexes: [{ fields: ['order'], unique: true }],
   fields: [
     {
       name: 'promo',
@@ -31,8 +31,13 @@ export const PromoRedemptions: CollectionConfig = {
       name: 'student',
       type: 'relationship',
       relationTo: 'students',
-      required: true,
       index: true,
+    },
+    {
+      name: 'enforceStudentOnce',
+      type: 'checkbox',
+      defaultValue: true,
+      admin: { readOnly: true },
     },
     {
       name: 'order',

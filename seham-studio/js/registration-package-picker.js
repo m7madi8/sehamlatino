@@ -68,6 +68,41 @@
     );
   }
 
+  function domInPersonPackages(scopeSelector) {
+    var root = scopeSelector ? document.querySelector(scopeSelector) : document;
+    if (!root) return [];
+    var nodes = root.querySelectorAll(".lsp-price[data-in-person-package], .couples-pack[data-in-person-package]");
+    var list = [];
+    nodes.forEach(function (el) {
+      var slug = el.getAttribute("data-in-person-package");
+      if (!slug) return;
+      var titleEl = el.querySelector("strong") || el.querySelector(".couples-pack__name");
+      var descEl = el.querySelector(".lsp-price > div > span") || el.querySelector(".couples-pack__teaser");
+      var priceEl = el.querySelector("b");
+      list.push({
+        slug: slug,
+        title: titleEl ? titleEl.textContent.trim() : slug,
+        description: descEl ? descEl.textContent.trim() : "",
+        sessionCount: 1,
+        serviceKind: "studio_offering",
+        registrationSlug: el.getAttribute("data-registration-slug") || "bachata-lady-style-in-person",
+        pricingMode: "quote_required",
+        displayPrice: null,
+        marketingPrices: {
+          ilsTotal: priceEl ? priceEl.textContent.trim() : "",
+        },
+      });
+    });
+    return list;
+  }
+
+  function fetchPackages(pickerKey, scopeSelector) {
+    if (pickerKey === "in-person-lady") {
+      return Promise.resolve(domInPersonPackages(scopeSelector));
+    }
+    return fetchLadyStylePackages();
+  }
+
   function fetchLadyStylePackages() {
     var api = global.SehamAcademyApi;
     if (!api || !api.getPrivateLessonOfferings) {
@@ -113,6 +148,8 @@
   global.SehamRegistrationPackages = {
     PACKAGE_SLUG_ORDER: PACKAGE_SLUG_ORDER,
     fetchLadyStylePackages: fetchLadyStylePackages,
+    fetchPackages: fetchPackages,
+    domInPersonPackages: domInPersonPackages,
     formatPackagePriceLine: formatPackagePriceLine,
     sortPackages: sortPackages,
   };

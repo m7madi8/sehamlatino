@@ -40,6 +40,9 @@
         packageRequired: "Please choose a package before sending your request.",
         packageLoading: "Loading packages…",
         packageLoadError: "Could not load packages. Refresh the page or try again later.",
+        promoLabel: "Promo code (optional)",
+        promoPlaceholder: "Enter code",
+        validationError: "Please complete the required fields correctly.",
       }
     : {
         title: "طلب تسجيل",
@@ -69,7 +72,17 @@
         packageRequired: "اختاري رزمة قبل إرسال الطلب.",
         packageLoading: "جاري تحميل الرزم…",
         packageLoadError: "تعذّر تحميل الرزم. حدّثي الصفحة أو حاولي لاحقًا.",
+        promoLabel: "كود الخصم (اختياري)",
+        promoPlaceholder: "أدخلي الكود",
+        validationError: "أكملي الحقول المطلوبة بشكل صحيح.",
       };
+
+  function normalizePromoInput(raw) {
+    return String(raw || "")
+      .trim()
+      .toUpperCase()
+      .replace(/\s+/g, "");
+  }
 
   function userFacingError(err) {
     var api = global.SehamAcademyApi;
@@ -97,7 +110,7 @@
   dialog.dir = isEn ? "ltr" : "rtl";
   dialog.setAttribute("data-lenis-prevent", "");
   dialog.innerHTML =
-    '<form class="srm-inner" method="dialog" novalidate>' +
+    '<form class="srm-inner" novalidate autocomplete="on">' +
     '<button type="button" class="srm-close" data-srm-close aria-label="' + copy.close + '">×</button>' +
     '<p class="srm-kicker">' + copy.kicker + "</p>" +
     '<h2 class="srm-title" id="srm-title">' + copy.title + "</h2>" +
@@ -107,7 +120,8 @@
     '<div class="srm-packages__list" id="srm-packages-list" role="radiogroup" aria-labelledby="srm-packages-label"></div>' +
     "</div>" +
     '<p class="srm-eligibility" id="srm-eligibility" role="status" hidden></p>' +
-    '<input type="text" name="company" autocomplete="off" tabindex="-1" aria-hidden="true" style="position:absolute;left:-9999px" />' +
+    '<span class="srm-hp" aria-hidden="true"><input type="text" name="company" autocomplete="off" tabindex="-1" /></span>' +
+    '<div class="srm-scroll" id="srm-scroll" data-lenis-prevent="">' +
     '<label class="srm-field"><span>' + copy.fullName + '</span><input name="fullName" required autocomplete="name" /></label>' +
     '<label class="srm-field"><span>' + copy.email + '</span><input name="email" type="email" required autocomplete="email" /></label>' +
     '<div class="srm-row">' +
@@ -123,11 +137,78 @@
     '<option value="prefer_not_say">' + copy.genderPrefer + "</option>" +
     "</select></label>" +
     '<label class="srm-field"><span>' + copy.notes + '</span><textarea name="notes" rows="2"></textarea></label>' +
-    '<div class="srm-actions"><button type="submit" class="srm-submit" id="srm-submit-btn">' + copy.submit + "</button></div>" +
+    '<div class="srm-promo">' +
+    '<label class="srm-field srm-field--promo" for="srm-promo-code"><span>' +
+    copy.promoLabel +
+    '</span><input id="srm-promo-code" name="promoCode" type="text" maxlength="64" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="' +
+    copy.promoPlaceholder +
+    '" data-srm-promo-code /></label></div>' +
+    "</div>" +
+    '<div class="srm-foot">' +
+    '<button class="srm-submit-hidden" type="submit" tabindex="-1" aria-hidden="true" hidden></button>' +
+    '<div class="srm-actions"><button type="button" class="srm-submit" id="srm-submit-btn">' + copy.submit + "</button></div>" +
     '<p class="srm-status" id="srm-status" role="status" aria-live="polite" hidden></p>' +
+    "</div>" +
     "</form>";
 
   document.body.appendChild(dialog);
+
+  var lockedScrollY = 0;
+  var lockedByRegistration = false;
+
+  var scrollPanel = dialog.querySelector("#srm-scroll");
+
+  function lockPageScroll() {
+    if (lockedByRegistration) return;
+    lockedScrollY = window.scrollY || window.pageYOffset || 0;
+    document.documentElement.classList.add("is-scroll-locked");
+    document.documentElement.dataset.scrollY = String(lockedScrollY);
+    document.body.style.position = "fixed";
+    document.body.style.top = "-" + lockedScrollY + "px";
+    document.body.style.left = "0";
+    document.body.style.right = "0";
+    document.body.style.width = "100%";
+    if (window.__sehamLenis && typeof window.__sehamLenis.stop === "function") {
+      window.__sehamLenis.stop();
+    }
+    lockedByRegistration = true;
+  }
+
+  function unlockPageScroll() {
+    if (!lockedByRegistration) return;
+    lockedByRegistration = false;
+    document.body.style.position = "";
+    document.body.style.top = "";
+    document.body.style.left = "";
+    document.body.style.right = "";
+    document.body.style.width = "";
+    var menu = document.getElementById("sl-menu");
+    if (!(menu && menu.open)) {
+      document.documentElement.classList.remove("is-scroll-locked");
+      delete document.documentElement.dataset.scrollY;
+    }
+    if (window.__sehamLenis && window.__sehamLenis.isStopped && typeof window.__sehamLenis.start === "function") {
+      window.__sehamLenis.start();
+    }
+    window.scrollTo(0, lockedScrollY);
+  }
+
+  dialog.addEventListener("touchmove", function (e) {
+    if (e.target === dialog) e.preventDefault();
+  });
+
+  dialog.addEventListener("focusin", function (e) {
+    var target = e.target;
+    if (!target || !target.closest || !target.closest("#srm-scroll")) return;
+    if (target.tagName !== "INPUT" && target.tagName !== "SELECT" && target.tagName !== "TEXTAREA") return;
+    global.setTimeout(function () {
+      try {
+        target.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      } catch (_) {
+        target.scrollIntoView(true);
+      }
+    }, 320);
+  });
 
   function applyProfileFieldVisibility() {
     var hide = omitProfileFields();
@@ -153,6 +234,9 @@
     serviceSlug: "",
     serviceTitle: "",
     pickerMode: false,
+    pickerKey: "",
+    packageScope: "",
+    packageLabel: "",
     packagesLoaded: false,
   };
   var submitting = false;
@@ -193,13 +277,18 @@
     banner.textContent = "";
     var api = global.SehamAcademyApi;
     if (!api || !api.fetchRegistrationEligibility || !state.serviceSlug) return;
-    api.fetchRegistrationEligibility(state.serviceKind, state.serviceSlug).then(function (policy) {
-      var text = api.eligibilityBannerText ? api.eligibilityBannerText(policy) : "";
-      if (text) {
-        banner.hidden = false;
-        banner.textContent = text;
-      }
-    });
+    api
+      .fetchRegistrationEligibility(state.serviceKind, state.serviceSlug)
+      .then(function (policy) {
+        var text = api.eligibilityBannerText ? api.eligibilityBannerText(policy) : "";
+        if (text) {
+          banner.hidden = false;
+          banner.textContent = text;
+        }
+      })
+      .catch(function () {
+        /* eligibility is optional; never block registration UI */
+      });
   }
 
   function setService(kind, slug, title) {
@@ -220,6 +309,9 @@
 
   function hidePackagePicker() {
     state.pickerMode = false;
+    state.pickerKey = "";
+    state.packageScope = "";
+    state.packageLabel = "";
     if (packagesWrap) packagesWrap.hidden = true;
     if (packagesList) packagesList.innerHTML = "";
   }
@@ -230,18 +322,30 @@
     if (packagesLabel) packagesLabel.textContent = copy.packageLabel;
   }
 
+  function packageBySlug(slug) {
+    for (var i = 0; i < packagesCache.length; i++) {
+      if (packagesCache[i].slug === slug) return packagesCache[i];
+    }
+    return null;
+  }
+
   function selectPackage(slug, title) {
     if (!slug) return;
-    state.serviceKind = "private_lesson_offering";
-    state.serviceSlug = slug;
-    state.serviceTitle = title || slug;
+    var pkg = packageBySlug(slug);
+    var kind = (pkg && pkg.serviceKind) || "private_lesson_offering";
+    var regSlug = (pkg && (pkg.registrationSlug || pkg.slug)) || slug;
+    var label = title || (pkg && pkg.title) || slug;
+    state.serviceKind = kind;
+    state.serviceSlug = regSlug;
+    state.serviceTitle = label;
+    state.packageLabel = label;
     var buttons = packagesList ? packagesList.querySelectorAll(".srm-package") : [];
     buttons.forEach(function (btn) {
       var on = btn.getAttribute("data-slug") === slug;
       btn.classList.toggle("is-selected", on);
       btn.setAttribute("aria-checked", on ? "true" : "false");
     });
-    setService(state.serviceKind, slug, title);
+    setService(kind, regSlug, label);
     clearStatus();
   }
 
@@ -279,17 +383,18 @@
       })[0];
       selectPackage(initialSlug, row ? row.title : initialSlug);
     } else {
-      state.serviceKind = "private_lesson_offering";
+      state.serviceKind = state.pickerKey === "in-person-lady" ? "studio_offering" : "private_lesson_offering";
       state.serviceSlug = "";
       state.serviceTitle = "";
+      state.packageLabel = "";
       var el = document.getElementById("srm-service");
       if (el) el.hidden = true;
     }
   }
 
-  function loadPackagePicker(initialSlug) {
+  function loadPackagePicker(initialSlug, pickerKey, scopeSelector) {
     var pkgs = global.SehamRegistrationPackages;
-    if (!pkgs || !pkgs.fetchLadyStylePackages) {
+    if (!pkgs || !pkgs.fetchPackages) {
       showStatus(copy.packageLoadError, true);
       return;
     }
@@ -298,7 +403,7 @@
         '<p class="srm-packages__loading">' + copy.packageLoading + "</p>";
     }
     pkgs
-      .fetchLadyStylePackages()
+      .fetchPackages(pickerKey || "lady-style", scopeSelector || "")
       .then(function (list) {
         if (!list || !list.length) {
           showStatus(copy.packageLoadError, true);
@@ -320,9 +425,12 @@
     if (pickerOn) {
       showPackagePicker();
       clearStatus();
+      state.pickerKey = trigger.getAttribute("data-registration-package-picker") || "lady-style";
+      state.packageScope = trigger.getAttribute("data-package-scope") || "";
       var preSlug = trigger.getAttribute("data-service-slug") || "";
-      setService("private_lesson_offering", "", "");
-      loadPackagePicker(preSlug);
+      var preKind = state.pickerKey === "in-person-lady" ? "studio_offering" : "private_lesson_offering";
+      setService(preKind, "", "");
+      loadPackagePicker(preSlug, state.pickerKey, state.packageScope);
     } else {
       var kind = trigger.getAttribute("data-service-kind");
       var slug = trigger.getAttribute("data-service-slug");
@@ -342,6 +450,8 @@
         /* already open */
       }
     }
+    lockPageScroll();
+    if (scrollPanel) scrollPanel.scrollTop = 0;
     if (!canSubmit()) {
       showStatus(copy.apiUnavailable, true);
     }
@@ -355,16 +465,34 @@
     if (e.target === dialog) dialog.close();
   });
 
-  dialog.addEventListener("close", function () {
-    setSubmitting(false);
-    hidePackagePicker();
-  });
+  var formEl = dialog.querySelector("form.srm-inner");
 
-  dialog.querySelector("form")?.addEventListener("submit", function (e) {
-    e.preventDefault();
+  function firstInvalidField(form) {
+    if (!form || typeof form.querySelector !== "function") return null;
+    var fields = form.querySelectorAll("input, select, textarea");
+    for (var i = 0; i < fields.length; i++) {
+      var el = fields[i];
+      if (el.disabled || el.closest(".srm-hp")) continue;
+      if (!el.checkValidity()) return el;
+    }
+    return null;
+  }
+
+  function runSubmit() {
     if (submitting) return;
-    var form = e.target;
-    if (!form.reportValidity()) return;
+    if (!formEl) return;
+
+    var invalid = firstInvalidField(formEl);
+    if (invalid) {
+      showStatus(copy.validationError, true);
+      try {
+        invalid.focus({ preventScroll: false });
+      } catch (_) {
+        invalid.focus();
+      }
+      if (typeof formEl.reportValidity === "function") formEl.reportValidity();
+      return;
+    }
 
     if (state.pickerMode && !state.serviceSlug) {
       showStatus(copy.packageRequired, true);
@@ -381,38 +509,73 @@
       return;
     }
 
-    var fd = new FormData(form);
+    var fd = new FormData(formEl);
     if (fd.get("company")) return;
 
     var api = global.SehamAcademyApi;
+    var savedPromo = normalizePromoInput(fd.get("promoCode"));
     setSubmitting(true);
     clearStatus();
 
+    var notes = String(fd.get("notes") || "");
+    if (state.packageLabel && state.pickerKey === "in-person-lady") {
+      var tag = isEn ? "Selected package: " : "الرزمة المختارة: ";
+      notes = notes ? tag + state.packageLabel + "\n" + notes : tag + state.packageLabel;
+    }
+
+    var payload = {
+      serviceKind: state.serviceKind,
+      serviceSlug: state.serviceSlug,
+      fullName: String(fd.get("fullName") || ""),
+      email: String(fd.get("email") || ""),
+      whatsappCountryCode: String(fd.get("cc") || ""),
+      whatsappNationalNumber: String(fd.get("phone") || ""),
+      location: omitProfileFields() ? "" : String(fd.get("location") || ""),
+      gender: omitProfileFields() ? "" : String(fd.get("gender") || ""),
+      customerNotes: notes || undefined,
+    };
+    if (savedPromo) payload.promoCode = savedPromo;
+
     api
-      .submitRegistrationRequest(
-        {
-          serviceKind: state.serviceKind,
-          serviceSlug: state.serviceSlug,
-          fullName: String(fd.get("fullName") || ""),
-          email: String(fd.get("email") || ""),
-          whatsappCountryCode: String(fd.get("cc") || ""),
-          whatsappNationalNumber: String(fd.get("phone") || ""),
-          location: omitProfileFields() ? "" : String(fd.get("location") || ""),
-          gender: omitProfileFields() ? "" : String(fd.get("gender") || ""),
-          customerNotes: String(fd.get("notes") || "") || undefined,
-        },
-        idempotencyKey(),
-      )
+      .submitRegistrationRequest(payload, idempotencyKey())
       .then(function () {
         setSubmitting(false);
         showStatus(copy.success, false);
-        form.reset();
+        formEl.reset();
+        var cc = formEl.querySelector('input[name="cc"]');
+        if (cc) cc.value = "+972";
       })
       .catch(function (err) {
         setSubmitting(false);
         showStatus(userFacingError(err), true);
       });
+  }
+
+  dialog.addEventListener("close", function () {
+    if (submitting) return;
+    setSubmitting(false);
+    hidePackagePicker();
+    unlockPageScroll();
   });
+
+  dialog.addEventListener("cancel", function (e) {
+    if (submitting) e.preventDefault();
+  });
+
+  if (formEl) {
+    formEl.addEventListener("submit", function (e) {
+      e.preventDefault();
+      runSubmit();
+    });
+  }
+
+  if (submitBtn) {
+    submitBtn.addEventListener("click", function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      runSubmit();
+    });
+  }
 
   document.addEventListener("click", function (e) {
     var t = e.target.closest("[data-seham-registration-open]");

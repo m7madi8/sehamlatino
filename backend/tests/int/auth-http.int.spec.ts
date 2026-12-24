@@ -4,8 +4,8 @@
  * These tests exercise route handlers with cryptographically valid student cookies.
  */
 import config from '@/payload.config'
-import { POST as loginPOST } from '@/app/api/academy/v1/auth/login/route'
-import { GET as libraryGET } from '@/app/api/academy/v1/me/library/route'
+import { POST as loginPOST } from '@/server/academy-v1/routes/auth/login'
+import { GET as libraryGET } from '@/server/academy-v1/routes/me/library'
 import { STUDENTS_COLLECTION } from '@/lib/constants'
 import { normalizeEmail } from '@/lib/normalize-email'
 import { getPayload, type Payload } from 'payload'

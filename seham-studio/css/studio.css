@@ -6267,10 +6267,10 @@ select:focus {
 
 .contact-hero {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: clamp(2rem, 6vw, 5rem);
+  grid-template-columns: minmax(0, 1.08fr) minmax(16rem, 0.92fr);
+  gap: clamp(1.75rem, 5vw, 4.5rem);
   align-items: center;
-  padding: 3.5rem 0;
+  padding: clamp(2rem, 5vw, 3.5rem) 0;
 }
 
 .contact-title span {
@@ -6281,12 +6281,79 @@ select:focus {
   color: var(--garnet);
 }
 
+.page-contact .contact-figure {
+  position: relative;
+  isolation: isolate;
+  margin: 0;
+  width: min(100%, 26.5rem);
+  justify-self: center;
+}
+
+.page-contact .contact-figure::before {
+  content: "";
+  position: absolute;
+  inset: 10% 4% 0;
+  z-index: 0;
+  border-radius: 50% 50% 1.6rem 1.6rem / 28% 28% 1.6rem 1.6rem;
+  background:
+    radial-gradient(ellipse at 50% 28%, color-mix(in srgb, var(--ivory) 88%, white), transparent 68%),
+    linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--blush) 72%, var(--ivory)),
+      color-mix(in srgb, var(--garnet) 14%, var(--paper))
+    );
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--garnet) 12%, transparent);
+  pointer-events: none;
+}
+
+.page-contact .contact-figure::after {
+  content: "";
+  position: absolute;
+  inset: 7% 1% -2%;
+  z-index: 0;
+  border-radius: 50% 50% 1.85rem 1.85rem / 30% 30% 1.85rem 1.85rem;
+  border: 1px solid color-mix(in srgb, var(--sl-champagne-gold) 42%, transparent);
+  pointer-events: none;
+}
+
+.page-contact .contact-figure img,
 .contact-figure img {
-  aspect-ratio: 4 / 5;
-  max-height: 560px;
+  position: relative;
+  z-index: 1;
+  display: block;
   width: 100%;
-  object-position: center 30%;
-  border-radius: var(--radius-2xl);
+  height: auto;
+  max-height: min(32rem, 68dvh);
+  aspect-ratio: auto;
+  object-fit: contain;
+  object-position: center bottom;
+  border-radius: 0;
+  background: transparent;
+  -webkit-mask-image: linear-gradient(to bottom, #000 88%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 88%, transparent 100%);
+}
+
+@media (max-width: 900px) {
+  .page-contact .contact-hero {
+    grid-template-columns: 1fr;
+    gap: 1.35rem;
+    padding: 1.6rem 0 1.1rem;
+  }
+
+  .page-contact .contact-figure {
+    width: min(72vw, 18.25rem);
+    order: 2;
+  }
+
+  .page-contact .contact-figure img {
+    max-height: min(22rem, 46dvh);
+  }
+}
+
+@media (max-width: 520px) {
+  .page-contact .contact-figure {
+    width: min(74vw, 16.25rem);
+  }
 }
 
 .contact-email {

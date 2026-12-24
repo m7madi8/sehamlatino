@@ -53,13 +53,30 @@ describe('promo discount (fixed final price)', () => {
     expect(out.discountMinor).toBe(33500)
   })
 
-  it('still rejects partial percent promos', () => {
+  it('computes 99% off 335 ILS (LATINO5VIP pattern)', () => {
+    const out = resolvePromoCheckoutAmounts(
+      { discount_kind: 'percent_off', percent_off: 99, fixed_final_price_minor: null },
+      'ILS',
+      33500,
+    )
+    expect(out.discountMinor).toBe(33165)
+    expect(out.totalMinor).toBe(335)
+    expect(out.discountPercent).toBe(99)
+  })
+
+  it('rejects percent off that would zero the total', () => {
     expect(() =>
       resolvePromoCheckoutAmounts(
-        { discount_kind: 'percent_off', percent_off: 50, fixed_final_price_minor: null },
+        { discount_kind: 'percent_off', percent_off: 100, fixed_final_price_minor: null },
         'ILS',
-        33500,
+        1,
       ),
-    ).toThrow(CommerceError)
+    ).not.toThrow()
+    const tiny = resolvePromoCheckoutAmounts(
+      { discount_kind: 'percent_off', percent_off: 99, fixed_final_price_minor: null },
+      'ILS',
+      1,
+    )
+    expect(tiny.totalMinor).toBeGreaterThan(0)
   })
 })

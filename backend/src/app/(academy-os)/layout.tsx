@@ -35,8 +35,8 @@ export default async function AcademyOsRootLayout({ children }: { children: Reac
   const direction = dir(locale)
 
   return (
-    <html lang={locale} dir={direction} className={plex.variable}>
-      <body style={{ margin: 0 }}>
+    <html lang={locale} dir={direction} className={plex.variable} suppressHydrationWarning>
+      <body style={{ margin: 0 }} suppressHydrationWarning>
         <div className="aos-root" dir={direction}>
           {children}
         </div>

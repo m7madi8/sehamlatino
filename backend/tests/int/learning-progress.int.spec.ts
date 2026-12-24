@@ -1,8 +1,8 @@
 // @vitest-environment node
 import config from '@/payload.config'
-import { GET as courseGET } from '@/app/api/academy/v1/me/courses/[slug]/route'
-import { GET as progressGET, PUT as progressPUT } from '@/app/api/academy/v1/me/lessons/[id]/progress/route'
-import { GET as courseProgressGET } from '@/app/api/academy/v1/me/courses/[slug]/progress/route'
+import { GET as courseGET } from '@/server/academy-v1/routes/me/courses/[slug]'
+import { GET as progressGET, PUT as progressPUT } from '@/server/academy-v1/routes/me/lessons/[id]/progress'
+import { GET as courseProgressGET } from '@/server/academy-v1/routes/me/courses/[slug]/progress'
 import {
   COURSES_COLLECTION,
   ENROLLMENTS_COLLECTION,

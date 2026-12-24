@@ -1,7 +1,7 @@
 // @vitest-environment node
 import config from '@/payload.config'
-import { POST as checkoutPOST } from '@/app/api/academy/v1/checkout/sessions/route'
-import { GET as orderGET } from '@/app/api/academy/v1/me/orders/[reference]/route'
+import { POST as checkoutPOST } from '@/server/academy-v1/routes/checkout/sessions'
+import { GET as orderGET } from '@/server/academy-v1/routes/me/orders/[reference]'
 import { ORDERS_COLLECTION, PAYMENTS_COLLECTION, STUDENTS_COLLECTION } from '@/lib/constants'
 import { normalizeEmail } from '@/lib/normalize-email'
 import { getPayload, type Payload } from 'payload'

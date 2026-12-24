@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, expect, it } from 'vitest'
 
-import { POST as logoutPOST } from '@/app/api/academy/v1/auth/logout/route'
+import { POST as logoutPOST } from '@/server/academy-v1/routes/auth/logout'
 
 describe('POST /auth/logout origin guard', () => {
   it('returns 403 without Set-Cookie when Origin is not trusted', async () => {

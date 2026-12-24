@@ -10,6 +10,7 @@ const LOCKED_FIELDS = [
   'fixedFinalCurrency',
   'maxRedemptionsPerStudent',
   'maxTotalRedemptions',
+  'repeatablePerStudent',
   'notes',
 ] as const
 

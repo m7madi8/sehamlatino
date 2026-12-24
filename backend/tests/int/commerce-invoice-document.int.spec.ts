@@ -2,7 +2,7 @@
 import { buildCommerceInvoiceDocument } from '@/invoice/build-document'
 import { renderCommerceInvoiceHtmlFromDocument } from '@/invoice/render-html'
 import type { CommerceInvoiceDocument } from '@/invoice/types'
-import { GET as invoiceGET } from '@/app/api/academy/v1/invoices/[token]/route'
+import { GET as invoiceGET } from '@/server/academy-v1/routes/invoices/[token]'
 import { describe, expect, it } from 'vitest'
 
 function sampleDoc(overrides: Partial<CommerceInvoiceDocument> = {}): CommerceInvoiceDocument {

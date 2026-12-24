@@ -1,4 +1,9 @@
-import 'dotenv/config'
+import { config as loadDotenv } from 'dotenv'
+
+// On Vercel, only platform env applies — never merge a shipped or cached `.env` DATABASE_URL with DATABASE_URI.
+if (!process.env.VERCEL) {
+  loadDotenv()
+}
 
 import { isDeployedEnvironment } from '@/lib/app-env'
 import {
@@ -75,6 +80,29 @@ export type AcademyEnv = {
 }
 
 const MIN_PAYLOAD_SECRET_LENGTH = 32
+
+/** Non-secret stub used only when `next build` evaluates server modules locally without PAYLOAD_SECRET. */
+const LOCAL_NEXT_BUILD_PAYLOAD_SECRET_STUB =
+  'local-next-build-stub-secret-min-32-chars!!'
+
+function isNextProductionBuildPhase(): boolean {
+  if (process.env.NODE_ENV !== 'production') return false
+  const phase = process.env.NEXT_PHASE
+  if (phase === 'phase-production-build' || phase === 'phase-export') return true
+  return process.env.npm_lifecycle_event === 'build'
+}
+
+function resolvePayloadSecret(): string {
+  const trimmed = process.env.PAYLOAD_SECRET?.trim()
+  if (trimmed) return trimmed
+  if (process.env.VERCEL) {
+    return requireString('PAYLOAD_SECRET', trimmed)
+  }
+  if (isNextProductionBuildPhase()) {
+    return LOCAL_NEXT_BUILD_PAYLOAD_SECRET_STUB
+  }
+  return requireString('PAYLOAD_SECRET', trimmed)
+}
 
 function requireString(name: string, value: string | undefined): string {
   const trimmed = value?.trim()
@@ -170,7 +198,7 @@ export function getEnv(): AcademyEnv {
     DATABASE_SCHEMA_PUSH = false
   }
 
-  const PAYLOAD_SECRET = requireString('PAYLOAD_SECRET', process.env.PAYLOAD_SECRET)
+  const PAYLOAD_SECRET = resolvePayloadSecret()
   if (PAYLOAD_SECRET.length < MIN_PAYLOAD_SECRET_LENGTH) {
     throw new Error(
       `[Seham Academy OS] PAYLOAD_SECRET must be at least ${MIN_PAYLOAD_SECRET_LENGTH} characters. Generate one with: openssl rand -base64 48`,

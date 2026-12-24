@@ -1,5 +1,5 @@
-import { GET as healthGET } from '@/app/api/health/route'
-import { GET as readyGET } from '@/app/api/ready/route'
+import { GET as healthGET } from '@/server/ops-probes/health'
+import { GET as readyGET } from '@/server/ops-probes/ready'
 
 import { describe, it, expect } from 'vitest'
 

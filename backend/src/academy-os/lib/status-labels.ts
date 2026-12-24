@@ -176,6 +176,7 @@ const DOMAINS = {
     gift_voucher: ['neutral', 'قسيمة هدية', 'Gift voucher'],
     gift_product: ['neutral', 'منتج هدية', 'Gift product'],
     private_lesson_request: ['neutral', 'طلب درس خاص', 'Private lesson request'],
+    registration_request: ['neutral', 'طلب تسجيل', 'Registration request'],
   },
   auditEvent: {
     admin_created: ['neutral', 'إنشاء حساب مسؤول', 'Administrator created'],
@@ -224,6 +225,12 @@ const DOMAINS = {
     private_lesson_request_rejected: ['warning', 'رفض طلب درس خاص', 'Private lesson request rejected'],
     private_lesson_request_internal_notes_updated: ['neutral', 'تحديث ملاحظات داخلية', 'Internal notes updated'],
     private_lesson_request_agreement_updated: ['neutral', 'تحديث تفاصيل الاتفاق', 'Agreement details updated'],
+    private_lesson_request_approval_amended: ['neutral', 'تعديل قبول درس خاص', 'Private lesson approval updated'],
+    registration_request_created: ['neutral', 'طلب تسجيل جديد', 'Registration request created'],
+    registration_request_internal_notes_updated: ['neutral', 'تحديث ملاحظات طلب تسجيل', 'Registration notes updated'],
+    registration_request_status_changed: ['neutral', 'تغيير حالة طلب تسجيل', 'Registration status changed'],
+    registration_request_approved: ['success', 'قبول طلب تسجيل', 'Registration request approved'],
+    registration_request_rejected: ['warning', 'رفض طلب تسجيل', 'Registration request rejected'],
   },
   privateLessonRequestStatus: {
     new: ['info', 'جديد', 'New'],

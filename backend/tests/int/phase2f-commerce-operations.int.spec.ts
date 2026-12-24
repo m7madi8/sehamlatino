@@ -1,6 +1,6 @@
 // @vitest-environment node
 import config from '@/payload.config'
-import { GET as invoiceGET } from '@/app/api/academy/v1/invoices/[token]/route'
+import { GET as invoiceGET } from '@/server/academy-v1/routes/invoices/[token]'
 import {
   COMMERCE_INVOICES_COLLECTION,
   COURSES_COLLECTION,

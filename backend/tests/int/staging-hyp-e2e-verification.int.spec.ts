@@ -4,8 +4,8 @@
  * Does not invoke real Hyp charges; uses DB + mocked VERIFY where needed.
  */
 import config from '@/payload.config'
-import { GET as orderGET } from '@/app/api/academy/v1/me/orders/[reference]/route'
-import { GET as hypReturnGET } from '@/app/api/academy/v1/payment/hyp/return/route'
+import { GET as orderGET } from '@/server/academy-v1/routes/me/orders/[reference]'
+import { GET as hypReturnGET } from '@/server/academy-v1/routes/payment/hyp/return'
 import {
   COURSES_COLLECTION,
   ENROLLMENTS_COLLECTION,

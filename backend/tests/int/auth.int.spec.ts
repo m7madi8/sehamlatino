@@ -1,6 +1,6 @@
 import config from '@/payload.config'
-import { GET as googleAuthGET } from '@/app/api/academy/v1/auth/google/route'
-import { POST as registerPOST } from '@/app/api/academy/v1/auth/register/route'
+import { GET as googleAuthGET } from '@/server/academy-v1/routes/auth/google'
+import { POST as registerPOST } from '@/server/academy-v1/routes/auth/register'
 import { normalizeEmail } from '@/lib/normalize-email'
 import { STUDENT_COOKIE_PREFIX, STUDENTS_COLLECTION } from '@/lib/constants'
 import { generatePayloadCookie } from 'payload/shared'

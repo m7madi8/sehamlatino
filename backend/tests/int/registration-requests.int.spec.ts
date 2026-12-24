@@ -1,6 +1,6 @@
 // @vitest-environment node
 import config from '@/payload.config'
-import { POST as registrationPOST } from '@/app/api/academy/v1/registration-requests/route'
+import { POST as registrationPOST } from '@/server/academy-v1/routes/registration-requests'
 import {
   COURSES_COLLECTION,
   REGISTRATION_REQUESTS_COLLECTION,

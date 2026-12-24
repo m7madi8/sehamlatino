@@ -31,6 +31,22 @@ export function middleware(request: NextRequest) {
 
   const { pathname } = request.nextUrl
 
+  if (pathname === '/api/health' || pathname === '/api/ready') {
+    const url = request.nextUrl.clone()
+    url.pathname = pathname === '/api/health' ? '/api/ops/health' : '/api/ops/ready'
+    return NextResponse.rewrite(url)
+  }
+  if (pathname === '/api/internal/workers/notifications') {
+    const url = request.nextUrl.clone()
+    url.pathname = '/api/ops/notifications'
+    return NextResponse.rewrite(url)
+  }
+  if (pathname === '/api/graphql-playground') {
+    const url = request.nextUrl.clone()
+    url.pathname = '/api/graphql'
+    return NextResponse.rewrite(url)
+  }
+
   if (
     pathname.startsWith('/api') ||
     pathname.startsWith('/admin') ||

@@ -1,9 +1,9 @@
 // @vitest-environment node
 import config from '@/payload.config'
-import { GET as listCourses } from '@/app/api/academy/v1/courses/route'
-import { GET as courseBySlug } from '@/app/api/academy/v1/courses/[slug]/route'
-import { GET as libraryGET } from '@/app/api/academy/v1/me/library/route'
-import { GET as courseAccessGET } from '@/app/api/academy/v1/me/courses/[slug]/route'
+import { GET as listCourses } from '@/server/academy-v1/routes/courses'
+import { GET as courseBySlug } from '@/server/academy-v1/routes/courses/[slug]'
+import { GET as libraryGET } from '@/server/academy-v1/routes/me/library'
+import { GET as courseAccessGET } from '@/server/academy-v1/routes/me/courses/[slug]'
 import {
   COURSES_COLLECTION,
   ENROLLMENTS_COLLECTION,

@@ -1,0 +1,16 @@
+backend/.env
+backend/.env.local
+backend/.env.*
+backend/public/assets/video/*.source.mp4
+backend/public/assets/video/Mixxxx.source.mp4
+seham-studio/assets/video/*.source.mp4
+seham-studio/assets/video/Mixxxx.source.mp4
+archive/**
+backups-production/**
+docs/**
+hyp-payment-kit/**
+client-handover/**
+scripts/**
+seham-my-story-editorial/**
+.grok/**
+*.zip

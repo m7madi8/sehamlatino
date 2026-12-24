@@ -59,7 +59,7 @@ export async function RegistrationRequestsTable({ payload, locale, sp }: Props) 
       key: 'requestReference',
       header: t(locale, 'regColReference'),
       render: (row: Row) => (
-        <Link href={`/os/registration-requests/${row.id}`} className="os-link">
+        <Link href={`/os/registration-requests/${row.id}`} className="os-table__primary">
           {row.requestReference}
         </Link>
       ),

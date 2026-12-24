@@ -1,7 +1,7 @@
 // @vitest-environment node
 import config from '@/payload.config'
-import { GET as offeringsGET } from '@/app/api/academy/v1/private-lesson-offerings/route'
-import { POST as requestsPOST } from '@/app/api/academy/v1/private-lesson-requests/route'
+import { GET as offeringsGET } from '@/server/academy-v1/routes/private-lesson-offerings'
+import { POST as requestsPOST } from '@/server/academy-v1/routes/private-lesson-requests'
 import {
   NOTIFICATION_OUTBOX_COLLECTION,
   PRIVATE_LESSON_OFFERINGS_COLLECTION,

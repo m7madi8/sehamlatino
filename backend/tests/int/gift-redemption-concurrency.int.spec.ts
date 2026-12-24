@@ -1,6 +1,6 @@
 // @vitest-environment node
 import config from '@/payload.config'
-import { POST as redeemPOST } from '@/app/api/academy/v1/me/gifts/redeem/route'
+import { POST as redeemPOST } from '@/server/academy-v1/routes/me/gifts/redeem'
 import {
   ENROLLMENTS_COLLECTION,
   GIFT_PRODUCTS_COLLECTION,

@@ -42,9 +42,25 @@
     return null;
   }
 
+  /** Production + Next dev: API is same host — use relative /api paths (avoids apex/www absolute URL SSL edge cases). */
+  function usesRelativeApiOnPage() {
+    if (isFileProtocolPreview()) return false;
+    const host = global.location.hostname;
+    if (host === "localhost" || host === "127.0.0.1") {
+      return !isLocalStaticPreviewHost();
+    }
+    return true;
+  }
+
+  function apiPathBase() {
+    const raw = (API_BASE || "/api/academy/v1").trim();
+    if (/^https?:\/\//i.test(raw)) return raw.replace(/\/$/, "");
+    return `${raw.startsWith("/") ? raw : `/${raw}`}`.replace(/\/$/, "");
+  }
+
   function academyBackendOrigin() {
     const fromMeta = metaBackend && metaBackend.content.trim();
-    if (fromMeta) return fromMeta.replace(/\/$/, "");
+    if (fromMeta && !usesRelativeApiOnPage()) return fromMeta.replace(/\/$/, "");
     if (isFileProtocolPreview()) return "http://localhost:3000";
     const oauthLocal = localOAuthBackendOrigin();
     if (oauthLocal) return oauthLocal;
@@ -52,8 +68,15 @@
   }
 
   function resolveApiRoot() {
-    if (/^https?:\/\//i.test(API_BASE)) return API_BASE.replace(/\/$/, "");
-    return `${academyBackendOrigin()}${API_BASE.startsWith("/") ? API_BASE : `/${API_BASE}`}`.replace(/\/$/, "");
+    const pathBase = apiPathBase();
+    if (/^https?:\/\//i.test(pathBase)) return pathBase;
+    if (usesRelativeApiOnPage()) return pathBase;
+    return `${academyBackendOrigin()}${pathBase}`;
+  }
+
+  function buildRequestUrl(apiRoot, relPath) {
+    const path = relPath.startsWith("/") ? relPath : `/${relPath}`;
+    return `${apiRoot}${path}`;
   }
 
   function qs(params) {
@@ -94,7 +117,7 @@
 
     let res;
     try {
-      res = await fetch(`${apiRoot}${relPath}`, {
+      res = await fetch(buildRequestUrl(apiRoot, relPath), {
         method: opt.method || "GET",
         credentials: "include",
         cache: "no-store",
@@ -198,6 +221,7 @@
     },
     pageOrigin,
     academyBackendOrigin,
+    resolveApiRoot,
     getLibrary(locale) {
       return request(`/me/library${qs({ locale: locale || pageLocale() })}`);
     },
@@ -304,22 +328,30 @@
           });
       }
       if (kind === "private_lesson_offering") {
-        return request(`/private-lesson-offerings${qs({ locale: loc })}`).then(function (res) {
-          const list = (res && res.offerings) || [];
-          const row = list.find(function (o) {
-            return o.slug === slug;
+        return request(`/private-lesson-offerings${qs({ locale: loc })}`)
+          .then(function (res) {
+            const list = (res && res.offerings) || [];
+            const row = list.find(function (o) {
+              return o.slug === slug;
+            });
+            return (row && row.audienceEligibility) || "all";
+          })
+          .catch(function () {
+            return "all";
           });
-          return (row && row.audienceEligibility) || "all";
-        });
       }
       if (kind === "studio_offering") {
-        return request(`/service-offerings${qs({ locale: loc })}`).then(function (res) {
-          const list = (res && res.offerings) || [];
-          const row = list.find(function (o) {
-            return o.slug === slug;
+        return request(`/service-offerings${qs({ locale: loc })}`)
+          .then(function (res) {
+            const list = (res && res.offerings) || [];
+            const row = list.find(function (o) {
+              return o.slug === slug;
+            });
+            return (row && row.audienceEligibility) || "all";
+          })
+          .catch(function () {
+            return "all";
           });
-          return (row && row.audienceEligibility) || "all";
-        });
       }
       return Promise.resolve("all");
     },
@@ -351,6 +383,29 @@
         return en
           ? "The server is busy. Please try again in a few minutes."
           : "الخادم مشغول. حاولي مرة أخرى بعد قليل.";
+      }
+      if (err.code === "promo_invalid") {
+        return en ? "This promo code is not valid." : "رمز الخصم غير صالح.";
+      }
+      if (err.code === "promo_disabled") {
+        return en ? "This promo code is no longer available." : "رمز الخصم غير متاح حالياً.";
+      }
+      if (err.code === "promo_unsupported") {
+        return en ? "This promo code cannot be used here." : "لا يمكن استخدام رمز الخصم هنا.";
+      }
+      if (err.code === "promo_course_mismatch") {
+        return en
+          ? "This promo code does not apply to this service."
+          : "رمز الخصم لا ينطبق على هذه الخدمة.";
+      }
+      if (err.code === "promo_already_used") {
+        return en ? "You have already used this promo code." : "هذا الرمز مستخدم من قبل.";
+      }
+      if (err.code === "promo_exhausted") {
+        return en ? "This promo code has reached its usage limit." : "وصل رمز الخصم إلى حد الاستخدام.";
+      }
+      if (err.code === "promo_gift_excluded") {
+        return en ? "Promo codes do not apply here." : "لا يمكن استخدام رمز الخصم هنا.";
       }
       return en
         ? "Could not send your request. Please check the form and try again."

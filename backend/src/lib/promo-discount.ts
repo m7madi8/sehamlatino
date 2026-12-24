@@ -80,14 +80,31 @@ export function resolvePromoCheckoutAmounts(
 
   if (kind === 'percent_off') {
     const percent = asInt(row.percent_off) ?? 0
-    if (percent !== 100) {
+    if (percent === 100) {
+      return {
+        discountKind: kind,
+        discountMinor: subtotal,
+        totalMinor: 0,
+        discountPercent: 100,
+      }
+    }
+    if (percent < 1 || percent > 99) {
       throw new CommerceError('This promo code is not supported.', 'promo_unsupported', 400)
+    }
+    const discountMinor = Math.floor((subtotal * percent) / 100)
+    const totalMinor = subtotal - discountMinor
+    if (totalMinor <= 0) {
+      throw new CommerceError(
+        'This promo discount cannot be applied to this price.',
+        'promo_unsupported',
+        400,
+      )
     }
     return {
       discountKind: kind,
-      discountMinor: subtotal,
-      totalMinor: 0,
-      discountPercent: 100,
+      discountMinor,
+      totalMinor,
+      discountPercent: percent,
     }
   }
 

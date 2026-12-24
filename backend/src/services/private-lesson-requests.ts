@@ -26,7 +26,7 @@ import {
 } from '@/lib/private-lesson-idempotency'
 import { generatePrivateLessonRequestReference } from '@/lib/private-lesson-reference'
 import { assertPrivateLessonApprovedPriceMinor } from '@/lib/private-lesson-price'
-import { withPgTransaction } from '@/lib/pg-pool'
+import { withPgAdvisoryXactLock } from '@/lib/pg-pool'
 import { parseWhatsAppPhone } from '@/lib/whatsapp-phone'
 import { STUDENTS_COLLECTION } from '@/lib/constants'
 import { recordSecurityAudit } from '@/services/audit-log'
@@ -80,20 +80,18 @@ function appendHistory(
 }
 
 async function withPrivateLessonRequestLock<T>(requestId: number, fn: () => Promise<T>): Promise<T> {
-  return withPgTransaction(async (client) => {
+  return withPgAdvisoryXactLock(async (client) => {
     await client.query('SELECT pg_advisory_xact_lock(hashtext($1), $2)', ['private_lesson_request', requestId])
-    return fn()
-  })
+  }, fn)
 }
 
 async function withPrivateLessonIdempotencyLock<T>(idempotencyKey: string, fn: () => Promise<T>): Promise<T> {
-  return withPgTransaction(async (client) => {
+  return withPgAdvisoryXactLock(async (client) => {
     await client.query('SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))', [
       'private_lesson_idem',
       idempotencyKey,
     ])
-    return fn()
-  })
+  }, fn)
 }
 
 async function loadPublishedOffering(payload: Payload, slug: string, locale: CatalogLocale) {

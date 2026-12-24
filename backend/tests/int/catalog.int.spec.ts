@@ -1,7 +1,7 @@
 import config from '@/payload.config'
-import { GET as listCourses } from '@/app/api/academy/v1/courses/route'
-import { GET as courseBySlug } from '@/app/api/academy/v1/courses/[slug]/route'
-import { GET as syllabus } from '@/app/api/academy/v1/courses/[slug]/syllabus/route'
+import { GET as listCourses } from '@/server/academy-v1/routes/courses'
+import { GET as courseBySlug } from '@/server/academy-v1/routes/courses/[slug]'
+import { GET as syllabus } from '@/server/academy-v1/routes/courses/[slug]/syllabus'
 import { COURSES_COLLECTION, LESSONS_COLLECTION } from '@/lib/constants'
 import { getPayload, type Payload } from 'payload'
 
