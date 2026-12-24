@@ -56,6 +56,8 @@ export function isStudioMarketingPath(pathname: string): boolean {
 export function resolveStudioSourceFile(pathname: string): string {
   if (pathname === '/' || pathname === '/index.html') return 'index.html'
   if (pathname === '/en' || pathname === '/en/index.html') return 'en/index.html'
+  if (pathname === '/404.html') return '404.html'
+  if (!isStudioMarketingPath(pathname)) return '404.html'
   if (pathname.startsWith('/en/')) return `en/${pathname.slice(4)}`
   if (pathname.startsWith('/') && pathname.endsWith('.html')) return pathname.slice(1)
   throw new Error(`Unknown studio marketing pathname: ${pathname}`)

@@ -237,6 +237,7 @@
     pickerKey: "",
     packageScope: "",
     packageLabel: "",
+    packageSlug: "",
     packagesLoaded: false,
   };
   var submitting = false;
@@ -275,6 +276,7 @@
     if (!banner) return;
     banner.hidden = true;
     banner.textContent = "";
+    if (document.body.classList.contains("page-couples")) return;
     var api = global.SehamAcademyApi;
     if (!api || !api.fetchRegistrationEligibility || !state.serviceSlug) return;
     api
@@ -312,6 +314,7 @@
     state.pickerKey = "";
     state.packageScope = "";
     state.packageLabel = "";
+    state.packageSlug = "";
     if (packagesWrap) packagesWrap.hidden = true;
     if (packagesList) packagesList.innerHTML = "";
   }
@@ -339,6 +342,7 @@
     state.serviceSlug = regSlug;
     state.serviceTitle = label;
     state.packageLabel = label;
+    state.packageSlug = slug;
     var buttons = packagesList ? packagesList.querySelectorAll(".srm-package") : [];
     buttons.forEach(function (btn) {
       var on = btn.getAttribute("data-slug") === slug;
@@ -387,6 +391,7 @@
       state.serviceSlug = "";
       state.serviceTitle = "";
       state.packageLabel = "";
+      state.packageSlug = "";
       var el = document.getElementById("srm-service");
       if (el) el.hidden = true;
     }
@@ -520,7 +525,10 @@
     var notes = String(fd.get("notes") || "");
     if (state.packageLabel && state.pickerKey === "in-person-lady") {
       var tag = isEn ? "Selected package: " : "الرزمة المختارة: ";
-      notes = notes ? tag + state.packageLabel + "\n" + notes : tag + state.packageLabel;
+      var slugTag = state.packageSlug ? " [" + state.packageSlug + "]" : "";
+      notes = notes
+        ? tag + state.packageLabel + slugTag + "\n" + notes
+        : tag + state.packageLabel + slugTag;
     }
 
     var payload = {

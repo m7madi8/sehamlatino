@@ -20,7 +20,11 @@ import {
   type ServicePricingMode,
 } from '@/lib/registration-constants'
 import type { RegistrationRequest } from '@/payload-types'
-import { checkAudienceEligibility, type ApplicantGender } from '@/lib/audience-eligibility'
+import {
+  checkAudienceEligibility,
+  isCouplesInPersonRegistration,
+  type ApplicantGender,
+} from '@/lib/audience-eligibility'
 import { assertPrivateLessonApprovedPriceMinor } from '@/lib/private-lesson-price'
 import { attachHostedCheckoutToOrder } from '@/services/checkout-hosted-payment'
 import type { HypFetchFn } from '@/services/hyp'
@@ -297,7 +301,7 @@ export async function issueRegistrationPayment(
   const service = await resolveRegistrationService(payload, kind, slug, input.locale)
 
   const gender = doc.gender as ApplicantGender
-  if (gender !== 'prefer_not_say') {
+  if (gender !== 'prefer_not_say' && !isCouplesInPersonRegistration(doc.customerNotes)) {
     const eligible = checkAudienceEligibility(service.audienceEligibility, gender)
     if (!eligible.ok) {
       throw new RegistrationPaymentError('Applicant is not eligible for this service.', 'eligibility_blocked', 403)

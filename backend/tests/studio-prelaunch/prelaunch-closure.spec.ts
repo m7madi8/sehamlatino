@@ -96,6 +96,14 @@ test('unknown .html returns 404 studio page', async ({ request }) => {
   expect((await res.text()).includes('page-404')).toBe(true)
 })
 
+test('unknown path and missing asset return 404 studio page', async ({ request }) => {
+  for (const path of ['/prelaunch-missing-path-zz', '/img/prelaunch-missing-asset-zz.png']) {
+    const res = await request.get(path)
+    expect(res.status(), path).toBe(404)
+    expect((await res.text()).includes('page-404'), path).toBe(true)
+  }
+})
+
 for (const p of MIGRATED_PATHS) {
   test(`HTTP 200 ${p}`, async ({ request }) => {
     const res = await request.get(p)

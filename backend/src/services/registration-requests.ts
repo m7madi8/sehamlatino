@@ -1,6 +1,6 @@
 import type { Payload } from 'payload'
 
-import type { ApplicantGender } from '@/lib/audience-eligibility'
+import { isCouplesInPersonRegistration, type ApplicantGender } from '@/lib/audience-eligibility'
 import type { CatalogLocale } from '@/lib/catalog-dto'
 import { isDisplayCurrency } from '@/lib/catalog-currency'
 import { normalizeEmail, isValidEmail } from '@/lib/normalize-email'
@@ -155,7 +155,7 @@ export async function submitRegistrationRequest(
     throw err
   }
 
-  if (parsedGender.provided) {
+  if (parsedGender.provided && !isCouplesInPersonRegistration(input.customerNotes)) {
     const eligible = assertApplicantEligible(service, gender)
     if (!eligible.ok) {
       throw new RegistrationRequestError(

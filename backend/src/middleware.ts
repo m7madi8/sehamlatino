@@ -63,7 +63,9 @@ export function middleware(request: NextRequest) {
   }
 
   if (!pathname.endsWith('.html')) {
-    return NextResponse.next()
+    const requestHeaders = new Headers(request.headers)
+    requestHeaders.set('x-studio-pathname', pathname)
+    return NextResponse.next({ request: { headers: requestHeaders } })
   }
 
   const url = request.nextUrl.clone()

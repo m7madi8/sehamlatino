@@ -9,6 +9,13 @@ export type EligibilityCheckResult =
   | { ok: true }
   | { ok: false; code: 'eligibility_blocked'; reason: 'gender_mismatch' }
 
+const COUPLES_PACKAGE_NOTE = /\[in-person-couples-[a-z0-9-]+\]/i
+
+/** Couples programs share the in-person studio offering but are open to all genders. */
+export function isCouplesInPersonRegistration(notes: string | null | undefined): boolean {
+  return typeof notes === 'string' && COUPLES_PACKAGE_NOTE.test(notes)
+}
+
 export function checkAudienceEligibility(
   policy: AudienceEligibility | null | undefined,
   gender: ApplicantGender,
