@@ -75,9 +75,13 @@ html[lang="en"] .sip {
 .sip h1,
 .sip h2 {
   /* Official Seham display face (Aref Ruqaa / artistic headline) */
-  font: 400 clamp(52px, 6vw, 96px) / 1.24 var(--sip-display);
+  font: 400 clamp(52px, 6vw, 96px) / var(--sl-display-ar-lh, 1.58) var(--sip-display);
   color: var(--sip-wine);
   letter-spacing: 0;
+  padding-block: var(--sl-display-ar-pad-block, 0.14em);
+  padding-inline: var(--sl-display-ar-pad-inline, 0.1em);
+  overflow: visible;
+  text-wrap: balance;
 }
 
 .sip .studio h2 {

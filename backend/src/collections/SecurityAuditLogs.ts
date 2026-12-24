@@ -55,6 +55,7 @@ export const SecurityAuditLogs: CollectionConfig = {
         { label: 'Gift voucher', value: 'gift_voucher' },
         { label: 'Gift product', value: 'gift_product' },
         { label: 'Private lesson request', value: 'private_lesson_request' },
+        { label: 'Registration request', value: 'registration_request' },
       ],
     },
     {

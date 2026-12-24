@@ -1,4 +1,6 @@
+import '@/lib/load-env'
 import config from '../src/payload.config'
+import { assertLocalDatabaseOpsAllowed } from '@/lib/local-database-guard'
 import { PRIVATE_LESSON_OFFERINGS_COLLECTION } from '@/lib/constants'
 import { getPayload } from 'payload'
 
@@ -35,6 +37,7 @@ const OFFERINGS = [
 ]
 
 async function main() {
+  assertLocalDatabaseOpsAllowed(process.env, 'seed')
   const payload = await getPayload({ config: await config })
   for (const o of OFFERINGS) {
     const existing = await payload.find({

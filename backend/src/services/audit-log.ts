@@ -50,6 +50,11 @@ export type AuditEvent =
   | 'private_lesson_request_internal_notes_updated'
   | 'private_lesson_request_agreement_updated'
   | 'private_lesson_request_approval_amended'
+  | 'registration_request_created'
+  | 'registration_request_internal_notes_updated'
+  | 'registration_request_status_changed'
+  | 'registration_request_approved'
+  | 'registration_request_rejected'
 
 export async function recordSecurityAudit(
   payload: Payload,
@@ -68,6 +73,7 @@ export async function recordSecurityAudit(
       | 'gift_voucher'
       | 'gift_product'
       | 'private_lesson_request'
+      | 'registration_request'
     subjectId?: number | string
     metadata?: Record<string, string | number | boolean | null>
   },

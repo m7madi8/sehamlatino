@@ -15,8 +15,10 @@
 <link href="../css/studio.css?v=en-upright-1" rel="stylesheet"/>
 <link href="../css/sl-menu.css?v=sl-menu-wa-1" rel="stylesheet"/>
 <script defer src="../js/studio.js?v=consent-1"></script>
+<meta name="seham-api-base" content="/api/academy/v1"/>
+  <link href="../css/heading-display-safe.css?v=h1-safe-1" rel="stylesheet"/>
 </head>
-<body class="page-register">
+<body class="page-register" data-seham-registration-service-kind="studio_offering" data-seham-registration-service-slug="bachata-lady-style-in-person">
 <a class="skip" href="#main-content">Skip to content</a>
 <div class="read-progress" aria-hidden="true"></div>
 
@@ -62,7 +64,8 @@
     <div class="register-header reveal-line">
       <p class="eyebrow">Haifa / Studio registration</p>
       <h1>Bachata <em>Lady Style</em></h1>
-      <p>Book your place in the beginner studio course. Fill in your information to prepare a registration email</p>
+      <p>Book your place in the beginner studio course. Submit your registration request — Seham will review it and send a payment link after approval.</p>
+      <p style="margin-top:1.25rem"><button type="button" class="whatsapp-submit-btn registration-modal-cta">Send registration request</button></p>
       <div class="course-summary-bar">
         <span class="summary-item">Na’im Studio · Haifa</span>
         <span class="summary-item">Dates to be confirmed</span>
@@ -70,8 +73,8 @@
       </div>
     </div>
 
-    <div class="form-card reveal-line">
-      <form class="form-grid" id="registrationForm">
+    <div class="form-card reveal-line registration-legacy-retired" aria-hidden="true">
+      <form class="form-grid" id="registrationForm" data-display-only inert>
         <div class="form-group">
           <label for="name">Full name *</label>
           <input autocomplete="name" id="name" name="Full name" required type="text"/>
@@ -112,22 +115,26 @@
           <input id="friend" name="Friend joining" type="text"/>
         </div>
         <div class="form-group">
+          <label for="gender">Gender <span class="req">*</span></label>
+          <select class="form-input" id="gender" name="gender" required>
+            <option value="">Select…</option>
+            <option value="female">Female</option>
+            <option value="male">Male</option>
+            <option value="other">Other</option>
+            <option value="prefer_not_say">Prefer not to say</option>
+          </select>
+        </div>
+        <div class="form-group">
           <label for="notes">Anything else you would like us to know?</label>
           <textarea id="notes" name="Notes" rows="3"></textarea>
         </div>
-        <p class="fine">This prepares an email draft only. Nothing is automatically sent or paid</p>
-        <button class="btn" type="submit">Prepare registration email <svg class="cta-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g class="cta-arrow__ltr"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></g><g class="cta-arrow__rtl"><path d="M17 7H7v10"/><path d="m17 17-10-10"/></g></svg></button>
+        <p class="fine registration-eligibility" id="registerEligibility" role="status" hidden></p>
+        <p class="fine" id="registerFormStatus" hidden></p>
+        <p class="fine">Seham will review your request and send a payment link after approval.</p>
+        <button class="btn" type="submit">Send registration request</button>
       </form>
     </div>
   </div>
-
-  <script>
-  document.getElementById('registrationForm').addEventListener('submit', function (e) {
-    e.preventDefault();
-    const body = Array.from(new FormData(this).entries()).map(([k, v]) => k + ': ' + v).join('\n');
-    location.href = 'mailto:support@sehamlatino.co?subject=' + encodeURIComponent('Studio registration enquiry') + '&body=' + encodeURIComponent(body);
-  });
-  </script>
 </main>
 
 <footer class="sl-footer" lang="en" dir="ltr">

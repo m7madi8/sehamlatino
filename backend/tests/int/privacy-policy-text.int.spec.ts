@@ -2,7 +2,7 @@
 import {
   buildPrivacyPolicyArHtml,
   loadPrivacyPolicyArSource,
-} from '@/studio/legal/privacy-policy-ar-html'
+} from '../../src/studio/legal/privacy-policy-ar-html'
 import { describe, expect, it } from 'vitest'
 
 function normalizeComparableText(text: string): string {
@@ -44,7 +44,7 @@ describe('privacy policy Arabic — text integrity', () => {
 
   it('includes official links without changing link label text', () => {
     const html = buildPrivacyPolicyArHtml(loadPrivacyPolicyArSource())
-    expect(html).toContain('<a href="https://sehamlatino.com">sehamlatino.com</a>')
+    expect(html).toContain('<a href="https://sehamlatino.co">sehamlatino.co</a>')
     expect(html).toContain('<a href="mailto:support@sehamlatino.co">support@sehamlatino.co</a>')
   })
 })

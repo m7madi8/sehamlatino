@@ -15,6 +15,9 @@ import {
 } from '@/lib/notification-outbox-claim'
 import { markNotificationFailed, markNotificationFailedForClaim } from '@/lib/notification-outbox-state'
 import { sendViaResend, sanitizeProviderReason } from '@/services/email-providers/resend'
+import { renderHtmlToPdfBuffer } from '@/services/commerce-invoice-pdf'
+import { renderCommerceInvoiceHtmlFromOrder } from '@/services/commerce-invoice-render'
+import { ORDERS_COLLECTION, COMMERCE_INVOICES_COLLECTION } from '@/lib/constants'
 
 export type NotificationEnqueueInput = {
   eventReference: string
@@ -196,6 +199,75 @@ export async function dispatchQueuedEmail(
 
   const rendered = renderedResult.email
 
+  let attachments: { filename: string; content: string }[] | undefined
+  if (row.notificationType === 'invoice_email' && typeof summary.orderReference === 'string') {
+    const orderRef = summary.orderReference.trim()
+    const orders = await payload.find({
+      collection: ORDERS_COLLECTION,
+      where: { orderReference: { equals: orderRef } },
+      limit: 1,
+      depth: 0,
+      overrideAccess: true,
+    })
+    const order = orders.docs[0]
+    if (order) {
+      const inv = await payload.find({
+        collection: COMMERCE_INVOICES_COLLECTION,
+        where: { order: { equals: order.id } },
+        limit: 1,
+        overrideAccess: true,
+      })
+      const invoice = inv.docs[0]
+      if (invoice) {
+        const html = renderCommerceInvoiceHtmlFromOrder(order, {
+          invoiceNumber: invoice.invoiceNumber,
+          customerName: invoice.customerName ?? undefined,
+          customerEmail: invoice.customerEmail ?? undefined,
+          amountMinor: invoice.amountMinor,
+          currency: invoice.currency,
+          issuedAt: invoice.issuedAt,
+        })
+        if (html) {
+          const pdf = await renderHtmlToPdfBuffer(html)
+          if (pdf.ok) {
+            attachments = [
+              {
+                filename: `${invoice.invoiceNumber || 'invoice'}.pdf`,
+                content: pdf.buffer.toString('base64'),
+              },
+            ]
+          } else if (claimToken) {
+            await markNotificationFailedForClaim(
+              payload,
+              rowId,
+              claimToken,
+              `invoice_pdf:${pdf.reason}`,
+              row.attemptCount ?? 0,
+              { permanent: false },
+            )
+            return { status: 'failed', reason: pdf.reason }
+          } else {
+            await markNotificationFailed(payload, rowId, `invoice_pdf:${pdf.reason}`, row.attemptCount ?? 0, {
+              permanent: false,
+            })
+            return { status: 'failed', reason: pdf.reason }
+          }
+        }
+      }
+    }
+    if (!attachments?.length) {
+      const reason = 'invoice_pdf_missing'
+      if (claimToken) {
+        await markNotificationFailedForClaim(payload, rowId, claimToken, reason, row.attemptCount ?? 0, {
+          permanent: false,
+        })
+      } else {
+        await markNotificationFailed(payload, rowId, reason, row.attemptCount ?? 0, { permanent: false })
+      }
+      return { status: 'failed', reason }
+    }
+  }
+
   if (claimToken) {
     const held = await assertClaimHeld(payload, rowId, claimToken)
     if (!held.ok) return { status: 'skipped', reason: held.reason }
@@ -252,6 +324,7 @@ export async function dispatchQueuedEmail(
         subject: rendered.subject,
         html: rendered.html,
         text: rendered.text,
+        attachments,
         timeoutMs: resendRequestTimeoutMs(),
         abortSignal,
       })

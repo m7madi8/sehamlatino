@@ -4,8 +4,8 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width,initial-scale=1" name="viewport"/>
 <!-- SEO:BEGIN -->
-<title>Contact | Seham Latino</title>
-<meta name="description" content="Contact Seham Latino about online courses, Haifa classes, private lessons, or choreography bookings"/>
+<title>Support &amp; contact | Seham Latino</title>
+<meta name="description" content="Support and contact for Seham Latino — send a booking or inquiry through the request form for online courses, classes, private lessons, and self-development"/>
 <meta name="author" content="Seham Latino"/>
 <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"/>
 <link rel="canonical" href="https://www.sehamlatino.co/en/contact.html"/>
@@ -66,7 +66,7 @@
       "@id": "https://www.sehamlatino.co/en/contact.html#webpage",
       "url": "https://www.sehamlatino.co/en/contact.html",
       "name": "Contact | Seham Latino",
-      "description": "Contact Seham Latino about online courses, Haifa classes, private lessons, or choreography bookings",
+      "description": "Support and contact for Seham Latino — send a booking or inquiry through the request form for online courses, classes, private lessons, and self-development",
       "isPartOf": {
         "@id": "https://www.sehamlatino.co/#website"
       },
@@ -99,7 +99,10 @@
 <link href="../img/brand/favicon.png" rel="icon"/>
 <link href="../css/studio.css?v=en-upright-1" rel="stylesheet"/>
 <link href="../css/sl-menu.css?v=sl-menu-wa-1" rel="stylesheet"/>
-<script defer src="../js/studio.js?v=consent-1"></script>
+<script defer src="../js/studio.js?v=contact-profile-1"></script>
+<meta name="seham-api-base" content="/api/academy/v1"/>
+<script defer src="../js/contact-page.js?v=contact-form-1"></script>
+  <link href="../css/heading-display-safe.css?v=h1-safe-1" rel="stylesheet"/>
 </head>
 <body class="page-contact">
 <a class="skip" href="#main-content">Skip to content</a>
@@ -145,38 +148,39 @@
 <main class="contact-salon inner-content" id="main-content">
   <header class="contact-hero">
     <div>
-      <p class="contact-kicker">Haifa and the world</p>
+      <p class="contact-kicker" dir="ltr">SEHAM LATINO / SUPPORT</p>
       <h1 class="contact-title">
-        <span>A message for Seham</span>
-        <span>A personal reply</span>
+        <span>Support</span>
+        <span>&amp; contact</span>
       </h1>
-      <p class="contact-lede">A question about the course, coaching, classes, or your celebration dance. Your message arrives directly</p>
-      <a class="book-email contact-email" dir="ltr" href="mailto:seham@sehamlatino.co">seham@sehamlatino.co<span aria-hidden="true" class="book-email-silk"></span></a>
-      <p class="contact-hint">A message, not a form. For technical support: <a class="text-link" dir="ltr" href="mailto:support@sehamlatino.co">support@sehamlatino.co</a></p>
+      <p class="contact-lede">To book a program, follow up on a request, or ask about courses, classes, and lessons — fill in the form and we will review your request and get back to you</p>
+      <p class="contact-hint fine">Technical support for account and payment: <a class="text-link" dir="ltr" href="mailto:support@sehamlatino.co">support@sehamlatino.co</a></p>
     </div>
     <figure class="contact-figure">
-      <img alt="" loading="lazy" src="../img/brand/seham-smile.png"/>
-      <figcaption>Haifa</figcaption>
+      <img alt="Seham Atallah" loading="lazy" src="../img/brand/seham-smile.png"/>
     </figure>
   </header>
-  <section class="contact-doors-wrap">
-    <div class="contact-doors-inner">
-      <h2 class="contact-doors-title">Where to begin</h2>
-      <nav class="book-doors contact-doors">
-        <a class="book-door" href="mailto:seham@sehamlatino.co?subject=Wedding%20choreography">
-          <span class="book-door-label">Wedding dances</span>
-          <span class="book-door-hint">Movement designed for your day</span>
-        </a>
-        <a class="book-door" href="online-course.html">
-          <span class="book-door-label">Lady Style</span>
-          <span class="book-door-hint">Online and in the studio</span>
-        </a>
-      </nav>
-      <a class="book-ig" href="https://www.instagram.com/sehamlatin/" rel="noopener noreferrer" target="_blank">
-        <span>@sehamlatin</span>
-        <small>Follow the rhythm</small>
-      </a>
+
+  <section class="contact-form-section" id="form" aria-labelledby="contact-form-title">
+    <h2 id="contact-form-title">Request form</h2>
+    <p class="contact-form-intro">Choose a topic, then send your details in the unified window — Seham or the team will review your request and contact you</p>
+    <div class="form-card contact-form-card">
+      <p id="contactFormStatus" class="contact-form-status" role="status" aria-live="polite" hidden></p>
+      <div class="form-group">
+        <label for="contactTopic">Topic<span class="req">*</span></label>
+        <select class="form-input" id="contactTopic" name="contactTopic" required>
+          <option value="">Choose…</option>
+          <option value="online">Lady Style online course</option>
+          <option value="inPerson">In-person Lady Style classes</option>
+          <option value="coaching">Online private lessons</option>
+          <option value="selfDev">Self-development coaching</option>
+          <option value="celebration">Couples or celebration choreography</option>
+          <option value="support">Technical support (account, payment, library)</option>
+        </select>
+      </div>
+      <button class="whatsapp-submit-btn" type="button" id="contactFormOpen" disabled>Send request</button>
     </div>
+    <p class="contact-form-foot fine">For other programs or a general inquiry, add details in the notes field inside the form</p>
   </section>
 </main>
 

@@ -14,11 +14,7 @@ const END = '<!-- PRIVACY_BODY:END -->'
 
 const html = buildPrivacyPolicyArHtml(loadPrivacyPolicyArSource())
 const inner = `${START}
-        <section class="block legal-quiet privacy-document">
-          <div class="privacy-prose bodycopy legal-document">
 ${html}
-          </div>
-        </section>
 ${END}`
 
 let file = readFileSync(privacyHtml, 'utf8')

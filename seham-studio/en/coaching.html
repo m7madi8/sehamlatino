@@ -108,8 +108,7 @@
 </script>
 <script defer src="../js/studio.js?v=consent-1"></script>
 <script defer src="../js/program-motion.js?v=program-motion-1"></script>
-<script defer src="../js/academy-api.js?v=plr-1"></script>
-<script defer src="../js/coaching-request.js?v=plr-4"></script>
+  <link href="../css/heading-display-safe.css?v=h1-safe-1" rel="stylesheet"/>
 </head>
 <body class="page-coaching">
 <a class="skip" href="#main-content">Skip to content</a>
@@ -170,7 +169,7 @@
         <span role="listitem">No prior experience needed</span>
       </div>
       <div class="coach-hero__actions">
-        <span class="btn is-display" role="button" aria-disabled="true">Fill the form <svg class="cta-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g class="cta-arrow__ltr"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></g><g class="cta-arrow__rtl"><path d="M17 7H7v10"/><path d="m17 17-10-10"/></g></svg></span>
+        <button type="button" class="btn coach-packages-register">Register <svg class="cta-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g class="cta-arrow__ltr"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></g><g class="cta-arrow__rtl"><path d="M17 7H7v10"/><path d="m17 17-10-10"/></g></svg></button>
       </div>
     </div>
   </section>
@@ -253,7 +252,7 @@
             <p class="coach-pack__unit"><bdi dir="ltr">$87</bdi> per lesson</p>
           </div>
         </div>
-        <span class="coach-offer__pick is-display" role="button" aria-disabled="true">Choose the single lesson</span>
+        <p class="coach-offer__pick coach-offer__pick--info">Single lesson</p>
       </article>
       <article class="coach-what__row coach-offer coach-pack" data-offering-slug="lady-style-pack-5">
         <h3 class="coach-pack__title">Package of <span class="sl-num">5</span> private lessons</h3>
@@ -268,7 +267,7 @@
             <p class="coach-pack__unit"><bdi dir="ltr">$72</bdi> per lesson</p>
           </div>
         </div>
-        <span class="coach-offer__pick is-display" role="button" aria-disabled="true">Choose this package</span>
+        <p class="coach-offer__pick coach-offer__pick--info">5-lesson package</p>
       </article>
       <article class="coach-what__row coach-offer coach-pack coach-pack--featured" data-offering-slug="lady-style-pack-10">
         <span class="coach-pack__tag">Best value</span>
@@ -284,9 +283,12 @@
             <p class="coach-pack__unit"><bdi dir="ltr">$57</bdi> per lesson</p>
           </div>
         </div>
-        <span class="coach-offer__pick is-display" role="button" aria-disabled="true">Choose this package</span>
+        <p class="coach-offer__pick coach-offer__pick--info">10-lesson package</p>
       </article>
     </div>
+    <p class="coach-packages-register-wrap">
+      <button type="button" class="btn coach-packages-register">Register <svg class="cta-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g class="cta-arrow__ltr"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></g><g class="cta-arrow__rtl"><path d="M17 7H7v10"/><path d="m17 17-10-10"/></g></svg></button>
+    </p>
     <p class="coach-duration-note">Lesson length — one hour</p>
   </section>
 
@@ -359,12 +361,14 @@
   <section class="coach-form-section coach-shell" id="form" aria-labelledby="form-title">
     <div class="sl-section-index" dir="ltr">07 &nbsp; / &nbsp; REGISTRATION</div>
     <h2 id="form-title">Registration form</h2>
-    <p class="coach-form-intro">What you write here reaches me before we begin, and stays between us. Fields marked * are required</p>
-    <div class="coach-form-wrap">
+    <p class="coach-form-intro">Send your registration request in the unified window — Seham will review it and send a payment link after approval.</p>
+    <p style="margin-bottom:1.25rem"><button type="button" class="whatsapp-submit-btn registration-modal-cta">Send your request</button></p>
+    <div class="coach-form-wrap registration-legacy-retired" aria-hidden="true">
       <div class="form-card">
         <form class="form-grid" id="coachingForm" data-display-only inert>
           <label class="coach-hp" for="coach_hp">Leave this empty</label>
           <input class="coach-hp" id="coach_hp" name="honeypot" tabindex="-1" autocomplete="off" type="text"/>
+          <p class="fine registration-eligibility" id="coachingEligibility" role="status" hidden></p>
           <div aria-live="polite" id="coachingFormStatus" class="coach-form-status" hidden></div>
           <div class="form-group">
             <label for="fullName">Full name<span class="req">*</span></label>

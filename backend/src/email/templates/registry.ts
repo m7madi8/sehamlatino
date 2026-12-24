@@ -107,6 +107,57 @@ export function renderNotificationEmail(
           customerRejectionReason: payload.customerRejectionReason as string | undefined,
         }),
       }
+    case 'registration_request_received':
+      return {
+        ok: true,
+        email: privateLessonReceivedTemplate(locale, {
+          fullName: payload.fullName as string | undefined,
+          offeringTitle:
+            (payload.serviceTitle as string | undefined) ?? (payload.offeringTitle as string | undefined),
+          requestReference: payload.requestReference as string | undefined,
+        }),
+      }
+    case 'registration_payment_link': {
+      const currency =
+        typeof payload.currency === 'string' && isDisplayCurrency(payload.currency)
+          ? payload.currency
+          : undefined
+      return {
+        ok: true,
+        email: privateLessonApprovedTemplate(
+          locale,
+          {
+            fullName: payload.fullName as string | undefined,
+            offeringTitle:
+              (payload.serviceTitle as string | undefined) ??
+              (payload.offeringTitle as string | undefined),
+            finalPriceMinor:
+              typeof payload.finalPriceMinor === 'number' ? payload.finalPriceMinor : undefined,
+            currency,
+            agreementDetails:
+              typeof payload.agreementDetails === 'string' ? payload.agreementDetails : undefined,
+            requestReference: payload.requestReference as string | undefined,
+            paymentUrl: payload.paymentUrl as string | undefined,
+          },
+          ctx.allowedOrigins,
+        ),
+      }
+    }
+    case 'registration_rejected':
+      return {
+        ok: true,
+        email: privateLessonRejectedTemplate(locale, {
+          fullName: payload.fullName as string | undefined,
+          offeringTitle:
+            (payload.serviceTitle as string | undefined) ??
+            (payload.offeringTitle as string | undefined),
+          requestReference: payload.requestReference as string | undefined,
+          customerRejectionReason:
+            typeof payload.customerRejectionReason === 'string'
+              ? payload.customerRejectionReason
+              : undefined,
+        }),
+      }
     case 'order_confirmation': {
       const currency =
         typeof payload.currency === 'string' && isDisplayCurrency(payload.currency)

@@ -76,7 +76,28 @@
     }
   }
 
-  function wirePackagePicks(select) {
+  function refreshCoachEligibility(select, api) {
+    var banner = document.getElementById("coachingEligibility");
+    if (!banner || !api || !api.fetchRegistrationEligibility) return;
+    var slug = select.value;
+    if (!slug) {
+      banner.hidden = true;
+      banner.textContent = "";
+      return;
+    }
+    api.fetchRegistrationEligibility("private_lesson_offering", slug).then(function (policy) {
+      var text = api.eligibilityBannerText ? api.eligibilityBannerText(policy) : "";
+      if (text) {
+        banner.hidden = false;
+        banner.textContent = text;
+      } else {
+        banner.hidden = true;
+        banner.textContent = "";
+      }
+    });
+  }
+
+  function wirePackagePicks(select, api) {
     document.querySelectorAll("[data-offering-slug]").forEach(function (el) {
       el.addEventListener("click", function (e) {
         if (e.target && e.target.closest && e.target.closest("a[href]")) return;
@@ -86,6 +107,7 @@
 
     select.addEventListener("change", function () {
       syncOfferSelection(select.value);
+      refreshCoachEligibility(select, api);
     });
   }
 
@@ -100,7 +122,7 @@
 
     var loc = locale();
     fillOfferings(offeringSelect, FALLBACK_OFFERINGS[loc], loc);
-    wirePackagePicks(offeringSelect);
+    wirePackagePicks(offeringSelect, api);
 
     if (api && typeof api.getPrivateLessonOfferings === "function") {
       api
@@ -114,6 +136,7 @@
           var current = offeringSelect.value;
           fillOfferings(offeringSelect, list, loc);
           if (current) selectOffering(offeringSelect, current, false);
+          refreshCoachEligibility(offeringSelect, api);
         })
         .catch(function () {
           /* fallback already loaded */
@@ -123,7 +146,7 @@
     form.addEventListener("submit", function (e) {
       e.preventDefault();
       if (document.getElementById("coach_hp") && document.getElementById("coach_hp").value) return;
-      if (!api || typeof api.submitPrivateLessonRequest !== "function") {
+      if (!api || typeof api.submitRegistrationRequest !== "function") {
         showStatus(
           statusEl,
           loc === "en" ? "Could not send the form." : "تعذّر إرسال الاستمارة.",
@@ -133,18 +156,22 @@
       }
 
       var fd = new FormData(form);
+      var offeringSlug = String(fd.get("offeringSlug") || "").trim();
       var body = {
+        serviceKind: "private_lesson_offering",
+        serviceSlug: offeringSlug,
         fullName: String(fd.get("fullName") || "").trim(),
         email: String(fd.get("email") || "").trim(),
         whatsappCountryCode: String(fd.get("whatsappCountryCode") || "").trim(),
         whatsappNationalNumber: String(fd.get("whatsappNationalNumber") || "").trim(),
-        offeringSlug: String(fd.get("offeringSlug") || "").trim(),
+        gender: String(fd.get("gender") || "").trim(),
+        location: String(fd.get("location") || "").trim() || "Online",
         customerNotes: String(fd.get("customerNotes") || "").trim() || undefined,
         honeypot: String(fd.get("honeypot") || ""),
       };
 
       api
-        .submitPrivateLessonRequest(body, idempotencyKey())
+        .submitRegistrationRequest(body, idempotencyKey())
         .then(function (res) {
           form.reset();
           offeringSelect.selectedIndex = 0;

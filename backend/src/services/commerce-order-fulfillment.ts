@@ -319,7 +319,39 @@ export async function fulfillCommerceOrderAfterSettlement(
         return { outcome: 'gift_pending' as const, orderId: order.id, plan }
       }
 
-      if (order.product_type !== 'online_course' || !order.course_id || order.student_id == null) {
+      if (
+        order.product_type === 'private_lesson' ||
+        order.product_type === 'studio_service' ||
+        order.product_type === 'self_development'
+      ) {
+        await markOrderFulfillment(client, order.id, 'fulfilled', now)
+        return {
+          outcome: 'skipped' as const,
+          reason: 'unsupported_product' as const,
+          orderId: order.id,
+        }
+      }
+
+      let studentId = order.student_id
+      if (order.product_type === 'online_course' && studentId == null && order.customer_snapshot) {
+        const snap = order.customer_snapshot as { email?: string }
+        const email = snap?.email?.trim().toLowerCase()
+        if (email) {
+          const found = await client.query<{ id: number }>(
+            `SELECT id FROM students WHERE lower(email) = $1 LIMIT 1`,
+            [email],
+          )
+          studentId = found.rows[0]?.id ?? null
+          if (studentId != null) {
+            await client.query(`UPDATE orders SET student_id = $1, updated_at = now() WHERE id = $2`, [
+              studentId,
+              order.id,
+            ])
+          }
+        }
+      }
+
+      if (order.product_type !== 'online_course' || !order.course_id || studentId == null) {
         await markOrderFulfillment(client, order.id, 'failed', now)
         return {
           outcome: 'skipped' as const,
@@ -343,12 +375,7 @@ export async function fulfillCommerceOrderAfterSettlement(
         }
       }
 
-      const { blockingId } = await prepareEnrollmentGrantSlot(
-        client,
-        order.student_id,
-        order.course_id,
-        now,
-      )
+      const { blockingId } = await prepareEnrollmentGrantSlot(client, studentId, order.course_id, now)
       if (blockingId != null) {
         await markOrderFulfillment(client, order.id, 'fulfilled', now)
         return {
@@ -392,7 +419,7 @@ export async function fulfillCommerceOrderAfterSettlement(
           ON CONFLICT (source_reference) DO NOTHING
           RETURNING id`,
           [
-            order.student_id,
+            studentId,
             order.course_id,
             sourceRef,
             startsAt.toISOString(),
@@ -493,13 +520,32 @@ export async function fulfillCommerceOrderAfterSettlement(
   }
 }
 
-/** Receipt always; course email only when this purchase actually granted access. */
+async function orderLinkedToRegistration(payload: Payload, orderReference: string): Promise<boolean> {
+  const rows = await payload.find({
+    collection: ORDERS_COLLECTION,
+    where: { orderReference: { equals: orderReference } },
+    limit: 1,
+    depth: 0,
+    overrideAccess: true,
+  })
+  const order = rows.docs[0]
+  if (!order) return false
+  const reg = order.registrationRequest
+  return reg != null
+}
+
+/** Registration orders: payment confirmation = invoice_email + PDF only. Legacy course: receipt + optional access email. */
 async function notifySettledCoursePurchase(
   payload: Payload,
   orderReference: string,
   accessGranted: boolean,
 ): Promise<void> {
+  const registrationOrder = await orderLinkedToRegistration(payload, orderReference)
   try {
+    if (registrationOrder) {
+      await ensureCommerceInvoiceAfterSettlement(payload, orderReference, { enqueueEmail: true })
+      return
+    }
     await ensureCommerceInvoiceAfterSettlement(payload, orderReference, { enqueueEmail: false })
   } catch (err) {
     payload.logger.error({
@@ -508,6 +554,8 @@ async function notifySettledCoursePurchase(
       error: err instanceof Error ? err.message : 'unknown',
     })
   }
+  if (registrationOrder) return
+
   try {
     await ensureCommercePurchaseEmails(payload, orderReference, undefined, { accessGranted })
   } catch (err) {

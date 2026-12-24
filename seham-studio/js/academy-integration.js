@@ -940,6 +940,7 @@
       (event) => {
         const link = event.target.closest("a[href]");
         if (!link || link.hasAttribute("data-seham-auth-skip")) return;
+        if (link.hasAttribute("data-seham-registration-open")) return;
 
         // Desktop header CTA only — login, then Lady Style (not mobile menu CTA).
         if (link.classList.contains("head-cta")) {
@@ -3312,7 +3313,26 @@
     if (body.classList.contains("page-online-course") || body.classList.contains("page-checkout")) hydrateCatalogCourse();
     if (body.classList.contains("page-checkout")) {
       await guardCheckoutPage();
-      if (body.classList.contains("is-auth-ready")) hydrateCheckout();
+      if (body.classList.contains("is-auth-ready") && !isCheckoutLayoutPreview()) {
+        const slug = courseSlug();
+        const trigger = {
+          getAttribute: function (name) {
+            if (name === "data-service-kind") return "online_course";
+            if (name === "data-service-slug") return slug;
+            return null;
+          },
+        };
+        const tryOpen = function () {
+          if (window.SehamRegistration && typeof window.SehamRegistration.open === "function") {
+            window.SehamRegistration.open(trigger);
+            return true;
+          }
+          return false;
+        };
+        if (!tryOpen()) window.setTimeout(tryOpen, 400);
+      } else if (body.classList.contains("is-auth-ready")) {
+        hydrateCheckout();
+      }
     }
     if (body.classList.contains("page-index")) hydrateHomeFeatured();
     if (body.classList.contains("page-courses")) hydrateCoursesListing();

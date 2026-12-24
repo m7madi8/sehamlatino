@@ -74,6 +74,7 @@ export function toPublicCourseListItem(args: {
     }),
     displayPrices,
     publishedAt: course.publishedAt ?? null,
+    audienceEligibility: (course.audienceEligibility as 'all' | 'female_only' | 'male_only') ?? 'all',
   }
 }
 

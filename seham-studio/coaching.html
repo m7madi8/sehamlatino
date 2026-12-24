@@ -108,8 +108,7 @@
 </script>
 <script defer src="js/studio.js?v=consent-1"></script>
 <script defer src="js/program-motion.js?v=program-motion-1"></script>
-<script defer src="js/academy-api.js?v=plr-1"></script>
-<script defer src="js/coaching-request.js?v=plr-4"></script>
+  <link href="css/heading-display-safe.css?v=h1-safe-1" rel="stylesheet"/>
 </head>
 <body class="page-coaching">
 <a class="skip" href="#main-content">إلى المحتوى</a>
@@ -170,7 +169,7 @@
         <span role="listitem">بدون خبرة مسبقة</span>
       </div>
       <div class="coach-hero__actions">
-        <span class="btn is-display" role="button" aria-disabled="true">املئي الاستمارة <svg class="cta-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g class="cta-arrow__ltr"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></g><g class="cta-arrow__rtl"><path d="M17 7H7v10"/><path d="m17 17-10-10"/></g></svg></span>
+        <button type="button" class="btn coach-packages-register">التسجيل <svg class="cta-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g class="cta-arrow__ltr"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></g><g class="cta-arrow__rtl"><path d="M17 7H7v10"/><path d="m17 17-10-10"/></g></svg></button>
       </div>
     </div>
   </section>
@@ -253,7 +252,7 @@
             <p class="coach-pack__unit"><bdi dir="ltr">$87</bdi> للدرس</p>
           </div>
         </div>
-        <span class="coach-offer__pick is-display" role="button" aria-disabled="true">اختاري الدرس الواحد</span>
+        <p class="coach-offer__pick coach-offer__pick--info">درس واحد</p>
       </article>
       <article class="coach-what__row coach-offer coach-pack" data-offering-slug="lady-style-pack-5">
         <h3 class="coach-pack__title">رزمة <span class="sl-num">5</span> دروس خاصة</h3>
@@ -268,7 +267,7 @@
             <p class="coach-pack__unit"><bdi dir="ltr">$72</bdi> للدرس</p>
           </div>
         </div>
-        <span class="coach-offer__pick is-display" role="button" aria-disabled="true">اختاري هالرزمة</span>
+        <p class="coach-offer__pick coach-offer__pick--info">رزمة 5 دروس</p>
       </article>
       <article class="coach-what__row coach-offer coach-pack coach-pack--featured" data-offering-slug="lady-style-pack-10">
         <span class="coach-pack__tag">الأوفر</span>
@@ -284,9 +283,12 @@
             <p class="coach-pack__unit"><bdi dir="ltr">$57</bdi> للدرس</p>
           </div>
         </div>
-        <span class="coach-offer__pick is-display" role="button" aria-disabled="true">اختاري هالرزمة</span>
+        <p class="coach-offer__pick coach-offer__pick--info">رزمة 10 دروس</p>
       </article>
     </div>
+    <p class="coach-packages-register-wrap">
+      <button type="button" class="btn coach-packages-register">التسجيل <svg class="cta-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g class="cta-arrow__ltr"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></g><g class="cta-arrow__rtl"><path d="M17 7H7v10"/><path d="m17 17-10-10"/></g></svg></button>
+    </p>
     <p class="coach-duration-note">مدة الدرس - ساعة</p>
   </section>
 
@@ -359,12 +361,15 @@
   <section class="coach-form-section coach-shell" id="form" aria-labelledby="form-title">
     <div class="sl-section-index" dir="ltr">07 &nbsp; / &nbsp; REGISTRATION</div>
     <h2 id="form-title">استمارة التسجيل</h2>
-    <p class="coach-form-intro">اللي بتكتبه هون بيوصلني قبل ما نبلش، وبيضل بيناتنا. الحقول اللي عليها * ضرورية</p>
-    <div class="coach-form-wrap">
+    <p class="coach-form-intro">أرسلي طلب التسجيل من النافذة الموحّدة — سهام ستراجعه وترسل رابط الدفع بعد الموافقة</p>
+    <p style="margin-bottom:1.25rem"><button type="button" class="whatsapp-submit-btn registration-modal-cta">أرسلي طلبك</button></p>
+    <div class="coach-form-wrap registration-legacy-retired" aria-hidden="true">
       <div class="form-card">
         <form class="form-grid" id="coachingForm" data-display-only inert>
+          <input type="hidden" name="location" value="Online"/>
           <label class="coach-hp" for="coach_hp">Leave this empty</label>
           <input class="coach-hp" id="coach_hp" name="honeypot" tabindex="-1" autocomplete="off" type="text"/>
+          <p class="fine registration-eligibility" id="coachingEligibility" role="status" hidden></p>
           <div aria-live="polite" id="coachingFormStatus" class="coach-form-status" hidden></div>
           <div class="form-group">
             <label for="fullName">الاسم الكامل<span class="req">*</span></label>
@@ -391,6 +396,16 @@
             </div>
           </div>
           <div class="form-group">
+            <label for="gender">الجنس<span class="req">*</span></label>
+            <select class="form-input" id="gender" name="gender" required>
+              <option value="">اختاري…</option>
+              <option value="female">أنثى</option>
+              <option value="male">ذكر</option>
+              <option value="other">آخر</option>
+              <option value="prefer_not_say">أفضل عدم الذكر</option>
+            </select>
+          </div>
+          <div class="form-group">
             <label for="offeringSlug">الرزمة أو الدرس<span class="req">*</span></label>
             <select class="form-input" id="offeringSlug" name="offeringSlug" required>
               <option value="">اختاري الرزمة…</option>
@@ -407,7 +422,7 @@
             <p>ما في أسعار هنا. بعد الإرسال منتواصل معكِ عشان نأكّد التفاصيل والموعد</p>
             <a class="text-link" dir="ltr" href="mailto:support@sehamlatino.co">support@sehamlatino.co</a>
           </div>
-          <span class="whatsapp-submit-btn is-display" role="button" aria-disabled="true">أرسل طلبك</span>
+          <button class="whatsapp-submit-btn" type="submit">أرسل طلبك</button>
         </form>
       </div>
     </div>

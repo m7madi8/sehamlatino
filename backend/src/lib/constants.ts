@@ -37,5 +37,7 @@ export const PROMO_CODES_COLLECTION = 'promo-codes' as const
 export const PROMO_REDEMPTIONS_COLLECTION = 'promo-redemptions' as const
 export const PRIVATE_LESSON_OFFERINGS_COLLECTION = 'private-lesson-offerings' as const
 export const PRIVATE_LESSON_REQUESTS_COLLECTION = 'private-lesson-requests' as const
+export const SERVICE_OFFERINGS_COLLECTION = 'service-offerings' as const
+export const REGISTRATION_REQUESTS_COLLECTION = 'registration-requests' as const
 
 export const PUBLIC_CATALOG_STATUSES = ['published', 'coming_soon'] as const

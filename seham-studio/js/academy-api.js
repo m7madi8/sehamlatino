@@ -278,6 +278,84 @@
         body: JSON.stringify(payload),
       });
     },
+    getServiceOfferings(locale) {
+      return request(`/service-offerings${qs({ locale: locale || pageLocale() })}`);
+    },
+    submitRegistrationRequest(body, idempotencyKey) {
+      const payload = Object.assign({ preferredLocale: pageLocale() }, body || {});
+      return request("/registration-requests", {
+        method: "POST",
+        headers: idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {},
+        body: JSON.stringify(payload),
+      });
+    },
+    fetchRegistrationEligibility(serviceKind, serviceSlug) {
+      const loc = pageLocale();
+      const kind = serviceKind || "";
+      const slug = serviceSlug || "";
+      if (!slug) return Promise.resolve("all");
+      if (kind === "online_course") {
+        return request(`/courses/${encodeURIComponent(slug)}${qs({ locale: loc })}`)
+          .then(function (res) {
+            return (res && res.course && res.course.audienceEligibility) || "all";
+          })
+          .catch(function () {
+            return "all";
+          });
+      }
+      if (kind === "private_lesson_offering") {
+        return request(`/private-lesson-offerings${qs({ locale: loc })}`).then(function (res) {
+          const list = (res && res.offerings) || [];
+          const row = list.find(function (o) {
+            return o.slug === slug;
+          });
+          return (row && row.audienceEligibility) || "all";
+        });
+      }
+      if (kind === "studio_offering") {
+        return request(`/service-offerings${qs({ locale: loc })}`).then(function (res) {
+          const list = (res && res.offerings) || [];
+          const row = list.find(function (o) {
+            return o.slug === slug;
+          });
+          return (row && row.audienceEligibility) || "all";
+        });
+      }
+      return Promise.resolve("all");
+    },
+    eligibilityBannerText(policy) {
+      const en = pageLocale() === "en";
+      if (policy === "female_only") {
+        return en
+          ? "This program is for women. The studio will verify eligibility before approval."
+          : "هذا البرنامج مخصّص للنساء. سيتم التحقق من الأهلية قبل الموافقة.";
+      }
+      if (policy === "male_only") {
+        return en
+          ? "This program is for men. The studio will verify eligibility before approval."
+          : "هذا البرنامج مخصّص للرجال. سيتم التحقق من الأهلية قبل الموافقة.";
+      }
+      return "";
+    },
+    registrationSubmitErrorMessage(err) {
+      const en = pageLocale() === "en";
+      if (!err) {
+        return en ? "Could not send your request." : "تعذّر إرسال الطلب.";
+      }
+      if (err.code === "network_error" || err.status === 0) {
+        return en
+          ? "Registration is temporarily unavailable. Check your connection or email support@sehamlatino.co."
+          : "التسجيل غير متاح مؤقتًا. تحققي من الاتصال أو راسلي support@sehamlatino.co.";
+      }
+      if (err.status >= 500) {
+        return en
+          ? "The server is busy. Please try again in a few minutes."
+          : "الخادم مشغول. حاولي مرة أخرى بعد قليل.";
+      }
+      return en
+        ? "Could not send your request. Please check the form and try again."
+        : "تعذّر إرسال الطلب. تأكدي من البيانات وحاولي مجددًا.";
+    },
   };
 
   global.SehamAcademyApi = api;

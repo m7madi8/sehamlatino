@@ -18,6 +18,8 @@ import * as migration_20261215_163000_promo_checkout from './20261215_163000_pro
 import * as migration_20261216_210000_promo_fixed_final_price from './20261216_210000_promo_fixed_final_price';
 import * as migration_20261217_190000_gift_delivery_channel from './20261217_190000_gift_delivery_channel';
 import * as migration_20261220_190000_guest_gift_checkout from './20261220_190000_guest_gift_checkout';
+import * as migration_20261224_100000_unified_registration from './20261224_100000_unified_registration';
+import * as migration_20261224_110000_registration_collection_tables from './20261224_110000_registration_collection_tables';
 
 export const migrations = [
   {
@@ -119,5 +121,15 @@ export const migrations = [
     up: migration_20261220_190000_guest_gift_checkout.up,
     down: migration_20261220_190000_guest_gift_checkout.down,
     name: '20261220_190000_guest_gift_checkout',
+  },
+  {
+    up: migration_20261224_100000_unified_registration.up,
+    down: migration_20261224_100000_unified_registration.down,
+    name: '20261224_100000_unified_registration',
+  },
+  {
+    up: migration_20261224_110000_registration_collection_tables.up,
+    down: migration_20261224_110000_registration_collection_tables.down,
+    name: '20261224_110000_registration_collection_tables',
   },
 ];

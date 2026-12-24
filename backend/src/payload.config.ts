@@ -1,4 +1,4 @@
-import 'dotenv/config'
+import '@/lib/load-env'
 
 import { postgresAdapter } from '@payloadcms/db-postgres'
 import { lexicalEditor } from '@payloadcms/richtext-lexical'
@@ -25,6 +25,8 @@ import { GiftVouchers } from './collections/GiftVouchers'
 import { NotificationOutbox } from './collections/NotificationOutbox'
 import { PrivateLessonOfferings } from './collections/PrivateLessonOfferings'
 import { PrivateLessonRequests } from './collections/PrivateLessonRequests'
+import { ServiceOfferings } from './collections/ServiceOfferings'
+import { RegistrationRequests } from './collections/RegistrationRequests'
 import { AcademySettings } from './globals/AcademySettings'
 import { ADMIN_COOKIE_PREFIX } from './lib/constants'
 import { buildPgPoolConfig, isLocalDatabaseUrl, sanitizeDatabaseError } from './lib/database-connection'
@@ -84,6 +86,8 @@ export default buildConfig({
     GiftVouchers,
     PrivateLessonOfferings,
     PrivateLessonRequests,
+    ServiceOfferings,
+    RegistrationRequests,
     NotificationOutbox,
     Orders,
     Payments,

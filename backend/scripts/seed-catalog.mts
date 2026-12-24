@@ -4,9 +4,10 @@
  * Does not overwrite existing course/lesson records (skips when slug exists).
  * Production-safe: only seeds `bachata-lady-style` (published + private). No other courses.
  */
-import 'dotenv/config'
+import '@/lib/load-env'
 
 import config from '../src/payload.config.ts'
+import { assertLocalDatabaseOpsAllowed } from '@/lib/local-database-guard'
 import { getPayload } from 'payload'
 
 const BACHATA_SLUG = 'bachata-lady-style'
@@ -42,6 +43,7 @@ const LESSONS_AR: { sortOrder: number; title: string; description?: string }[] =
 ]
 
 async function main() {
+  assertLocalDatabaseOpsAllowed(process.env, 'seed')
   const payload = await getPayload({ config: await config })
 
   const existing = await payload.find({

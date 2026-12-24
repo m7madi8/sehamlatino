@@ -16,7 +16,12 @@ import {
 
 import { t, type MessageKey, type OsLocale } from '@/academy-os/i18n/messages'
 
-export type NavBadgeKey = 'privateLessons' | 'notifications' | 'orders' | 'payments'
+export type NavBadgeKey =
+  | 'privateLessons'
+  | 'registrationRequests'
+  | 'notifications'
+  | 'orders'
+  | 'payments'
 
 export type NavItem = {
   href: string
@@ -61,6 +66,19 @@ const NAV: NavSection[] = [
         icon: MessageCircle,
         badgeKey: 'privateLessons',
         aliases: ['/os/private-lessons'],
+      },
+      {
+        href: '/os/registration-requests',
+        labelKey: 'navRegistrationRequests',
+        icon: MessageCircle,
+        badgeKey: 'registrationRequests',
+        aliases: [],
+      },
+      {
+        href: '/os/service-offerings',
+        labelKey: 'navServiceOfferings',
+        icon: MessageCircle,
+        aliases: [],
       },
     ],
   },

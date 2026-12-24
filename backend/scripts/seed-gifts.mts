@@ -1,4 +1,6 @@
+import '@/lib/load-env'
 import config from '../src/payload.config'
+import { assertLocalDatabaseOpsAllowed } from '@/lib/local-database-guard'
 import { COURSES_COLLECTION, GIFT_PRODUCTS_COLLECTION } from '@/lib/constants'
 import { getPayload } from 'payload'
 
@@ -11,6 +13,7 @@ import { getPayload } from 'payload'
  * Gift checkout is enabled when payment verification is configured.
  */
 async function main() {
+  assertLocalDatabaseOpsAllowed(process.env, 'seed')
   const payload = await getPayload({ config: await config })
 
   const course = await payload.find({

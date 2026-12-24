@@ -6,6 +6,9 @@ import {
   privateLessonsStaffOnly,
 } from '../access/private-lessons'
 import { PRIVATE_LESSON_OFFERING_STATUSES } from '@/lib/private-lesson-constants'
+import { AUDIENCE_ELIGIBILITY_VALUES } from '@/lib/audience-eligibility'
+import { DISPLAY_CURRENCIES } from '@/lib/catalog-currency'
+import { SERVICE_PRICING_MODES } from '@/lib/registration-constants'
 
 export const PrivateLessonOfferings: CollectionConfig = {
   slug: 'private-lesson-offerings',
@@ -66,6 +69,30 @@ export const PrivateLessonOfferings: CollectionConfig = {
       type: 'number',
       defaultValue: 100,
       index: true,
+    },
+    {
+      name: 'audienceEligibility',
+      type: 'select',
+      required: true,
+      defaultValue: 'all',
+      options: AUDIENCE_ELIGIBILITY_VALUES.map((v) => ({ label: v, value: v })),
+    },
+    {
+      name: 'pricingMode',
+      type: 'select',
+      required: true,
+      defaultValue: 'quote_required',
+      options: SERVICE_PRICING_MODES.map((v) => ({ label: v, value: v })),
+    },
+    {
+      name: 'defaultPriceMinor',
+      type: 'number',
+      min: 0,
+    },
+    {
+      name: 'currency',
+      type: 'select',
+      options: DISPLAY_CURRENCIES.map((c) => ({ label: c, value: c })),
     },
   ],
 }

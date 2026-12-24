@@ -78,6 +78,8 @@ export interface Config {
     'gift-vouchers': GiftVoucher;
     'private-lesson-offerings': PrivateLessonOffering;
     'private-lesson-requests': PrivateLessonRequest;
+    'service-offerings': ServiceOffering;
+    'registration-requests': RegistrationRequest;
     'notification-outbox': NotificationOutbox;
     orders: Order;
     payments: Payment;
@@ -104,6 +106,8 @@ export interface Config {
     'gift-vouchers': GiftVouchersSelect<false> | GiftVouchersSelect<true>;
     'private-lesson-offerings': PrivateLessonOfferingsSelect<false> | PrivateLessonOfferingsSelect<true>;
     'private-lesson-requests': PrivateLessonRequestsSelect<false> | PrivateLessonRequestsSelect<true>;
+    'service-offerings': ServiceOfferingsSelect<false> | ServiceOfferingsSelect<true>;
+    'registration-requests': RegistrationRequestsSelect<false> | RegistrationRequestsSelect<true>;
     'notification-outbox': NotificationOutboxSelect<false> | NotificationOutboxSelect<true>;
     orders: OrdersSelect<false> | OrdersSelect<true>;
     payments: PaymentsSelect<false> | PaymentsSelect<true>;
@@ -294,8 +298,13 @@ export interface Course {
   };
   status: 'draft' | 'coming_soon' | 'published' | 'archived';
   visibility: 'private' | 'public';
+  audienceEligibility: 'all' | 'female_only' | 'male_only';
   /**
-   * Checkout is not live yet — keep false until payment phase. Coming-soon courses are never purchasable.
+   * fixed uses catalog pricing after approval; quote_required needs staff price.
+   */
+  registrationPricingMode: 'fixed' | 'quote_required';
+  /**
+   * When true, published course accepts registrations (payment after staff approval).
    */
   purchasable?: boolean | null;
   publishedAt?: string | null;
@@ -612,6 +621,10 @@ export interface Order {
    * Required for course purchases. Gift orders may be placed without an account.
    */
   student?: (number | null) | Student;
+  /**
+   * Set when checkout is issued after staff approval of a registration request.
+   */
+  registrationRequest?: (number | null) | RegistrationRequest;
   orderStatus: 'pending' | 'confirmed' | 'cancelled' | 'expired';
   paymentStatus: 'unpaid' | 'processing' | 'paid' | 'failed' | 'refunded' | 'partially_refunded';
   fulfillmentStatus: 'unfulfilled' | 'pending' | 'fulfilled' | 'failed';
@@ -641,7 +654,7 @@ export interface Order {
   items: {
     course?: (number | null) | Course;
     giftProduct?: (number | null) | GiftProduct;
-    productType: 'online_course' | 'gift_product';
+    productType: 'online_course' | 'gift_product' | 'private_lesson' | 'studio_service' | 'self_development';
     titleSnapshot: string;
     slugSnapshot: string;
     quantity: number;
@@ -668,6 +681,77 @@ export interface Order {
   createdAt: string;
 }
 /**
+ * Unified service registrations — approval before payment.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "registration-requests".
+ */
+export interface RegistrationRequest {
+  id: number;
+  requestReference: string;
+  status: 'new' | 'under_review' | 'accepted' | 'rejected' | 'payment_pending' | 'paid' | 'completed';
+  serviceKind: 'online_course' | 'private_lesson_offering' | 'studio_offering';
+  course?: (number | null) | Course;
+  privateLessonOffering?: (number | null) | PrivateLessonOffering;
+  studioOffering?: (number | null) | ServiceOffering;
+  serviceSnapshot?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  fullName: string;
+  email: string;
+  whatsappCountryCode: string;
+  whatsappNationalNumber: string;
+  whatsappE164: string;
+  location: string;
+  gender: 'female' | 'male' | 'other' | 'prefer_not_say';
+  customerNotes?: string | null;
+  preferredLocale: 'ar' | 'en';
+  audienceEligibilityAtSubmit?: ('all' | 'female_only' | 'male_only') | null;
+  linkedStudent?: (number | null) | Student;
+  linkedOrder?: (number | null) | Order;
+  internalNotes?: string | null;
+  customerRejectionReason?: string | null;
+  approvalSnapshot?: {
+    finalPriceMinor?: number | null;
+    currency?: ('ILS' | 'USD' | 'EUR') | null;
+    agreementDetails?: string | null;
+    approvedAt?: string | null;
+    approvedBy?: (number | null) | User;
+  };
+  paymentLinkUrl?: string | null;
+  whatsappStatus?: ('not_sent' | 'sent' | 'failed' | 'not_configured') | null;
+  whatsappIdempotencyKey?: string | null;
+  whatsappAttempts?: number | null;
+  /**
+   * Last WhatsApp API failure reason (staff-visible).
+   */
+  whatsappLastError?: string | null;
+  /**
+   * Payment confirmation template after Hyp VERIFY.
+   */
+  whatsappPaidStatus?: ('not_sent' | 'sent' | 'failed' | 'not_configured') | null;
+  whatsappPaidIdempotencyKey?: string | null;
+  statusHistory?:
+    | {
+        fromStatus?: string | null;
+        toStatus: string;
+        changedAt: string;
+        actorId?: number | null;
+        note?: string | null;
+        id?: string | null;
+      }[]
+    | null;
+  idempotencyKey?: string | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
  * Requestable private lesson packages — public site shows titles only (no list prices).
  *
  * This interface was referenced by `Config`'s JSON-Schema
@@ -682,6 +766,37 @@ export interface PrivateLessonOffering {
    * Number of sessions in this package.
    */
   sessionCount: number;
+  status: 'draft' | 'published' | 'archived';
+  sortOrder?: number | null;
+  audienceEligibility: 'all' | 'female_only' | 'male_only';
+  pricingMode: 'fixed' | 'quote_required';
+  defaultPriceMinor?: number | null;
+  currency?: ('ILS' | 'USD' | 'EUR') | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * In-person classes, bundles, and self-development — unified registration catalog.
+ *
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "service-offerings".
+ */
+export interface ServiceOffering {
+  id: number;
+  slug: string;
+  kind: 'in_person_course' | 'in_person_class' | 'self_development' | 'bundle';
+  title: string;
+  description?: string | null;
+  /**
+   * Who may submit a registration for this offering.
+   */
+  audienceEligibility: 'all' | 'female_only' | 'male_only';
+  pricingMode: 'fixed' | 'quote_required';
+  /**
+   * Used when pricingMode is fixed (minor units, e.g. agorot).
+   */
+  defaultPriceMinor?: number | null;
+  currency?: ('ILS' | 'USD' | 'EUR') | null;
   status: 'draft' | 'published' | 'archived';
   sortOrder?: number | null;
   updatedAt: string;
@@ -782,6 +897,9 @@ export interface NotificationOutbox {
     | 'private_lesson_request_received'
     | 'private_lesson_request_approved'
     | 'private_lesson_request_rejected'
+    | 'registration_request_received'
+    | 'registration_payment_link'
+    | 'registration_rejected'
     | 'payment_confirmation'
     | 'invoice_email';
   recipient: string;
@@ -942,6 +1060,7 @@ export interface SecurityAuditLog {
         | 'gift_voucher'
         | 'gift_product'
         | 'private_lesson_request'
+        | 'registration_request'
       )
     | null;
   subjectId?: string | null;
@@ -1020,6 +1139,14 @@ export interface PayloadLockedDocument {
     | ({
         relationTo: 'private-lesson-requests';
         value: number | PrivateLessonRequest;
+      } | null)
+    | ({
+        relationTo: 'service-offerings';
+        value: number | ServiceOffering;
+      } | null)
+    | ({
+        relationTo: 'registration-requests';
+        value: number | RegistrationRequest;
       } | null)
     | ({
         relationTo: 'notification-outbox';
@@ -1199,6 +1326,8 @@ export interface CoursesSelect<T extends boolean = true> {
       };
   status?: T;
   visibility?: T;
+  audienceEligibility?: T;
+  registrationPricingMode?: T;
   purchasable?: T;
   publishedAt?: T;
   catalogReady?: T;
@@ -1371,6 +1500,10 @@ export interface PrivateLessonOfferingsSelect<T extends boolean = true> {
   sessionCount?: T;
   status?: T;
   sortOrder?: T;
+  audienceEligibility?: T;
+  pricingMode?: T;
+  defaultPriceMinor?: T;
+  currency?: T;
   updatedAt?: T;
   createdAt?: T;
 }
@@ -1430,6 +1563,80 @@ export interface PrivateLessonRequestsSelect<T extends boolean = true> {
 }
 /**
  * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "service-offerings_select".
+ */
+export interface ServiceOfferingsSelect<T extends boolean = true> {
+  slug?: T;
+  kind?: T;
+  title?: T;
+  description?: T;
+  audienceEligibility?: T;
+  pricingMode?: T;
+  defaultPriceMinor?: T;
+  currency?: T;
+  status?: T;
+  sortOrder?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "registration-requests_select".
+ */
+export interface RegistrationRequestsSelect<T extends boolean = true> {
+  requestReference?: T;
+  status?: T;
+  serviceKind?: T;
+  course?: T;
+  privateLessonOffering?: T;
+  studioOffering?: T;
+  serviceSnapshot?: T;
+  fullName?: T;
+  email?: T;
+  whatsappCountryCode?: T;
+  whatsappNationalNumber?: T;
+  whatsappE164?: T;
+  location?: T;
+  gender?: T;
+  customerNotes?: T;
+  preferredLocale?: T;
+  audienceEligibilityAtSubmit?: T;
+  linkedStudent?: T;
+  linkedOrder?: T;
+  internalNotes?: T;
+  customerRejectionReason?: T;
+  approvalSnapshot?:
+    | T
+    | {
+        finalPriceMinor?: T;
+        currency?: T;
+        agreementDetails?: T;
+        approvedAt?: T;
+        approvedBy?: T;
+      };
+  paymentLinkUrl?: T;
+  whatsappStatus?: T;
+  whatsappIdempotencyKey?: T;
+  whatsappAttempts?: T;
+  whatsappLastError?: T;
+  whatsappPaidStatus?: T;
+  whatsappPaidIdempotencyKey?: T;
+  statusHistory?:
+    | T
+    | {
+        fromStatus?: T;
+        toStatus?: T;
+        changedAt?: T;
+        actorId?: T;
+        note?: T;
+        id?: T;
+      };
+  idempotencyKey?: T;
+  updatedAt?: T;
+  createdAt?: T;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
  * via the `definition` "notification-outbox_select".
  */
 export interface NotificationOutboxSelect<T extends boolean = true> {
@@ -1454,6 +1661,7 @@ export interface NotificationOutboxSelect<T extends boolean = true> {
 export interface OrdersSelect<T extends boolean = true> {
   orderReference?: T;
   student?: T;
+  registrationRequest?: T;
   orderStatus?: T;
   paymentStatus?: T;
   fulfillmentStatus?: T;

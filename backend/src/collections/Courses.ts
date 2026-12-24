@@ -4,6 +4,8 @@ import { catalogCreate, catalogDelete, catalogRead, catalogUpdate } from '../acc
 import { auditCourseChanges, normalizeCourseSlug, validateCourseBusinessRules } from '../hooks/courses'
 import { DISPLAY_CURRENCIES } from '@/lib/catalog-currency'
 import { ACCESS_DURATION_KINDS } from '@/lib/catalog-access-duration'
+import { AUDIENCE_ELIGIBILITY_VALUES } from '@/lib/audience-eligibility'
+import { SERVICE_PRICING_MODES } from '@/lib/registration-constants'
 
 export const Courses: CollectionConfig = {
   slug: 'courses',
@@ -185,12 +187,29 @@ export const Courses: CollectionConfig = {
               ],
             },
             {
+              name: 'audienceEligibility',
+              type: 'select',
+              required: true,
+              defaultValue: 'all',
+              options: AUDIENCE_ELIGIBILITY_VALUES.map((v) => ({ label: v, value: v })),
+            },
+            {
+              name: 'registrationPricingMode',
+              type: 'select',
+              required: true,
+              defaultValue: 'fixed',
+              options: SERVICE_PRICING_MODES.map((v) => ({ label: v, value: v })),
+              admin: {
+                description: 'fixed uses catalog pricing after approval; quote_required needs staff price.',
+              },
+            },
+            {
               name: 'purchasable',
               type: 'checkbox',
               defaultValue: false,
               admin: {
                 description:
-                  'Checkout is not live yet — keep false until payment phase. Coming-soon courses are never purchasable.',
+                  'When true, published course accepts registrations (payment after staff approval).',
               },
             },
             {

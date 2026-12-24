@@ -2,7 +2,9 @@ import type { Payload } from 'payload'
 
 import type { CourseEditorInput } from '@/academy-os/actions/courses'
 import { COURSES_COLLECTION, LESSONS_COLLECTION } from '@/lib/constants'
+import type { AudienceEligibility } from '@/lib/audience-eligibility'
 import { DISPLAY_CURRENCIES, type DisplayCurrency } from '@/lib/catalog-currency'
+import type { ServicePricingMode } from '@/lib/registration-constants'
 
 function defaultPricing(existing?: CourseEditorInput['pricing']): CourseEditorInput['pricing'] {
   const byCurrency = new Map((existing ?? []).map((p) => [p.currency, p]))
@@ -42,6 +44,9 @@ export async function loadCourseEditorState(payload: Payload, courseId: number):
     },
     status: ar.status,
     visibility: ar.visibility,
+    purchasable: ar.purchasable ?? false,
+    audienceEligibility: (ar.audienceEligibility as AudienceEligibility) ?? 'all',
+    registrationPricingMode: (ar.registrationPricingMode as ServicePricingMode) ?? 'fixed',
     contentAr: {
       title: ar.title,
       subtitle: ar.subtitle ?? '',
@@ -69,6 +74,9 @@ export function emptyCourseEditorInput(): CourseEditorInput {
     accessDuration: { kind: 'calendar_months', value: 12 },
     status: 'draft',
     visibility: 'private',
+    purchasable: false,
+    audienceEligibility: 'all',
+    registrationPricingMode: 'fixed',
     contentAr: { title: '', subtitle: '', shortDescription: '', description: '' },
     contentEn: { title: '', subtitle: '', shortDescription: '', description: '' },
   }

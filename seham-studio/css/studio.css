@@ -99,6 +99,13 @@
   --sl-champagne-gold-lift: #e6d3a6;
   --sl-numeral-font: "Autour One", "Jost", "Helvetica Neue", Arial, sans-serif;
   --sl-numeral-font-ar: var(--sl-numeral-font);
+
+  --sl-display-ar-lh: 1.58;
+  --sl-display-ar-pad-block: 0.14em;
+  --sl-display-ar-pad-inline: 0.1em;
+  --sl-display-en-lh: 1.22;
+  --sl-display-en-pad-block: 0.06em;
+  --sl-display-en-pad-inline: 0.05em;
 }
 
 /* Visible digits only. Autour One Regular — brand numeral identity.
@@ -268,8 +275,12 @@ h1,
 h2 {
   font-family: var(--arabic-headline);
   font-weight: 400;
-  line-height: 1.4;
+  line-height: var(--sl-display-ar-lh, 1.58);
   letter-spacing: 0;
+  padding-block: var(--sl-display-ar-pad-block, 0.14em);
+  padding-inline: var(--sl-display-ar-pad-inline, 0.1em);
+  overflow: visible;
+  text-wrap: balance;
 }
 
 .logotype {
@@ -5017,6 +5028,55 @@ html.js-motion .final-cta.reveal-line {
 
 .contact-salon {
   padding-bottom: 4rem;
+}
+
+.page-contact .contact-form-section {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: 2.5rem 0 1rem;
+  border-top: 1px solid var(--line-strong);
+  scroll-margin-top: 96px;
+}
+
+.page-contact .contact-form-section h2 {
+  font-size: clamp(1.65rem, 3.2vw, 2.15rem);
+  color: var(--garnet);
+  margin: 0 0 0.75rem;
+}
+
+.page-contact .contact-form-intro {
+  color: var(--muted);
+  line-height: 1.85;
+  margin: 0 0 1.35rem;
+  max-width: 36rem;
+}
+
+.page-contact .contact-form-card {
+  display: grid;
+  gap: 1.25rem;
+}
+
+.page-contact .contact-form-card .whatsapp-submit-btn {
+  justify-self: start;
+  min-width: min(100%, 14rem);
+}
+
+.page-contact .contact-form-status {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-lg);
+  background: var(--blush);
+  color: var(--garnet);
+  font-size: 0.92rem;
+}
+
+.page-contact .contact-form-foot {
+  margin-top: 1.15rem;
+  max-width: 36rem;
+}
+
+.page-contact .contact-figure figcaption {
+  display: none;
 }
 
 .faq {

@@ -1,0 +1,200 @@
+/* Unified registration modal — no images inside dialog */
+.seham-registration-modal {
+  border: none;
+  border-radius: 1.25rem;
+  padding: 0;
+  max-width: min(32rem, calc(100vw - 2rem));
+  width: 100%;
+  background: var(--sl-paper, #f6eee6);
+  color: var(--sl-ink, #2a1218);
+  box-shadow: 0 24px 80px rgb(42 18 24 / 22%);
+}
+
+.seham-registration-modal::backdrop {
+  background: rgb(26 10 14 / 55%);
+}
+
+.seham-registration-modal[open] {
+  display: block;
+}
+
+.seham-registration-modal .srm-inner {
+  padding: 1.5rem 1.35rem 1.35rem;
+}
+
+.seham-registration-modal .srm-kicker {
+  font-size: 0.72rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  opacity: 0.72;
+  margin: 0 0 0.35rem;
+}
+
+.seham-registration-modal .srm-title {
+  font-size: 1.35rem;
+  margin: 0 0 0.25rem;
+  font-weight: 600;
+}
+
+.seham-registration-modal .srm-eligibility {
+  margin: 0 0 1rem;
+  padding: 0.65rem 0.75rem;
+  border-radius: 0.65rem;
+  background: rgb(166 58 82 / 12%);
+  border: 1px solid rgb(166 58 82 / 28%);
+  font-size: 0.88rem;
+  line-height: 1.45;
+}
+
+.seham-registration-modal .srm-service {
+  margin: 0 0 1rem;
+  font-size: 0.95rem;
+  opacity: 0.88;
+}
+
+.seham-registration-modal .srm-close {
+  position: absolute;
+  top: 0.65rem;
+  inset-inline-end: 0.65rem;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  padding: 0.35rem;
+}
+
+.seham-registration-modal .srm-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  margin-bottom: 0.75rem;
+}
+
+.seham-registration-modal .srm-field[hidden] {
+  display: none;
+}
+
+.seham-registration-modal .srm-field label {
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+.seham-registration-modal .srm-field input,
+.seham-registration-modal .srm-field select,
+.seham-registration-modal .srm-field textarea {
+  border: 1px solid rgb(42 18 24 / 14%);
+  border-radius: 0.65rem;
+  padding: 0.55rem 0.65rem;
+  font: inherit;
+  background: #fff;
+}
+
+.seham-registration-modal .srm-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.65rem;
+}
+
+.seham-registration-modal .srm-actions {
+  margin-top: 0.5rem;
+}
+
+.seham-registration-modal .srm-submit {
+  width: 100%;
+  border: none;
+  border-radius: 999px;
+  padding: 0.75rem 1rem;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  background: var(--sl-ink, #2a1218);
+  color: var(--sl-paper, #f6eee6);
+}
+
+.seham-registration-modal .srm-status {
+  margin-top: 0.75rem;
+  font-size: 0.88rem;
+}
+
+.seham-registration-modal .srm-submit:disabled {
+  opacity: 0.65;
+  cursor: wait;
+}
+
+.registration-legacy-retired {
+  display: none !important;
+}
+
+.srm-status--error {
+  color: #8b1e1e;
+}
+
+.seham-registration-modal .srm-packages {
+  margin: 0 0 1rem;
+}
+
+.seham-registration-modal .srm-packages__label {
+  font-size: 0.88rem;
+  font-weight: 600;
+  margin: 0 0 0.55rem;
+}
+
+.seham-registration-modal .srm-packages__list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.seham-registration-modal .srm-packages__loading {
+  margin: 0;
+  font-size: 0.88rem;
+  opacity: 0.8;
+}
+
+.seham-registration-modal .srm-package {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.2rem;
+  text-align: start;
+  width: 100%;
+  padding: 0.75rem 0.85rem;
+  border-radius: 0.75rem;
+  border: 1px solid rgb(42 18 24 / 14%);
+  background: #fff;
+  cursor: pointer;
+  font: inherit;
+  color: inherit;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+}
+
+.seham-registration-modal .srm-package:hover {
+  border-color: rgb(166 58 82 / 35%);
+}
+
+.seham-registration-modal .srm-package.is-selected {
+  border-color: rgb(166 58 82 / 55%);
+  box-shadow: 0 0 0 2px rgb(166 58 82 / 18%);
+  background: rgb(255 252 250);
+}
+
+.seham-registration-modal .srm-package__title {
+  font-weight: 600;
+  font-size: 0.95rem;
+}
+
+.seham-registration-modal .srm-package__desc {
+  font-size: 0.82rem;
+  line-height: 1.4;
+  opacity: 0.88;
+}
+
+.seham-registration-modal .srm-package__price {
+  font-size: 0.84rem;
+  font-weight: 500;
+  margin-top: 0.15rem;
+}
+
+.seham-registration-modal .coach-offer__pick--info {
+  pointer-events: none;
+  opacity: 0.92;
+}

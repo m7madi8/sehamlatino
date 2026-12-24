@@ -61,6 +61,10 @@ export async function ensureCommercePurchaseEmails(
     return { enqueued: false, reason: 'gift_order' }
   }
 
+  if (order.registrationRequest) {
+    return { enqueued: false, reason: 'registration_order' }
+  }
+
   const paymentState = await resolveStudentOrderPaymentState(payload, order)
   if (!paymentState.paymentSettled) {
     return { enqueued: false, reason: 'not_settled' }

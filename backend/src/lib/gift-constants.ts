@@ -63,6 +63,9 @@ export const NOTIFICATION_TYPES = [
   'private_lesson_request_received',
   'private_lesson_request_approved',
   'private_lesson_request_rejected',
+  'registration_request_received',
+  'registration_payment_link',
+  'registration_rejected',
   'payment_confirmation',
   'invoice_email',
 ] as const

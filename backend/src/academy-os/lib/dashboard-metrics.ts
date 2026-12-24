@@ -2,6 +2,7 @@ import { unstable_cache } from 'next/cache'
 import type { Payload } from 'payload'
 
 import type { NavBadges } from '@/academy-os/config/navigation'
+import { REGISTRATION_REQUESTS_COLLECTION } from '@/lib/constants'
 import {
   COURSES_COLLECTION,
   ENROLLMENTS_COLLECTION,
@@ -76,10 +77,15 @@ export type OverviewMetrics = {
 }
 
 export async function loadNavBadges(payload: Payload): Promise<NavBadges> {
-  const [privateLessons, notifications, orders, payments] = await Promise.all([
+  const [privateLessons, registrationRequests, notifications, orders, payments] = await Promise.all([
     payload.count({
       collection: PRIVATE_LESSON_REQUESTS_COLLECTION,
       where: { status: { in: [...PLR_ACTION_STATUSES] } },
+      overrideAccess: true,
+    }),
+    payload.count({
+      collection: REGISTRATION_REQUESTS_COLLECTION,
+      where: { status: { in: ['new', 'under_review'] } },
       overrideAccess: true,
     }),
     payload.count({
@@ -99,6 +105,7 @@ export async function loadNavBadges(payload: Payload): Promise<NavBadges> {
 
   return {
     privateLessons: privateLessons.totalDocs,
+    registrationRequests: registrationRequests.totalDocs,
     notifications: notifications.totalDocs,
     orders,
     payments: payments.totalDocs,

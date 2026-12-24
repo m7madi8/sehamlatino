@@ -104,9 +104,9 @@
 </script>
 <script defer src="../js/studio.js?v=consent-1"></script>
 <script defer src="../js/program-motion.js?v=program-motion-2"></script>
-<script defer src="../js/coach-form-steps.js?v=1"></script>
+  <link href="../css/heading-display-safe.css?v=h1-safe-1" rel="stylesheet"/>
 </head>
-<body class="page-coaching">
+<body class="page-coaching" data-seham-registration-service-kind="studio_offering" data-seham-registration-service-slug="self-development">
 <a class="skip" href="#main-content">Skip to content</a>
 <div class="read-progress" aria-hidden="true"></div>
 
@@ -340,10 +340,11 @@
   <section class="coach-form-section coach-shell" id="form" aria-labelledby="form-title">
     <div class="sl-section-index" dir="ltr">07 &nbsp; / &nbsp; REGISTRATION</div>
     <h2 id="form-title">Registration form</h2>
-    <p class="coach-form-intro">What you write here reaches me before our first meeting, and it stays between us. Fields marked * are required</p>
-    <div class="coach-form-wrap">
+    <p class="coach-form-intro">Send your registration request in the unified window — Seham will review it before the first meeting.</p>
+    <p style="margin-bottom:1.25rem"><button type="button" class="whatsapp-submit-btn registration-modal-cta">Send registration request</button></p>
+    <div class="coach-form-wrap registration-legacy-retired" aria-hidden="true">
       <div class="form-card">
-        <form class="form-grid coach-form--steps" id="selfTrainingForm" data-step="1">
+        <form class="form-grid coach-form--steps" id="selfTrainingForm" data-step="1" data-display-only inert>
           <label class="coach-hp" for="st_hp">Leave this empty</label>
           <input class="coach-hp" id="st_hp" name="honeypot" tabindex="-1" autocomplete="off" type="text"/>
           <div class="coach-form-progress" aria-hidden="false">
@@ -369,8 +370,8 @@
               </div>
             </div>
             <div class="form-group">
-              <label for="email">Email</label>
-              <input class="form-input" id="email" name="Email" type="email" autocomplete="email"/>
+              <label for="email">Email<span class="req">*</span></label>
+              <input class="form-input" id="email" name="Email" type="email" required autocomplete="email"/>
             </div>
             <div class="coach-form-step__actions">
               <button class="coach-form-next" type="button" data-coach-next>Next</button>
@@ -455,14 +456,5 @@
     </div>
   </div>
 </footer>
-<script>
-document.getElementById('selfTrainingForm').addEventListener('submit', function (e) {
-  e.preventDefault();
-  if (document.getElementById('st_hp').value) return;
-  const data = new FormData(this);
-  const body = Array.from(data.entries()).map(function (entry) { return entry[0] + ': ' + entry[1]; }).join('\n');
-  location.href = 'mailto:support@sehamlatino.co?subject=' + encodeURIComponent('Self development form') + '&body=' + encodeURIComponent(body);
-});
-</script>
 </body>
 </html>

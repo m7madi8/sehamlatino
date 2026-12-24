@@ -3,6 +3,7 @@ import 'dotenv/config'
 import { isDeployedEnvironment } from '@/lib/app-env'
 import {
   assertVercelDatabaseIsolation,
+  isLocalDatabaseUrl,
   isPayloadMigrationProcess,
   resolveDatabaseTargets,
   resolvePoolMax,
@@ -60,6 +61,10 @@ export type AcademyEnv = {
   WHATSAPP_GIFT_TEMPLATE_INCLUDES_MESSAGE: boolean
   /** Graph API version, e.g. `v21.0`. */
   WHATSAPP_GRAPH_API_VERSION?: string
+  WHATSAPP_PAYMENT_TEMPLATE_NAME?: string
+  WHATSAPP_PAYMENT_TEMPLATE_LANGUAGE?: string
+  WHATSAPP_PAYMENT_CONFIRMED_TEMPLATE_NAME?: string
+  WHATSAPP_PAYMENT_CONFIRMED_TEMPLATE_LANGUAGE?: string
   NOTIFICATION_WORKER_SECRET?: string
   NOTIFICATION_WORKER_BATCH_SIZE: number
   NOTIFICATION_MAX_ATTEMPTS: number
@@ -160,7 +165,10 @@ export function getEnv(): AcademyEnv {
   const databaseTargets = resolveDatabaseTargets(process.env)
   const DATABASE_URL = selectActiveDatabaseUrl(databaseTargets, isPayloadMigrationProcess(process.env))
   const DATABASE_DIRECT_URL = databaseTargets.directUrl
-  const DATABASE_SCHEMA_PUSH = shouldPushDatabaseSchema(APP_ENV, DATABASE_URL)
+  let DATABASE_SCHEMA_PUSH = shouldPushDatabaseSchema(APP_ENV, DATABASE_URL)
+  if (process.env.DATABASE_SCHEMA_PUSH === 'false' && isLocalDatabaseUrl(DATABASE_URL)) {
+    DATABASE_SCHEMA_PUSH = false
+  }
 
   const PAYLOAD_SECRET = requireString('PAYLOAD_SECRET', process.env.PAYLOAD_SECRET)
   if (PAYLOAD_SECRET.length < MIN_PAYLOAD_SECRET_LENGTH) {
@@ -223,6 +231,14 @@ export function getEnv(): AcademyEnv {
     WHATSAPP_GIFT_TEMPLATE_LANGUAGE: optionalString(process.env.WHATSAPP_GIFT_TEMPLATE_LANGUAGE),
     WHATSAPP_GIFT_TEMPLATE_INCLUDES_MESSAGE: process.env.WHATSAPP_GIFT_TEMPLATE_INCLUDES_MESSAGE === 'true',
     WHATSAPP_GRAPH_API_VERSION: optionalString(process.env.WHATSAPP_GRAPH_API_VERSION),
+    WHATSAPP_PAYMENT_TEMPLATE_NAME: optionalString(process.env.WHATSAPP_PAYMENT_TEMPLATE_NAME),
+    WHATSAPP_PAYMENT_TEMPLATE_LANGUAGE: optionalString(process.env.WHATSAPP_PAYMENT_TEMPLATE_LANGUAGE),
+    WHATSAPP_PAYMENT_CONFIRMED_TEMPLATE_NAME: optionalString(
+      process.env.WHATSAPP_PAYMENT_CONFIRMED_TEMPLATE_NAME,
+    ),
+    WHATSAPP_PAYMENT_CONFIRMED_TEMPLATE_LANGUAGE: optionalString(
+      process.env.WHATSAPP_PAYMENT_CONFIRMED_TEMPLATE_LANGUAGE,
+    ),
     NOTIFICATION_WORKER_SECRET: optionalString(process.env.NOTIFICATION_WORKER_SECRET),
     NOTIFICATION_WORKER_BATCH_SIZE: parsePositiveInt(
       'NOTIFICATION_WORKER_BATCH_SIZE',

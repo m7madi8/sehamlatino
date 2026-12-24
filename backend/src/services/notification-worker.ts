@@ -14,6 +14,7 @@ import {
   reconcilePrivateLessonReceivedNotifications,
 } from '@/services/notification-reconciliation'
 import { processDueGiftWhatsAppRetries } from '@/services/gift-notifications'
+import { processDueRegistrationWhatsAppRetries } from '@/services/whatsapp-registration-payment'
 import { dispatchQueuedEmail, emailProviderConfigured } from '@/services/transactional-email'
 
 export type WorkerRunSummary = {
@@ -126,6 +127,15 @@ export async function runNotificationWorker(
   } catch (err) {
     payload.logger.error({
       msg: 'gift_whatsapp_retry_worker_failed',
+      error: err instanceof Error ? err.message : 'unknown',
+    })
+  }
+
+  try {
+    await processDueRegistrationWhatsAppRetries(payload)
+  } catch (err) {
+    payload.logger.error({
+      msg: 'registration_whatsapp_retry_worker_failed',
       error: err instanceof Error ? err.message : 'unknown',
     })
   }

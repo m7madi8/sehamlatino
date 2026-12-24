@@ -12,8 +12,10 @@
 <link href="css/studio.css?v=en-upright-1" rel="stylesheet"/>
 <link href="css/sl-menu.css?v=sl-menu-wa-1" rel="stylesheet"/>
 <script defer src="js/studio.js?v=consent-1"></script>
+<meta name="seham-api-base" content="/api/academy/v1"/>
+  <link href="css/heading-display-safe.css?v=h1-safe-1" rel="stylesheet"/>
 </head>
-<body class="page-register">
+<body class="page-register" data-seham-registration-service-kind="studio_offering" data-seham-registration-service-slug="bachata-lady-style-in-person">
 <a class="skip" href="#main-content">إلى المحتوى</a>
 <div class="read-progress" aria-hidden="true"></div>
 
@@ -61,7 +63,8 @@
       <h1 class="register-title">
         باتشاتا <em>ليدي ستايل</em> الدورة
       </h1>
-      <p class="register-subtitle">دورة باتشاتا لاتينية للمبتدئات في حيفا! املئي بياناتك لإعداد رسالة التسجيل عبر البريد الإلكتروني</p>
+      <p class="register-subtitle">دورة باتشاتا لاتينية للمبتدئات في حيفا! أرسلي طلب التسجيل — سهام ستراجعه وترسل رابط الدفع بعد الموافقة</p>
+      <p style="margin-top:1.25rem"><button type="button" class="whatsapp-submit-btn registration-modal-cta">أرسلي طلب التسجيل</button></p>
       <div class="course-summary-bar">
         <div class="summary-item"><span class="icon">📍</span> حيفا — استوديو نعيم</div>
         <div class="summary-item"><span class="icon">📆</span> الموعد قيد التأكيد</div>
@@ -69,8 +72,8 @@
       </div>
     </div>
 
-    <div class="form-card">
-      <form class="form-grid" id="registrationForm">
+    <div class="form-card registration-legacy-retired" aria-hidden="true">
+      <form class="form-grid" id="registrationForm" data-display-only inert>
         <div class="form-group">
           <label for="fullName">الاسم الكامل <span class="req">*</span></label>
           <input class="form-input" id="fullName" name="fullName" placeholder="اسمك الكامل" required type="text"/>
@@ -117,11 +120,23 @@
           <input class="form-input" id="friendDetails" name="friendDetails" placeholder="هل ستنضم صديقة؟ (اختياري)" type="text"/>
         </div>
         <div class="form-group">
+          <label for="gender">الجنس <span class="req">*</span></label>
+          <select class="form-input" id="gender" name="gender" required>
+            <option value="">اختاري…</option>
+            <option value="female">أنثى</option>
+            <option value="male">ذكر</option>
+            <option value="other">آخر</option>
+            <option value="prefer_not_say">أفضل عدم الذكر</option>
+          </select>
+        </div>
+        <div class="form-group">
           <label for="notes">مساحة حرة — هل هناك شيء تحبين أن نعرفه؟ 🌹</label>
           <textarea class="form-textarea" id="notes" name="notes" placeholder="أهدافك أو خبرتك في الرقص" rows="3"></textarea>
         </div>
-        <p class="fine">سيتم إعداد مسودة بريد فقط، دون إرسال تلقائي أو دفع إلكتروني</p>
-        <button class="whatsapp-submit-btn" type="submit">جهزي رسالة التسجيل</button>
+        <p class="fine registration-eligibility" id="registerEligibility" role="status" hidden></p>
+        <p class="fine" id="registerFormStatus" hidden></p>
+        <p class="fine">سهام ستراجع طلبك وترسل رابط الدفع بعد الموافقة</p>
+        <button class="whatsapp-submit-btn" type="submit">أرسلي طلب التسجيل</button>
       </form>
     </div>
   </div>
@@ -166,13 +181,5 @@
     </div>
   </div>
 </footer>
-<script>
-document.getElementById('registrationForm').addEventListener('submit', function (e) {
-  e.preventDefault();
-  const data = new FormData(this);
-  const body = Array.from(data.entries()).map(function (entry) { return entry[0] + ': ' + entry[1]; }).join('\n');
-  location.href = 'mailto:support@sehamlatino.co?subject=' + encodeURIComponent('حجز التسجيل') + '&body=' + encodeURIComponent(body);
-});
-</script>
 </body>
 </html>

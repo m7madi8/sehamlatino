@@ -46,6 +46,9 @@ describe('Academy OS course save', () => {
       accessDuration: { kind: 'calendar_months', value: 12 },
       status: 'draft',
       visibility: 'private',
+      purchasable: false,
+      audienceEligibility: 'all',
+      registrationPricingMode: 'fixed',
       contentAr: { title: `كورس ${slug}` },
       contentEn: { title: `Course ${slug}` },
     })

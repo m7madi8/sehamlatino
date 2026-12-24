@@ -63,6 +63,16 @@ export const Orders: CollectionConfig = {
       },
     },
     {
+      name: 'registrationRequest',
+      type: 'relationship',
+      relationTo: 'registration-requests',
+      index: true,
+      admin: {
+        readOnly: true,
+        description: 'Set when checkout is issued after staff approval of a registration request.',
+      },
+    },
+    {
       name: 'orderStatus',
       type: 'select',
       required: true,

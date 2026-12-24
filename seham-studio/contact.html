@@ -4,8 +4,8 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width,initial-scale=1" name="viewport"/>
 <!-- SEO:BEGIN -->
-<title>للتواصل | سهام لاتينو</title>
-<meta name="description" content="للتواصلي مع سهام لاتينو لحجز الكورسات الأونلاين، الحصص في حيفا، الدروس الخاصة، أو مناسبات الرقص"/>
+<title>الدعم والتواصل | سهام لاتينو</title>
+<meta name="description" content="الدعم والتواصل مع سهام لاتينو: أرسلي طلب حجز أو استفسار عبر الاستمارة — كورس أونلاين، حصص، دروس فردية، وتنمية ذاتية"/>
 <meta name="author" content="Seham Latino"/>
 <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1"/>
 <link rel="canonical" href="https://www.sehamlatino.co/contact.html"/>
@@ -65,8 +65,8 @@
       "@type": "WebPage",
       "@id": "https://www.sehamlatino.co/contact.html#webpage",
       "url": "https://www.sehamlatino.co/contact.html",
-      "name": "للتواصل | سهام لاتينو",
-      "description": "للتواصلي مع سهام لاتينو لحجز الكورسات الأونلاين، الحصص في حيفا، الدروس الخاصة، أو مناسبات الرقص",
+      "name": "الدعم والتواصل | سهام لاتينو",
+      "description": "الدعم والتواصل مع سهام لاتينو: أرسلي طلب حجز أو استفسار عبر الاستمارة — كورس أونلاين، حصص، دروس فردية، وتنمية ذاتية",
       "isPartOf": {
         "@id": "https://www.sehamlatino.co/#website"
       },
@@ -85,7 +85,7 @@
         {
           "@type": "ListItem",
           "position": 2,
-          "name": "تواصل",
+          "name": "الدعم والتواصل",
           "item": "https://www.sehamlatino.co/contact.html"
         }
       ]
@@ -97,7 +97,10 @@
 <link href="img/brand/favicon.png" rel="icon"/>
 <link href="css/studio.css?v=en-upright-1" rel="stylesheet"/>
 <link href="css/sl-menu.css?v=sl-menu-wa-1" rel="stylesheet"/>
-<script defer src="js/studio.js?v=consent-1"></script>
+<script defer src="js/studio.js?v=contact-profile-1"></script>
+<meta name="seham-api-base" content="/api/academy/v1"/>
+<script defer src="js/contact-page.js?v=contact-form-1"></script>
+  <link href="css/heading-display-safe.css?v=h1-safe-1" rel="stylesheet"/>
 </head>
 <body class="page-contact">
 <a class="skip" href="#main-content">إلى المحتوى</a>
@@ -143,38 +146,39 @@
 <main class="contact-salon inner-content" id="main-content">
   <header class="contact-hero">
     <div>
-      <p class="contact-kicker">حيفا والعالم</p>
+      <p class="contact-kicker" dir="ltr">SEHAM LATINO / SUPPORT</p>
       <h1 class="contact-title">
-        <span>رسالة لسهام</span>
-        <span>الرد شخصي</span>
+        <span>الدعم</span>
+        <span>والتواصل</span>
       </h1>
-      <p class="contact-lede">سؤال عن الكورس، الكوتشينغ، الحصص، أو رقصة الفرح. الرسالة تصل مباشرة</p>
-      <a class="book-email contact-email" dir="ltr" href="mailto:seham@sehamlatino.co">seham@sehamlatino.co<span aria-hidden="true" class="book-email-silk"></span></a>
-      <p class="contact-hint">رسالة، ليست نموذجاً. للدعم الفني: <a class="text-link" dir="ltr" href="mailto:support@sehamlatino.co">support@sehamlatino.co</a></p>
+      <p class="contact-lede">لحجز برنامج، متابعة طلب، أو طرح سؤال عن الكورس والحصص والدروس — عبّئي الاستمارة وسنراجع طلبك ونردّ عليكِ</p>
+      <p class="contact-hint fine">الدعم التقني للحساب والدفع: <a class="text-link" dir="ltr" href="mailto:support@sehamlatino.co">support@sehamlatino.co</a></p>
     </div>
     <figure class="contact-figure">
-      <img alt="" loading="lazy" src="img/brand/seham-smile.png"/>
-      <figcaption>حيفا</figcaption>
+      <img alt="سهام عطاالله" loading="lazy" src="img/brand/seham-smile.png"/>
     </figure>
   </header>
-  <section class="contact-doors-wrap">
-    <div class="contact-doors-inner">
-      <h2 class="contact-doors-title">من أين تبدأين</h2>
-      <nav class="book-doors contact-doors">
-        <a class="book-door" href="mailto:seham@sehamlatino.co?subject=Wedding%20choreography">
-          <span class="book-door-label">رقصات الأعراس</span>
-          <span class="book-door-hint">حركة تُصمَّم ليومك</span>
-        </a>
-        <a class="book-door" href="online-course.html">
-          <span class="book-door-label">ليدي ستايل</span>
-          <span class="book-door-hint">أونلاين، وفي الاستوديو</span>
-        </a>
-      </nav>
-      <a class="book-ig" href="https://www.instagram.com/sehamlatin/" rel="noopener noreferrer" target="_blank">
-        <span>@sehamlatin</span>
-        <small>تابعي الإيقاع</small>
-      </a>
+
+  <section class="contact-form-section" id="form" aria-labelledby="contact-form-title">
+    <h2 id="contact-form-title">استمارة الطلب</h2>
+    <p class="contact-form-intro">اختاري الموضوع، ثم أرسلي بياناتك من النافذة الموحّدة — سهام أو الفريق سيراجع الطلب ويتواصل معكِ</p>
+    <div class="form-card contact-form-card">
+      <p id="contactFormStatus" class="contact-form-status" role="status" aria-live="polite" hidden></p>
+      <div class="form-group">
+        <label for="contactTopic">موضوع الطلب<span class="req">*</span></label>
+        <select class="form-input" id="contactTopic" name="contactTopic" required>
+          <option value="">اختاري…</option>
+          <option value="online">كورس ليدي ستايل أونلاين</option>
+          <option value="inPerson">حصص ليدي ستايل وجاهية</option>
+          <option value="coaching">دروس أونلاين فردية</option>
+          <option value="selfDev">التنمية الذاتية</option>
+          <option value="celebration">رقص الأزواج أو رقصة احتفال</option>
+          <option value="support">دعم تقني (حساب، دفع، مكتبتي)</option>
+        </select>
+      </div>
+      <button class="whatsapp-submit-btn" type="button" id="contactFormOpen" disabled>إرسال الطلب</button>
     </div>
+    <p class="contact-form-foot fine">لبرامج أخرى أو استفسار عام، اكتبي التفاصيل في خانة الملاحظات داخل الاستمارة</p>
   </section>
 </main>
 

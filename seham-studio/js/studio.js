@@ -136,6 +136,50 @@
     }
   })();
 
+  (function loadRegistrationModal() {
+    const src = [...document.scripts].map((s) => s.src).find((u) => /studio\.js/.test(u));
+    if (!src) return;
+    const root = siteRootFromScript(src);
+    window.__sehamSiteRoot = root;
+    const regVer = "reg-unified-5";
+
+    if (!document.getElementById("seham-academy-api-js")) {
+      const api = document.createElement("script");
+      api.id = "seham-academy-api-js";
+      api.src = root + "js/academy-api.js?v=" + regVer;
+      api.defer = true;
+      document.head.appendChild(api);
+    }
+    if (!document.getElementById("seham-registration-css")) {
+      const css = document.createElement("link");
+      css.id = "seham-registration-css";
+      css.rel = "stylesheet";
+      css.href = root + "css/registration-modal.css?v=" + regVer;
+      document.head.appendChild(css);
+    }
+    if (!document.getElementById("seham-registration-package-picker-js")) {
+      const pkg = document.createElement("script");
+      pkg.id = "seham-registration-package-picker-js";
+      pkg.src = root + "js/registration-package-picker.js?v=" + regVer;
+      pkg.defer = true;
+      document.head.appendChild(pkg);
+    }
+    if (!document.getElementById("seham-registration-modal-js")) {
+      const tag = document.createElement("script");
+      tag.id = "seham-registration-modal-js";
+      tag.src = root + "js/registration-modal.js?v=" + regVer;
+      tag.defer = true;
+      document.head.appendChild(tag);
+    }
+    if (!document.getElementById("seham-registration-cta-js")) {
+      const cta = document.createElement("script");
+      cta.id = "seham-registration-cta-js";
+      cta.src = root + "js/registration-cta.js?v=" + regVer;
+      cta.defer = true;
+      document.head.appendChild(cta);
+    }
+  })();
+
   (function loadCookieConsent() {
     const src = [...document.scripts].map((s) => s.src).find((u) => /studio\.js/.test(u));
     if (!src) return;

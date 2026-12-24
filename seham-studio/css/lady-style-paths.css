@@ -57,10 +57,11 @@ html[lang="en"] .page-classes .lsp-offer h3 {
 
 .page-classes .lsp-hero h1 {
   margin: 0;
-  max-width: 14ch;
+  max-width: none;
   font-size: clamp(40px, 6vw, 72px);
-  line-height: 1.18;
+  line-height: var(--sl-display-ar-lh, 1.58);
   color: #fbf6f0;
+  text-wrap: balance;
 }
 
 .page-classes .lsp-hero__lede {
@@ -207,8 +208,9 @@ html[lang="en"] .page-classes .lsp-offer h3 {
   grid-area: title;
   margin: 0;
   font-size: clamp(26px, 2.4vw, 34px);
-  line-height: 1.1;
+  line-height: var(--sl-display-ar-lh, 1.58);
   color: #fbf6f0;
+  text-wrap: balance;
 }
 
 .page-classes .lsp:has(> #paths.lsp-paths) .lsp-card__text {
@@ -276,7 +278,7 @@ html[lang="en"] .page-classes .lsp-offer h3 {
   display: grid;
   grid-template-rows: minmax(240px, 42vw) auto;
   min-height: 520px;
-  overflow: hidden;
+  overflow: visible;
   border-radius: 32px;
   background: #2c000e;
   color: #fbf6f0;
@@ -300,6 +302,8 @@ html[lang="en"] .page-classes .lsp-offer h3 {
 .page-classes .lsp-card__media {
   position: relative;
   min-height: 240px;
+  overflow: hidden;
+  border-radius: 32px 32px 0 0;
 }
 
 .page-classes .lsp-card__media img {
@@ -334,8 +338,9 @@ html[lang="en"] .page-classes .lsp-offer h3 {
 .page-classes .lsp-card h2 {
   margin: 0;
   font-size: clamp(34px, 4vw, 52px);
-  line-height: 1.15;
+  line-height: var(--sl-display-ar-lh, 1.58);
   color: #fbf6f0;
+  text-wrap: balance;
 }
 
 .page-classes .lsp-card__text {

@@ -1113,3 +1113,59 @@ html[dir="ltr"] .page-online-course .sl-course-v2 .course-hero h1 {
     padding-bottom: 96px;
   }
 }
+
+/* FAQ — online course */
+.sl-chapter--faq {
+  padding: clamp(40px, 5.5vw, 64px) 0 clamp(12px, 2vw, 20px);
+}
+
+.page-online-course .sl-course-v2 .sl-chapter--faq .course-faq.course-band {
+  padding: 0;
+}
+
+.page-online-course .course-faq__shell {
+  width: var(--sl-rail);
+  max-width: none;
+  margin: 0 auto;
+}
+
+.page-online-course .course-faq h2 span[lang="en"] {
+  font-family: var(--english-display);
+  letter-spacing: 0.06em;
+  font-weight: 500;
+}
+
+.page-online-course .course-faq .course-faq {
+  max-width: 52rem;
+  margin-top: 8px;
+}
+
+.page-online-course .course-faq .course-faq details {
+  border-bottom: 1px solid var(--sl-line);
+}
+
+.page-online-course .course-faq .course-faq summary {
+  cursor: pointer;
+  padding: 18px 0;
+  padding-inline-end: 8px;
+  font-size: 1.05rem;
+  color: var(--sl-wine);
+  list-style: none;
+  line-height: 1.55;
+}
+
+.page-online-course .course-faq .course-faq summary::-webkit-details-marker {
+  display: none;
+}
+
+.page-online-course .course-faq .course-faq details > p {
+  margin: 0 0 14px;
+  max-width: 44rem;
+  color: #654d50;
+  line-height: 1.85;
+  font-size: 0.98rem;
+}
+
+.page-online-course .course-faq .course-faq details > p:last-child {
+  margin-bottom: 20px;
+}

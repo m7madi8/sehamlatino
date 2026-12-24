@@ -174,6 +174,16 @@
     window.__sehamSectionReveal = true;
 
     gsapCtx = gsap.context(function () {
+      if (body.classList.contains("page-privacy")) {
+        document.querySelectorAll("[data-privacy-intro]").forEach(function (el) {
+          gsap.fromTo(
+            el,
+            { opacity: 0 },
+            { opacity: 1, duration: DURATION, ease: EASE, overwrite: "auto" },
+          );
+        });
+      }
+
       if (body.classList.contains("page-index")) {
         const hero = document.querySelector(".home-hero[data-cinematic-hero]");
         const heroContent = hero && hero.querySelector(".hero-content");

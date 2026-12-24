@@ -236,6 +236,20 @@ const DOMAINS = {
     expired: ['neutral', 'منتهي', 'Expired'],
     cancelled: ['neutral', 'ملغى', 'Cancelled'],
   },
+  serviceOfferingStatus: {
+    draft: ['neutral', 'مسودة', 'Draft'],
+    published: ['success', 'منشور', 'Published'],
+    archived: ['neutral', 'مؤرشف', 'Archived'],
+  },
+  registrationRequestStatus: {
+    new: ['info', 'جديد', 'New'],
+    under_review: ['warning', 'قيد المراجعة', 'Under review'],
+    accepted: ['success', 'مقبول', 'Accepted'],
+    payment_pending: ['warning', 'بانتظار الدفع', 'Payment pending'],
+    paid: ['success', 'مدفوع', 'Paid'],
+    completed: ['success', 'مكتمل', 'Completed'],
+    rejected: ['danger', 'مرفوض', 'Rejected'],
+  },
 } satisfies Record<string, Record<string, Entry>>
 
 export type StatusDomain = keyof typeof DOMAINS

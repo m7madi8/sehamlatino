@@ -3,12 +3,13 @@
  * Uses the direct Neon connection, never the pooled host.
  * Does not print credentials. Does not reset, refresh, or delete data.
  */
-import 'dotenv/config'
+import '../../src/lib/load-env.ts'
 import { spawnSync } from 'node:child_process'
 import path from 'node:path'
 import pg from 'pg'
 
-import { resolveDatabaseTargets, sanitizeDatabaseError, selectActiveDatabaseUrl } from '../../src/lib/database-connection.ts'
+import { sanitizeDatabaseError, selectActiveDatabaseUrl, resolveDatabaseTargets } from '../../src/lib/database-connection.ts'
+import { assertLocalDatabaseOpsAllowed } from '../../src/lib/local-database-guard.ts'
 
 const LOCK_KEY_A = 812345
 const LOCK_KEY_B = 678901
@@ -21,6 +22,10 @@ function fail(message: string): never {
 
 let directUrl: string
 try {
+  const target = assertLocalDatabaseOpsAllowed(process.env, 'migrate', { migrating: true })
+  console.info(
+    `[migrate] target host=${target.host} db=${target.database} local=${target.local}`,
+  )
   const targets = resolveDatabaseTargets(process.env)
   directUrl = selectActiveDatabaseUrl(targets, true)
 } catch (err) {
@@ -48,7 +53,7 @@ try {
     fail('Another migration holds the lock. Refusing to start a second migration.')
   }
 
-  const child = spawnSync('npx payload migrate', {
+  const child = spawnSync('npx tsx scripts/ops/payload-cli-guard.mts migrate', {
     cwd: backendRoot,
     stdio: 'inherit',
     shell: true,

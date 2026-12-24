@@ -36,14 +36,24 @@ export function normalizeStudioPageHtml(html: string, relativeSourceFile: string
   return normalizeStudioHomeAnchors(normalizeStudioAssetUrls(html), locale)
 }
 
+const HEADING_DISPLAY_SAFE =
+  '<link href="/css/heading-display-safe.css?v=h1-safe-1" rel="stylesheet"/>'
+
 const SECTION_REVEAL_ASSETS = `
 <link href="/css/section-reveal.css?v=section-reveal-1" rel="stylesheet"/>
 <script>document.documentElement.classList.add("js-seham-reveal-pending")</script>
 <script defer src="/js/scroll-reveal-utils.js?v=reveal-85-1"></script>
 <script defer src="/js/section-reveal.js?v=reveal-85-1"></script>`
 
+/** Prevent decorative Arabic headings from clipping (load last in head). */
+export function injectHeadingDisplaySafe(headInnerHtml: string): string {
+  if (headInnerHtml.includes('heading-display-safe.css')) return headInnerHtml
+  return `${headInnerHtml}\n${HEADING_DISPLAY_SAFE}`
+}
+
 /** Section fades on marketing pages served via App Router (see MOTION_ARCHITECTURE.md). */
 export function injectPublicMotionAssets(headInnerHtml: string): string {
-  if (headInnerHtml.includes('section-reveal.js')) return headInnerHtml
-  return `${headInnerHtml}\n${SECTION_REVEAL_ASSETS}`
+  let out = headInnerHtml
+  if (!out.includes('section-reveal.js')) out = `${out}\n${SECTION_REVEAL_ASSETS}`
+  return injectHeadingDisplaySafe(out)
 }

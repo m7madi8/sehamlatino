@@ -12,7 +12,7 @@ const appEnv = process.env.APP_ENV ?? 'development'
 const dockerStandalone = process.env.NEXT_OUTPUT_STANDALONE === 'true'
 
 const nextConfig: NextConfig = {
-  serverExternalPackages: ['react-dom'],
+  serverExternalPackages: ['react-dom', '@sparticuz/chromium', 'playwright-core'],
   experimental: {
     staleTimes: {
       dynamic: 30,
@@ -22,7 +22,11 @@ const nextConfig: NextConfig = {
   ...(dockerStandalone ? { output: 'standalone' as const } : {}),
   /** Populated at build time by studio:sync-public; must ship inside serverless traces. */
   outputFileTracingIncludes: {
-    '/**': ['./studio-html-mirror/**/*', './src/invoice/assets/**/*'],
+    '/**': [
+      './studio-html-mirror/**/*',
+      './src/invoice/assets/**/*',
+      './node_modules/@sparticuz/chromium/**',
+    ],
   },
   async headers() {
     /** Gift links are private bearer URLs: no Referer leakage, no caching, no indexing (all envs). */

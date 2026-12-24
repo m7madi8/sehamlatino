@@ -239,6 +239,41 @@ function OverviewFields({
           <span>{t(locale, 'fieldFeatured')}</span>
         </label>
       </div>
+      <Field id="course-audience" label={t(locale, 'fieldAudienceEligibility')}>
+        <select
+          className="os-select"
+          value={form.audienceEligibility}
+          onChange={(e) =>
+            markDirty('audienceEligibility', e.target.value as CourseEditorInput['audienceEligibility'])
+          }
+        >
+          <option value="all">{t(locale, 'audienceAll')}</option>
+          <option value="female_only">{t(locale, 'audienceFemaleOnly')}</option>
+          <option value="male_only">{t(locale, 'audienceMaleOnly')}</option>
+        </select>
+      </Field>
+      <Field id="course-reg-pricing" label={t(locale, 'fieldRegistrationPricingMode')}>
+        <select
+          className="os-select"
+          value={form.registrationPricingMode}
+          onChange={(e) =>
+            markDirty('registrationPricingMode', e.target.value as CourseEditorInput['registrationPricingMode'])
+          }
+        >
+          <option value="fixed">{t(locale, 'pricingModeFixed')}</option>
+          <option value="quote_required">{t(locale, 'pricingModeQuote')}</option>
+        </select>
+      </Field>
+      <div className="os-field os-field--check is-full">
+        <label className="os-check">
+          <input
+            type="checkbox"
+            checked={form.purchasable}
+            onChange={(e) => markDirty('purchasable', e.target.checked)}
+          />
+          <span>{t(locale, 'fieldPurchasableRegistration')}</span>
+        </label>
+      </div>
     </div>
   )
 }

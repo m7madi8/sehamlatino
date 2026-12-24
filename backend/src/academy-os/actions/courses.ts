@@ -3,7 +3,9 @@
 import { withStaffPayload } from '@/academy-os/actions/staff'
 import { safeRevalidate } from '@/academy-os/lib/revalidate'
 import { COURSES_COLLECTION } from '@/lib/constants'
+import type { AudienceEligibility } from '@/lib/audience-eligibility'
 import type { DisplayCurrency } from '@/lib/catalog-currency'
+import type { ServicePricingMode } from '@/lib/registration-constants'
 
 export type CoursePriceInput = {
   currency: DisplayCurrency
@@ -32,6 +34,9 @@ export type CourseEditorInput = {
   }
   status: 'draft' | 'coming_soon' | 'published' | 'archived'
   visibility: 'private' | 'public'
+  purchasable: boolean
+  audienceEligibility: AudienceEligibility
+  registrationPricingMode: ServicePricingMode
   contentAr: CourseContentInput
   contentEn: CourseContentInput
 }
@@ -57,7 +62,9 @@ function baseCourseData(input: CourseEditorInput) {
     accessDuration: input.accessDuration,
     status: input.status,
     visibility: input.visibility,
-    purchasable: false as const,
+    purchasable: input.purchasable,
+    audienceEligibility: input.audienceEligibility,
+    registrationPricingMode: input.registrationPricingMode,
   }
 }
 

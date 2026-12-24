@@ -3,6 +3,16 @@
 .cm-hero-line {
   display: block;
   overflow: hidden;
+  padding-block: var(--sl-display-ar-pad-block, 0.14em);
+}
+
+html[dir="ltr"] .cm-hero-line {
+  padding-block: var(--sl-display-en-pad-block, 0.06em);
+}
+
+html.js-program-motion-ready .cm-hero-line,
+html.js-program-motion-fallback .cm-hero-line {
+  overflow: visible;
 }
 
 .cm-hero-line__inner {

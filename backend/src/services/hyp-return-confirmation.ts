@@ -23,6 +23,7 @@ import {
 } from '@/services/hyp'
 import { recordSecurityAudit } from '@/services/audit-log'
 import { fulfillCommerceOrderAfterSettlement } from '@/services/commerce-order-fulfillment'
+import { fulfillRegistrationRequestAfterOrderPaid } from '@/services/registration-fulfillment'
 import { loadOrderByReference, orderDisplayCurrency } from '@/services/commerce-order'
 import { isSettlementComplete, orderExpired } from '@/services/commerce-payment-state'
 import type { Payment } from '@/payload-types'
@@ -80,6 +81,15 @@ async function runPostSettlementFulfillment(
       err,
       orderReference,
       msg: 'post_settlement_fulfillment_error',
+    })
+  }
+  try {
+    await fulfillRegistrationRequestAfterOrderPaid(payload, orderReference)
+  } catch (err) {
+    payload.logger?.error?.({
+      err,
+      orderReference,
+      msg: 'registration_post_settlement_error',
     })
   }
 }

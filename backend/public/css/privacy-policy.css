@@ -4,8 +4,22 @@
   background: var(--ivory);
 }
 
+.page-privacy.inner-content {
+  max-width: none;
+  padding-inline: 0;
+}
+
+.page-privacy .privacy-shell {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1040px;
+  margin-inline: auto;
+  padding-inline: clamp(20px, 5vw, 48px);
+}
+
 .page-privacy .privacy-hero {
-  padding-bottom: 0.5rem;
+  padding-block-end: 0.75rem;
+  border-block-end: 1px solid color-mix(in srgb, var(--wine-deep) 18%, transparent);
 }
 
 .page-privacy .privacy-hero h1 {
@@ -13,9 +27,11 @@
   font-family: var(--arabic-headline);
   font-size: clamp(2.2rem, 5vw, 3.4rem);
   font-weight: 400;
-  line-height: 1.25;
+  line-height: 1.28;
   margin: 0.35rem 0 0;
-  max-width: 22ch;
+  max-width: none;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
 .page-privacy .privacy-hero .eyebrow {
@@ -23,95 +39,120 @@
   letter-spacing: 0.14em;
 }
 
-.page-privacy .privacy-document {
-  padding-top: 2rem;
-  padding-bottom: 4rem;
+.page-privacy .privacy-intro-block {
+  padding-block: 1.75rem 0;
+  border: 0;
 }
 
-.page-privacy .privacy-document.block {
-  border-top-color: color-mix(in srgb, var(--wine-deep) 18%, transparent);
+.page-privacy .privacy-reveal-block {
+  padding-block: 0;
+  margin-block-start: 3.5rem;
+  border-block-start: 1px solid color-mix(in srgb, var(--wine-deep) 18%, transparent);
+  scroll-margin-block-start: 6rem;
+}
+
+.page-privacy .privacy-reveal-block:first-of-type {
+  margin-block-start: 2rem;
+}
+
+.page-privacy .privacy-reveal-block.block {
+  padding-block: 2.5rem 0;
 }
 
 .page-privacy .privacy-prose {
-  max-width: 42rem;
-  margin-inline: auto;
+  max-width: none;
+  margin-inline: 0;
+  padding-inline: 0;
   color: var(--ink);
   font-family: var(--body-ar);
-  font-size: 1.0625rem;
-  line-height: 1.85;
+  font-size: 1rem;
+  line-height: 1.9;
   letter-spacing: 0.01em;
 }
 
+@media (min-width: 768px) {
+  .page-privacy .privacy-prose {
+    font-size: 1.0625rem; /* 17px */
+  }
+}
+
 .page-privacy .privacy-prose p {
-  margin: 0 0 1.15rem;
+  margin: 0 0 1rem;
   color: color-mix(in srgb, var(--ink) 92%, var(--wine-deep));
 }
 
 .page-privacy .privacy-section-title {
-  margin: 2.35rem 0 1rem;
-  padding-block-start: 0.35rem;
-  border-block-start: 1px solid color-mix(in srgb, var(--rose) 55%, transparent);
+  margin: 0 0 1rem;
+  padding-block-start: 0;
+  border: 0;
   color: var(--wine-deep);
   font-family: var(--arabic-headline);
   font-size: clamp(1.35rem, 2.6vw, 1.65rem);
   font-weight: 500;
   line-height: 1.45;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
 }
 
-.page-privacy .privacy-section-title:first-child {
-  margin-top: 0.5rem;
-  border: 0;
-  padding: 0;
+.page-privacy .privacy-reveal-block .privacy-section-title:first-child {
+  margin-block-start: 0;
 }
 
 .page-privacy .privacy-subheading {
-  margin: 1.35rem 0 0.65rem;
+  margin: 1.25rem 0 0.75rem;
   color: color-mix(in srgb, var(--wine-deep) 88%, black);
   font-family: var(--body-ar);
   font-size: 1.05rem;
   font-weight: 700;
   line-height: 1.55;
+  overflow-wrap: anywhere;
 }
 
 .page-privacy .privacy-list {
-  margin: 0 0 1.2rem;
-  padding-inline: 1.35rem 0;
-  list-style: none;
+  margin: 0 0 1rem;
+  padding-inline-start: 1.5rem;
+  list-style-type: disc;
+  list-style-position: outside;
 }
 
 .page-privacy .privacy-list li {
-  position: relative;
   margin-bottom: 0.65rem;
-  padding-inline-start: 0.15rem;
+  padding-inline-start: 0.25rem;
 }
 
-.page-privacy .privacy-list li::before {
-  content: "●";
-  position: absolute;
-  inset-inline-start: -1.1rem;
+.page-privacy .privacy-list li::marker {
   color: color-mix(in srgb, var(--rose) 80%, var(--wine-deep));
-  font-size: 0.55rem;
-  top: 0.55rem;
 }
 
 .page-privacy .privacy-prose a {
   color: var(--wine-deep);
   text-decoration-thickness: 1px;
   text-underline-offset: 3px;
+  overflow-wrap: anywhere;
 }
 
 .page-privacy .privacy-prose a:hover {
   color: color-mix(in srgb, var(--wine-deep) 85%, black);
 }
 
-@media (max-width: 700px) {
-  .page-privacy .privacy-prose {
-    font-size: 1rem;
-    line-height: 1.8;
-  }
+.page-privacy .privacy-reveal-block.block.legal-quiet {
+  max-width: 1040px;
+}
 
-  .page-privacy .privacy-hero h1 {
-    max-width: none;
+.page-privacy.inner-content .block {
+  max-width: none;
+}
+
+/* Intro fade pairs with section-reveal.js; full opacity without JS / reduced motion */
+html.js-seham-reveal-pending .page-privacy [data-privacy-intro] {
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-privacy [data-privacy-intro],
+  html.js-seham-reveal-pending .page-privacy [data-privacy-intro] {
+    opacity: 1 !important;
+    animation: none !important;
   }
 }
 
@@ -124,8 +165,14 @@
   }
 
   .page-privacy .privacy-prose {
-    max-width: none;
     font-size: 11pt;
     line-height: 1.65;
+  }
+
+  .page-privacy .privacy-reveal-block {
+    margin: 0;
+    border: 0;
+    opacity: 1 !important;
+    transform: none !important;
   }
 }

@@ -35,7 +35,13 @@ export const REFUND_STATUSES = [
   'rejected',
 ] as const
 
-export const ORDER_PRODUCT_TYPES = ['online_course', 'gift_product'] as const
+export const ORDER_PRODUCT_TYPES = [
+  'online_course',
+  'gift_product',
+  'private_lesson',
+  'studio_service',
+  'self_development',
+] as const
 export type OrderProductType = (typeof ORDER_PRODUCT_TYPES)[number]
 
 export const DEFAULT_PENDING_ORDER_TTL_SECONDS = 60 * 60 * 24 * 7 // 7 days — documented assumption

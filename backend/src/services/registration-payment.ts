@@ -1,0 +1,346 @@
+import { randomBytes } from 'node:crypto'
+
+import type { Payload } from 'payload'
+
+import { snapshotAccessPolicy } from '@/lib/access-policy-snapshot'
+import { resolveCourseAccessPolicyForGrant } from '@/lib/bachata-course-access'
+import type { DisplayCurrency } from '@/lib/catalog-currency'
+import { isDisplayCurrency } from '@/lib/catalog-currency'
+import { DEFAULT_PENDING_ORDER_TTL_SECONDS } from '@/lib/commerce-constants'
+import {
+  REGISTRATION_REQUESTS_COLLECTION,
+  ORDERS_COLLECTION,
+} from '@/lib/constants'
+import { generateOrderReference } from '@/lib/order-reference'
+import { assertIntegerMinor } from '@/lib/money-minor'
+import { withPgTransaction } from '@/lib/pg-pool'
+import {
+  registrationKindToProductType,
+  type RegistrationServiceKind,
+  type ServicePricingMode,
+} from '@/lib/registration-constants'
+import type { RegistrationRequest } from '@/payload-types'
+import { checkAudienceEligibility, type ApplicantGender } from '@/lib/audience-eligibility'
+import { assertPrivateLessonApprovedPriceMinor } from '@/lib/private-lesson-price'
+import { attachHostedCheckoutToOrder } from '@/services/checkout-hosted-payment'
+import type { HypFetchFn } from '@/services/hyp'
+import { presentCheckout, type CheckoutResult } from '@/services/checkout'
+import { loadOrderByReference, assertOrderChargeable } from '@/services/commerce-order'
+import { CommerceError } from '@/services/commerce-errors'
+import { assertPaymentProviderAvailable } from '@/services/payment-provider'
+import { resolveRegistrationService } from '@/services/registration-catalog'
+import type { CatalogLocale } from '@/lib/catalog-dto'
+
+const COMMERCE_CTX = { commerceSystem: true as const }
+
+type ServiceSnapshot = {
+  slug?: string
+  title?: string
+  kind?: RegistrationServiceKind
+  pricingMode?: ServicePricingMode
+  courseId?: number
+}
+
+export class RegistrationPaymentError extends Error {
+  constructor(
+    message: string,
+    readonly code: string,
+    readonly status = 400,
+  ) {
+    super(message)
+  }
+}
+
+function splitName(fullName: string): { firstName: string; lastName: string } {
+  const parts = fullName.trim().split(/\s+/).filter(Boolean)
+  return { firstName: parts[0] || fullName, lastName: parts.slice(1).join(' ') }
+}
+
+export function resolveApprovedPriceMinor(input: {
+  pricingMode: ServicePricingMode
+  defaultPriceMinor: number | null
+  staffPriceMinor?: number
+}): number {
+  if (input.pricingMode === 'fixed') {
+    const minor =
+      input.defaultPriceMinor != null && input.defaultPriceMinor > 0
+        ? input.defaultPriceMinor
+        : input.staffPriceMinor
+    if (minor == null) {
+      throw new RegistrationPaymentError('Fixed price is not configured for this service.', 'price_not_configured')
+    }
+    return assertPrivateLessonApprovedPriceMinor(minor)
+  }
+  if (input.staffPriceMinor == null) {
+    throw new RegistrationPaymentError('Staff must set a price before payment.', 'price_required')
+  }
+  return assertPrivateLessonApprovedPriceMinor(input.staffPriceMinor)
+}
+
+async function createRegistrationOrder(
+  payload: Payload,
+  doc: RegistrationRequest,
+  totalMinor: number,
+  currency: DisplayCurrency,
+  courseId: number | null,
+  courseSlug: string | null,
+  title: string,
+  productType: ReturnType<typeof registrationKindToProductType>,
+): Promise<CheckoutResult> {
+  const now = new Date()
+  const expiresAt = new Date(now.getTime() + DEFAULT_PENDING_ORDER_TTL_SECONDS * 1000)
+  const orderReference = generateOrderReference(now)
+  const itemId = randomBytes(12).toString('hex').slice(0, 24)
+  const snap = doc.serviceSnapshot as ServiceSnapshot | null
+  const slug = snap?.slug ?? courseSlug ?? 'service'
+  const { firstName, lastName } = splitName(doc.fullName)
+  const studentId =
+    typeof doc.linkedStudent === 'object' && doc.linkedStudent
+      ? doc.linkedStudent.id
+      : typeof doc.linkedStudent === 'number'
+        ? doc.linkedStudent
+        : null
+
+  const customerSnapshot = {
+    studentId,
+    email: doc.email,
+    firstName,
+    lastName,
+    phoneE164: doc.whatsappE164,
+    location: doc.location,
+    checkoutLocale: doc.preferredLocale ?? 'ar',
+    registrationRequestReference: doc.requestReference,
+    snapshottedAt: now.toISOString(),
+  }
+
+  const pricingSnapshot = {
+    registrationRequestId: doc.id,
+    requestReference: doc.requestReference,
+    serviceKind: doc.serviceKind,
+    amountMinor: totalMinor,
+    currency,
+    snapshottedAt: now.toISOString(),
+  }
+
+  return withPgTransaction(async (client) => {
+    const inserted = await client.query<{ id: number }>(
+      `INSERT INTO orders (
+          order_reference, student_id, registration_request_id,
+          order_status, payment_status, fulfillment_status,
+          currency, subtotal_minor, discount_minor, tax_minor, total_minor,
+          pricing_snapshot, customer_snapshot, expires_at, updated_at, created_at
+        ) VALUES (
+          $1, $2, $3,
+          'pending'::enum_orders_order_status,
+          'unpaid'::enum_orders_payment_status,
+          'unfulfilled'::enum_orders_fulfillment_status,
+          $4::enum_orders_currency,
+          $5, 0, 0, $5,
+          $6::jsonb, $7::jsonb, $8::timestamptz, now(), now()
+        )
+        RETURNING id`,
+      [
+        orderReference,
+        studentId,
+        doc.id,
+        currency,
+        totalMinor,
+        JSON.stringify(pricingSnapshot),
+        JSON.stringify(customerSnapshot),
+        expiresAt.toISOString(),
+      ],
+    )
+    const orderId = inserted.rows[0]!.id
+
+    const access =
+      productType === 'online_course' && courseId && courseSlug
+        ? snapshotAccessPolicy({
+            courseId,
+            courseSlug,
+            policy: resolveCourseAccessPolicyForGrant(courseSlug, { kind: 'calendar_months', value: 12 }),
+            snapshottedAt: now,
+          })
+        : null
+
+    await client.query(
+      `INSERT INTO orders_items (
+          id, _order, _parent_id, course_id, gift_product_id, product_type, title_snapshot, slug_snapshot,
+          quantity, unit_price_minor, currency, line_total_minor,
+          access_policy_snapshot_kind, access_policy_snapshot_value,
+          access_policy_snapshot_course_id, access_policy_snapshot_course_slug,
+          access_policy_snapshot_snapshotted_at
+        ) VALUES (
+          $1, 1, $2, $3, NULL, $4::enum_orders_items_product_type,
+          $5, $6, 1, $7, $8::enum_orders_items_currency, $7,
+          $9::enum_orders_items_access_policy_snapshot_kind, $10, $11, $12, $13::timestamptz
+        )`,
+      [
+        itemId,
+        orderId,
+        courseId,
+        productType,
+        title,
+        slug,
+        totalMinor,
+        currency,
+        access?.kind ?? null,
+        access?.value ?? null,
+        access?.courseId ?? null,
+        access?.courseSlug ?? null,
+        access?.snapshottedAt ?? null,
+      ],
+    )
+
+    return presentCheckout({
+      id: orderId,
+      order_reference: orderReference,
+      order_status: 'pending',
+      payment_status: 'unpaid',
+      fulfillment_status: 'unfulfilled',
+      currency,
+      total_minor: totalMinor,
+      expires_at: expiresAt,
+    })
+  })
+}
+
+export async function issueRegistrationPayment(
+  payload: Payload,
+  requestId: number,
+  input: {
+    finalPriceMinor?: number
+    currency?: DisplayCurrency
+    agreementDetails?: string
+    locale: CatalogLocale
+    /** Integration tests only — mock Hyp APISign without real network. */
+    hypFetch?: HypFetchFn
+  },
+): Promise<{ checkoutUrl: string; orderReference: string }> {
+  const doc = await payload.findByID({
+    collection: REGISTRATION_REQUESTS_COLLECTION,
+    id: requestId,
+    depth: 0,
+    overrideAccess: true,
+  })
+  if (!doc) throw new RegistrationPaymentError('Request not found.', 'not_found', 404)
+
+  const snap = doc.serviceSnapshot as ServiceSnapshot | null
+  const kind = doc.serviceKind as RegistrationServiceKind
+  const slug = snap?.slug ?? ''
+  const service = await resolveRegistrationService(payload, kind, slug, input.locale)
+
+  const gender = doc.gender as ApplicantGender
+  if (gender !== 'prefer_not_say') {
+    const eligible = checkAudienceEligibility(service.audienceEligibility, gender)
+    if (!eligible.ok) {
+      throw new RegistrationPaymentError('Applicant is not eligible for this service.', 'eligibility_blocked', 403)
+    }
+  }
+
+  const pricingMode = (snap?.pricingMode as ServicePricingMode) ?? service.pricingMode
+  const totalMinor = resolveApprovedPriceMinor({
+    pricingMode,
+    defaultPriceMinor: service.defaultPriceMinor,
+    staffPriceMinor: input.finalPriceMinor,
+  })
+
+  const currency =
+    (input.currency && isDisplayCurrency(input.currency) ? input.currency : null) ??
+    service.currency ??
+    'ILS'
+
+  assertIntegerMinor(totalMinor, 'amountMinor')
+  assertPaymentProviderAvailable()
+
+  let checkout: CheckoutResult
+
+  const linkedOrderId =
+    typeof doc.linkedOrder === 'object' && doc.linkedOrder
+      ? doc.linkedOrder.id
+      : typeof doc.linkedOrder === 'number'
+        ? doc.linkedOrder
+        : null
+
+  if (linkedOrderId) {
+    const orderRow = await payload.findByID({
+      collection: ORDERS_COLLECTION,
+      id: linkedOrderId,
+      overrideAccess: true,
+    })
+    if (orderRow?.orderReference) {
+      const existing = await loadOrderByReference(payload, orderRow.orderReference)
+      if (existing) {
+        assertOrderChargeable(existing)
+        if (existing.totalMinor !== totalMinor || existing.currency !== currency) {
+          throw new RegistrationPaymentError(
+            'Existing order price mismatch — contact support.',
+            'order_snapshot_mismatch',
+            409,
+          )
+        }
+        checkout = {
+          orderReference: existing.orderReference,
+          orderStatus: 'pending',
+          paymentStatus: 'unpaid',
+          fulfillmentStatus: 'unfulfilled',
+          currency: existing.currency as DisplayCurrency,
+          totalMinor: existing.totalMinor,
+          expiresAt: existing.expiresAt ?? new Date().toISOString(),
+          paymentProvider: 'hyp',
+          checkoutAvailable: true,
+        }
+      } else {
+        checkout = await createRegistrationOrder(
+          payload,
+          doc,
+          totalMinor,
+          currency,
+          service.courseId ?? null,
+          service.slug,
+          service.title,
+          registrationKindToProductType(kind),
+        )
+      }
+    } else {
+      checkout = await createRegistrationOrder(
+        payload,
+        doc,
+        totalMinor,
+        currency,
+        service.courseId ?? null,
+        service.slug,
+        service.title,
+        registrationKindToProductType(kind),
+      )
+    }
+  } else {
+    checkout = await createRegistrationOrder(
+      payload,
+      doc,
+      totalMinor,
+      currency,
+      service.courseId ?? null,
+      service.slug,
+      service.title,
+      registrationKindToProductType(kind),
+    )
+  }
+
+  const hosted = await attachHostedCheckoutToOrder(payload, null, checkout, {
+    hypFetch: input.hypFetch,
+  })
+
+  const orderDoc = await loadOrderByReference(payload, checkout.orderReference)
+  await payload.update({
+    collection: REGISTRATION_REQUESTS_COLLECTION,
+    id: requestId,
+    data: {
+      linkedOrder: orderDoc?.id,
+      paymentLinkUrl: hosted.checkoutUrl,
+    },
+    overrideAccess: true,
+    context: COMMERCE_CTX,
+  })
+
+  return { checkoutUrl: hosted.checkoutUrl, orderReference: checkout.orderReference }
+}
