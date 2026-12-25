@@ -24,6 +24,7 @@ import { STUDENTS_COLLECTION } from '@/lib/constants'
 import { fulfillRegistrationRequestAfterOrderPaid } from '@/services/registration-fulfillment'
 import { SERVICE_OFFERINGS_COLLECTION } from '@/lib/constants'
 import * as checkoutHosted from '@/services/checkout-hosted-payment'
+import { renderNotificationEmail } from '@/email/templates/registry'
 import * as whatsappModule from '@/services/whatsapp-registration-payment'
 import { vi, beforeAll, describe, expect, it } from 'vitest'
 
@@ -118,7 +119,7 @@ describe('registration approval → Hyp → WhatsApp (mocked)', () => {
 
     it('approve creates one order and enqueues payment_link email (no WhatsApp)', async () => {
     vi.spyOn(checkoutHosted, 'attachHostedCheckoutToOrder').mockResolvedValue({
-      checkoutUrl: 'https://pay.hyp.test/session/mock',
+      checkoutUrl: 'https://pay.hyp.co.il/p/?Order=MOCK-APPROVAL',
       paymentId: 1,
     } as Awaited<ReturnType<typeof checkoutHosted.attachHostedCheckoutToOrder>>)
     const waSpy = vi.spyOn(whatsappModule, 'deliverRegistrationPaymentWhatsApp')
@@ -171,7 +172,19 @@ describe('registration approval → Hyp → WhatsApp (mocked)', () => {
       return p?.requestReference === submitted.requestReference
     })
     expect(paymentLinkEmails.length).toBe(1)
-    expect((paymentLinkEmails[0]?.payloadSummary as { paymentUrl?: string } | null)?.paymentUrl).toBeTruthy()
+    const emailSummary = paymentLinkEmails[0]?.payloadSummary as { paymentUrl?: string } | null
+    expect(emailSummary?.paymentUrl).toBe('https://pay.hyp.co.il/p/?Order=MOCK-APPROVAL')
+    const rendered = renderNotificationEmail(
+      'registration_payment_link',
+      'en',
+      emailSummary ?? {},
+      { allowedOrigins: ['https://www.sehamlatino.co'] },
+    )
+    expect(rendered.ok).toBe(true)
+    if (rendered.ok) {
+      expect(rendered.email.html).toContain('href="https://pay.hyp.co.il/p/?Order=MOCK-APPROVAL"')
+      expect(rendered.email.text).toContain('https://pay.hyp.co.il/p/?Order=MOCK-APPROVAL')
+    }
 
     const orders = await payload.find({
       collection: ORDERS_COLLECTION,
@@ -367,7 +380,7 @@ describe('registration approval → Hyp → WhatsApp (mocked)', () => {
 
   it('resumes payment issuance when approval stopped at accepted', async () => {
     vi.spyOn(checkoutHosted, 'attachHostedCheckoutToOrder').mockResolvedValue({
-      checkoutUrl: 'https://pay.hyp.test/session/resume',
+      checkoutUrl: 'https://pay.hyp.co.il/p/?Order=MOCK-RESUME',
       paymentId: 3,
     } as Awaited<ReturnType<typeof checkoutHosted.attachHostedCheckoutToOrder>>)
     vi.spyOn(whatsappModule, 'deliverRegistrationPaymentWhatsApp').mockResolvedValue({
@@ -433,7 +446,7 @@ describe('registration approval → Hyp → WhatsApp (mocked)', () => {
 
   it('reissue payment reuses order and does not duplicate', async () => {
     vi.spyOn(checkoutHosted, 'attachHostedCheckoutToOrder').mockResolvedValue({
-      checkoutUrl: 'https://pay.hyp.test/session/reissue',
+      checkoutUrl: 'https://pay.hyp.co.il/p/?Order=MOCK-REISSUE',
       paymentId: 2,
     } as Awaited<ReturnType<typeof checkoutHosted.attachHostedCheckoutToOrder>>)
     vi.spyOn(whatsappModule, 'deliverRegistrationPaymentWhatsApp').mockResolvedValue({

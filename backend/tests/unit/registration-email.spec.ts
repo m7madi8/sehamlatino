@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { registrationPaymentRequiredTemplate } from '@/email/templates/registration-payment-required'
+import { renderNotificationEmail } from '@/email/templates/registry'
 import { registrationRequestReceivedTemplate } from '@/email/templates/registration-request-received'
 import { parseSelectedPackageFromNotes } from '@/lib/registration-email-payload'
 import { registrationNotificationEventReference } from '@/services/registration-notifications'
@@ -23,6 +24,18 @@ describe('registration email idempotency keys', () => {
 })
 
 describe('registration email templates', () => {
+  it('does not render a Ready to pay email without a valid Hyp checkout URL', () => {
+    for (const paymentUrl of [undefined, 'https://pay.hyp.test/session/not-allowed']) {
+      const result = renderNotificationEmail(
+        'registration_payment_link',
+        'en',
+        { paymentUrl },
+        { allowedOrigins: ['https://www.sehamlatino.co'] },
+      )
+      expect(result).toEqual({ ok: false, reason: 'registration_payment_url_not_ready' })
+    }
+  })
+
   it('received template has no payment CTA language', () => {
     const { subject, html, text } = registrationRequestReceivedTemplate('ar', {
       fullName: 'سلمى',
@@ -49,15 +62,15 @@ describe('registration email templates', () => {
         totalMinor: 335,
         currency: 'ILS',
         promoCode: 'LATINO5VIP',
-        paymentUrl: 'https://www.sehamlatino.co/gift/token-pay-test',
+        paymentUrl: 'https://pay.hyp.co.il/p/?Order=MOCK-TEMPLATE',
         requestReference: 'REG-1',
       },
-      ['https://www.sehamlatino.co'],
+      ['https://pay.hyp.co.il'],
     )
     expect(subject).toMatch(/تمت الموافقة/)
     expect(html).toMatch(/LATINO5VIP/)
     expect(html).toMatch(/إتمام الدفع/)
-    expect(html).toMatch(/token-pay-test/)
+    expect(html).toContain('href="https://pay.hyp.co.il/p/?Order=MOCK-TEMPLATE"')
     expect(html).not.toMatch(/تأكيد السعر والمواعيد/)
   })
 

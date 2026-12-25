@@ -15,6 +15,7 @@ import { registrationPaymentRequiredTemplate } from '@/email/templates/registrat
 import { registrationRequestReceivedTemplate } from '@/email/templates/registration-request-received'
 import type { NotificationType } from '@/lib/gift-constants'
 import { isDisplayCurrency } from '@/lib/catalog-currency'
+import { safeValidatePaymentCheckoutUrl } from '@/lib/validate-payment-url'
 export type RenderedEmail = {
   subject: string
   html: string
@@ -122,6 +123,13 @@ export function renderNotificationEmail(
         }),
       }
     case 'registration_payment_link': {
+      const paymentUrl =
+        typeof payload.paymentUrl === 'string'
+          ? safeValidatePaymentCheckoutUrl(payload.paymentUrl)
+          : null
+      if (!paymentUrl) {
+        return { ok: false, reason: 'registration_payment_url_not_ready' }
+      }
       const currency =
         typeof payload.currency === 'string' && isDisplayCurrency(payload.currency)
           ? payload.currency
@@ -150,7 +158,7 @@ export function renderNotificationEmail(
               typeof payload.agreementDetails === 'string' ? payload.agreementDetails : undefined,
             requestReference: payload.requestReference as string | undefined,
             orderReference: payload.orderReference as string | undefined,
-            paymentUrl: payload.paymentUrl as string | undefined,
+            paymentUrl,
             isReminder: payload.isReminder === true,
           },
           ctx.allowedOrigins,

@@ -62,7 +62,7 @@ describe('registration pricing with promos disabled', () => {
 
   it('package lady-style-single charges 29000 minor with zero discount', async () => {
     vi.spyOn(checkoutHosted, 'attachHostedCheckoutToOrder').mockResolvedValue({
-      checkoutUrl: 'https://pay.hyp.test/pkg-290',
+      checkoutUrl: 'https://pay.hyp.co.il/p/?Order=MOCK-PKG-290',
       paymentId: 1,
     } as Awaited<ReturnType<typeof checkoutHosted.attachHostedCheckoutToOrder>>)
 

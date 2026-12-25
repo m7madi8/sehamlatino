@@ -48,7 +48,7 @@ beforeAll(async () => {
 describe('Phase 2 registration pricing', () => {
   it('staff 290 ILS → 29000 agorot → display ₪290 → Hyp Amount 290', async () => {
     vi.spyOn(checkoutHosted, 'attachHostedCheckoutToOrder').mockResolvedValue({
-      checkoutUrl: 'https://pay.hyp.test/290',
+      checkoutUrl: 'https://pay.hyp.co.il/p/?Order=MOCK-290',
       paymentId: 1,
     } as Awaited<ReturnType<typeof checkoutHosted.attachHostedCheckoutToOrder>>)
 
@@ -93,7 +93,7 @@ describe('Phase 2 registration pricing', () => {
 
   it('in-person-private-single sets catalog price without staff entry', async () => {
     vi.spyOn(checkoutHosted, 'attachHostedCheckoutToOrder').mockResolvedValue({
-      checkoutUrl: 'https://pay.hyp.test/pkg',
+      checkoutUrl: 'https://pay.hyp.co.il/p/?Order=MOCK-PKG',
       paymentId: 2,
     } as Awaited<ReturnType<typeof checkoutHosted.attachHostedCheckoutToOrder>>)
 
@@ -134,7 +134,7 @@ describe('Phase 2 registration pricing', () => {
 
   it('resumeAccepted ignores bad legacy approval snapshot when catalog package applies', async () => {
     vi.spyOn(checkoutHosted, 'attachHostedCheckoutToOrder').mockResolvedValue({
-      checkoutUrl: 'https://pay.hyp.test/resume',
+      checkoutUrl: 'https://pay.hyp.co.il/p/?Order=MOCK-RESUME',
       paymentId: 3,
     } as Awaited<ReturnType<typeof checkoutHosted.attachHostedCheckoutToOrder>>)
 

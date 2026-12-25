@@ -26,7 +26,7 @@ const INVALID_PATTERNS = [
   // This is handled by exact origin matching, but we add explicit checks
 ]
 
-export type PaymentUrlValidationError =
+export type PaymentUrlValidationErrorCode =
   | 'missing'
   | 'malformed'
   | 'not_https'
@@ -37,7 +37,7 @@ export type PaymentUrlValidationError =
 export class PaymentUrlValidationError extends Error {
   constructor(
     message: string,
-    readonly code: PaymentUrlValidationError,
+    readonly code: PaymentUrlValidationErrorCode,
   ) {
     super(message)
     this.name = 'PaymentUrlValidationError'

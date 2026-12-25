@@ -93,7 +93,7 @@ describe('registration email cycle', () => {
 
   it('approve enqueues one approval email; second approve attempt does not enqueue another', async () => {
     vi.spyOn(checkoutHosted, 'attachHostedCheckoutToOrder').mockResolvedValue({
-      checkoutUrl: 'https://pay.hyp.test/session/dup',
+      checkoutUrl: 'https://pay.hyp.co.il/p/?Order=MOCK-DUP',
       paymentId: 1,
     } as Awaited<ReturnType<typeof checkoutHosted.attachHostedCheckoutToOrder>>)
 
@@ -149,6 +149,6 @@ describe('registration email cycle', () => {
       paymentUrl?: string
       subtotalMinor?: number
     } | null
-    expect(summary?.paymentUrl).toContain('https://pay.hyp.test')
+    expect(summary?.paymentUrl).toContain('https://pay.hyp.co.il/p/?Order=MOCK-DUP')
   })
 })

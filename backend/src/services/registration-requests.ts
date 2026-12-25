@@ -677,8 +677,9 @@ export async function resendRegistrationPaymentEmail(
     if (doc.status !== 'payment_pending') {
       throw new RegistrationRequestStateError('Resend only when payment is pending.', 'invalid_status')
     }
+    let checkoutUrl: string
     try {
-      validatePaymentCheckoutUrl(doc.paymentLinkUrl)
+      checkoutUrl = validatePaymentCheckoutUrl(doc.paymentLinkUrl)
     } catch (err) {
       if (err instanceof PaymentUrlValidationError) {
         throw new RegistrationRequestStateError('No valid payment link on this request.', 'payment_link_missing')
@@ -709,7 +710,7 @@ export async function resendRegistrationPaymentEmail(
       payload,
       doc,
       {
-        checkoutUrl: doc.paymentLinkUrl,
+        checkoutUrl,
         orderReference,
         totalMinor: charge.amountMinor,
         discountMinor: 0,
