@@ -1,0 +1,39 @@
+﻿node.exe : Vercel CLI 50.34.3
+At C:\Users\eslam\AppData\Roaming\npm\vercel.ps1:24 char:5
++     & "node$exe"  "$basedir/node_modules/vercel/dist/vc.js" $args
++     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Vercel CLI 50.34.3:String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+Fetching deployment "dpl_8BovGvEJw7aTSmwiCq9mRye2nKne" in m7madi8s-projects
+> Fetched deployment "sehamlatino-pv80wbmwq-m7madi8s-projects.vercel.app" in m7madi8s-projects [376ms]
+
+  General
+
+    id		dpl_8BovGvEJw7aTSmwiCq9mRye2nKne
+    name	sehamlatino
+    target	production
+    status	● Ready
+    url		https://sehamlatino-pv80wbmwq-m7madi8s-projects.vercel.app
+    created	Thu Dec 24 2026 23:02:49 GMT+0200 (توقيت شرق أوروبا الرسمي) [2m ago]
+
+
+  Aliases
+
+    ╶ https://www.sehamlatino.co
+    ╶ https://sehamlatino.vercel.app
+    ╶ https://sehamlatino.co
+    ╶ https://sehamlatino-m7madi8s-projects.vercel.app
+    
+
+  Builds
+
+    ┌ .        [0ms]
+    ├── λ _middleware (57.35KB) [bom1, fra1, gru1, iad1, lhr1, sfo1, sin1, syd1]
+    ├── λ 404.html (327.89MB) [iad1]
+    ├── λ 404.html.rsc (327.89MB) [iad1]
+    ├── λ [[...slug]] (327.96MB) [iad1]
+    ├── λ [[...slug]].rsc (327.96MB) [iad1]
+    └── 27 output items hidden
+    
+

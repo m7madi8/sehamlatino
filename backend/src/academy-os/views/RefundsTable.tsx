@@ -1,8 +1,8 @@
 import { Undo2 } from 'lucide-react'
-import Link from 'next/link'
 import type { Payload } from 'payload'
 
 import { DataTable } from '@/academy-os/components/ui/DataTable'
+import { ViewDetailsLink } from '@/academy-os/components/ui/ViewDetailsLink'
 import { EmptyState } from '@/academy-os/components/ui/EmptyState'
 import { countActive, FilterBar, SelectFilter } from '@/academy-os/components/ui/FilterBar'
 import { Pagination } from '@/academy-os/components/ui/Pagination'
@@ -75,13 +75,9 @@ export async function RefundsTable({ payload, locale, sp }: Props) {
                 const order = typeof r.order === 'object' ? r.order : null
                 return (
                   <span>
-                    {order ? (
-                      <Link href={`/os/orders/${order.id}`} className="os-table__primary os-mono">
-                        {order.orderReference}
-                      </Link>
-                    ) : (
-                      <span className="os-table__primary os-mono">#{String(r.order)}</span>
-                    )}
+                    <span className="os-table__primary os-mono">
+                      {order ? order.orderReference : `#${String(r.order)}`}
+                    </span>
                     <span className="os-table__sub">
                       <time dateTime={r.createdAt}>{formatDateTime(r.createdAt, intl)}</time>
                     </span>
@@ -92,11 +88,7 @@ export async function RefundsTable({ payload, locale, sp }: Props) {
             {
               key: 'status',
               header: t(locale, 'colStatus'),
-              render: (r) => (
-                <Link href={`/os/refunds/${r.id}`}>
-                  <EnumBadge domain="refundStatus" value={r.status} locale={locale} />
-                </Link>
-              ),
+              render: (r) => <EnumBadge domain="refundStatus" value={r.status} locale={locale} />,
             },
             {
               key: 'reason',
@@ -108,6 +100,16 @@ export async function RefundsTable({ payload, locale, sp }: Props) {
               header: t(locale, 'colAmount'),
               numeric: true,
               render: (r) => formatMinorAmount(r.amountMinor, r.currency, intl),
+            },
+            {
+              key: 'actions',
+              header: t(locale, 'colActions'),
+              actions: true,
+              render: (r) => (
+                <div className="os-table-row-actions">
+                  <ViewDetailsLink href={`/os/refunds/${r.id}`} locale={locale} />
+                </div>
+              ),
             },
           ]}
         />

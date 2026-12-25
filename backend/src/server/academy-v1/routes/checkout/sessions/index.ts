@@ -19,6 +19,7 @@ import {
 import { getEnv } from '@/lib/env'
 import { isPromoCodeInput, normalizePromoCode } from '@/lib/promo-code'
 import { getPayloadInstance } from '@/lib/payload-proxy'
+import { assertPromoCodesAcceptingCheckout } from '@/lib/promo-system-guard'
 import { checkoutWithPromo } from '@/services/promo-checkout'
 
 export const dynamic = 'force-dynamic'
@@ -78,6 +79,7 @@ export async function POST(request: Request) {
     const promoCode = isPromoCodeInput(body.promoCode) ? normalizePromoCode(body.promoCode) : ''
 
     if (promoCode) {
+      assertPromoCodesAcceptingCheckout()
       const redeemed = await checkoutWithPromo(payload, active, {
         courseSlug,
         currency,

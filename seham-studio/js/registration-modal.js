@@ -16,8 +16,10 @@
         title: "Register",
         kicker: "Seham Latino",
         submit: "Send request",
-        submitting: "Sending…",
-        success: "We received your request. Seham will review it and send a payment link.",
+        submitting: "Sending your request...",
+        success: "Thank you! We received your request. We will review the details and contact you soon.",
+        thanksTitle: "Thank you!",
+        thanksClose: "Close",
         service: "Service",
         fullName: "Full name",
         email: "Email",
@@ -33,8 +35,8 @@
         notes: "Notes (optional)",
         close: "Close",
         apiUnavailable:
-          "Registration is temporarily unavailable. Make sure the academy app is running locally, or try again later. You can also email support@sehamlatino.co.",
-        genericError: "Could not send your request. Please check the form and try again.",
+          "We could not send your request right now. Please try again.",
+        genericError: "We could not send your request right now. Please try again.",
         missingService: "This registration link is not fully configured. Please refresh or contact support.",
         packageLabel: "Choose your package",
         packageRequired: "Please choose a package before sending your request.",
@@ -42,14 +44,20 @@
         packageLoadError: "Could not load packages. Refresh the page or try again later.",
         promoLabel: "Promo code (optional)",
         promoPlaceholder: "Enter code",
-        validationError: "Please complete the required fields correctly.",
+        validationError: "Please make sure all required details are entered correctly.",
+        fieldRequired: "This field is required.",
+        fieldEmail: "Please enter a valid email address.",
+        fieldPhone: "Please enter a valid phone number.",
+        fieldCountry: "Please enter a valid country code, such as +972.",
       }
     : {
         title: "طلب تسجيل",
         kicker: "سهام لاتينو",
         submit: "إرسال الطلب",
-        submitting: "جاري الإرسال…",
-        success: "استلمنا طلبك. سهام ستراجعه وترسل رابط الدفع.",
+        submitting: "جارٍ إرسال الطلب...",
+        success: "شكراً لك! تم استلام طلبك بنجاح. ستتم مراجعة التفاصيل والتواصل معك قريباً.",
+        thanksTitle: "شكراً لك!",
+        thanksClose: "إغلاق",
         service: "الخدمة",
         fullName: "الاسم الكامل",
         email: "البريد الإلكتروني",
@@ -64,9 +72,8 @@
         genderPrefer: "أفضل عدم الذكر",
         notes: "ملاحظات (اختياري)",
         close: "إغلاق",
-        apiUnavailable:
-          "التسجيل غير متاح مؤقتًا. تأكدي أن تطبيق الأكاديمية يعمل محليًا، أو حاولي لاحقًا. يمكنك أيضًا مراسلة support@sehamlatino.co.",
-        genericError: "تعذّر إرسال الطلب. تأكدي من البيانات وحاولي مجددًا.",
+        apiUnavailable: "لم نتمكن من إرسال طلبك حالياً. يرجى المحاولة مرة أخرى.",
+        genericError: "لم نتمكن من إرسال طلبك حالياً. يرجى المحاولة مرة أخرى.",
         missingService: "رابط التسجيل غير مكتمل الإعداد. حدّثي الصفحة أو تواصلي مع الدعم.",
         packageLabel: "اختاري الرزمة",
         packageRequired: "اختاري رزمة قبل إرسال الطلب.",
@@ -74,24 +81,22 @@
         packageLoadError: "تعذّر تحميل الرزم. حدّثي الصفحة أو حاولي لاحقًا.",
         promoLabel: "كود الخصم (اختياري)",
         promoPlaceholder: "أدخلي الكود",
-        validationError: "أكملي الحقول المطلوبة بشكل صحيح.",
+        validationError: "يرجى التأكد من إدخال جميع البيانات المطلوبة بشكل صحيح.",
+        fieldRequired: "هذا الحقل مطلوب.",
+        fieldEmail: "يرجى إدخال بريد إلكتروني صحيح.",
+        fieldPhone: "يرجى إدخال رقم هاتف صحيح.",
+        fieldCountry: "يرجى إدخال رمز دولة صحيح، مثل ‎+972.",
       };
-
-  function normalizePromoInput(raw) {
-    return String(raw || "")
-      .trim()
-      .toUpperCase()
-      .replace(/\s+/g, "");
-  }
 
   function userFacingError(err) {
     var api = global.SehamAcademyApi;
+    var base = copy.genericError;
     if (api && typeof api.registrationSubmitErrorMessage === "function") {
-      return api.registrationSubmitErrorMessage(err);
+      base = api.registrationSubmitErrorMessage(err) || copy.genericError;
+    } else if (err && (err.code === "network_error" || err.status === 0)) {
+      base = copy.apiUnavailable;
     }
-    if (!err) return copy.genericError;
-    if (err.code === "network_error" || err.status === 0) return copy.apiUnavailable;
-    return copy.genericError;
+    return base;
   }
 
   function canSubmit() {
@@ -101,6 +106,13 @@
 
   function omitProfileFields() {
     return Boolean(document.body && document.body.classList.contains("page-contact"));
+  }
+
+  function isConfirmedCreate(res) {
+    if (!res || typeof res !== "object") return false;
+    if (res.requestReference) return true;
+    if (res.status === "new") return true;
+    return false;
   }
 
   var dialog = document.createElement("dialog");
@@ -120,29 +132,28 @@
     '<div class="srm-packages__list" id="srm-packages-list" role="radiogroup" aria-labelledby="srm-packages-label"></div>' +
     "</div>" +
     '<p class="srm-eligibility" id="srm-eligibility" role="status" hidden></p>' +
-    '<span class="srm-hp" aria-hidden="true"><input type="text" name="company" autocomplete="off" tabindex="-1" /></span>' +
+    '<span class="srm-hp" aria-hidden="true"><input type="text" name="srm_hp" id="srm-hp" autocomplete="off" tabindex="-1" /></span>' +
     '<div class="srm-scroll" id="srm-scroll" data-lenis-prevent="">' +
-    '<label class="srm-field"><span>' + copy.fullName + '</span><input name="fullName" required autocomplete="name" /></label>' +
-    '<label class="srm-field"><span>' + copy.email + '</span><input name="email" type="email" required autocomplete="email" /></label>' +
+    '<label class="srm-field"><span>' + copy.fullName + '</span><input name="fullName" required autocomplete="name" /><span class="srm-field-error" data-srm-error-for="fullName" hidden></span></label>' +
+    '<label class="srm-field"><span>' + copy.email + '</span><input name="email" type="email" required autocomplete="email" /><span class="srm-field-error" data-srm-error-for="email" hidden></span></label>' +
     '<div class="srm-row">' +
-    '<label class="srm-field"><span>' + copy.country + '</span><input name="cc" inputmode="tel" value="+972" required /></label>' +
-    '<label class="srm-field"><span>' + copy.national + '</span><input name="phone" inputmode="tel" required autocomplete="tel-national" /></label>' +
-    '</div>' +
-    '<label class="srm-field" data-srm-profile="location"><span>' + copy.location + '</span><input name="location" required /></label>' +
+    '<label class="srm-field"><span>' + copy.country + '</span><input name="cc" inputmode="tel" value="+972" required /><span class="srm-field-error" data-srm-error-for="cc" hidden></span></label>' +
+    '<label class="srm-field"><span>' + copy.national + '</span><input name="phone" inputmode="tel" required autocomplete="tel-national" /><span class="srm-field-error" data-srm-error-for="phone" hidden></span></label>' +
+    "</div>" +
+    '<label class="srm-field" data-srm-profile="location"><span>' + copy.location + '</span><input name="location" required /><span class="srm-field-error" data-srm-error-for="location" hidden></span></label>' +
     '<label class="srm-field" data-srm-profile="gender"><span>' + copy.gender + '</span><select name="gender" required>' +
     '<option value="">' + (isEn ? "Select…" : "اختاري…") + "</option>" +
     '<option value="female">' + copy.genderFemale + "</option>" +
     '<option value="male">' + copy.genderMale + "</option>" +
     '<option value="other">' + copy.genderOther + "</option>" +
     '<option value="prefer_not_say">' + copy.genderPrefer + "</option>" +
-    "</select></label>" +
+    '</select><span class="srm-field-error" data-srm-error-for="gender" hidden></span></label>' +
     '<label class="srm-field"><span>' + copy.notes + '</span><textarea name="notes" rows="2"></textarea></label>' +
-    '<div class="srm-promo">' +
-    '<label class="srm-field srm-field--promo" for="srm-promo-code"><span>' +
-    copy.promoLabel +
-    '</span><input id="srm-promo-code" name="promoCode" type="text" maxlength="64" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="' +
-    copy.promoPlaceholder +
-    '" data-srm-promo-code /></label></div>' +
+    "</div>" +
+    '<div class="srm-thanks" id="srm-thanks" hidden>' +
+    '<p class="srm-thanks__title" id="srm-thanks-title">' + copy.thanksTitle + "</p>" +
+    '<p class="srm-thanks__body" id="srm-thanks-body">' + copy.success + "</p>" +
+    '<button type="button" class="srm-submit" data-srm-thanks-close>' + copy.thanksClose + "</button>" +
     "</div>" +
     '<div class="srm-foot">' +
     '<button class="srm-submit-hidden" type="submit" tabindex="-1" aria-hidden="true" hidden></button>' +
@@ -243,10 +254,12 @@
   var submitting = false;
   var packagesCache = [];
 
-  var submitBtn = dialog.querySelector(".srm-submit");
+  var submitBtn = dialog.querySelector("#srm-submit-btn");
   var packagesWrap = dialog.querySelector("#srm-packages");
   var packagesList = dialog.querySelector("#srm-packages-list");
   var packagesLabel = dialog.querySelector("#srm-packages-label");
+  var thanksPanel = dialog.querySelector("#srm-thanks");
+  var formFoot = dialog.querySelector(".srm-foot");
 
   function showStatus(message, isError) {
     var status = document.getElementById("srm-status");
@@ -254,6 +267,7 @@
     status.hidden = false;
     status.textContent = message;
     status.classList.toggle("srm-status--error", !!isError);
+    status.classList.toggle("srm-status--ok", !isError);
   }
 
   function clearStatus() {
@@ -262,6 +276,26 @@
     status.hidden = true;
     status.textContent = "";
     status.classList.remove("srm-status--error");
+    status.classList.remove("srm-status--ok");
+  }
+
+  function clearFieldErrors() {
+    dialog.querySelectorAll(".srm-field-error").forEach(function (el) {
+      el.hidden = true;
+      el.textContent = "";
+    });
+    dialog.querySelectorAll(".srm-field.is-invalid").forEach(function (el) {
+      el.classList.remove("is-invalid");
+    });
+  }
+
+  function setFieldError(name, message) {
+    var field = dialog.querySelector('[name="' + name + '"]');
+    var error = dialog.querySelector('[data-srm-error-for="' + name + '"]');
+    if (field && field.closest(".srm-field")) field.closest(".srm-field").classList.add("is-invalid");
+    if (!error) return;
+    error.hidden = false;
+    error.textContent = message;
   }
 
   function setSubmitting(active) {
@@ -269,6 +303,44 @@
     if (!submitBtn) return;
     submitBtn.disabled = active;
     submitBtn.textContent = active ? copy.submitting : copy.submit;
+    dialog.setAttribute("aria-busy", active ? "true" : "false");
+  }
+
+  function hideThankYou() {
+    dialog.classList.remove("is-thanks");
+    if (thanksPanel) thanksPanel.hidden = true;
+    if (scrollPanel) scrollPanel.hidden = false;
+    if (formFoot) formFoot.hidden = false;
+    if (packagesWrap && state.pickerMode) packagesWrap.hidden = false;
+    var serviceEl = document.getElementById("srm-service");
+    if (serviceEl && state.serviceTitle) serviceEl.hidden = false;
+  }
+
+  function showThankYou() {
+    dialog.classList.add("is-thanks");
+    if (scrollPanel) scrollPanel.hidden = true;
+    if (formFoot) formFoot.hidden = true;
+    if (packagesWrap) packagesWrap.hidden = true;
+    var serviceEl = document.getElementById("srm-service");
+    if (serviceEl) serviceEl.hidden = true;
+    var eligibility = document.getElementById("srm-eligibility");
+    if (eligibility) eligibility.hidden = true;
+    if (thanksPanel) {
+      thanksPanel.hidden = false;
+      var closeBtn = thanksPanel.querySelector("[data-srm-thanks-close]");
+      if (closeBtn) closeBtn.focus();
+    }
+  }
+
+  function resetFormAfterSuccess() {
+    if (!formEl) return;
+    formEl.reset();
+    var cc = formEl.querySelector('input[name="cc"]');
+    if (cc) cc.value = "+972";
+    var hp = formEl.querySelector("#srm-hp");
+    if (hp) hp.value = "";
+    clearFieldErrors();
+    clearStatus();
   }
 
   function refreshEligibility() {
@@ -424,8 +496,12 @@
 
   function openModal(trigger) {
     if (!trigger) return;
+    hideThankYou();
     applyProfileFieldVisibility();
     hidePackagePicker();
+    clearFieldErrors();
+    var hp = dialog.querySelector("#srm-hp");
+    if (hp) hp.value = "";
     var pickerOn = trigger.hasAttribute("data-registration-package-picker");
     if (pickerOn) {
       showPackagePicker();
@@ -466,28 +542,58 @@
     dialog.close();
   });
 
+  dialog.querySelector("[data-srm-thanks-close]")?.addEventListener("click", function () {
+    dialog.close();
+  });
+
   dialog.addEventListener("click", function (e) {
     if (e.target === dialog) dialog.close();
   });
 
   var formEl = dialog.querySelector("form.srm-inner");
 
-  function firstInvalidField(form) {
-    if (!form || typeof form.querySelector !== "function") return null;
-    var fields = form.querySelectorAll("input, select, textarea");
-    for (var i = 0; i < fields.length; i++) {
-      var el = fields[i];
-      if (el.disabled || el.closest(".srm-hp")) continue;
-      if (!el.checkValidity()) return el;
+  function digitsOnly(value) {
+    return String(value || "").replace(/[\s\-()]/g, "");
+  }
+
+  function validateForm() {
+    clearFieldErrors();
+    var firstInvalid = null;
+
+    function fail(name, message) {
+      setFieldError(name, message);
+      if (!firstInvalid) firstInvalid = formEl.querySelector('[name="' + name + '"]');
     }
-    return null;
+
+    var fullName = String((formEl.fullName && formEl.fullName.value) || "").trim();
+    var email = String((formEl.email && formEl.email.value) || "").trim();
+    var cc = String((formEl.cc && formEl.cc.value) || "").trim();
+    var phone = digitsOnly(formEl.phone && formEl.phone.value);
+    var location = String((formEl.location && formEl.location.value) || "").trim();
+    var gender = String((formEl.gender && formEl.gender.value) || "").trim();
+
+    if (!fullName) fail("fullName", copy.fieldRequired);
+    if (!email) fail("email", copy.fieldRequired);
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail("email", copy.fieldEmail);
+    if (!cc) fail("cc", copy.fieldRequired);
+    else if (!/^\+\d{1,4}$/.test(cc.replace(/\s/g, ""))) fail("cc", copy.fieldCountry);
+    if (!phone) fail("phone", copy.fieldRequired);
+    else if (!/^\d{6,14}$/.test(phone)) fail("phone", copy.fieldPhone);
+
+    if (!omitProfileFields()) {
+      if (!location) fail("location", copy.fieldRequired);
+      if (!gender) fail("gender", copy.fieldRequired);
+    }
+
+    return firstInvalid;
   }
 
   function runSubmit() {
     if (submitting) return;
     if (!formEl) return;
+    if (dialog.classList.contains("is-thanks")) return;
 
-    var invalid = firstInvalidField(formEl);
+    var invalid = validateForm();
     if (invalid) {
       showStatus(copy.validationError, true);
       try {
@@ -495,7 +601,6 @@
       } catch (_) {
         invalid.focus();
       }
-      if (typeof formEl.reportValidity === "function") formEl.reportValidity();
       return;
     }
 
@@ -515,17 +620,20 @@
     }
 
     var fd = new FormData(formEl);
-    if (fd.get("company")) return;
+    var honeypot = String(fd.get("srm_hp") || "").trim();
+    if (honeypot) {
+      showStatus(copy.genericError, true);
+      return;
+    }
 
     var api = global.SehamAcademyApi;
-    var savedPromo = normalizePromoInput(fd.get("promoCode"));
     setSubmitting(true);
     clearStatus();
 
     var notes = String(fd.get("notes") || "");
-    if (state.packageLabel && state.pickerKey === "in-person-lady") {
+    if (state.packageLabel && state.packageSlug) {
       var tag = isEn ? "Selected package: " : "الرزمة المختارة: ";
-      var slugTag = state.packageSlug ? " [" + state.packageSlug + "]" : "";
+      var slugTag = " [" + state.packageSlug + "]";
       notes = notes
         ? tag + state.packageLabel + slugTag + "\n" + notes
         : tag + state.packageLabel + slugTag;
@@ -534,6 +642,7 @@
     var payload = {
       serviceKind: state.serviceKind,
       serviceSlug: state.serviceSlug,
+      packageSlug: state.packageSlug || undefined,
       fullName: String(fd.get("fullName") || ""),
       email: String(fd.get("email") || ""),
       whatsappCountryCode: String(fd.get("cc") || ""),
@@ -541,17 +650,21 @@
       location: omitProfileFields() ? "" : String(fd.get("location") || ""),
       gender: omitProfileFields() ? "" : String(fd.get("gender") || ""),
       customerNotes: notes || undefined,
+      honeypot: honeypot,
     };
-    if (savedPromo) payload.promoCode = savedPromo;
 
     api
       .submitRegistrationRequest(payload, idempotencyKey())
-      .then(function () {
+      .then(function (res) {
+        if (!isConfirmedCreate(res)) {
+          var unconfirmed = new Error("unconfirmed_create");
+          unconfirmed.code = "unconfirmed_create";
+          unconfirmed.status = 502;
+          throw unconfirmed;
+        }
         setSubmitting(false);
-        showStatus(copy.success, false);
-        formEl.reset();
-        var cc = formEl.querySelector('input[name="cc"]');
-        if (cc) cc.value = "+972";
+        resetFormAfterSuccess();
+        showThankYou();
       })
       .catch(function (err) {
         setSubmitting(false);
@@ -563,6 +676,7 @@
     if (submitting) return;
     setSubmitting(false);
     hidePackagePicker();
+    hideThankYou();
     unlockPageScroll();
   });
 
@@ -574,6 +688,16 @@
     formEl.addEventListener("submit", function (e) {
       e.preventDefault();
       runSubmit();
+    });
+    formEl.addEventListener("input", function (e) {
+      var t = e.target;
+      if (!t || !t.name) return;
+      var error = dialog.querySelector('[data-srm-error-for="' + t.name + '"]');
+      if (error) {
+        error.hidden = true;
+        error.textContent = "";
+      }
+      if (t.closest && t.closest(".srm-field")) t.closest(".srm-field").classList.remove("is-invalid");
     });
   }
 

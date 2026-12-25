@@ -4,6 +4,8 @@ import { getPayloadInstance } from '@/lib/payload-proxy'
 import { clientRateLimitKey } from '@/lib/rate-limit'
 import { checkPgRateLimit } from '@/lib/rate-limit-pg'
 import { isOriginAllowed } from '@/lib/request-security'
+import { rejectPromoCodeInputIfDisabled, promoCodesGloballyDisabled } from '@/lib/promo-system-guard'
+import { CommerceError } from '@/services/commerce-errors'
 import {
   RegistrationRequestError,
   submitRegistrationRequest,
@@ -21,6 +23,7 @@ type Body = {
   location?: string
   gender?: string
   customerNotes?: string
+  packageSlug?: string
   promoCode?: string
   honeypot?: string
   finalPriceMinor?: number
@@ -51,6 +54,7 @@ export async function POST(request: Request) {
   const payload = await getPayloadInstance()
 
   try {
+    rejectPromoCodeInputIfDisabled(body.promoCode, locale)
     const result = await submitRegistrationRequest(payload, {
       serviceKind: body.serviceKind ?? '',
       serviceSlug: body.serviceSlug ?? '',
@@ -61,7 +65,8 @@ export async function POST(request: Request) {
       location: body.location ?? '',
       gender: body.gender ?? '',
       customerNotes: body.customerNotes,
-      promoCode: body.promoCode,
+      packageSlug: body.packageSlug,
+      promoCode: promoCodesGloballyDisabled() ? undefined : body.promoCode,
       preferredLocale: locale,
       idempotencyKey,
       honeypot: body.honeypot,
@@ -80,6 +85,9 @@ export async function POST(request: Request) {
     )
   } catch (err) {
     if (err instanceof RegistrationRequestError) {
+      return jsonError(err.message, err.status, err.code)
+    }
+    if (err instanceof CommerceError) {
       return jsonError(err.message, err.status, err.code)
     }
     throw err

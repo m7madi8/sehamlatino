@@ -4,6 +4,7 @@ import type { Where } from 'payload'
 import type { Payload } from 'payload'
 
 import { DataTable } from '@/academy-os/components/ui/DataTable'
+import { ViewDetailsLink } from '@/academy-os/components/ui/ViewDetailsLink'
 import { EmptyState } from '@/academy-os/components/ui/EmptyState'
 import { countActive, FilterBar, SelectFilter } from '@/academy-os/components/ui/FilterBar'
 import { Pagination } from '@/academy-os/components/ui/Pagination'
@@ -107,9 +108,7 @@ export async function OrdersTable({ payload, locale, sp }: Props) {
               primary: true,
               render: (o) => (
                 <span>
-                  <Link href={`/os/orders/${o.id}`} className="os-table__primary os-mono">
-                    {o.orderReference}
-                  </Link>
+                  <span className="os-table__primary os-mono">{o.orderReference}</span>
                   <span className="os-table__sub">
                     <time dateTime={o.createdAt}>{formatDateTime(o.createdAt, intl)}</time>
                   </span>
@@ -146,6 +145,16 @@ export async function OrdersTable({ payload, locale, sp }: Props) {
               header: t(locale, 'colAmount'),
               numeric: true,
               render: (o) => formatMinorAmount(o.totalMinor, o.currency, intl),
+            },
+            {
+              key: 'actions',
+              header: t(locale, 'colActions'),
+              actions: true,
+              render: (o) => (
+                <div className="os-table-row-actions">
+                  <ViewDetailsLink href={`/os/orders/${o.id}`} locale={locale} />
+                </div>
+              ),
             },
           ]}
         />

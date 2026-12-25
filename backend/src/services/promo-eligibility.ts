@@ -8,6 +8,7 @@ import {
 import { isStaffTestPrivatePromoCheckout } from '@/lib/staff-test-promo'
 import { normalizePromoCode } from '@/lib/promo-code'
 import { assertPromoDiscountShape } from '@/lib/promo-discount'
+import { assertPromoCodesAcceptingCheckout, promoCodesGloballyDisabled } from '@/lib/promo-system-guard'
 import { CommerceError } from '@/services/commerce-errors'
 
 export async function lockPromoByCode(client: PoolClient, code: string): Promise<PromoRowEligibility | null> {
@@ -46,9 +47,11 @@ function asInt(value: string | number | null | undefined): number | null {
 
 export function rejectPromoOnGiftCheckout(promoCode: string | undefined | null): void {
   const code = normalizePromoCode(String(promoCode ?? ''))
-  if (code) {
-    throw new CommerceError('Promo codes do not apply to gift purchases.', 'promo_gift_excluded', 403)
+  if (!code) return
+  if (promoCodesGloballyDisabled()) {
+    assertPromoCodesAcceptingCheckout()
   }
+  throw new CommerceError('Promo codes do not apply to gift purchases.', 'promo_gift_excluded', 403)
 }
 
 export function assertPromoUsableForPaidService(

@@ -2,12 +2,18 @@ import { randomBytes } from 'node:crypto'
 
 import type { Payload } from 'payload'
 
-import { ACADEMY_API_BASE, COMMERCE_INVOICES_COLLECTION, ORDERS_COLLECTION } from '@/lib/constants'
+import {
+  ACADEMY_API_BASE,
+  COMMERCE_INVOICES_COLLECTION,
+  ORDERS_COLLECTION,
+  REGISTRATION_REQUESTS_COLLECTION,
+} from '@/lib/constants'
 import { getEnv } from '@/lib/env'
 import type { DisplayCurrency } from '@/lib/catalog-currency'
 import { isDisplayCurrency } from '@/lib/catalog-currency'
 import { resolveStudentOrderPaymentState } from '@/lib/student-order-payment-state'
 import { enqueueInvoiceEmail } from '@/services/commerce-order-notifications'
+import { parseSelectedPackageFromNotes } from '@/lib/registration-email-payload'
 
 type CustomerSnapshot = {
   email?: string
@@ -117,6 +123,36 @@ export async function ensureCommerceInvoiceAfterSettlement(
   const courseOrder = order.items?.[0]?.productType === 'online_course'
   const shouldEmail = options?.enqueueEmail ?? !courseOrder
   if (shouldEmail && customerEmail && invoiceUrl) {
+    const regId =
+      typeof order.registrationRequest === 'object' && order.registrationRequest
+        ? order.registrationRequest.id
+        : typeof order.registrationRequest === 'number'
+          ? order.registrationRequest
+          : null
+    let registrationExtras: {
+      isRegistrationOrder?: boolean
+      registrationRequestReference?: string
+      productTitle?: string
+      packageLabel?: string
+    } = {}
+    if (regId) {
+      const regDoc = await payload.findByID({
+        collection: REGISTRATION_REQUESTS_COLLECTION,
+        id: regId,
+        depth: 0,
+        overrideAccess: true,
+      })
+      if (regDoc) {
+        const snap = regDoc.serviceSnapshot as { title?: string } | null
+        const pkg = parseSelectedPackageFromNotes(regDoc.customerNotes)
+        registrationExtras = {
+          isRegistrationOrder: true,
+          registrationRequestReference: regDoc.requestReference,
+          productTitle: order.items?.[0]?.titleSnapshot ?? snap?.title,
+          packageLabel: pkg.packageLabel,
+        }
+      }
+    }
     await enqueueInvoiceEmail(payload, {
       orderReference,
       recipient: customerEmail,
@@ -127,6 +163,7 @@ export async function ensureCommerceInvoiceAfterSettlement(
       amountMinor: totalMinor,
       currency: currency as DisplayCurrency,
       issuedAt: invoice.issuedAt,
+      ...registrationExtras,
     })
   }
 

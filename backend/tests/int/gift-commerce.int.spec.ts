@@ -307,7 +307,7 @@ describe('Gift commerce & redemption (Phase 11 + delivery pipeline)', { timeout:
             ...explicitGiftSender(),
             recipientName: 'Mira',
             recipientWhatsAppCountryCode: '+972',
-            recipientWhatsAppNationalNumber: '501234567',
+            recipientWhatsAppNationalNumber: '525300000',
           }),
         }),
       )
@@ -444,7 +444,7 @@ describe('Gift commerce & redemption (Phase 11 + delivery pipeline)', { timeout:
       ...explicitGiftSender(),
       recipientName: 'Mira',
       recipientWhatsAppCountryCode: '+972',
-      recipientWhatsAppNationalNumber: '50 123 4567',
+      recipientWhatsAppNationalNumber: '52 530 0001',
       recipientEmail: 'mira@example.test',
       giftMessage: 'Happy birthday',
       idempotencyKey: key,
@@ -467,7 +467,7 @@ describe('Gift commerce & redemption (Phase 11 + delivery pipeline)', { timeout:
     const order = orders.docs[0]!
     expect(order.items?.[0]?.productType).toBe('gift_product')
     const snapshot = order.customerSnapshot as { gift?: { recipientWhatsappE164?: string; senderEmail?: string } }
-    expect(snapshot.gift?.recipientWhatsappE164).toBe('+972501234567')
+    expect(snapshot.gift?.recipientWhatsappE164).toBe('+972525300001')
     expect(snapshot.gift?.senderEmail).toBe('explicit-sender@example.test')
     expect(snapshot.gift?.senderEmail).not.toBe(buyer.email)
 
@@ -488,7 +488,7 @@ describe('Gift commerce & redemption (Phase 11 + delivery pipeline)', { timeout:
       ...explicitGiftSender(),
       recipientName: 'Mira',
       recipientWhatsAppCountryCode: '+972',
-      recipientWhatsAppNationalNumber: '501234568',
+      recipientWhatsAppNationalNumber: '525300002',
       recipientEmail: 'mira-paid@example.test',
       giftMessage: 'A private note',
       checkoutLocale: 'en',
@@ -539,7 +539,7 @@ describe('Gift commerce & redemption (Phase 11 + delivery pipeline)', { timeout:
     const voucher = vouchers.docs[0]!
     expect(voucher.status).toBe('issued')
     expect(voucher.giftReference).toMatch(/^GF-/)
-    expect(voucher.recipientWhatsappE164).toBe('+972501234568')
+    expect(voucher.recipientWhatsappE164).toBe('+972525300002')
     // WhatsApp is not configured in tests → recorded, never thrown.
     expect(voucher.whatsappStatus).toBe('not_configured')
 

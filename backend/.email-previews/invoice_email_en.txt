@@ -1,0 +1,18 @@
+Subject: Your Seham Latino invoice
+
+Invoice
+Hello ليان,
+
+Below are your invoice details. You can open or download it from the secure link below.
+
+        Invoice number
+        INV-2002
+
+        Order reference
+        SEA-INV-1
+Open invoice: https://www.sehamlatino.co/api/academy/v1/invoices/inv-token
+
+—
+SEHAM LATINO
+Support: support@sehamlatino.co
+You may reply to this message to reach Seham directly.

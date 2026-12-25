@@ -40,6 +40,14 @@ export const TERMINAL_REGISTRATION_STATUSES = new Set<RegistrationRequestStatus>
   'completed',
 ])
 
+/** Staff may delete only before review concludes (approve / reject / payment). */
+export const REGISTRATION_REVIEW_PENDING_STATUSES = ['new', 'under_review'] as const
+export type RegistrationReviewPendingStatus = (typeof REGISTRATION_REVIEW_PENDING_STATUSES)[number]
+
+export function isRegistrationReviewPending(status: RegistrationRequestStatus): boolean {
+  return status === 'new' || status === 'under_review'
+}
+
 export const REGISTRATION_WHATSAPP_STATUSES = [
   'not_sent',
   'sent',

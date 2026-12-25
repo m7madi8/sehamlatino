@@ -1,8 +1,8 @@
 import { Package } from 'lucide-react'
-import Link from 'next/link'
 
 import { requireAdminSession } from '@/academy-os/auth/session'
 import { DataTable } from '@/academy-os/components/ui/DataTable'
+import { ViewDetailsLink } from '@/academy-os/components/ui/ViewDetailsLink'
 import { EmptyState } from '@/academy-os/components/ui/EmptyState'
 import { PageHeader } from '@/academy-os/components/ui/PageHeader'
 import { EnumBadge, StatusBadge } from '@/academy-os/components/ui/StatusBadge'
@@ -45,9 +45,7 @@ export default async function GiftProductsPage() {
               primary: true,
               render: (p) => (
                 <span>
-                  <Link href={`/os/gifts/products/${p.id}/edit`} className="os-table__primary">
-                    {p.title || p.slug}
-                  </Link>
+                  <span className="os-table__primary">{p.title || p.slug}</span>
                   <span className="os-table__sub os-mono os-ltr">{p.slug}</span>
                 </span>
               ),
@@ -85,6 +83,16 @@ export default async function GiftProductsPage() {
                   <span className="os-muted">{t(locale, 'noPricesShown')}</span>
                 )
               },
+            },
+            {
+              key: 'actions',
+              header: t(locale, 'colActions'),
+              actions: true,
+              render: (p) => (
+                <div className="os-table-row-actions">
+                  <ViewDetailsLink href={`/os/gifts/products/${p.id}/edit`} locale={locale} />
+                </div>
+              ),
             },
           ]}
         />

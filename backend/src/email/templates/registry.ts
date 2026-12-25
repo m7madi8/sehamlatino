@@ -11,6 +11,8 @@ import {
 } from '@/email/templates/private-lesson-approved'
 import { privateLessonReceivedTemplate } from '@/email/templates/private-lesson-received'
 import { privateLessonRejectedTemplate } from '@/email/templates/private-lesson-rejected'
+import { registrationPaymentRequiredTemplate } from '@/email/templates/registration-payment-required'
+import { registrationRequestReceivedTemplate } from '@/email/templates/registration-request-received'
 import type { NotificationType } from '@/lib/gift-constants'
 import { isDisplayCurrency } from '@/lib/catalog-currency'
 export type RenderedEmail = {
@@ -110,10 +112,12 @@ export function renderNotificationEmail(
     case 'registration_request_received':
       return {
         ok: true,
-        email: privateLessonReceivedTemplate(locale, {
+        email: registrationRequestReceivedTemplate(locale, {
           fullName: payload.fullName as string | undefined,
-          offeringTitle:
+          serviceTitle:
             (payload.serviceTitle as string | undefined) ?? (payload.offeringTitle as string | undefined),
+          lineItemTitle: payload.lineItemTitle as string | undefined,
+          packageLabel: payload.packageLabel as string | undefined,
           requestReference: payload.requestReference as string | undefined,
         }),
       }
@@ -124,20 +128,30 @@ export function renderNotificationEmail(
           : undefined
       return {
         ok: true,
-        email: privateLessonApprovedTemplate(
+        email: registrationPaymentRequiredTemplate(
           locale,
           {
             fullName: payload.fullName as string | undefined,
-            offeringTitle:
+            serviceTitle:
               (payload.serviceTitle as string | undefined) ??
               (payload.offeringTitle as string | undefined),
+            lineItemTitle: payload.lineItemTitle as string | undefined,
+            packageLabel: payload.packageLabel as string | undefined,
+            subtotalMinor:
+              typeof payload.subtotalMinor === 'number' ? payload.subtotalMinor : undefined,
+            discountMinor:
+              typeof payload.discountMinor === 'number' ? payload.discountMinor : undefined,
+            totalMinor: typeof payload.totalMinor === 'number' ? payload.totalMinor : undefined,
             finalPriceMinor:
               typeof payload.finalPriceMinor === 'number' ? payload.finalPriceMinor : undefined,
             currency,
+            promoCode: typeof payload.promoCode === 'string' ? payload.promoCode : undefined,
             agreementDetails:
               typeof payload.agreementDetails === 'string' ? payload.agreementDetails : undefined,
             requestReference: payload.requestReference as string | undefined,
+            orderReference: payload.orderReference as string | undefined,
             paymentUrl: payload.paymentUrl as string | undefined,
+            isReminder: payload.isReminder === true,
           },
           ctx.allowedOrigins,
         ),
@@ -220,7 +234,26 @@ export function renderNotificationEmail(
       }
     }
     case 'invoice_email': {
-      const rendered = invoiceEmailTemplate(locale, payload, ctx.allowedOrigins)
+      const rendered = invoiceEmailTemplate(
+        locale,
+        {
+          customerName: payload.customerName as string | undefined,
+          orderReference: payload.orderReference as string | undefined,
+          invoiceUrl: payload.invoiceUrl as string | undefined,
+          invoiceNumber: payload.invoiceNumber as string | undefined,
+          amountMinor: typeof payload.amountMinor === 'number' ? payload.amountMinor : undefined,
+          currency:
+            typeof payload.currency === 'string' && isDisplayCurrency(payload.currency)
+              ? payload.currency
+              : undefined,
+          issuedAt: payload.issuedAt as string | undefined,
+          productTitle: payload.productTitle as string | undefined,
+          packageLabel: payload.packageLabel as string | undefined,
+          registrationRequestReference: payload.registrationRequestReference as string | undefined,
+          isRegistrationOrder: payload.isRegistrationOrder === true,
+        },
+        ctx.allowedOrigins,
+      )
       if (!rendered) return { ok: false, reason: 'invoice_url_not_ready' }
       return { ok: true, email: rendered }
     }

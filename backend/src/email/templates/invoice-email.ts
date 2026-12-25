@@ -13,6 +13,10 @@ export type InvoiceEmailData = {
   amountMinor?: number
   currency?: DisplayCurrency
   issuedAt?: string
+  productTitle?: string
+  packageLabel?: string
+  registrationRequestReference?: string
+  isRegistrationOrder?: boolean
 }
 
 export function invoiceEmailTemplate(
@@ -27,7 +31,14 @@ export function invoiceEmailTemplate(
   const ref = data.orderReference?.trim()
   const invNo = data.invoiceNumber?.trim()
 
-  const subject = locale === 'ar' ? 'فاتورتك من سهام لاتينو' : 'Your Seham Latino invoice'
+  const isRegistration = data.isRegistrationOrder === true
+  const subject = isRegistration
+    ? locale === 'ar'
+      ? 'تم الدفع بنجاح — الفاتورة مرفقة'
+      : 'Payment confirmed — invoice attached'
+    : locale === 'ar'
+      ? 'فاتورتك من سهام لاتينو'
+      : 'Your Seham Latino invoice'
 
   const rows: { label: string; value: string; mono?: boolean }[] = []
   if (invNo) {
@@ -35,6 +46,25 @@ export function invoiceEmailTemplate(
       label: locale === 'ar' ? 'رقم الفاتورة' : 'Invoice number',
       value: escapeHtml(invNo),
       mono: true,
+    })
+  }
+  if (data.registrationRequestReference?.trim()) {
+    rows.push({
+      label: locale === 'ar' ? 'رقم طلب التسجيل' : 'Registration reference',
+      value: escapeHtml(data.registrationRequestReference.trim()),
+      mono: true,
+    })
+  }
+  if (data.productTitle?.trim()) {
+    rows.push({
+      label: locale === 'ar' ? 'الخدمة' : 'Service',
+      value: escapeHtml(data.productTitle.trim()),
+    })
+  }
+  if (data.packageLabel?.trim()) {
+    rows.push({
+      label: locale === 'ar' ? 'الرزمة' : 'Package',
+      value: escapeHtml(data.packageLabel.trim()),
     })
   }
   if (ref) {
@@ -59,9 +89,13 @@ export function invoiceEmailTemplate(
   const bodyHtml =
     proseBlock(locale, [
       greeting(locale, name),
-      locale === 'ar'
-        ? 'فيما يلي تفاصيل فاتورتك. يمكنك فتحها أو تحميلها من الرابط الآمن أدناه.'
-        : 'Below are your invoice details. You can open or download it from the secure link below.',
+      isRegistration
+        ? locale === 'ar'
+          ? 'تم استلام دفعتك بنجاح. مرفقة فاتورتك بصيغة PDF، ويمكنك أيضاً فتح نسخة آمنة من الرابط أدناه.'
+          : 'Your payment was received successfully. Your invoice PDF is attached, and you can also open a secure copy from the link below.'
+        : locale === 'ar'
+          ? 'فيما يلي تفاصيل فاتورتك. يمكنك فتحها أو تحميلها من الرابط الآمن أدناه.'
+          : 'Below are your invoice details. You can open or download it from the secure link below.',
     ]) + detailPanel(locale, rows)
 
   const { html, text } = renderEmailLayout({

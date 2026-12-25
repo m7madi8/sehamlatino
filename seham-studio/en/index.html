@@ -123,7 +123,7 @@
 <link href="../css/sl-menu.css?v=sl-menu-wa-1" rel="stylesheet" media="print" onload="this.media='all'"/>
 <link href="../css/about-portrait.css?v=ana-4" rel="stylesheet" media="print" onload="this.media='all'"/>
 <link href="../css/editorial-story.css?v=portrait-scale-3" rel="stylesheet" media="print" onload="this.media='all'"/>
-<link href="../css/gift-experience.css?v=gift-form-5" rel="stylesheet" media="print" onload="this.media='all'"/>
+<link href="../css/gift-experience.css?v=gift-phone-4" rel="stylesheet" media="print" onload="this.media='all'"/>
 <link href="../css/life-coaching-signature.css?v=seham-portrait-3" rel="stylesheet" media="print" onload="this.media='all'"/>
 <link href="../css/in-person-chapters.css?v=sip-slides-2" rel="stylesheet" media="print" onload="this.media='all'"/>
 <link href="../css/in-person-modal.css?v=sip-modal-2" rel="stylesheet" media="print" onload="this.media='all'"/>
@@ -134,7 +134,7 @@
 <link href="../css/sl-menu.css?v=sl-menu-wa-1" rel="stylesheet"/>
 <link href="../css/about-portrait.css?v=ana-4" rel="stylesheet"/>
 <link href="../css/editorial-story.css?v=portrait-scale-3" rel="stylesheet"/>
-<link href="../css/gift-experience.css?v=gift-form-5" rel="stylesheet"/>
+<link href="../css/gift-experience.css?v=gift-phone-4" rel="stylesheet"/>
 <link href="../css/life-coaching-signature.css?v=seham-portrait-3" rel="stylesheet"/>
 <link href="../css/in-person-chapters.css?v=sip-slides-2" rel="stylesheet"/>
 <link href="../css/in-person-modal.css?v=sip-modal-2" rel="stylesheet"/>
@@ -154,7 +154,7 @@
 <script defer src="../js/seham-perf-diag.js?v=perf-recovery-1"></script>
 <script defer src="../js/preloader.js?v=loader-handoff-2"></script>
 <script defer src="../js/hero-cinema.js?v=hero-bg-static-1"></script>
-<script defer src="../js/studio.js?v=promo-copy-1"></script>
+<script defer src="../js/studio.js?v=reg-submit-4"></script>
 <script defer src="../js/philosophy-motion.js?v=philosophy-1"></script>
 <script defer src="../js/freedom-motion.js?v=freedom-3"></script>
 <script defer src="../js/slc-motion.js?v=slc-2"></script>
@@ -163,7 +163,9 @@
 <script defer src="../js/home-scroll-depth.js?v=scroll-depth-1"></script>
 <script defer src="../js/in-person-modal.js?v=sip-modal-2"></script>
 <script defer src="../js/sip-studio-slides.js?v=sip-slides-1"></script>
-<script defer src="../js/gift-experience.js?v=gift-buy-3"></script>
+<script defer src="../vendor/libphonenumber-max.js?v=lpn-1"></script>
+<script defer src="../js/phone-input.js?v=gift-phone-4"></script>
+<script defer src="../js/gift-experience.js?v=gift-phone-2"></script>
 <script defer src="../js/about-portrait.js?v=sculptural-v4"></script>
 <script defer src="../js/home-online.js?v=ho-live-1"></script>
 <meta name="seham-api-base" content="/api/academy/v1"/>
@@ -174,7 +176,7 @@
 </noscript>
 <script>
 window.addEventListener("load", function () {
-  var urls = ["../js/academy-api.js?v=acct-sheet-1", "../js/academy-messages.js?v=acct-sheet-1", "../js/academy-integration.js?v=auth-gate-14"];
+  var urls = ["../js/academy-api.js?v=reg-submit-4", "../js/academy-messages.js?v=acct-sheet-1", "../js/academy-integration.js?v=auth-gate-14"];
   function next() {
     var url = urls.shift();
     if (!url) return;
@@ -812,22 +814,7 @@ window.addEventListener("load", function () {
             <span>Your email</span>
             <input name="senderEmail" type="email" autocomplete="email" dir="ltr" required>
           </label>
-          <div class="slg-field-row">
-            <label class="slg-field">
-              <span>Country code</span>
-              <select name="senderWhatsAppCountryCode" required>
-                <option value="+972">+972</option>
-                <option value="+970">+970</option>
-                <option value="+1">+1</option>
-                <option value="+44">+44</option>
-                <option value="+49">+49</option>
-              </select>
-            </label>
-            <label class="slg-field">
-              <span>Your phone (no leading zero)</span>
-              <input name="senderWhatsAppNationalNumber" type="tel" inputmode="tel" autocomplete="tel-national" dir="ltr" placeholder="501234567" required>
-            </label>
-          </div>
+          <div class="slg-field" data-phone-input data-phone-role="sender" data-required="true" data-label="Your phone" data-country-name="senderWhatsAppCountryCode" data-national-name="senderWhatsAppNationalNumber" data-iso-name="senderWhatsAppCountry"></div>
           <label class="slg-field">
             <span>Recipient full name</span>
             <input name="recipientName" type="text" autocomplete="name" required maxlength="80">
@@ -846,22 +833,7 @@ window.addEventListener("load", function () {
             <span>Recipient email</span>
             <input name="recipientEmail" type="email" autocomplete="email" dir="ltr">
           </label>
-          <div class="slg-field-row slg-channel" data-recipient-phone hidden>
-            <label class="slg-field">
-              <span>Country code</span>
-              <select name="recipientWhatsAppCountryCode">
-                <option value="+972">+972</option>
-                <option value="+970">+970</option>
-                <option value="+1">+1</option>
-                <option value="+44">+44</option>
-                <option value="+49">+49</option>
-              </select>
-            </label>
-            <label class="slg-field">
-              <span>Recipient WhatsApp (no leading zero)</span>
-              <input name="recipientWhatsAppNationalNumber" type="tel" inputmode="tel" autocomplete="tel-national" dir="ltr" placeholder="501234567">
-            </label>
-          </div>
+          <div class="slg-field slg-channel" data-recipient-phone hidden data-phone-input data-phone-role="recipient" data-required="false" data-label="Recipient WhatsApp" data-country-name="recipientWhatsAppCountryCode" data-national-name="recipientWhatsAppNationalNumber" data-iso-name="recipientWhatsAppCountry"></div>
           <label class="slg-field">
             <span>Greeting (optional)</span>
             <textarea name="giftMessage" rows="2" maxlength="500"></textarea>

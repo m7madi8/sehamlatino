@@ -1,7 +1,7 @@
 import type { Payload } from 'payload'
 
 import { PAYMENTS_COLLECTION } from '@/lib/constants'
-import type { Student } from '@/payload-types'
+import { assertRegistrationOrderPaymentIntegrity } from '@/lib/registration-order-pricing'
 import { assertOrderChargeable, loadOrderByReference, orderDisplayCurrency } from '@/services/commerce-order'
 import { CommerceError } from '@/services/commerce-errors'
 import type { CheckoutResult } from '@/services/checkout'
@@ -11,9 +11,16 @@ import {
   type HostedCheckoutIntent,
 } from '@/services/payment-provider'
 import type { HypFetchFn } from '@/services/hyp'
-import type { Payment } from '@/payload-types'
+import type { Order, Payment, Student } from '@/payload-types'
+import { validatePaymentCheckoutUrl, PaymentUrlValidationError } from '@/lib/validate-payment-url'
 
 const COMMERCE_CTX = { commerceSystem: true as const }
+
+export type AttachHostedCheckoutOptions = {
+  hypFetch?: HypFetchFn
+  /** Staff-issued registration payment: allows matching order.student without a browser session. */
+  registrationRequestId?: number
+}
 
 async function findReusableInitiatedPayment(
   payload: Payload,
@@ -93,6 +100,31 @@ function orderStudentId(order: { student?: number | { id: number } | null }): nu
   return typeof order.student === 'number' ? order.student : order.student.id
 }
 
+function orderRegistrationRequestId(order: Order): number | null {
+  const rel = order.registrationRequest
+  if (rel == null) return null
+  return typeof rel === 'number' ? rel : rel.id
+}
+
+/** Guest checkout must not attach to another student's order; registration staff flow is explicit. */
+export function assertHostedCheckoutOrderOwnership(
+  order: Order,
+  student: Student | null,
+  options?: AttachHostedCheckoutOptions,
+): void {
+  const ownerId = orderStudentId(order)
+  if (student) {
+    if (ownerId != null && ownerId !== student.id) {
+      throw new CommerceError('Order does not belong to this student.', 'forbidden', 403)
+    }
+    return
+  }
+  if (ownerId == null) return
+  const regId = options?.registrationRequestId
+  if (regId != null && orderRegistrationRequestId(order) === regId) return
+  throw new CommerceError('Order does not belong to this checkout.', 'forbidden', 403)
+}
+
 function hostedCustomerFromOrder(
   order: {
     customerSnapshot?: unknown
@@ -139,7 +171,7 @@ export async function attachHostedCheckoutToOrder(
   payload: Payload,
   student: Student | null,
   checkout: CheckoutResult,
-  options?: { hypFetch?: HypFetchFn },
+  options?: AttachHostedCheckoutOptions,
 ): Promise<HostedCheckoutAttachResult> {
   const provider = getConfiguredPaymentProvider()
   const adapter = getPaymentProviderAdapter(options?.hypFetch ? { hypFetch: options.hypFetch } : undefined)
@@ -155,16 +187,10 @@ export async function attachHostedCheckoutToOrder(
   if (!order) {
     throw new CommerceError('Checkout order not found.', 'order_not_found', 500)
   }
-  const ownerId = orderStudentId(order)
-  if (student) {
-    if (ownerId !== student.id) {
-      throw new CommerceError('Order does not belong to this student.', 'forbidden', 403)
-    }
-  } else if (ownerId != null) {
-    throw new CommerceError('Order does not belong to this checkout.', 'forbidden', 403)
-  }
+  assertHostedCheckoutOrderOwnership(order, student, options)
 
   assertOrderChargeable(order)
+  await assertRegistrationOrderPaymentIntegrity(payload, order)
   const currency = orderDisplayCurrency(order)
   if (currency !== checkout.currency || order.totalMinor !== checkout.totalMinor) {
     throw new CommerceError('Checkout order snapshot mismatch.', 'order_snapshot_mismatch', 500)
@@ -205,6 +231,27 @@ export async function attachHostedCheckoutToOrder(
     overrideAccess: true,
     context: COMMERCE_CTX,
   })
+
+  // Validate the redirect URL from the payment provider
+  try {
+    const validatedUrl = validatePaymentCheckoutUrl(intent.redirectUrl)
+    if (validatedUrl !== intent.redirectUrl) {
+      throw new CommerceError(
+        'Payment provider returned malformed redirect URL.',
+        'invalid_redirect_url',
+        500,
+      )
+    }
+  } catch (err) {
+    if (err instanceof PaymentUrlValidationError) {
+      throw new CommerceError(
+        `Payment provider returned invalid redirect URL: ${err.message}`,
+        'invalid_redirect_url',
+        500,
+      )
+    }
+    throw err
+  }
 
   return {
     ...checkout,

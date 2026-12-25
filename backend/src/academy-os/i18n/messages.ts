@@ -109,6 +109,12 @@ const ar = {
   colSource: 'المصدر',
   colExpires: 'الانتهاء',
   colActions: 'إجراءات',
+  viewDetails: 'عرض التفاصيل',
+  deleteRequest: 'حذف',
+  confirmDeleteRequestTitle: 'حذف هذا الطلب؟',
+  confirmDeleteRequestText:
+    'سيتم حذف الطلب من النظام ولا يمكن التراجع عن ذلك من الواجهة. لن تُحذف سجلات الدفع أو الطلبات المالية المرتبطة إن وُجدت.',
+  requestDeletedOk: 'تم حذف الطلب.',
   colPromoCode: 'الكود',
   colDiscount: 'الخصم',
   colPromoUsage: 'الاستخدام',
@@ -560,7 +566,7 @@ const ar = {
   plrReject: 'رفض الطلب',
   plrStartReview: 'بدء المراجعة',
   plrMarkContacted: 'تسجيل التواصل',
-  plrFinalPrice: 'السعر النهائي (وحدات صغرى)',
+  plrFinalPrice: 'السعر النهائي (₪)',
   plrAgreementDetails: 'تفاصيل الاتفاق',
   plrRejectionReason: 'سبب الرفض (للعميلة لاحقًا)',
   plrOpenWhatsApp: 'فتح واتساب',
@@ -590,9 +596,12 @@ const ar = {
   regWhatsAppStatus: 'واتساب — رابط الدفع',
   regWhatsAppPaidStatus: 'تأكيد الدفع',
   regResendWhatsApp: 'إعادة إرسال واتساب الدفع',
+  regPaymentEmailHint: 'يُرسل رابط الدفع إلى بريد المتقدّم عبر البريد الإلكتروني (وليس واتساب).',
+  regResendPaymentEmail: 'إعادة إرسال بريد رابط الدفع',
   regReissueHypLink: 'إعادة إصدار رابط Hyp',
   regApproveAndPay: 'قبول وإرسال رابط الدفع',
   regPriceRequired: 'أدخلي السعر النهائي قبل القبول.',
+  regCatalogPackagePriceHint: 'سعر الكتالوج للرزمة',
 } as const
 
 export type MessageKey = keyof typeof ar
@@ -702,6 +711,12 @@ const en: { [K in MessageKey]: string } = {
   colSource: 'Source',
   colExpires: 'Expires',
   colActions: 'Actions',
+  viewDetails: 'View details',
+  deleteRequest: 'Delete',
+  confirmDeleteRequestTitle: 'Delete this request?',
+  confirmDeleteRequestText:
+    'The request will be removed from the system and cannot be undone from this interface. Payment records and linked financial orders are not deleted.',
+  requestDeletedOk: 'Request deleted.',
   colPromoCode: 'Code',
   colDiscount: 'Discount',
   colPromoUsage: 'Usage',
@@ -1142,7 +1157,7 @@ const en: { [K in MessageKey]: string } = {
   plrReject: 'Reject request',
   plrStartReview: 'Start review',
   plrMarkContacted: 'Mark contacted',
-  plrFinalPrice: 'Final price (minor units)',
+  plrFinalPrice: 'Final price (ILS ₪)',
   plrAgreementDetails: 'Agreement details',
   plrRejectionReason: 'Rejection reason (for customer email later)',
   plrOpenWhatsApp: 'Open WhatsApp',
@@ -1172,9 +1187,12 @@ const en: { [K in MessageKey]: string } = {
   regWhatsAppStatus: 'WhatsApp — payment link',
   regWhatsAppPaidStatus: 'Payment confirmed',
   regResendWhatsApp: 'Resend payment WhatsApp',
+  regPaymentEmailHint: 'The payment link is sent to the applicant by email (not WhatsApp).',
+  regResendPaymentEmail: 'Resend payment link email',
   regReissueHypLink: 'Reissue Hyp checkout link',
   regApproveAndPay: 'Approve & send payment link',
   regPriceRequired: 'Enter the final price before approval.',
+  regCatalogPackagePriceHint: 'Catalog price for package',
 }
 
 export function t(locale: OsLocale, key: MessageKey): string {

@@ -127,7 +127,7 @@ describe('gift checkout input validation', () => {
     senderName: 'Dana Buyer',
     senderEmail: 'Dana.Buyer@Example.TEST',
     senderWhatsAppCountryCode: '+972',
-    senderWhatsAppNationalNumber: '52 111 2233',
+    senderWhatsAppNationalNumber: '52 530 0000',
   }
 
   it('keeps explicit sender data and only the chosen channel', () => {
@@ -137,7 +137,7 @@ describe('gift checkout input validation', () => {
         deliveryChannel: 'whatsapp',
         recipientName: '  Mira  ',
         recipientWhatsAppCountryCode: '+972',
-        recipientWhatsAppNationalNumber: '50 123 4567',
+        recipientWhatsAppNationalNumber: '52 530 0001',
         recipientEmail: 'ignored@example.test',
         giftMessage: ' Hi ',
       },
@@ -145,8 +145,8 @@ describe('gift checkout input validation', () => {
     )
     expect(whatsapp.senderName).toBe('Dana Buyer')
     expect(whatsapp.senderEmail).toBe('dana.buyer@example.test')
-    expect(whatsapp.senderPhoneE164).toBe('+972521112233')
-    expect(whatsapp.recipientWhatsappE164).toBe('+972501234567')
+    expect(whatsapp.senderPhoneE164).toBe('+972525300000')
+    expect(whatsapp.recipientWhatsappE164).toBe('+972525300001')
     expect(whatsapp.recipientEmail).toBeNull()
     expect(whatsapp.message).toBe('Hi')
     expect(whatsapp.senderEmail).not.toBe(account.email)
@@ -157,10 +157,19 @@ describe('gift checkout input validation', () => {
       recipientName: 'Mira',
       recipientEmail: ' Mira@Example.TEST ',
       recipientWhatsAppCountryCode: '+972',
-      recipientWhatsAppNationalNumber: '501234567',
+      recipientWhatsAppNationalNumber: '525300001',
     })
     expect(email.recipientEmail).toBe('mira@example.test')
     expect(email.recipientWhatsappE164).toBeNull()
+
+    const leadingZero = validateGiftCheckoutInput({
+      ...sender,
+      senderWhatsAppNationalNumber: '0525300000',
+      deliveryChannel: 'email',
+      recipientName: 'Mira',
+      recipientEmail: 'mira@example.test',
+    })
+    expect(leadingZero.senderPhoneE164).toBe('+972525300000')
   })
 
   it('rejects a missing channel, incomplete channel data, and an oversize greeting', () => {
@@ -194,7 +203,7 @@ describe('gift checkout input validation', () => {
         deliveryChannel: 'whatsapp',
         recipientName: 'Mira',
         recipientWhatsAppCountryCode: '+972',
-        recipientWhatsAppNationalNumber: '501234567',
+        recipientWhatsAppNationalNumber: '525300001',
         giftMessage: 'x'.repeat(501),
       }),
     ).toThrow(/500/)

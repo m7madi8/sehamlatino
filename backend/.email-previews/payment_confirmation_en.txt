@@ -1,0 +1,21 @@
+Subject: Payment received
+
+Payment complete
+Hello Sam,
+
+We have successfully received your payment for Private bundle.
+
+        Order reference
+        SEA-PAID-1
+
+        Amount
+        ILS 500.00
+
+        Transaction time
+        20 Dec 2026, 22:51
+View invoice: https://www.sehamlatino.co/api/academy/v1/invoices/paid-token
+
+—
+SEHAM LATINO
+Support: support@sehamlatino.co
+You may reply to this message to reach Seham directly.

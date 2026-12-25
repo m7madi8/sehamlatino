@@ -78,7 +78,6 @@
       trigger.disabled = false;
 
       if (!key) {
-        trigger.disabled = true;
         return;
       }
 

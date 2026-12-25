@@ -1,8 +1,8 @@
 import { BookOpenCheck } from 'lucide-react'
-import Link from 'next/link'
 import type { Payload } from 'payload'
 
 import { DataTable } from '@/academy-os/components/ui/DataTable'
+import { ViewDetailsLink } from '@/academy-os/components/ui/ViewDetailsLink'
 import { EmptyState } from '@/academy-os/components/ui/EmptyState'
 import { MetricStrip } from '@/academy-os/components/ui/MetricStrip'
 import { SectionPanel } from '@/academy-os/components/ui/SectionPanel'
@@ -66,13 +66,7 @@ export async function LearningProgressWorkspace({ payload, locale }: Props) {
                   const label = student
                     ? [student.firstName, student.lastName].filter(Boolean).join(' ') || student.email
                     : '—'
-                  return student ? (
-                    <Link href={`/os/students/${student.id}`} className="os-table__primary">
-                      {label}
-                    </Link>
-                  ) : (
-                    label
-                  )
+                  return <span className="os-table__primary">{label}</span>
                 },
               },
               {
@@ -104,6 +98,20 @@ export async function LearningProgressWorkspace({ payload, locale }: Props) {
                   ) : (
                     '—'
                   ),
+              },
+              {
+                key: 'actions',
+                header: t(locale, 'colActions'),
+                actions: true,
+                render: (row) => {
+                  const student = typeof row.student === 'object' ? row.student : null
+                  if (!student) return <span className="os-muted">—</span>
+                  return (
+                    <div className="os-table-row-actions">
+                      <ViewDetailsLink href={`/os/students/${student.id}`} locale={locale} />
+                    </div>
+                  )
+                },
               },
             ]}
           />

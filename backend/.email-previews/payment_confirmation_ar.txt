@@ -1,0 +1,21 @@
+Subject: تم استلام دفعتك
+
+الدفع مكتمل
+مرحباً Sam،
+
+استلمنا دفعتك مقابل Private bundle بنجاح.
+
+        رقم الطلب
+        SEA-PAID-1
+
+        المبلغ
+        ₪500.00
+
+        وقت العملية
+        ٢٠‏/١٢‏/٢٠٢٦، ١٠:٥١ م
+عرض الفاتورة: https://www.sehamlatino.co/api/academy/v1/invoices/paid-token
+
+—
+SEHAM LATINO
+الدعم: support@sehamlatino.co
+يمكنك الرد على هذه الرسالة للتواصل مع سهام.

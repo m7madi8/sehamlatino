@@ -145,6 +145,10 @@ export async function enqueueInvoiceEmail(
     amountMinor?: number
     currency?: DisplayCurrency
     issuedAt?: string
+    isRegistrationOrder?: boolean
+    registrationRequestReference?: string
+    productTitle?: string
+    packageLabel?: string
   },
 ): Promise<void> {
   const url = input.invoiceUrl?.trim()
@@ -176,6 +180,10 @@ export async function enqueueInvoiceEmail(
       amountMinor: input.amountMinor,
       currency: input.currency,
       issuedAt: input.issuedAt,
+      isRegistrationOrder: input.isRegistrationOrder === true,
+      registrationRequestReference: input.registrationRequestReference,
+      productTitle: input.productTitle,
+      packageLabel: input.packageLabel,
     },
   })
 }

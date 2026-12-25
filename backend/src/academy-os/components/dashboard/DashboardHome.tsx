@@ -1,6 +1,7 @@
 import Link from 'next/link'
 
 import { DataTable } from '@/academy-os/components/ui/DataTable'
+import { ViewDetailsLink } from '@/academy-os/components/ui/ViewDetailsLink'
 import { MetricStrip } from '@/academy-os/components/ui/MetricStrip'
 import { SectionPanel } from '@/academy-os/components/ui/SectionPanel'
 import { EnumBadge } from '@/academy-os/components/ui/StatusBadge'
@@ -123,11 +124,7 @@ export function DashboardHome({ locale, metrics }: Props) {
                 key: 'ref',
                 header: t(locale, 'colReference'),
                 primary: true,
-                render: (r) => (
-                  <Link href={`/os/orders/${r.id}`} className="os-table__primary os-mono">
-                    {r.reference}
-                  </Link>
-                ),
+                render: (r) => <span className="os-table__primary os-mono">{r.reference}</span>,
               },
               {
                 key: 'customer',
@@ -151,9 +148,12 @@ export function DashboardHome({ locale, metrics }: Props) {
                 header: t(locale, 'colActions'),
                 actions: true,
                 render: (r) => (
-                  <Link href={`/os/orders/${r.id}`} className="os-queue__action">
-                    {t(locale, 'attnActionReview')}
-                  </Link>
+                  <div className="os-table-row-actions">
+                    <ViewDetailsLink href={`/os/orders/${r.id}`} locale={locale} />
+                    <Link href={`/os/orders/${r.id}`} className="os-queue__action">
+                      {t(locale, 'attnActionReview')}
+                    </Link>
+                  </div>
                 ),
               },
             ]}
@@ -181,11 +181,7 @@ export function DashboardHome({ locale, metrics }: Props) {
                 key: 'ref',
                 header: t(locale, 'plrReference'),
                 primary: true,
-                render: (r) => (
-                  <Link href={`/os/private-lessons/${r.id}`} className="os-table__primary os-mono">
-                    {r.reference}
-                  </Link>
-                ),
+                render: (r) => <span className="os-table__primary os-mono">{r.reference}</span>,
               },
               {
                 key: 'customer',
@@ -211,12 +207,15 @@ export function DashboardHome({ locale, metrics }: Props) {
                 actions: true,
                 render: (r) => {
                   const next = plrNextActionKey(r.status)
-                  return next ? (
-                    <Link href={`/os/private-lessons/${r.id}`} className="os-queue__action">
-                      {t(locale, next)}
-                    </Link>
-                  ) : (
-                    <span className="os-muted">—</span>
+                  return (
+                    <div className="os-table-row-actions">
+                      <ViewDetailsLink href={`/os/private-lessons/${r.id}`} locale={locale} />
+                      {next ? (
+                        <Link href={`/os/private-lessons/${r.id}`} className="os-queue__action">
+                          {t(locale, next)}
+                        </Link>
+                      ) : null}
+                    </div>
                   )
                 },
               },
@@ -246,9 +245,7 @@ export function DashboardHome({ locale, metrics }: Props) {
                 header: t(locale, 'colReference'),
                 primary: true,
                 render: (r) => (
-                  <Link href={`/os/payments/${r.paymentId}`} className="os-table__primary os-mono">
-                    {r.orderReference || `#${r.paymentId}`}
-                  </Link>
+                  <span className="os-table__primary os-mono">{r.orderReference || `#${r.paymentId}`}</span>
                 ),
               },
               {
@@ -277,9 +274,12 @@ export function DashboardHome({ locale, metrics }: Props) {
                 header: t(locale, 'colActions'),
                 actions: true,
                 render: (r) => (
-                  <Link href={`/os/payments/${r.paymentId}`} className="os-queue__action">
-                    {t(locale, 'attnActionReview')}
-                  </Link>
+                  <div className="os-table-row-actions">
+                    <ViewDetailsLink href={`/os/payments/${r.paymentId}`} locale={locale} />
+                    <Link href={`/os/payments/${r.paymentId}`} className="os-queue__action">
+                      {t(locale, 'attnActionReview')}
+                    </Link>
+                  </div>
                 ),
               },
             ]}

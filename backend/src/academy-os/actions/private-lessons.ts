@@ -4,10 +4,12 @@ import { withStaffPayload } from '@/academy-os/actions/staff'
 import { safeRevalidate } from '@/academy-os/lib/revalidate'
 import { staffActionFailure, type StaffActionResult } from '@/academy-os/lib/staff-action-result'
 import type { DisplayCurrency } from '@/lib/catalog-currency'
+import { parseStaffIlsMajorToMinor } from '@/lib/registration-order-pricing'
 import type { PrivateLessonRequestStatus } from '@/lib/private-lesson-constants'
 import {
   amendPrivateLessonApprovalSnapshot,
   approvePrivateLessonRequest,
+  deletePrivateLessonRequest,
   rejectPrivateLessonRequest,
   transitionPrivateLessonRequest,
   updatePrivateLessonAgreementDraft,
@@ -52,11 +54,15 @@ export async function plrSaveInternalNotes(
 
 export async function plrApprove(
   requestId: number,
-  input: { finalPriceMinor: number; currency: DisplayCurrency; agreementDetails?: string },
+  input: { finalPriceIls: number; currency: DisplayCurrency; agreementDetails?: string },
 ): Promise<StaffActionResult> {
   return withStaffPayload(async ({ payload, user }) => {
     try {
-      await approvePrivateLessonRequest(payload, requestId, user.id, input)
+      await approvePrivateLessonRequest(payload, requestId, user.id, {
+        finalPriceMinor: parseStaffIlsMajorToMinor(input.finalPriceIls),
+        currency: input.currency,
+        agreementDetails: input.agreementDetails,
+      })
     } catch (e) {
       return staffActionFailure(e)
     }
@@ -109,17 +115,35 @@ export async function plrSaveAgreement(
 
 export async function plrAmendApproval(
   requestId: number,
-  input: { finalPriceMinor?: number; currency?: DisplayCurrency; agreementDetails?: string },
+  input: { finalPriceIls?: number; currency?: DisplayCurrency; agreementDetails?: string },
 ): Promise<StaffActionResult> {
   return withStaffPayload(async ({ payload, user }) => {
     try {
-      await amendPrivateLessonApprovalSnapshot(payload, requestId, user.id, input)
+      await amendPrivateLessonApprovalSnapshot(payload, requestId, user.id, {
+        finalPriceMinor:
+          input.finalPriceIls != null ? parseStaffIlsMajorToMinor(input.finalPriceIls) : undefined,
+        currency: input.currency,
+        agreementDetails: input.agreementDetails,
+      })
     } catch (e) {
       return staffActionFailure(e)
     }
     safeRevalidate('/os/private-lessons')
     safeRevalidate('/os/services')
     safeRevalidate(`/os/private-lessons/${requestId}`)
+    return { ok: true as const }
+  })
+}
+
+export async function plrDelete(requestId: number): Promise<StaffActionResult> {
+  return withStaffPayload(async ({ payload, user }) => {
+    try {
+      await deletePrivateLessonRequest(payload, requestId, user.id)
+    } catch (e) {
+      return staffActionFailure(e)
+    }
+    safeRevalidate('/os/private-lessons')
+    safeRevalidate('/os/services')
     return { ok: true as const }
   })
 }

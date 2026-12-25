@@ -122,8 +122,25 @@
     status.textContent = chosen ? selectedCopy : idle;
   }
 
-  function phoneLooksValid(national) {
-    return /^\d{6,14}$/.test(String(national || "").replace(/[\s\-()]/g, ""));
+  function phoneField(role) {
+    return form.querySelector('[data-phone-role="' + role + '"]');
+  }
+
+  function readPhone(role) {
+    const field = phoneField(role);
+    if (!field || !window.SehamPhoneInput) return { ok: false };
+    if (field._phoneApi) return field._phoneApi.read();
+    const api = window.SehamPhoneInput.mount(field);
+    return api ? api.read() : { ok: false };
+  }
+
+  function phoneLooksValid(role) {
+    const field = phoneField(role);
+    if (!field) return false;
+    if (field._phoneApi) return field._phoneApi.isValid();
+    if (!window.SehamPhoneInput) return false;
+    const api = window.SehamPhoneInput.mount(field);
+    return Boolean(api && api.isValid());
   }
 
   function emailLooksValid(value) {
@@ -157,12 +174,9 @@
     const channel = selectedChannel();
     const senderName = String((form.elements.senderName && form.elements.senderName.value) || "").trim();
     const senderEmail = String((form.elements.senderEmail && form.elements.senderEmail.value) || "").trim();
-    const senderPhone = String(
-      (form.elements.senderWhatsAppNationalNumber && form.elements.senderWhatsAppNationalNumber.value) || "",
-    );
     const recipientName = String((form.elements.recipientName && form.elements.recipientName.value) || "").trim();
     const message = String((form.elements.giftMessage && form.elements.giftMessage.value) || "");
-    const senderOk = Boolean(senderName) && emailLooksValid(senderEmail) && phoneLooksValid(senderPhone);
+    const senderOk = Boolean(senderName) && emailLooksValid(senderEmail) && phoneLooksValid("sender");
     const channelOk = emailLooksValid(form.elements.recipientEmail && form.elements.recipientEmail.value);
     next.disabled = !(senderOk && recipientName && channelOk && message.length <= 500);
     if (status) status.textContent = detailsCopy;
@@ -253,14 +267,13 @@
           "",
           "Sender: " + detail.senderName,
           "Sender email: " + detail.senderEmail,
-          "Sender phone: " + detail.senderWhatsAppCountryCode + " " + detail.senderWhatsAppNationalNumber,
+          "Sender phone: " + (detail.senderPhoneE164 || (detail.senderWhatsAppCountryCode + " " + detail.senderWhatsAppNationalNumber)),
           "Recipient name: " + detail.recipientName,
           "Delivery: " + detail.deliveryChannel,
           detail.deliveryChannel === "whatsapp"
             ? "Recipient WhatsApp: " +
-              detail.recipientWhatsAppCountryCode +
-              " " +
-              detail.recipientWhatsAppNationalNumber
+              (detail.recipientPhoneE164 ||
+                detail.recipientWhatsAppCountryCode + " " + detail.recipientWhatsAppNationalNumber)
             : "",
           detail.deliveryChannel === "email" ? "Recipient email: " + detail.recipientEmail : "",
           detail.giftMessage ? "Message: " + detail.giftMessage : "",
@@ -271,14 +284,13 @@
           "",
           "المُهدي: " + detail.senderName,
           "بريد المُهدي: " + detail.senderEmail,
-          "هاتف المُهدي: " + detail.senderWhatsAppCountryCode + " " + detail.senderWhatsAppNationalNumber,
+          "هاتف المُهدي: " + (detail.senderPhoneE164 || (detail.senderWhatsAppCountryCode + " " + detail.senderWhatsAppNationalNumber)),
           "اسم المستلم: " + detail.recipientName,
           "طريقة التسليم: " + detail.deliveryChannel,
           detail.deliveryChannel === "whatsapp"
             ? "واتساب المستلم: " +
-              detail.recipientWhatsAppCountryCode +
-              " " +
-              detail.recipientWhatsAppNationalNumber
+              (detail.recipientPhoneE164 ||
+                detail.recipientWhatsAppCountryCode + " " + detail.recipientWhatsAppNationalNumber)
             : "",
           detail.deliveryChannel === "email" ? "بريد المستلم: " + detail.recipientEmail : "",
           detail.giftMessage ? "الرسالة: " + detail.giftMessage : "",
@@ -320,6 +332,10 @@
 
   dialog.addEventListener("keydown", function (event) {
     if (event.key !== "Escape" || !dialog.open) return;
+    if (dialog.querySelector(".slg-phone.is-open")) {
+      event.preventDefault();
+      return;
+    }
     event.preventDefault();
     dialog.close();
   });
@@ -404,38 +420,26 @@
 
     const senderName = String((form.elements.senderName && form.elements.senderName.value) || "").trim();
     const senderEmail = String((form.elements.senderEmail && form.elements.senderEmail.value) || "").trim();
-    const senderWhatsAppCountryCode = String(
-      (form.elements.senderWhatsAppCountryCode && form.elements.senderWhatsAppCountryCode.value) || "",
-    ).trim();
-    const senderWhatsAppNationalNumber = String(
-      (form.elements.senderWhatsAppNationalNumber && form.elements.senderWhatsAppNationalNumber.value) || "",
-    )
-      .trim()
-      .replace(/[\s\-()]/g, "");
+    const senderPhone = readPhone("sender");
+    const senderWhatsAppCountryCode = senderPhone.code || "+972";
+    const senderWhatsAppNationalNumber = senderPhone.national || "";
     const recipientName = String(form.elements.recipientName.value || "").trim();
     const deliveryChannel = selectedChannel();
-    const recipientWhatsAppCountryCode = String(
-      (form.elements.recipientWhatsAppCountryCode && form.elements.recipientWhatsAppCountryCode.value) || "",
-    ).trim();
-    const recipientWhatsAppNationalNumber = String(
-      (form.elements.recipientWhatsAppNationalNumber &&
-        form.elements.recipientWhatsAppNationalNumber.value) ||
-        "",
-    )
-      .trim()
-      .replace(/[\s\-()]/g, "");
+    const recipientPhone = deliveryChannel === "whatsapp" ? readPhone("recipient") : { ok: true };
+    const recipientWhatsAppCountryCode = recipientPhone.code || "";
+    const recipientWhatsAppNationalNumber = recipientPhone.national || "";
     const recipientEmail = String((form.elements.recipientEmail && form.elements.recipientEmail.value) || "").trim();
     const giftMessage = String((form.elements.giftMessage && form.elements.giftMessage.value) || "").trim();
 
     if (
       !senderName ||
       !emailLooksValid(senderEmail) ||
-      !phoneLooksValid(senderWhatsAppNationalNumber) ||
+      !senderPhone.ok ||
       !recipientName ||
       giftMessage.length > 500 ||
       (deliveryChannel !== "email" && deliveryChannel !== "whatsapp") ||
       (deliveryChannel === "email" && !emailLooksValid(recipientEmail)) ||
-      (deliveryChannel === "whatsapp" && !phoneLooksValid(recipientWhatsAppNationalNumber))
+      (deliveryChannel === "whatsapp" && !recipientPhone.ok)
     ) {
       syncDetails();
       return;
@@ -456,11 +460,15 @@
         senderEmail: senderEmail,
         senderWhatsAppCountryCode: senderWhatsAppCountryCode || "+972",
         senderWhatsAppNationalNumber: senderWhatsAppNationalNumber,
+        senderWhatsAppCountry: senderPhone.country || undefined,
+        senderPhoneE164: senderPhone.e164,
         recipientName: recipientName,
         recipientWhatsAppCountryCode:
           deliveryChannel === "whatsapp" ? recipientWhatsAppCountryCode || "+972" : undefined,
         recipientWhatsAppNationalNumber:
           deliveryChannel === "whatsapp" ? recipientWhatsAppNationalNumber : undefined,
+        recipientWhatsAppCountry: deliveryChannel === "whatsapp" ? recipientPhone.country : undefined,
+        recipientPhoneE164: deliveryChannel === "whatsapp" ? recipientPhone.e164 : undefined,
         recipientEmail: deliveryChannel === "email" ? recipientEmail : undefined,
         giftMessage: giftMessage || undefined,
       };
@@ -488,9 +496,11 @@
               senderEmail: detail.senderEmail,
               senderWhatsAppCountryCode: detail.senderWhatsAppCountryCode,
               senderWhatsAppNationalNumber: detail.senderWhatsAppNationalNumber,
+              senderWhatsAppCountry: detail.senderWhatsAppCountry,
               recipientName: detail.recipientName,
               recipientWhatsAppCountryCode: detail.recipientWhatsAppCountryCode,
               recipientWhatsAppNationalNumber: detail.recipientWhatsAppNationalNumber,
+              recipientWhatsAppCountry: detail.recipientWhatsAppCountry,
               recipientEmail: detail.recipientEmail,
               giftMessage: detail.giftMessage,
               returnLocale: isEn ? "en" : "ar",
@@ -530,6 +540,7 @@
     });
   });
 
+  if (window.SehamPhoneInput) window.SehamPhoneInput.mountAll(form);
   if (document.querySelector('meta[name="seham-api-base"]')) loadGiftCatalog();
   setStep(1);
   if (new URLSearchParams(location.search).get("gift") === "open") openFrom(null);

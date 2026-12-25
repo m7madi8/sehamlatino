@@ -6,8 +6,11 @@ import { isDisplayCurrency } from '@/lib/catalog-currency'
 import { normalizeEmail, isValidEmail } from '@/lib/normalize-email'
 import { isPgUniqueViolation } from '@/lib/private-lesson-idempotency'
 import { withPgAdvisoryXactLock, withPgTransaction } from '@/lib/pg-pool'
-import { REGISTRATION_REQUESTS_COLLECTION, STUDENTS_COLLECTION } from '@/lib/constants'
+import { ORDERS_COLLECTION, REGISTRATION_REQUESTS_COLLECTION, STUDENTS_COLLECTION } from '@/lib/constants'
 import { normalizePromoCode } from '@/lib/promo-code'
+import { promoCodesGloballyDisabled, rejectPromoCodeInputIfDisabled } from '@/lib/promo-system-guard'
+import { normalizePackageSelectionToCatalogSlug } from '@/lib/registration-package-catalog'
+import { parseStaffIlsMajorToMinor, resolveAuthoritativeRegistrationCharge } from '@/lib/registration-order-pricing'
 import {
   REGISTRATION_SERVICE_KINDS,
   type RegistrationRequestStatus,
@@ -32,13 +35,24 @@ import {
   resolveRegistrationWhatsAppCharge,
 } from '@/services/registration-payment'
 import {
+  assertRegistrationRequestDeletable,
+  PendingRequestDeleteError,
+} from '@/services/pending-request-delete'
+import {
   canTransitionRegistrationRequest,
   RegistrationRequestStateError,
 } from '@/services/registration-request-state'
 import { assertRegistrationPromoAtSubmit } from '@/services/promo-registration'
-import { deliverRegistrationPaymentWhatsApp } from '@/services/whatsapp-registration-payment'
-import { safeEnqueueRegistrationNotification } from '@/services/registration-notifications'
+import {
+  buildRegistrationPaymentLinkSummary,
+  buildRegistrationReceivedSummary,
+} from '@/lib/registration-email-payload'
+import {
+  safeEnqueueRegistrationNotification,
+  safeEnqueueRegistrationReceivedOnce,
+} from '@/services/registration-notifications'
 import { CommerceError } from '@/services/commerce-errors'
+import { validatePaymentCheckoutUrl, PaymentUrlValidationError } from '@/lib/validate-payment-url'
 
 const CTX_SYSTEM = { registrationSystem: true as const }
 const CTX_MANAGED = { registrationManagedUpdate: true as const }
@@ -63,6 +77,8 @@ export type SubmitRegistrationRequestInput = {
   location: string
   gender: string
   customerNotes?: string
+  /** Visitor-selected package / in-person tier id — validated server-side; never a price. */
+  packageSlug?: string
   preferredLocale: CatalogLocale
   idempotencyKey?: string
   honeypot?: string
@@ -126,6 +142,18 @@ export async function submitRegistrationRequest(
 ): Promise<{ requestReference: string; status: 'new' }> {
   if (input.honeypot?.trim()) {
     throw new RegistrationRequestError('Invalid submission.', 'spam_rejected', 400)
+  }
+
+  try {
+    rejectPromoCodeInputIfDisabled(
+      input.promoCode,
+      input.preferredLocale === 'en' ? 'en' : 'ar',
+    )
+  } catch (err) {
+    if (err instanceof CommerceError) {
+      throw new RegistrationRequestError(err.message, err.code, err.status)
+    }
+    throw err
   }
 
   const serviceKind = parseServiceKind(input.serviceKind)
@@ -196,17 +224,15 @@ export async function submitRegistrationRequest(
           409,
         )
       }
-      await safeEnqueueRegistrationNotification(payload, {
-        kind: 'received',
+      await safeEnqueueRegistrationReceivedOnce(payload, {
         requestId: existing.id,
         requestReference: existing.requestReference,
         recipient: existing.email,
         locale: existing.preferredLocale === 'en' ? 'en' : 'ar',
-        templatePayload: {
-          fullName: existing.fullName,
-          serviceTitle: (existing.serviceSnapshot as { title?: string } | null)?.title,
-          requestReference: existing.requestReference,
-        },
+        templatePayload: buildRegistrationReceivedSummary(
+          existing,
+          (existing.serviceSnapshot as { title?: string } | null)?.title ?? '',
+        ),
       })
       return { requestReference: existing.requestReference, status: 'new' }
     }
@@ -214,6 +240,20 @@ export async function submitRegistrationRequest(
 
   const now = new Date()
   const ref = generateRegistrationRequestReference(now)
+
+  let packageSelectionKey: string | undefined
+  let selectedCatalogPackage: string | undefined
+  const rawPackage = input.packageSlug?.trim()
+  if (rawPackage) {
+    const catalog = normalizePackageSelectionToCatalogSlug(rawPackage)
+    if (!catalog) {
+      throw new RegistrationRequestError('Unknown package selection.', 'validation_error')
+    }
+    packageSelectionKey = rawPackage
+    selectedCatalogPackage = catalog
+  } else if (serviceKind === 'private_lesson_offering') {
+    selectedCatalogPackage = normalizePackageSelectionToCatalogSlug(service.slug)
+  }
 
   const serviceSnapshot = {
     slug: service.slug,
@@ -223,6 +263,8 @@ export async function submitRegistrationRequest(
     courseId: service.courseId,
     studioOfferingId: service.studioOfferingId,
     privateLessonOfferingId: service.privateLessonOfferingId,
+    ...(selectedCatalogPackage ? { selectedPackageSlug: selectedCatalogPackage } : {}),
+    ...(packageSelectionKey ? { packageSelectionKey } : {}),
   }
 
   let linkedStudentId: number | undefined
@@ -234,7 +276,7 @@ export async function submitRegistrationRequest(
   })
   if (studentMatch.docs[0]) linkedStudentId = studentMatch.docs[0].id
 
-  const promoCode = readStoredPromoCode(input.promoCode)
+  const promoCode = promoCodesGloballyDisabled() ? undefined : readStoredPromoCode(input.promoCode)
   if (promoCode) {
     try {
       await withPgTransaction(async (client) => {
@@ -309,17 +351,15 @@ export async function submitRegistrationRequest(
             409,
           )
         }
-        await safeEnqueueRegistrationNotification(payload, {
-          kind: 'received',
+        await safeEnqueueRegistrationReceivedOnce(payload, {
           requestId: existing.id,
           requestReference: existing.requestReference,
           recipient: existing.email,
           locale: existing.preferredLocale === 'en' ? 'en' : 'ar',
-          templatePayload: {
-            fullName: existing.fullName,
-            serviceTitle: (existing.serviceSnapshot as { title?: string } | null)?.title,
-            requestReference: existing.requestReference,
-          },
+          templatePayload: buildRegistrationReceivedSummary(
+            existing,
+            (existing.serviceSnapshot as { title?: string } | null)?.title ?? '',
+          ),
         })
         return { requestReference: existing.requestReference, status: 'new' }
       }
@@ -334,17 +374,12 @@ export async function submitRegistrationRequest(
     metadata: { requestReference: ref, serviceKind, serviceSlug: service.slug },
   })
 
-  await safeEnqueueRegistrationNotification(payload, {
-    kind: 'received',
+  await safeEnqueueRegistrationReceivedOnce(payload, {
     requestId: doc.id,
     requestReference: ref,
     recipient: email,
     locale: input.preferredLocale === 'en' ? 'en' : 'ar',
-    templatePayload: {
-      fullName,
-      serviceTitle: service.title,
-      requestReference: ref,
-    },
+    templatePayload: buildRegistrationReceivedSummary(doc, service.title),
   })
 
   return { requestReference: ref, status: 'new' }
@@ -474,7 +509,8 @@ export async function approveRegistrationRequest(
   requestId: number,
   actorUserId: number,
   input: {
-    finalPriceMinor?: number
+    /** Staff-entered final price in ILS (major units). Converted to agorot once here. */
+    finalPriceIls?: number
     currency?: import('@/lib/catalog-currency').DisplayCurrency
     agreementDetails?: string
     locale: CatalogLocale
@@ -508,22 +544,26 @@ export async function approveRegistrationRequest(
       input.locale,
     )
 
-    const pricingMode = (snap?.pricingMode ?? service.pricingMode) as 'fixed' | 'quote_required'
-    const snapshotPrice =
-      resumeAccepted && typeof doc.approvalSnapshot?.finalPriceMinor === 'number'
-        ? doc.approvalSnapshot.finalPriceMinor
+    const staffPriceMinor =
+      input.finalPriceIls != null
+        ? parseStaffIlsMajorToMinor(input.finalPriceIls)
         : undefined
-    const totalMinor = resolveApprovedPriceMinor({
-      pricingMode,
-      defaultPriceMinor: service.defaultPriceMinor,
-      staffPriceMinor: snapshotPrice ?? input.finalPriceMinor,
-    })
-    const currency =
-      (resumeAccepted && doc.approvalSnapshot?.currency
-        ? doc.approvalSnapshot.currency
-        : input.currency) ??
-      service.currency ??
-      'ILS'
+    let charge: Awaited<ReturnType<typeof resolveAuthoritativeRegistrationCharge>>
+    try {
+      charge = await resolveAuthoritativeRegistrationCharge(
+        payload,
+        doc,
+        input.locale,
+        staffPriceMinor,
+      )
+    } catch (err) {
+      if (err instanceof RegistrationPaymentError) {
+        throw new RegistrationRequestStateError(err.message, err.code)
+      }
+      throw err
+    }
+    const totalMinor = charge.totalMinor
+    const currency = charge.currency
 
     if (!resumeAccepted) {
       const now = new Date().toISOString()
@@ -585,33 +625,35 @@ export async function approveRegistrationRequest(
       context: CTX_MANAGED,
     })
 
-    await deliverRegistrationPaymentWhatsApp(payload, {
-      requestId,
-      requestReference: doc.requestReference,
-      toE164: doc.whatsappE164,
-      fullName: doc.fullName,
-      serviceTitle: snap?.title ?? service.title,
-      amountMinor: payment.totalMinor,
-      currency,
-      paymentUrl: payment.checkoutUrl,
-    })
+    const refreshedDoc = await getRequestOrThrow(payload, requestId)
 
+    // Validate payment URL before sending email
+    try {
+      validatePaymentCheckoutUrl(payment.checkoutUrl)
+    } catch (err) {
+      if (err instanceof PaymentUrlValidationError) {
+        throw new RegistrationRequestStateError(
+          `Payment link generation failed: ${err.message}. Cannot send approval email without valid payment URL.`,
+          'payment_link_generation_failed',
+        )
+      }
+      throw err
+    }
+
+    const emailPayload = await buildRegistrationPaymentLinkSummary(
+      payload,
+      refreshedDoc,
+      { ...payment, currency },
+      { agreementDetails: input.agreementDetails },
+    )
     await safeEnqueueRegistrationNotification(payload, {
       kind: 'payment_link',
       requestId,
       requestReference: doc.requestReference,
       recipient: doc.email,
       locale: input.locale === 'en' ? 'en' : doc.preferredLocale === 'en' ? 'en' : 'ar',
-      eventSuffix: payment.orderReference,
-      templatePayload: {
-        fullName: doc.fullName,
-        serviceTitle: snap?.title ?? service.title,
-        finalPriceMinor: payment.totalMinor,
-        currency,
-        agreementDetails: input.agreementDetails,
-        requestReference: doc.requestReference,
-        paymentUrl: payment.checkoutUrl,
-      },
+      scope: 'initial',
+      templatePayload: emailPayload,
     })
 
     await recordSecurityAudit(payload, 'registration_request_approved', {
@@ -624,41 +666,75 @@ export async function approveRegistrationRequest(
   })
 }
 
-export async function resendRegistrationPaymentWhatsApp(
+export async function resendRegistrationPaymentEmail(
   payload: Payload,
   requestId: number,
   actorUserId: number,
+  locale: CatalogLocale,
 ): Promise<void> {
   await withRegistrationLock(requestId, async () => {
     const doc = await getRequestOrThrow(payload, requestId)
     if (doc.status !== 'payment_pending') {
       throw new RegistrationRequestStateError('Resend only when payment is pending.', 'invalid_status')
     }
-    if (!doc.paymentLinkUrl) {
-      throw new RegistrationRequestStateError('No payment link on this request.', 'payment_link_missing')
+    try {
+      validatePaymentCheckoutUrl(doc.paymentLinkUrl)
+    } catch (err) {
+      if (err instanceof PaymentUrlValidationError) {
+        throw new RegistrationRequestStateError('No valid payment link on this request.', 'payment_link_missing')
+      }
+      throw err
     }
-    const snap = doc.serviceSnapshot as { title?: string } | null
     const charge = await resolveRegistrationWhatsAppCharge(payload, doc)
-    await deliverRegistrationPaymentWhatsApp(
+    const approval = doc.approvalSnapshot as { agreementDetails?: string } | null | undefined
+    const agreementDetails = approval?.agreementDetails
+    const linkedOrderId =
+      typeof doc.linkedOrder === 'object' && doc.linkedOrder
+        ? doc.linkedOrder.id
+        : typeof doc.linkedOrder === 'number'
+          ? doc.linkedOrder
+          : null
+    let orderReference = `REG-${doc.id}`
+    if (linkedOrderId) {
+      const orderRow = await payload.findByID({
+        collection: ORDERS_COLLECTION,
+        id: linkedOrderId,
+        overrideAccess: true,
+      })
+      if (orderRow?.orderReference) orderReference = orderRow.orderReference
+    }
+
+    const manualToken = `${Date.now()}`
+    const emailPayload = await buildRegistrationPaymentLinkSummary(
       payload,
+      doc,
       {
-        requestId,
-        requestReference: doc.requestReference,
-        toE164: doc.whatsappE164,
-        fullName: doc.fullName,
-        serviceTitle: snap?.title ?? 'Seham Latino',
-        amountMinor: charge.amountMinor,
-        currency: charge.currency,
-        paymentUrl: doc.paymentLinkUrl,
+        checkoutUrl: doc.paymentLinkUrl,
+        orderReference,
+        totalMinor: charge.amountMinor,
+        discountMinor: 0,
+        subtotalMinor: charge.amountMinor,
+        currency: charge.currency as import('@/lib/catalog-currency').DisplayCurrency,
       },
-      { forceResend: true },
+      { agreementDetails: agreementDetails || undefined, isReminder: true },
     )
+    await safeEnqueueRegistrationNotification(payload, {
+      kind: 'payment_link',
+      requestId,
+      requestReference: doc.requestReference,
+      recipient: doc.email,
+      locale: locale === 'en' ? 'en' : doc.preferredLocale === 'en' ? 'en' : 'ar',
+      scope: 'manual_resend',
+      manualToken,
+      skipIfApprovalAlreadySent: false,
+      templatePayload: emailPayload,
+    })
     await recordSecurityAudit(payload, 'registration_request_status_changed', {
       actorType: 'admin',
       actorId: actorUserId,
       subjectType: 'registration_request',
       subjectId: requestId,
-      metadata: { action: 'whatsapp_payment_resend' },
+      metadata: { action: 'email_payment_resend' },
     })
   })
 }
@@ -687,41 +763,6 @@ export async function reissueRegistrationPaymentLink(
       locale,
     })
 
-    const snap = doc.serviceSnapshot as { title?: string } | null
-    const refreshed = await getRequestOrThrow(payload, requestId)
-    const charge = await resolveRegistrationWhatsAppCharge(payload, refreshed)
-    await deliverRegistrationPaymentWhatsApp(
-      payload,
-      {
-        requestId,
-        requestReference: doc.requestReference,
-        toE164: doc.whatsappE164,
-        fullName: doc.fullName,
-        serviceTitle: snap?.title ?? 'Seham Latino',
-        amountMinor: charge.amountMinor,
-        currency: charge.currency,
-        paymentUrl: payment.checkoutUrl,
-      },
-      { forceResend: true },
-    )
-
-    await safeEnqueueRegistrationNotification(payload, {
-      kind: 'payment_link',
-      requestId,
-      requestReference: doc.requestReference,
-      recipient: doc.email,
-      locale: locale === 'en' ? 'en' : doc.preferredLocale === 'en' ? 'en' : 'ar',
-      eventSuffix: payment.orderReference,
-      templatePayload: {
-        fullName: doc.fullName,
-        serviceTitle: snap?.title ?? 'Seham Latino',
-        finalPriceMinor: charge.amountMinor,
-        currency: charge.currency,
-        requestReference: doc.requestReference,
-        paymentUrl: payment.checkoutUrl,
-      },
-    })
-
     await recordSecurityAudit(payload, 'registration_request_status_changed', {
       actorType: 'admin',
       actorId: actorUserId,
@@ -731,5 +772,42 @@ export async function reissueRegistrationPaymentLink(
     })
 
     return payment
+  })
+}
+
+export { PendingRequestDeleteError as RegistrationRequestDeleteError }
+
+export async function deleteRegistrationRequest(
+  payload: Payload,
+  requestId: number,
+  actorUserId: number,
+): Promise<void> {
+  const doc = await getRequestOrThrow(payload, requestId)
+  try {
+    await assertRegistrationRequestDeletable(payload, doc)
+  } catch (e) {
+    if (e instanceof PendingRequestDeleteError) {
+      throw new RegistrationRequestStateError(e.message, e.code)
+    }
+    throw e
+  }
+
+  const actor = await payload.findByID({ collection: 'users', id: actorUserId, overrideAccess: true })
+  await payload.delete({
+    collection: REGISTRATION_REQUESTS_COLLECTION,
+    id: requestId,
+    overrideAccess: true,
+    user: actor ?? undefined,
+  })
+
+  await recordSecurityAudit(payload, 'registration_request_status_changed', {
+    actorType: 'admin',
+    actorId: actorUserId,
+    subjectType: 'registration_request',
+    subjectId: requestId,
+    metadata: {
+      action: 'deleted',
+      requestReference: doc.requestReference,
+    },
   })
 }

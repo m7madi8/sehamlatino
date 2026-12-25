@@ -7,7 +7,8 @@ import { PageHeader } from '@/academy-os/components/ui/PageHeader'
 import { SectionPanel } from '@/academy-os/components/ui/SectionPanel'
 import { EnumBadge } from '@/academy-os/components/ui/StatusBadge'
 import { t } from '@/academy-os/i18n/messages'
-import { formatDateTime } from '@/academy-os/lib/format'
+import { formatDateTime, formatMinorAmount } from '@/academy-os/lib/format'
+import { resolveRegistrationPackageSlug } from '@/lib/registration-package-catalog'
 import { intlLocale } from '@/academy-os/i18n/messages'
 import { REGISTRATION_REQUESTS_COLLECTION } from '@/lib/constants'
 import type { RegistrationRequestStatus } from '@/lib/registration-constants'
@@ -34,7 +35,15 @@ export default async function RegistrationRequestDetailPage({ params }: { params
     notFound()
   }
 
-  const snap = doc.serviceSnapshot as { title?: string; pricingMode?: string } | null
+  const snap = doc.serviceSnapshot as {
+    title?: string
+    pricingMode?: string
+    selectedPackageSlug?: string
+  } | null
+  const selectedPackageSlug =
+    snap?.selectedPackageSlug ?? resolveRegistrationPackageSlug(doc) ?? null
+  const approvalMinor = doc.approvalSnapshot?.finalPriceMinor
+  const approvalCurrency = doc.approvalSnapshot?.currency
   const linkedOrder =
     typeof doc.linkedOrder === 'object' && doc.linkedOrder ? doc.linkedOrder : null
   const history = (doc.statusHistory as { toStatus?: string; changedAt?: string; note?: string }[] | null) ?? []
@@ -66,6 +75,12 @@ export default async function RegistrationRequestDetailPage({ params }: { params
               <>
                 <dt>{t(locale, 'regNotes')}</dt>
                 <dd>{doc.customerNotes}</dd>
+              </>
+            ) : null}
+            {typeof approvalMinor === 'number' && approvalCurrency ? (
+              <>
+                <dt>{t(locale, 'plrFinalPrice')}</dt>
+                <dd>{formatMinorAmount(approvalMinor, approvalCurrency, intl)}</dd>
               </>
             ) : null}
           </dl>
@@ -108,15 +123,7 @@ export default async function RegistrationRequestDetailPage({ params }: { params
             status={doc.status as RegistrationRequestStatus}
             internalNotes={doc.internalNotes}
             pricingMode={snap?.pricingMode}
-            approvedPriceMinor={
-              typeof doc.approvalSnapshot?.finalPriceMinor === 'number'
-                ? doc.approvalSnapshot.finalPriceMinor
-                : null
-            }
-            whatsappStatus={doc.whatsappStatus}
-            whatsappPaidStatus={doc.whatsappPaidStatus}
-            whatsappLastError={doc.whatsappLastError}
-            whatsappAttempts={doc.whatsappAttempts}
+            selectedPackageSlug={selectedPackageSlug}
           />
         </SectionPanel>
       </div>

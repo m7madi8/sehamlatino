@@ -5,10 +5,10 @@
 1. Visitor submits `POST /api/academy/v1/registration-requests` (site modal or page forms).
 2. Staff review in **Academy OS → طلبات التسجيل** (`/os/registration-requests`).
 3. On approve: existing commerce creates `orders` + Hyp hosted checkout; request → `payment_pending`.
-4. WhatsApp template sends payment URL — **no** registration emails on submit, approve, reject, or payment link.
-5. Hyp VERIFY + settlement → `invoice_email` only (PDF required; worker retries outbox if PDF generation fails).
+4. On approve: enqueue **one** `registration_payment_link` email (`eventReference` …`:approval`). Manual resend uses `…:resend:{token}` with a **reminder** subject. Hyp reissue does **not** auto-send email.
+5. Hyp VERIFY + settlement → `invoice_email` with PDF (registration orders use payment-confirmed copy).
 
-Email policy: no mail on accept/reject/submit; no payment-link mail; after verified payment → payment confirmation email with PDF invoice.
+Email policy: `registration_request_received` on submit (once); `registration_payment_link` on approve (once); after verified payment → `invoice_email` + PDF only.
 
 **Gifts** stay on direct `POST /gifts/checkout` (no approval step).
 

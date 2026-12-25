@@ -29,9 +29,11 @@ type GiftCheckoutRequestBody = {
   senderEmail?: string
   senderWhatsAppCountryCode?: string
   senderWhatsAppNationalNumber?: string
+  senderWhatsAppCountry?: string
   recipientName?: string
   recipientWhatsAppCountryCode?: string
   recipientWhatsAppNationalNumber?: string
+  recipientWhatsAppCountry?: string
   recipientEmail?: string
   giftMessage?: string
   returnLocale?: string
@@ -132,9 +134,11 @@ export async function POST(request: Request) {
       senderEmail: asString(body.senderEmail),
       senderWhatsAppCountryCode: asString(body.senderWhatsAppCountryCode),
       senderWhatsAppNationalNumber: asString(body.senderWhatsAppNationalNumber),
+      senderWhatsAppCountry: asString(body.senderWhatsAppCountry) || undefined,
       recipientName: asString(body.recipientName),
       recipientWhatsAppCountryCode: asString(body.recipientWhatsAppCountryCode),
       recipientWhatsAppNationalNumber: asString(body.recipientWhatsAppNationalNumber),
+      recipientWhatsAppCountry: asString(body.recipientWhatsAppCountry) || undefined,
       recipientEmail: asString(body.recipientEmail) || undefined,
       giftMessage: asString(body.giftMessage) || undefined,
       checkoutLocale: returnLocale,

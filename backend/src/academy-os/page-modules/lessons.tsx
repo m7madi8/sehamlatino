@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { requireAdminSession } from '@/academy-os/auth/session'
 import { ButtonLink } from '@/academy-os/components/ui/Button'
 import { DataTable } from '@/academy-os/components/ui/DataTable'
+import { ViewDetailsLink } from '@/academy-os/components/ui/ViewDetailsLink'
 import { EmptyState } from '@/academy-os/components/ui/EmptyState'
 import { countActive, FilterBar, SelectFilter } from '@/academy-os/components/ui/FilterBar'
 import { PageHeader } from '@/academy-os/components/ui/PageHeader'
@@ -116,10 +117,10 @@ export default async function LessonsPage({ searchParams }: { searchParams: Sear
                           <span className="os-curriculum__order" aria-hidden>
                             {l.sortOrder}
                           </span>
-                          <Link href={`/os/lessons/${l.id}/edit`} className="os-table__primary">
+                          <span className="os-table__primary">
                             <span className="os-visually-hidden">{l.sortOrder}. </span>
                             {l.title}
-                          </Link>
+                          </span>
                         </span>
                       ),
                     },
@@ -140,6 +141,16 @@ export default async function LessonsPage({ searchParams }: { searchParams: Sear
                       header: t(locale, 'colVerification'),
                       render: (l) => (
                         <EnumBadge domain="videoVerification" value={l.videoVerificationStatus} locale={locale} />
+                      ),
+                    },
+                    {
+                      key: 'actions',
+                      header: t(locale, 'colActions'),
+                      actions: true,
+                      render: (l) => (
+                        <div className="os-table-row-actions">
+                          <ViewDetailsLink href={`/os/lessons/${l.id}/edit`} locale={locale} />
+                        </div>
                       ),
                     },
                   ]}

@@ -19,6 +19,7 @@ import {
   insertPromoRedemption,
   type PromoRowEligibility,
 } from '@/services/promo-eligibility'
+import { assertPromoCodesAcceptingCheckout } from '@/lib/promo-system-guard'
 import { DEFAULT_PENDING_ORDER_TTL_SECONDS } from '@/lib/commerce-constants'
 import { getConfiguredPaymentProvider } from '@/services/payment-provider'
 import type { Student } from '@/payload-types'
@@ -179,6 +180,7 @@ export async function checkoutWithPromo(
   if (!promoCode || promoCode.length > 64) {
     throw new CommerceError('Invalid promo code.', 'promo_invalid', 400)
   }
+  assertPromoCodesAcceptingCheckout()
 
   const locale = input.checkoutLocale ?? 'ar'
   const fingerprint = fingerprintPromoRequest({

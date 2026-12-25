@@ -24,7 +24,9 @@ import {
 import { recordSecurityAudit } from '@/services/audit-log'
 import { fulfillCommerceOrderAfterSettlement } from '@/services/commerce-order-fulfillment'
 import { fulfillRegistrationRequestAfterOrderPaid } from '@/services/registration-fulfillment'
+import { assertRegistrationOrderPaymentIntegrity } from '@/lib/registration-order-pricing'
 import { loadOrderByReference, orderDisplayCurrency } from '@/services/commerce-order'
+import { RegistrationPaymentError } from '@/services/registration-payment'
 import { isSettlementComplete, orderExpired } from '@/services/commerce-payment-state'
 import type { Payment } from '@/payload-types'
 
@@ -48,6 +50,7 @@ export type HypReturnConfirmationCode =
   | 'PAYMENT_SESSION_MISMATCH'
   | 'SETTLEMENT_INCONSISTENT'
   | 'ORDER_EXPIRED_PAYMENT_RECEIVED'
+  | 'REGISTRATION_ORDER_PRICING_BLOCKED'
 
 export type HypReturnConfirmationResult = {
   ok: boolean
@@ -368,6 +371,29 @@ export async function confirmHypPaymentReturn(
       orderReference,
       hypTransactionId,
     }
+  }
+
+  try {
+    await assertRegistrationOrderPaymentIntegrity(payload, order)
+  } catch (err) {
+    if (err instanceof RegistrationPaymentError) {
+      await applyDeclinedSettlementPair({
+        orderReference,
+        paymentId: payment.id,
+        hypTransactionId,
+      })
+      return {
+        ok: false,
+        paid: false,
+        pending: false,
+        declined: true,
+        invalid: false,
+        code: 'REGISTRATION_ORDER_PRICING_BLOCKED',
+        orderReference,
+        hypTransactionId,
+      }
+    }
+    throw err
   }
 
   try {

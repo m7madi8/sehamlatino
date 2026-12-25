@@ -1,6 +1,6 @@
-import Link from 'next/link'
 import type { Payload, Where } from 'payload'
 
+import { PendingRequestRowActions } from '@/academy-os/components/PendingRequestRowActions'
 import { DataTable } from '@/academy-os/components/ui/DataTable'
 import { EmptyState } from '@/academy-os/components/ui/EmptyState'
 import { countActive, FilterBar, SelectFilter } from '@/academy-os/components/ui/FilterBar'
@@ -11,7 +11,7 @@ import { formatDateTime } from '@/academy-os/lib/format'
 import { parsePageParam } from '@/academy-os/lib/pagination'
 import { statusOptions } from '@/academy-os/lib/status-labels'
 import { REGISTRATION_REQUESTS_COLLECTION } from '@/lib/constants'
-import { REGISTRATION_REQUEST_STATUSES } from '@/lib/registration-constants'
+import { isRegistrationReviewPending, REGISTRATION_REQUEST_STATUSES } from '@/lib/registration-constants'
 
 const LIMIT = 25
 
@@ -58,11 +58,8 @@ export async function RegistrationRequestsTable({ payload, locale, sp }: Props) 
     {
       key: 'requestReference',
       header: t(locale, 'regColReference'),
-      render: (row: Row) => (
-        <Link href={`/os/registration-requests/${row.id}`} className="os-table__primary">
-          {row.requestReference}
-        </Link>
-      ),
+      primary: true,
+      render: (row: Row) => <span className="os-table__primary os-mono">{row.requestReference}</span>,
     },
     { key: 'fullName', header: t(locale, 'regColName'), render: (row: Row) => row.fullName },
     { key: 'phone', header: t(locale, 'regColPhone'), render: (row: Row) => row.whatsappE164 },
@@ -84,6 +81,20 @@ export async function RegistrationRequestsTable({ payload, locale, sp }: Props) 
       key: 'createdAt',
       header: t(locale, 'regColDate'),
       render: (row: Row) => formatDateTime(row.createdAt, intl),
+    },
+    {
+      key: 'actions',
+      header: t(locale, 'colActions'),
+      actions: true,
+      render: (row: Row) => (
+        <PendingRequestRowActions
+          locale={locale}
+          kind="registration"
+          requestId={row.id}
+          detailsHref={`/os/registration-requests/${row.id}`}
+          canDelete={isRegistrationReviewPending(row.status as (typeof REGISTRATION_REQUEST_STATUSES)[number])}
+        />
+      ),
     },
   ]
 

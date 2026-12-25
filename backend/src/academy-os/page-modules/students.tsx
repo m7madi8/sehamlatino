@@ -1,9 +1,9 @@
 import { Users } from 'lucide-react'
-import Link from 'next/link'
 import type { Where } from 'payload'
 
 import { requireAdminSession } from '@/academy-os/auth/session'
 import { DataTable } from '@/academy-os/components/ui/DataTable'
+import { ViewDetailsLink } from '@/academy-os/components/ui/ViewDetailsLink'
 import { EmptyState } from '@/academy-os/components/ui/EmptyState'
 import { countActive, FilterBar, SelectFilter } from '@/academy-os/components/ui/FilterBar'
 import { PageHeader } from '@/academy-os/components/ui/PageHeader'
@@ -159,9 +159,9 @@ async function StudentsDirectory({
                     {personInitials(s.firstName, s.lastName, s.email)}
                   </span>
                   <span>
-                    <Link href={`/os/students/${s.id}`} className="os-table__primary">
+                    <span className="os-table__primary">
                       {[s.firstName, s.lastName].filter(Boolean).join(' ') || s.email}
-                    </Link>
+                    </span>
                     <span className="os-table__sub os-ltr">{s.email}</span>
                   </span>
                 </span>
@@ -188,6 +188,16 @@ async function StudentsDirectory({
               header: t(locale, 'colRegistered'),
               nowrap: true,
               render: (s) => <time dateTime={s.createdAt}>{formatDate(s.createdAt, intl)}</time>,
+            },
+            {
+              key: 'actions',
+              header: t(locale, 'colActions'),
+              actions: true,
+              render: (s) => (
+                <div className="os-table-row-actions">
+                  <ViewDetailsLink href={`/os/students/${s.id}`} locale={locale} />
+                </div>
+              ),
             },
           ]}
         />

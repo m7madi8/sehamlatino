@@ -5,6 +5,7 @@ import type { Where } from 'payload'
 import { requireAdminSession } from '@/academy-os/auth/session'
 import { ButtonLink } from '@/academy-os/components/ui/Button'
 import { DataTable } from '@/academy-os/components/ui/DataTable'
+import { ViewDetailsLink } from '@/academy-os/components/ui/ViewDetailsLink'
 import { EmptyState } from '@/academy-os/components/ui/EmptyState'
 import { countActive, FilterBar, SelectFilter } from '@/academy-os/components/ui/FilterBar'
 import { PageHeader } from '@/academy-os/components/ui/PageHeader'
@@ -153,9 +154,7 @@ export default async function CoursesPage({ searchParams }: { searchParams: Sear
                         </span>
                       )}
                       <span>
-                        <Link href={`/os/courses/${c.id}/edit`} className="os-table__primary">
-                          {c.title || c.slug}
-                        </Link>
+                        <span className="os-table__primary">{c.title || c.slug}</span>
                         <span className="os-table__sub os-mono os-ltr">/{c.slug}</span>
                       </span>
                     </span>
@@ -214,6 +213,16 @@ export default async function CoursesPage({ searchParams }: { searchParams: Sear
                     <span className="os-muted">{t(locale, 'noPricesShown')}</span>
                   )
                 },
+              },
+              {
+                key: 'actions',
+                header: t(locale, 'colActions'),
+                actions: true,
+                render: (c) => (
+                  <div className="os-table-row-actions">
+                    <ViewDetailsLink href={`/os/courses/${c.id}/edit`} locale={locale} />
+                  </div>
+                ),
               },
             ]}
           />

@@ -10,7 +10,10 @@ import {
   REGISTRATION_SERVICE_KINDS,
   REGISTRATION_WHATSAPP_STATUSES,
 } from '@/lib/registration-constants'
-import { validateRegistrationRequestChange } from '@/hooks/registration-requests'
+import {
+  validateRegistrationRequestChange,
+  validateRegistrationRequestDelete,
+} from '@/hooks/registration-requests'
 
 export const RegistrationRequests: CollectionConfig = {
   slug: 'registration-requests',
@@ -31,6 +34,7 @@ export const RegistrationRequests: CollectionConfig = {
   timestamps: true,
   hooks: {
     beforeChange: [validateRegistrationRequestChange],
+    beforeDelete: [validateRegistrationRequestDelete],
   },
   indexes: [
     { fields: ['requestReference'], unique: true },

@@ -8,9 +8,10 @@ import type { RegistrationRequestStatus } from '@/lib/registration-constants'
 import type { OsLocale } from '@/academy-os/i18n/messages'
 import {
   approveRegistrationRequest,
+  deleteRegistrationRequest,
   rejectRegistrationRequest,
   reissueRegistrationPaymentLink,
-  resendRegistrationPaymentWhatsApp,
+  resendRegistrationPaymentEmail,
   transitionRegistrationRequest,
   updateRegistrationInternalNotes,
 } from '@/services/registration-requests'
@@ -52,13 +53,15 @@ export async function regSaveInternalNotes(
 
 export async function regApprove(
   requestId: number,
-  input: { finalPriceMinor?: number; currency: DisplayCurrency; agreementDetails?: string },
+  input: { finalPriceIls?: number; currency: DisplayCurrency; agreementDetails?: string },
   locale: OsLocale,
 ): Promise<StaffActionResult> {
   return withStaffPayload(async ({ payload, user }) => {
     try {
       await approveRegistrationRequest(payload, requestId, user.id, {
-        ...input,
+        finalPriceIls: input.finalPriceIls,
+        currency: input.currency,
+        agreementDetails: input.agreementDetails,
         locale: locale === 'en' ? 'en' : 'ar',
       })
     } catch (e) {
@@ -86,10 +89,13 @@ export async function regReject(
   })
 }
 
-export async function regResendPaymentWhatsApp(requestId: number): Promise<StaffActionResult> {
+export async function regResendPaymentEmail(
+  requestId: number,
+  locale: OsLocale,
+): Promise<StaffActionResult> {
   return withStaffPayload(async ({ payload, user }) => {
     try {
-      await resendRegistrationPaymentWhatsApp(payload, requestId, user.id)
+      await resendRegistrationPaymentEmail(payload, requestId, user.id, locale === 'en' ? 'en' : 'ar')
     } catch (e) {
       return staffActionFailure(e)
     }
@@ -109,6 +115,18 @@ export async function regReissuePaymentLink(
       return staffActionFailure(e)
     }
     safeRevalidate(`/os/registration-requests/${requestId}`)
+    return { ok: true as const }
+  })
+}
+
+export async function regDelete(requestId: number): Promise<StaffActionResult> {
+  return withStaffPayload(async ({ payload, user }) => {
+    try {
+      await deleteRegistrationRequest(payload, requestId, user.id)
+    } catch (e) {
+      return staffActionFailure(e)
+    }
+    safeRevalidate('/os/registration-requests')
     return { ok: true as const }
   })
 }

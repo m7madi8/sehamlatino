@@ -6,7 +6,7 @@ import {
   regApprove,
   regReject,
   regReissuePaymentLink,
-  regResendPaymentWhatsApp,
+  regResendPaymentEmail,
   regSaveInternalNotes,
   regTransitionStatus,
 } from '@/academy-os/actions/registration-requests'
@@ -22,11 +22,8 @@ type Props = {
   status: RegistrationRequestStatus
   internalNotes?: string | null
   pricingMode?: string | null
-  approvedPriceMinor?: number | null
-  whatsappStatus?: string | null
-  whatsappPaidStatus?: string | null
-  whatsappLastError?: string | null
-  whatsappAttempts?: number | null
+  /** Catalog package slug when price is derived server-side (e.g. lady-style-single). */
+  selectedPackageSlug?: string | null
 }
 
 export function RegistrationRequestOpsForm({
@@ -35,16 +32,12 @@ export function RegistrationRequestOpsForm({
   status,
   internalNotes,
   pricingMode = 'quote_required',
-  approvedPriceMinor,
-  whatsappStatus,
-  whatsappPaidStatus,
-  whatsappLastError,
-  whatsappAttempts,
+  selectedPackageSlug,
 }: Props) {
   const [pending, start] = useTransition()
   const [error, setError] = useState<string | null>(null)
   const [notes, setNotes] = useState(internalNotes ?? '')
-  const [priceMinor, setPriceMinor] = useState('')
+  const [priceIls, setPriceIls] = useState('')
   const [currency, setCurrency] = useState('ILS')
   const [agreement, setAgreement] = useState('')
   const [rejectReason, setRejectReason] = useState('')
@@ -61,13 +54,20 @@ export function RegistrationRequestOpsForm({
   }
 
   const resumeAccepted = status === 'accepted'
-  const needsPrice = pricingMode === 'quote_required' && !resumeAccepted
+  const catalogPriced = Boolean(selectedPackageSlug)
+  const needsPrice = pricingMode === 'quote_required' && !catalogPriced
 
   return (
     <div className="os-stack">
       {error ? (
         <p className="os-banner os-banner--error" role="alert">
           {error}
+        </p>
+      ) : null}
+
+      {catalogPriced ? (
+        <p className="os-muted">
+          {t(locale, 'regCatalogPackagePriceHint')}: {selectedPackageSlug}
         </p>
       ) : null}
 
@@ -103,12 +103,8 @@ export function RegistrationRequestOpsForm({
           className="os-stack"
           onSubmit={(e) => {
             e.preventDefault()
-            const minor = needsPrice
-              ? Number(priceMinor)
-              : resumeAccepted && typeof approvedPriceMinor === 'number'
-                ? approvedPriceMinor
-                : undefined
-            if (needsPrice && (minor === undefined || !Number.isFinite(minor) || minor <= 0)) {
+            const ils = needsPrice ? Number(priceIls) : undefined
+            if (needsPrice && (ils === undefined || !Number.isFinite(ils) || ils <= 0)) {
               setError(t(locale, 'regPriceRequired'))
               return
             }
@@ -116,7 +112,7 @@ export function RegistrationRequestOpsForm({
               regApprove(
                 requestId,
                 {
-                  finalPriceMinor: minor,
+                  finalPriceIls: ils,
                   currency: currency as (typeof DISPLAY_CURRENCIES)[number],
                   agreementDetails: agreement || undefined,
                 },
@@ -130,9 +126,9 @@ export function RegistrationRequestOpsForm({
               <span className="os-field__label">{t(locale, 'plrFinalPrice')}</span>
               <input
                 className="os-input"
-                inputMode="numeric"
-                value={priceMinor}
-                onChange={(e) => setPriceMinor(e.target.value)}
+                inputMode="decimal"
+                value={priceIls}
+                onChange={(e) => setPriceIls(e.target.value)}
               />
             </label>
           ) : null}
@@ -158,23 +154,14 @@ export function RegistrationRequestOpsForm({
 
       {status === 'payment_pending' ? (
         <div className="os-stack">
-          <p className="os-muted">
-            {t(locale, 'regWhatsAppStatus')}: {whatsappStatus ?? '—'}
-            {typeof whatsappAttempts === 'number' ? ` (${whatsappAttempts})` : ''}
-            {whatsappPaidStatus ? ` · ${t(locale, 'regWhatsAppPaidStatus')}: ${whatsappPaidStatus}` : ''}
-          </p>
-          {whatsappLastError ? (
-            <p className="os-banner os-banner--warning" role="status">
-              {whatsappLastError}
-            </p>
-          ) : null}
+          <p className="os-muted">{t(locale, 'regPaymentEmailHint')}</p>
           <button
             type="button"
             className="os-btn os-btn--secondary"
             disabled={pending}
-            onClick={() => run(() => regResendPaymentWhatsApp(requestId))}
+            onClick={() => run(() => regResendPaymentEmail(requestId, locale))}
           >
-            {t(locale, 'regResendWhatsApp')}
+            {t(locale, 'regResendPaymentEmail')}
           </button>
           <button
             type="button"

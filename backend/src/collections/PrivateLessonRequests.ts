@@ -4,7 +4,10 @@ import { privateLessonsStaffOnly } from '../access/private-lessons'
 import { isPrivilegedStaff } from '@/auth/access-helpers'
 import { DISPLAY_CURRENCIES } from '@/lib/catalog-currency'
 import { PRIVATE_LESSON_REQUEST_STATUSES } from '@/lib/private-lesson-constants'
-import { validatePrivateLessonRequestChange } from '@/hooks/private-lesson-requests'
+import {
+  validatePrivateLessonRequestChange,
+  validatePrivateLessonRequestDelete,
+} from '@/hooks/private-lesson-requests'
 
 export const PrivateLessonRequests: CollectionConfig = {
   slug: 'private-lesson-requests',
@@ -28,6 +31,7 @@ export const PrivateLessonRequests: CollectionConfig = {
   timestamps: true,
   hooks: {
     beforeChange: [validatePrivateLessonRequestChange],
+    beforeDelete: [validatePrivateLessonRequestDelete],
   },
   indexes: [
     { fields: ['requestReference'], unique: true },

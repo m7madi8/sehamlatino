@@ -371,18 +371,30 @@
     },
     registrationSubmitErrorMessage(err) {
       const en = pageLocale() === "en";
-      if (!err) {
-        return en ? "Could not send your request." : "تعذّر إرسال الطلب.";
-      }
-      if (err.code === "network_error" || err.status === 0) {
-        return en
-          ? "Registration is temporarily unavailable. Check your connection or email support@sehamlatino.co."
-          : "التسجيل غير متاح مؤقتًا. تحققي من الاتصال أو راسلي support@sehamlatino.co.";
-      }
+      const fallback = en
+        ? "We could not send your request right now. Please try again."
+        : "لم نتمكن من إرسال طلبك حالياً. يرجى المحاولة مرة أخرى.";
+      if (!err) return fallback;
+      if (err.code === "network_error" || err.status === 0) return fallback;
       if (err.status >= 500) {
         return en
-          ? "The server is busy. Please try again in a few minutes."
-          : "الخادم مشغول. حاولي مرة أخرى بعد قليل.";
+          ? "We could not send your request right now. Please try again in a few minutes."
+          : "لم نتمكن من إرسال طلبك حالياً. يرجى المحاولة مرة أخرى بعد قليل.";
+      }
+      if (err.code === "rate_limited") {
+        return en
+          ? "Too many attempts. Please wait a few minutes and try again."
+          : "محاولات كثيرة. يرجى الانتظار بضع دقائق ثم المحاولة مرة أخرى.";
+      }
+      if (err.code === "eligibility_blocked") {
+        return en
+          ? "This service is not available for the selected profile."
+          : "هذه الخدمة غير متاحة للملف المختار.";
+      }
+      if (err.code === "validation_error") {
+        return en
+          ? "Please make sure all required details are entered correctly."
+          : "يرجى التأكد من إدخال جميع البيانات المطلوبة بشكل صحيح.";
       }
       if (err.code === "promo_invalid") {
         return en ? "This promo code is not valid." : "رمز الخصم غير صالح.";
@@ -407,9 +419,15 @@
       if (err.code === "promo_gift_excluded") {
         return en ? "Promo codes do not apply here." : "لا يمكن استخدام رمز الخصم هنا.";
       }
-      return en
-        ? "Could not send your request. Please check the form and try again."
-        : "تعذّر إرسال الطلب. تأكدي من البيانات وحاولي مجددًا.";
+      const serverText = typeof err.message === "string" ? err.message.trim() : "";
+      const looksTechnical =
+        !serverText ||
+        /^[a-z0-9_]+$/i.test(serverText) ||
+        /exception|stack|sql|internal|undefined|null/i.test(serverText);
+      if (!looksTechnical && serverText.length <= 180) {
+        return fallback + " " + serverText;
+      }
+      return fallback;
     },
   };
 

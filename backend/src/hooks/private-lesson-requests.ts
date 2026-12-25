@@ -1,5 +1,6 @@
-import type { CollectionBeforeChangeHook } from 'payload'
+import type { CollectionBeforeChangeHook, CollectionBeforeDeleteHook } from 'payload'
 
+import { PRIVATE_LESSON_REQUESTS_COLLECTION } from '@/lib/constants'
 import { DISPLAY_CURRENCIES } from '@/lib/catalog-currency'
 import type { PrivateLessonRequestStatus } from '@/lib/private-lesson-constants'
 import { assertPrivateLessonApprovedPriceMinor } from '@/lib/private-lesson-price'
@@ -9,6 +10,7 @@ import {
   PRIVATE_LESSON_PAYMENT_SETTLEMENT_CONTEXT,
   PrivateLessonRequestStateError,
 } from '@/services/private-lesson-request-state'
+import { assertPrivateLessonRequestDeletable } from '@/services/pending-request-delete'
 
 const APPROVAL_WRITE_CTX = 'privateLessonApprovalWrite'
 const AGREEMENT_WRITE_CTX = 'privateLessonAgreementWrite'
@@ -145,4 +147,17 @@ export const validatePrivateLessonRequestChange: CollectionBeforeChangeHook = as
   }
 
   return data
+}
+
+export const validatePrivateLessonRequestDelete: CollectionBeforeDeleteHook = async ({ id, req }) => {
+  if (!req?.payload || id == null) {
+    throw new Error('Private lesson request deletion is not allowed.')
+  }
+  const doc = await req.payload.findByID({
+    collection: PRIVATE_LESSON_REQUESTS_COLLECTION,
+    id,
+    depth: 0,
+    overrideAccess: true,
+  })
+  await assertPrivateLessonRequestDeletable(req.payload, doc)
 }

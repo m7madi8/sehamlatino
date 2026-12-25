@@ -33,6 +33,10 @@ import { recordSecurityAudit } from '@/services/audit-log'
 import { ensurePrivateLessonReceivedNotification } from '@/services/private-lesson-notification-recovery'
 import { enqueuePrivateLessonNotification } from '@/services/private-lesson-notifications'
 import {
+  assertPrivateLessonRequestDeletable,
+  PendingRequestDeleteError,
+} from '@/services/pending-request-delete'
+import {
   canTransitionPrivateLessonRequest,
   PrivateLessonRequestStateError,
 } from '@/services/private-lesson-request-state'
@@ -623,5 +627,42 @@ export async function updatePrivateLessonAgreementDraft(
     actorId: actorUserId,
     subjectType: 'private_lesson_request',
     subjectId: requestId,
+  })
+}
+
+export { PendingRequestDeleteError as PrivateLessonRequestDeleteError }
+
+export async function deletePrivateLessonRequest(
+  payload: Payload,
+  requestId: number,
+  actorUserId: number,
+): Promise<void> {
+  const doc = await getRequestOrThrow(payload, requestId)
+  try {
+    await assertPrivateLessonRequestDeletable(payload, doc)
+  } catch (e) {
+    if (e instanceof PendingRequestDeleteError) {
+      throw new PrivateLessonRequestStateError(e.message, e.code)
+    }
+    throw e
+  }
+
+  const actor = await staffActor(payload, actorUserId)
+  await payload.delete({
+    collection: PRIVATE_LESSON_REQUESTS_COLLECTION,
+    id: requestId,
+    overrideAccess: true,
+    user: actor ?? undefined,
+  })
+
+  await recordSecurityAudit(payload, 'private_lesson_request_status_changed', {
+    actorType: 'admin',
+    actorId: actorUserId,
+    subjectType: 'private_lesson_request',
+    subjectId: requestId,
+    metadata: {
+      action: 'deleted',
+      requestReference: doc.requestReference,
+    },
   })
 }

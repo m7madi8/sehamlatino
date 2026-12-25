@@ -2,6 +2,7 @@ import { resolveEmailLogoUrl } from '@/email/assets'
 import { EMAIL_BRAND, EMAIL_LAYOUT } from '@/email/brand'
 import { renderCta, renderLogoHeader } from '@/email/components'
 import { supportEmailFooterHtml, supportEmailFooterText } from '@/lib/email-identity'
+import { getEnv } from '@/lib/env'
 import { escapeHtml } from '@/lib/escape-html'
 
 export type EmailLayoutTone = 'default' | 'gift'
@@ -33,8 +34,9 @@ export function renderEmailLayout(options: EmailLayoutOptions): { html: string; 
   const outerBg = tone === 'gift' ? EMAIL_BRAND.warmIvory : EMAIL_BRAND.warmIvory
   const headerHtml = renderLogoHeader(locale, logoUrl, heading)
   const ctaHtml = renderCta(locale, cta)
-  const footerHtml = footerNote ? escapeHtml(footerNote) : supportEmailFooterHtml(locale)
-  const footerText = footerNote ?? supportEmailFooterText(locale)
+  const replyTo = getEnv().EMAIL_REPLY_TO ?? null
+  const footerHtml = footerNote ? escapeHtml(footerNote) : supportEmailFooterHtml(locale, { replyTo })
+  const footerText = footerNote ?? supportEmailFooterText(locale, { replyTo })
 
   const fontStack =
     locale === 'ar'

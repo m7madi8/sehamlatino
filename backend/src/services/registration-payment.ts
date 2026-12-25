@@ -19,7 +19,7 @@ import {
   type RegistrationServiceKind,
   type ServicePricingMode,
 } from '@/lib/registration-constants'
-import type { RegistrationRequest } from '@/payload-types'
+import type { RegistrationRequest, Student } from '@/payload-types'
 import {
   checkAudienceEligibility,
   isCouplesInPersonRegistration,
@@ -29,10 +29,15 @@ import { assertPrivateLessonApprovedPriceMinor } from '@/lib/private-lesson-pric
 import { attachHostedCheckoutToOrder } from '@/services/checkout-hosted-payment'
 import type { HypFetchFn } from '@/services/hyp'
 import { presentCheckout, type CheckoutResult } from '@/services/checkout'
-import { loadOrderByReference, assertOrderChargeable } from '@/services/commerce-order'
+import { loadOrderByReference, assertOrderChargeable, orderDisplayCurrency } from '@/services/commerce-order'
 import { CommerceError } from '@/services/commerce-errors'
 import { assertPaymentProviderAvailable } from '@/services/payment-provider'
 import { resolveRegistrationService } from '@/services/registration-catalog'
+import { promoCodesGloballyDisabled } from '@/lib/promo-system-guard'
+import {
+  assertOrderMatchesAuthoritativeCharge,
+  resolveAuthoritativeRegistrationCharge,
+} from '@/lib/registration-order-pricing'
 import {
   mapPromoCommerceError,
   recordRegistrationPromoRedemption,
@@ -40,6 +45,7 @@ import {
   readRegistrationPromoCode,
 } from '@/services/promo-registration'
 import type { CatalogLocale } from '@/lib/catalog-dto'
+import { validatePaymentCheckoutUrl, PaymentUrlValidationError } from '@/lib/validate-payment-url'
 
 const COMMERCE_CTX = { commerceSystem: true as const }
 
@@ -58,6 +64,63 @@ export class RegistrationPaymentError extends Error {
     readonly status = 400,
   ) {
     super(message)
+  }
+}
+
+function linkedStudentId(doc: RegistrationRequest): number | null {
+  if (typeof doc.linkedStudent === 'object' && doc.linkedStudent) return doc.linkedStudent.id
+  if (typeof doc.linkedStudent === 'number') return doc.linkedStudent
+  return null
+}
+
+async function loadLinkedStudent(
+  payload: Payload,
+  doc: RegistrationRequest,
+): Promise<Student | null> {
+  const id = linkedStudentId(doc)
+  if (id == null) return null
+  try {
+    return await payload.findByID({ collection: 'students', id, overrideAccess: true })
+  } catch {
+    return null
+  }
+}
+
+async function findReusableRegistrationOrder(
+  payload: Payload,
+  requestId: number,
+): Promise<CheckoutResult | null> {
+  const rows = await payload.find({
+    collection: ORDERS_COLLECTION,
+    where: {
+      and: [
+        { registrationRequest: { equals: requestId } },
+        { paymentStatus: { equals: 'unpaid' } },
+        { orderStatus: { equals: 'pending' } },
+      ],
+    },
+    sort: '-createdAt',
+    limit: 1,
+    depth: 0,
+    overrideAccess: true,
+  })
+  const order = rows.docs[0]
+  if (!order?.orderReference) return null
+  try {
+    assertOrderChargeable(order)
+  } catch {
+    return null
+  }
+  return {
+    orderReference: order.orderReference,
+    orderStatus: 'pending',
+    paymentStatus: 'unpaid',
+    fulfillmentStatus: 'unfulfilled',
+    currency: orderDisplayCurrency(order),
+    totalMinor: order.totalMinor,
+    expiresAt: order.expiresAt ?? new Date().toISOString(),
+    paymentProvider: 'hyp',
+    checkoutAvailable: true,
   }
 }
 
@@ -273,6 +336,7 @@ export async function issueRegistrationPayment(
   payload: Payload,
   requestId: number,
   input: {
+    /** Authoritative charge in agorot (server-internal after approval). */
     finalPriceMinor?: number
     currency?: DisplayCurrency
     agreementDetails?: string
@@ -308,22 +372,19 @@ export async function issueRegistrationPayment(
     }
   }
 
-  const pricingMode = (snap?.pricingMode as ServicePricingMode) ?? service.pricingMode
-  const subtotalMinor = resolveApprovedPriceMinor({
-    pricingMode,
-    defaultPriceMinor: service.defaultPriceMinor,
-    staffPriceMinor: input.finalPriceMinor,
-  })
-
-  const currency =
-    (input.currency && isDisplayCurrency(input.currency) ? input.currency : null) ??
-    service.currency ??
-    'ILS'
+  const charge = await resolveAuthoritativeRegistrationCharge(
+    payload,
+    doc,
+    input.locale,
+    input.finalPriceMinor,
+  )
+  const subtotalMinor = charge.subtotalMinor
+  const currency = charge.currency
 
   assertIntegerMinor(subtotalMinor, 'amountMinor')
   assertPaymentProviderAvailable()
 
-  let checkout: CheckoutResult
+  let checkout: CheckoutResult | null = await findReusableRegistrationOrder(payload, requestId)
 
   const linkedOrderId =
     typeof doc.linkedOrder === 'object' && doc.linkedOrder
@@ -332,7 +393,7 @@ export async function issueRegistrationPayment(
         ? doc.linkedOrder
         : null
 
-  if (linkedOrderId) {
+  if (!checkout && linkedOrderId) {
     const orderRow = await payload.findByID({
       collection: ORDERS_COLLECTION,
       id: linkedOrderId,
@@ -393,7 +454,9 @@ export async function issueRegistrationPayment(
         registrationKindToProductType(kind),
       )
     }
-  } else {
+  }
+
+  if (!checkout) {
     checkout = await createRegistrationOrder(
       payload,
       doc,
@@ -406,8 +469,10 @@ export async function issueRegistrationPayment(
     )
   }
 
-  const hosted = await attachHostedCheckoutToOrder(payload, null, checkout, {
+  const checkoutStudent = await loadLinkedStudent(payload, doc)
+  const hosted = await attachHostedCheckoutToOrder(payload, checkoutStudent, checkout, {
     hypFetch: input.hypFetch,
+    registrationRequestId: requestId,
   })
 
   const orderDoc = await loadOrderByReference(payload, checkout.orderReference)
@@ -428,6 +493,35 @@ export async function issueRegistrationPayment(
   const totalMinor = settled?.totalMinor ?? checkout.totalMinor
   const discountMinor = settled?.discountMinor ?? 0
   const orderSubtotal = settled?.subtotalMinor ?? subtotalMinor
+
+  if (settled) {
+    assertOrderMatchesAuthoritativeCharge(settled, charge)
+  }
+
+  if (promoCodesGloballyDisabled() && discountMinor !== 0) {
+    throw new RegistrationPaymentError('Discounts are disabled.', 'discount_not_allowed', 409)
+  }
+
+  // Validate that the checkout URL is from a trusted Hyp origin
+  try {
+    const validatedUrl = validatePaymentCheckoutUrl(hosted.checkoutUrl)
+    if (validatedUrl !== hosted.checkoutUrl) {
+      throw new RegistrationPaymentError(
+        'Payment provider returned malformed checkout URL.',
+        'invalid_checkout_url',
+        500,
+      )
+    }
+  } catch (err) {
+    if (err instanceof PaymentUrlValidationError) {
+      throw new RegistrationPaymentError(
+        `Payment provider returned invalid checkout URL: ${err.message}`,
+        'invalid_checkout_url',
+        500,
+      )
+    }
+    throw err
+  }
 
   return {
     checkoutUrl: hosted.checkoutUrl,

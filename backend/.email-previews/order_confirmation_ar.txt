@@ -1,0 +1,21 @@
+Subject: تأكيد طلبك
+
+طلبك مؤكَّد
+مرحباً ميرا Cohen،
+
+تم تأكيد طلبك لـ Bachata Lady Style، واستلمنا الدفع بنجاح.
+
+        رقم الطلب
+        SEA-2024-001
+
+        رقم الفاتورة
+        INV-1001
+
+        المبلغ المحصّل
+        ₪335.00
+عرض الفاتورة: https://www.sehamlatino.co/api/academy/v1/invoices/sample-token
+
+—
+SEHAM LATINO
+الدعم: support@sehamlatino.co
+يمكنك الرد على هذه الرسالة للتواصل مع سهام.

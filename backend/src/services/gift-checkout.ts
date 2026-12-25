@@ -9,7 +9,7 @@ import { isValidEmail, normalizeEmail } from '@/lib/normalize-email'
 import { assertIntegerMinor } from '@/lib/money-minor'
 import { generateOrderReference } from '@/lib/order-reference'
 import { withPgTransaction } from '@/lib/pg-pool'
-import { parseWhatsAppPhone } from '@/lib/whatsapp-phone'
+import { parseGiftPhone } from '@/lib/gift-phone'
 import type { GiftProduct, Student } from '@/payload-types'
 import { recordSecurityAudit } from '@/services/audit-log'
 import {
@@ -35,9 +35,11 @@ export type GiftCheckoutBody = {
   senderEmail: string
   senderWhatsAppCountryCode: string
   senderWhatsAppNationalNumber: string
+  senderWhatsAppCountry?: string
   recipientName: string
   recipientWhatsAppCountryCode?: string
   recipientWhatsAppNationalNumber?: string
+  recipientWhatsAppCountry?: string
   recipientEmail?: string
   giftMessage?: string
   checkoutLocale?: 'ar' | 'en'
@@ -104,8 +106,17 @@ function requireEmail(value: unknown, label: string): string {
   return normalizeEmail(raw)
 }
 
-function requirePhone(countryCode: unknown, nationalNumber: unknown, label: string): string {
-  const phone = parseWhatsAppPhone(String(countryCode ?? ''), String(nationalNumber ?? ''))
+function requirePhone(
+  countryCode: unknown,
+  nationalNumber: unknown,
+  label: string,
+  countryIso?: unknown,
+): string {
+  const phone = parseGiftPhone(
+    String(countryCode ?? ''),
+    String(nationalNumber ?? ''),
+    typeof countryIso === 'string' ? countryIso : undefined,
+  )
   if (!phone.ok || !phone.e164) throw validationError(`A valid ${label} phone number is required.`)
   return phone.e164
 }
@@ -122,9 +133,11 @@ export function validateGiftCheckoutInput(
     | 'senderEmail'
     | 'senderWhatsAppCountryCode'
     | 'senderWhatsAppNationalNumber'
+    | 'senderWhatsAppCountry'
     | 'recipientName'
     | 'recipientWhatsAppCountryCode'
     | 'recipientWhatsAppNationalNumber'
+    | 'recipientWhatsAppCountry'
     | 'recipientEmail'
     | 'giftMessage'
   >,
@@ -143,6 +156,7 @@ export function validateGiftCheckoutInput(
     body.senderWhatsAppCountryCode,
     body.senderWhatsAppNationalNumber,
     'sender',
+    body.senderWhatsAppCountry,
   )
 
   const recipientName = cleanSingleLine(body.recipientName, GIFT_RECIPIENT_NAME_MAX)
@@ -157,6 +171,7 @@ export function validateGiftCheckoutInput(
       body.recipientWhatsAppCountryCode,
       body.recipientWhatsAppNationalNumber,
       'recipient',
+      body.recipientWhatsAppCountry,
     )
   }
 

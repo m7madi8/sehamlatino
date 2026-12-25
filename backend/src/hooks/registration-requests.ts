@@ -1,6 +1,8 @@
-import type { CollectionBeforeChangeHook } from 'payload'
+import type { CollectionBeforeChangeHook, CollectionBeforeDeleteHook } from 'payload'
 
+import { REGISTRATION_REQUESTS_COLLECTION } from '@/lib/constants'
 import type { RegistrationRequestStatus } from '@/lib/registration-constants'
+import { assertRegistrationRequestDeletable } from '@/services/pending-request-delete'
 
 /** Staff cannot set paid/completed without commerce settlement context. */
 export const REGISTRATION_PAYMENT_SETTLEMENT_CONTEXT = 'registrationPaymentSettlement' as const
@@ -32,4 +34,17 @@ export const validateRegistrationRequestChange: CollectionBeforeChangeHook = asy
   }
 
   return data
+}
+
+export const validateRegistrationRequestDelete: CollectionBeforeDeleteHook = async ({ id, req }) => {
+  if (!req?.payload || id == null) {
+    throw new Error('Registration request deletion is not allowed.')
+  }
+  const doc = await req.payload.findByID({
+    collection: REGISTRATION_REQUESTS_COLLECTION,
+    id,
+    depth: 0,
+    overrideAccess: true,
+  })
+  await assertRegistrationRequestDeletable(req.payload, doc)
 }

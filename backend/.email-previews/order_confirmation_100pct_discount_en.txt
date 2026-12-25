@@ -1,0 +1,24 @@
+Subject: Your order is confirmed
+
+Order confirmed
+Hello there,
+
+Your order for Promo course is complete. No payment was collected — your discount covered the full amount.
+
+        Order reference
+        SEA-FREE-1
+
+        Invoice number
+        INV-FREE
+
+        Order total
+        ILS 0.00
+
+        Discount applied
+        ILS 335.00
+View invoice: https://www.sehamlatino.co/api/academy/v1/invoices/free-token
+
+—
+SEHAM LATINO
+Support: support@sehamlatino.co
+You may reply to this message to reach Seham directly.

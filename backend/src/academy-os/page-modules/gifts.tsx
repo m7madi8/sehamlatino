@@ -5,6 +5,7 @@ import type { Where } from 'payload'
 import { requireAdminSession } from '@/academy-os/auth/session'
 import { ButtonLink } from '@/academy-os/components/ui/Button'
 import { DataTable } from '@/academy-os/components/ui/DataTable'
+import { ViewDetailsLink } from '@/academy-os/components/ui/ViewDetailsLink'
 import { EmptyState } from '@/academy-os/components/ui/EmptyState'
 import { countActive, FilterBar, SelectFilter } from '@/academy-os/components/ui/FilterBar'
 import { PageHeader } from '@/academy-os/components/ui/PageHeader'
@@ -99,9 +100,9 @@ export default async function GiftsConsolePage({ searchParams }: { searchParams:
                 primary: true,
                 render: (v) => (
                   <span>
-                    <Link href={`/os/gifts/vouchers/${v.id}`} className="os-table__primary">
+                    <span className="os-table__primary">
                       {tf(locale, 'voucherTitle', { code: v.codeSuffix })}
-                    </Link>
+                    </span>
                     <span className="os-table__sub">{v.issuedAt ? formatDate(v.issuedAt, intl) : '—'}</span>
                   </span>
                 ),
@@ -136,6 +137,16 @@ export default async function GiftsConsolePage({ searchParams }: { searchParams:
                 key: 'mode',
                 header: t(locale, 'voucherFulfillmentMode'),
                 render: (v) => <EnumBadge domain="giftFulfillmentMode" value={v.fulfillmentMode} locale={locale} />,
+              },
+              {
+                key: 'actions',
+                header: t(locale, 'colActions'),
+                actions: true,
+                render: (v) => (
+                  <div className="os-table-row-actions">
+                    <ViewDetailsLink href={`/os/gifts/vouchers/${v.id}`} locale={locale} />
+                  </div>
+                ),
               },
             ]}
           />

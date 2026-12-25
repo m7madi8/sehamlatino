@@ -17,6 +17,10 @@ import {
   submitRegistrationRequest,
   transitionRegistrationRequest,
 } from '@/services/registration-requests'
+import { issueRegistrationPayment } from '@/services/registration-payment'
+import { attachHostedCheckoutToOrder } from '@/services/checkout-hosted-payment'
+import { resetHypConfigCacheForTests } from '@/services/hyp'
+import { STUDENTS_COLLECTION } from '@/lib/constants'
 import { fulfillRegistrationRequestAfterOrderPaid } from '@/services/registration-fulfillment'
 import { SERVICE_OFFERINGS_COLLECTION } from '@/lib/constants'
 import * as checkoutHosted from '@/services/checkout-hosted-payment'
@@ -80,7 +84,7 @@ describe('registration approval → Hyp → WhatsApp (mocked)', () => {
         preferredLocale: 'ar',
         promoCode: 'NOT-A-REAL-CODE',
       }),
-    ).rejects.toMatchObject({ code: 'promo_invalid' })
+    ).rejects.toMatchObject({ code: 'promo_system_disabled' })
   })
 
   it('reject does not create orders', async () => {
@@ -112,14 +116,12 @@ describe('registration approval → Hyp → WhatsApp (mocked)', () => {
     expect(orders.totalDocs).toBe(0)
   })
 
-    it('approve creates one order, enqueues payment_link email, WhatsApp mocked', async () => {
+    it('approve creates one order and enqueues payment_link email (no WhatsApp)', async () => {
     vi.spyOn(checkoutHosted, 'attachHostedCheckoutToOrder').mockResolvedValue({
       checkoutUrl: 'https://pay.hyp.test/session/mock',
       paymentId: 1,
     } as Awaited<ReturnType<typeof checkoutHosted.attachHostedCheckoutToOrder>>)
-    const waSpy = vi
-      .spyOn(whatsappModule, 'deliverRegistrationPaymentWhatsApp')
-      .mockResolvedValue({ status: 'sent', messageId: 'wamid.test' })
+    const waSpy = vi.spyOn(whatsappModule, 'deliverRegistrationPaymentWhatsApp')
 
     const email = normalizeEmail(`appr-${Date.now()}@example.test`)
     const submitted = await submitRegistrationRequest(payload, {
@@ -143,7 +145,7 @@ describe('registration approval → Hyp → WhatsApp (mocked)', () => {
     await transitionRegistrationRequest(payload, requestId, staffUserId, 'under_review')
 
     await approveRegistrationRequest(payload, requestId, staffUserId, {
-      finalPriceMinor: 250_00,
+      finalPriceIls: 250,
       currency: 'ILS',
       locale: 'ar',
     })
@@ -156,7 +158,7 @@ describe('registration approval → Hyp → WhatsApp (mocked)', () => {
     })
     expect(after.status).toBe('payment_pending')
     expect(after.linkedOrder).toBeTruthy()
-    expect(waSpy).toHaveBeenCalled()
+    expect(waSpy).not.toHaveBeenCalled()
 
     const outbox = await payload.find({
       collection: NOTIFICATION_OUTBOX_COLLECTION,
@@ -180,11 +182,187 @@ describe('registration approval → Hyp → WhatsApp (mocked)', () => {
 
     await expect(
       approveRegistrationRequest(payload, requestId, staffUserId, {
-        finalPriceMinor: 250_00,
+        finalPriceIls: 250,
         currency: 'ILS',
         locale: 'ar',
       }),
     ).rejects.toThrow()
+  })
+
+  it('issueRegistrationPayment attaches checkout when order has linked student (no attach mock)', async () => {
+    vi.restoreAllMocks()
+    process.env.PAYMENT_PROVIDER = 'hyp'
+    process.env.HYP_PAYMENTS_ENABLED = 'true'
+    process.env.HYP_TERMINAL_ID = '0010012345'
+    process.env.HYP_API_KEY = 'test-key'
+    process.env.HYP_API_PASSP = 'test-pass'
+    resetHypConfigCacheForTests()
+
+    vi.spyOn(whatsappModule, 'deliverRegistrationPaymentWhatsApp').mockResolvedValue({
+      status: 'sent',
+      messageId: 'wamid.linked',
+    })
+
+    const email = normalizeEmail(`linked-stu-${Date.now()}@example.test`)
+    await payload.create({
+      collection: STUDENTS_COLLECTION,
+      data: {
+        email,
+        firstName: 'Existing',
+        lastName: 'Student',
+        password: 'SehamTest2026!',
+        accountStatus: 'active',
+      },
+      overrideAccess: true,
+    })
+
+    const submitted = await submitRegistrationRequest(payload, {
+      serviceKind: 'studio_offering',
+      serviceSlug: offeringSlug,
+      fullName: 'Linked Student Reg',
+      email,
+      whatsappCountryCode: '+972',
+      whatsappNationalNumber: '501234567',
+      location: 'Haifa',
+      gender: 'female',
+      preferredLocale: 'ar',
+    })
+    const row = await payload.find({
+      collection: REGISTRATION_REQUESTS_COLLECTION,
+      where: { requestReference: { equals: submitted.requestReference } },
+      limit: 1,
+      overrideAccess: true,
+    })
+    const requestId = row.docs[0]!.id
+    expect(row.docs[0]?.linkedStudent).toBeTruthy()
+
+    await payload.update({
+      collection: REGISTRATION_REQUESTS_COLLECTION,
+      id: requestId,
+      data: {
+        status: 'accepted',
+        approvalSnapshot: {
+          finalPriceMinor: 18_000,
+          currency: 'ILS',
+          approvedAt: new Date().toISOString(),
+          approvedBy: staffUserId,
+        },
+      },
+      overrideAccess: true,
+    })
+
+    await expect(
+      issueRegistrationPayment(payload, requestId, {
+        finalPriceMinor: 18_000,
+        currency: 'ILS',
+        locale: 'ar',
+        hypFetch: mockHypFetch(),
+      }),
+    ).resolves.toMatchObject({ checkoutUrl: expect.stringMatching(/hyp|pay\./) })
+
+    const orders = await payload.find({
+      collection: ORDERS_COLLECTION,
+      where: { registrationRequest: { equals: requestId } },
+      overrideAccess: true,
+    })
+    expect(orders.totalDocs).toBe(1)
+    expect(orders.docs[0]?.student).toBeTruthy()
+  })
+
+  it('rejects attaching another students order to guest checkout', async () => {
+    vi.restoreAllMocks()
+    process.env.PAYMENT_PROVIDER = 'hyp'
+    process.env.HYP_PAYMENTS_ENABLED = 'true'
+    process.env.HYP_TERMINAL_ID = '0010012345'
+    process.env.HYP_API_KEY = 'test-key'
+    process.env.HYP_API_PASSP = 'test-pass'
+    resetHypConfigCacheForTests()
+
+    const buyer = await payload.create({
+      collection: STUDENTS_COLLECTION,
+      data: {
+        email: normalizeEmail(`buyer-${Date.now()}@example.test`),
+        firstName: 'Buyer',
+        lastName: 'One',
+        password: 'SehamTest2026!',
+        accountStatus: 'active',
+      },
+      overrideAccess: true,
+    })
+    const other = await payload.create({
+      collection: STUDENTS_COLLECTION,
+      data: {
+        email: normalizeEmail(`other-${Date.now()}@example.test`),
+        firstName: 'Other',
+        lastName: 'Two',
+        password: 'SehamTest2026!',
+        accountStatus: 'active',
+      },
+      overrideAccess: true,
+    })
+
+    const email = normalizeEmail(`iso-${Date.now()}@example.test`)
+    const submitted = await submitRegistrationRequest(payload, {
+      serviceKind: 'studio_offering',
+      serviceSlug: offeringSlug,
+      fullName: 'Isolation',
+      email,
+      whatsappCountryCode: '+972',
+      whatsappNationalNumber: '501234567',
+      location: 'Haifa',
+      gender: 'female',
+      preferredLocale: 'ar',
+    })
+    const requestId = (
+      await payload.find({
+        collection: REGISTRATION_REQUESTS_COLLECTION,
+        where: { requestReference: { equals: submitted.requestReference } },
+        limit: 1,
+        overrideAccess: true,
+      })
+    ).docs[0]!.id
+
+    await payload.update({
+      collection: REGISTRATION_REQUESTS_COLLECTION,
+      id: requestId,
+      data: {
+        status: 'accepted',
+        linkedStudent: other.id,
+        approvalSnapshot: {
+          finalPriceMinor: 18_000,
+          currency: 'ILS',
+          approvedAt: new Date().toISOString(),
+          approvedBy: staffUserId,
+        },
+      },
+      overrideAccess: true,
+    })
+
+    const payment = await issueRegistrationPayment(payload, requestId, {
+      finalPriceMinor: 18_000,
+      currency: 'ILS',
+      locale: 'ar',
+      hypFetch: mockHypFetch(),
+    })
+
+    await expect(
+      attachHostedCheckoutToOrder(
+        payload,
+        buyer,
+        {
+          orderReference: payment.orderReference,
+          orderStatus: 'pending',
+          paymentStatus: 'unpaid',
+          fulfillmentStatus: 'unfulfilled',
+          currency: 'ILS',
+          totalMinor: payment.totalMinor,
+          expiresAt: new Date().toISOString(),
+          paymentProvider: 'hyp',
+          checkoutAvailable: true,
+        },
+        { hypFetch: mockHypFetch() },
+      ),
+    ).rejects.toMatchObject({ code: 'forbidden' })
   })
 
   it('resumes payment issuance when approval stopped at accepted', async () => {
@@ -222,7 +400,7 @@ describe('registration approval → Hyp → WhatsApp (mocked)', () => {
       data: {
         status: 'accepted',
         approvalSnapshot: {
-          finalPriceMinor: 250_00,
+          finalPriceMinor: 25_000,
           currency: 'ILS',
           approvedAt: new Date().toISOString(),
           approvedBy: staffUserId,
@@ -232,6 +410,7 @@ describe('registration approval → Hyp → WhatsApp (mocked)', () => {
     })
 
     await approveRegistrationRequest(payload, requestId, staffUserId, {
+      finalPriceIls: 250,
       currency: 'ILS',
       locale: 'ar',
     })
@@ -283,7 +462,7 @@ describe('registration approval → Hyp → WhatsApp (mocked)', () => {
     const requestId = row.docs[0]!.id
     await transitionRegistrationRequest(payload, requestId, staffUserId, 'under_review')
     await approveRegistrationRequest(payload, requestId, staffUserId, {
-      finalPriceMinor: 180_00,
+      finalPriceIls: 180,
       currency: 'ILS',
       locale: 'ar',
     })
@@ -302,84 +481,21 @@ describe('registration approval → Hyp → WhatsApp (mocked)', () => {
     expect(ordersAfter.totalDocs).toBe(ordersBefore.totalDocs)
   })
 
-  it('approve applies stored promo on registration order (99% pattern)', async () => {
-    const seeded = await payload.find({
-      collection: PROMO_CODES_COLLECTION,
-      where: { code: { equals: LATINO5VIP_PROMO_CODE } },
-      limit: 1,
-      overrideAccess: true,
-    })
-    if (seeded.totalDocs === 0) {
-      await payload.create({
-        collection: PROMO_CODES_COLLECTION,
-        data: {
-          code: LATINO5VIP_PROMO_CODE,
-          courseSlug: '*',
-          discountKind: 'percent_off',
-          percentOff: 99,
-          enabled: true,
-          repeatablePerStudent: true,
-          maxRedemptionsPerStudent: 999999,
-          notes: 'test bootstrap',
-        },
-        overrideAccess: true,
-      })
-    }
-
-    vi.spyOn(checkoutHosted, 'attachHostedCheckoutToOrder').mockResolvedValue({
-      checkoutUrl: 'https://pay.hyp.test/session/promo',
-      paymentId: 99,
-    } as Awaited<ReturnType<typeof checkoutHosted.attachHostedCheckoutToOrder>>)
-    const waSpy = vi
-      .spyOn(whatsappModule, 'deliverRegistrationPaymentWhatsApp')
-      .mockResolvedValue({ status: 'sent', messageId: 'wamid.promo' })
-
-    const email = normalizeEmail(`promo-reg-${Date.now()}@example.test`)
-    const submitted = await submitRegistrationRequest(payload, {
-      serviceKind: 'studio_offering',
-      serviceSlug: offeringSlug,
-      fullName: 'Promo Reg',
-      email,
-      whatsappCountryCode: '+972',
-      whatsappNationalNumber: '501234567',
-      location: 'Haifa',
-      gender: 'female',
-      preferredLocale: 'ar',
-      promoCode: LATINO5VIP_PROMO_CODE,
-    })
-    const row = await payload.find({
-      collection: REGISTRATION_REQUESTS_COLLECTION,
-      where: { requestReference: { equals: submitted.requestReference } },
-      limit: 1,
-      overrideAccess: true,
-    })
-    const requestId = row.docs[0]!.id
-    expect(row.docs[0]?.promoCode).toBe(LATINO5VIP_PROMO_CODE)
-    await transitionRegistrationRequest(payload, requestId, staffUserId, 'under_review')
-    await approveRegistrationRequest(payload, requestId, staffUserId, {
-      finalPriceMinor: 335_00,
-      currency: 'ILS',
-      locale: 'ar',
-    })
-
-    const orders = await payload.find({
-      collection: ORDERS_COLLECTION,
-      where: { registrationRequest: { equals: requestId } },
-      overrideAccess: true,
-    })
-    expect(orders.totalDocs).toBe(1)
-    const order = orders.docs[0]!
-    expect(order.subtotalMinor).toBe(335_00)
-    expect(order.discountMinor).toBe(331_65)
-    expect(order.totalMinor).toBe(335)
-    expect(waSpy.mock.calls.at(-1)?.[1]).toMatchObject({ amountMinor: 335 })
-
-    const redemptions = await payload.find({
-      collection: PROMO_REDEMPTIONS_COLLECTION,
-      where: { order: { equals: order.id } },
-      overrideAccess: true,
-    })
-    expect(redemptions.totalDocs).toBe(1)
+  it('blocks promo codes on registration submit while promos are globally disabled', async () => {
+    await expect(
+      submitRegistrationRequest(payload, {
+        serviceKind: 'studio_offering',
+        serviceSlug: offeringSlug,
+        fullName: 'Promo Blocked',
+        email: normalizeEmail(`promo-reg-${Date.now()}@example.test`),
+        whatsappCountryCode: '+972',
+        whatsappNationalNumber: '501234567',
+        location: 'Haifa',
+        gender: 'female',
+        preferredLocale: 'ar',
+        promoCode: LATINO5VIP_PROMO_CODE,
+      }),
+    ).rejects.toMatchObject({ code: 'promo_system_disabled' })
   })
 
   it('fulfillment after paid sends confirmation WhatsApp once', async () => {

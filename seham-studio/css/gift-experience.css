@@ -1493,3 +1493,133 @@ body.page-index:not(:has(.final-cta)) main {
 }
 
 .slg-price{display:block;margin-top:.35rem;color:#3b0c18;font-weight:700;unicode-bidi:isolate}
+
+.seham-gift-modal .slg-phone {
+  position: relative;
+  display: grid;
+  gap: 6px;
+}
+
+.seham-gift-modal .slg-phone-label {
+  color: var(--slg-muted);
+  font-size: 13px;
+}
+
+.seham-gift-modal .slg-phone-row {
+  display: grid;
+  grid-template-columns: minmax(9.5rem, 42%) 1fr;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.seham-gift-modal .slg-phone-country,
+.seham-gift-modal .slg-phone-national,
+.seham-gift-modal .slg-phone-search {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #d7c3c7;
+  border-radius: 14px;
+  background: #fffaf6;
+  color: var(--slg-ink);
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.45;
+  padding: 12px 14px;
+}
+
+.seham-gift-modal .slg-phone-country {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: start;
+  cursor: pointer;
+}
+
+.seham-gift-modal .slg-phone-country-text {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  min-width: 0;
+}
+
+.seham-gift-modal .slg-phone-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.seham-gift-modal .slg-phone-dial,
+.seham-gift-modal .slg-phone-national {
+  direction: ltr;
+  unicode-bidi: isolate;
+  text-align: left;
+}
+
+.seham-gift-modal .slg-phone-flag {
+  width: 20px;
+  height: 15px;
+  object-fit: cover;
+  border-radius: 2px;
+  flex: 0 0 auto;
+  box-shadow: 0 0 0 1px #3b0c1814;
+}
+
+.seham-gift-modal .slg-phone-panel {
+  position: absolute;
+  inset-inline: 0;
+  top: calc(100% + 6px);
+  z-index: 8;
+  display: grid;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid #d7c3c7;
+  border-radius: 16px;
+  background: #fffaf6;
+  box-shadow: 0 16px 40px #3b0c1824;
+}
+
+/* The panel rule above sets display, which otherwise beats the [hidden] attribute. */
+.seham-gift-modal .slg-phone-panel[hidden] {
+  display: none;
+}
+
+.seham-gift-modal .slg-phone-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: min(240px, 40vh);
+  overflow: auto;
+}
+
+.seham-gift-modal .slg-phone-option {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+}
+
+.seham-gift-modal .slg-phone-option.is-active,
+.seham-gift-modal .slg-phone-option[aria-selected="true"] {
+  background: #f3e4e7;
+}
+
+.seham-gift-modal .slg-phone-country:focus,
+.seham-gift-modal .slg-phone-national:focus,
+.seham-gift-modal .slg-phone-search:focus {
+  outline: 2px solid #8c4960;
+  outline-offset: 1px;
+  border-color: #a66a79;
+}
+
+.seham-gift-modal:has(.slg-phone.is-open) {
+  overflow: visible;
+}
+
+@media (max-width: 520px) {
+  .seham-gift-modal .slg-phone-row {
+    grid-template-columns: 1fr;
+  }
+}

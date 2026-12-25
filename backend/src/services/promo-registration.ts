@@ -14,6 +14,7 @@ import {
   lockPromoByCode,
   type PromoRowEligibility,
 } from '@/services/promo-eligibility'
+import { promoCodesGloballyDisabled } from '@/lib/promo-system-guard'
 import { RegistrationPaymentError } from '@/services/registration-payment'
 
 export type RegistrationPromoPricing = {
@@ -25,6 +26,7 @@ export type RegistrationPromoPricing = {
 }
 
 export function readRegistrationPromoCode(doc: RegistrationRequest): string {
+  if (promoCodesGloballyDisabled()) return ''
   const raw = doc.promoCode
   return normalizePromoCode(String(raw ?? ''))
 }
@@ -47,6 +49,15 @@ export async function resolveRegistrationPromoPricing(
   subtotalMinor: number,
 ): Promise<RegistrationPromoPricing> {
   const subtotal = assertIntegerMinor(subtotalMinor, 'subtotalMinor')
+  if (promoCodesGloballyDisabled()) {
+    return {
+      subtotalMinor: subtotal,
+      discountMinor: 0,
+      totalMinor: subtotal,
+      promo: null,
+      amountsMeta: null,
+    }
+  }
   const code = readRegistrationPromoCode(doc)
   if (!code) {
     return {
@@ -89,6 +100,9 @@ export async function assertRegistrationPromoAtSubmit(
 ): Promise<void> {
   const code = normalizePromoCode(promoCode)
   if (!code) return
+  if (promoCodesGloballyDisabled()) {
+    throw new CommerceError('Promo codes are temporarily unavailable.', 'promo_system_disabled', 403)
+  }
   const promo = await lockPromoByCode(client, code)
   if (!promo) {
     throw new CommerceError('Invalid promo code.', 'promo_invalid', 400)

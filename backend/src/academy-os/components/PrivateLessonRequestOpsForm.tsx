@@ -109,7 +109,7 @@ export function PrivateLessonRequestOpsForm({
             const minor = Number(priceMinor)
             run(() =>
               plrApprove(requestId, {
-                finalPriceMinor: minor,
+                finalPriceIls: minor,
                 currency: currency as 'ILS' | 'USD' | 'EUR',
                 agreementDetails: agreement,
               }),
@@ -156,7 +156,7 @@ export function PrivateLessonRequestOpsForm({
             const minor = priceMinor.trim() ? Number(priceMinor) : undefined
             run(() =>
               plrAmendApproval(requestId, {
-                finalPriceMinor: minor,
+                finalPriceIls: minor,
                 currency: minor != null ? (currency as 'ILS' | 'USD' | 'EUR') : undefined,
                 agreementDetails: agreement,
               }),

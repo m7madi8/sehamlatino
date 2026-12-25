@@ -145,7 +145,16 @@
 
     form.addEventListener("submit", function (e) {
       e.preventDefault();
-      if (document.getElementById("coach_hp") && document.getElementById("coach_hp").value) return;
+      if (document.getElementById("coach_hp") && document.getElementById("coach_hp").value) {
+        showStatus(
+          statusEl,
+          loc === "en"
+            ? "We could not send your request right now. Please try again."
+            : "لم نتمكن من إرسال طلبك حالياً. يرجى المحاولة مرة أخرى.",
+          true,
+        );
+        return;
+      }
       if (!api || typeof api.submitRegistrationRequest !== "function") {
         showStatus(
           statusEl,
@@ -160,6 +169,7 @@
       var body = {
         serviceKind: "private_lesson_offering",
         serviceSlug: offeringSlug,
+        packageSlug: offeringSlug,
         fullName: String(fd.get("fullName") || "").trim(),
         email: String(fd.get("email") || "").trim(),
         whatsappCountryCode: String(fd.get("whatsappCountryCode") || "").trim(),

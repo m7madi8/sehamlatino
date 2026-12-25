@@ -141,7 +141,7 @@
     if (!src) return;
     const root = siteRootFromScript(src);
     window.__sehamSiteRoot = root;
-    const regVer = "reg-launch-3";
+    const regVer = "reg-submit-4";
 
     if (!document.getElementById("seham-academy-api-js")) {
       const api = document.createElement("script");

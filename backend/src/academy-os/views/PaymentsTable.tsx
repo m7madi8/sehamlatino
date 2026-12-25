@@ -3,6 +3,7 @@ import Link from 'next/link'
 import type { Payload, Where } from 'payload'
 
 import { DataTable } from '@/academy-os/components/ui/DataTable'
+import { ViewDetailsLink } from '@/academy-os/components/ui/ViewDetailsLink'
 import { EmptyState } from '@/academy-os/components/ui/EmptyState'
 import { countActive, FilterBar, SelectFilter } from '@/academy-os/components/ui/FilterBar'
 import { Pagination } from '@/academy-os/components/ui/Pagination'
@@ -130,9 +131,9 @@ export async function PaymentsTable({ payload, locale, sp }: Props) {
               primary: true,
               render: (p) => (
                 <span>
-                  <Link href={`/os/payments/${p.id}`} className="os-table__primary os-mono">
+                  <span className="os-table__primary os-mono">
                     {p.providerTransactionReference || `#${p.id}`}
-                  </Link>
+                  </span>
                   <span className="os-table__sub">
                     <time dateTime={p.createdAt}>{formatDateTime(p.createdAt, intl)}</time>
                   </span>
@@ -187,6 +188,16 @@ export async function PaymentsTable({ payload, locale, sp }: Props) {
               header: t(locale, 'colAmount'),
               numeric: true,
               render: (p) => formatMinorAmount(p.amountMinor, p.currency, intl),
+            },
+            {
+              key: 'actions',
+              header: t(locale, 'colActions'),
+              actions: true,
+              render: (p) => (
+                <div className="os-table-row-actions">
+                  <ViewDetailsLink href={`/os/payments/${p.id}`} locale={locale} />
+                </div>
+              ),
             },
           ]}
         />

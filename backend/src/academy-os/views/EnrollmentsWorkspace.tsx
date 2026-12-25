@@ -5,6 +5,7 @@ import type { Payload, Where } from 'payload'
 import { EnrollmentExtendForm } from '@/academy-os/components/EnrollmentExtendForm'
 import { EnrollmentGrantForm, EnrollmentRevokeButton } from '@/academy-os/components/EnrollmentGrantForm'
 import { DataTable } from '@/academy-os/components/ui/DataTable'
+import { ViewDetailsLink } from '@/academy-os/components/ui/ViewDetailsLink'
 import { EmptyState } from '@/academy-os/components/ui/EmptyState'
 import { countActive, FilterBar, SelectFilter } from '@/academy-os/components/ui/FilterBar'
 import { Pagination } from '@/academy-os/components/ui/Pagination'
@@ -141,13 +142,7 @@ export async function EnrollmentsWorkspace({ payload, locale, sp }: Props) {
                 const s = typeof e.student === 'object' ? e.student : null
                 return (
                   <span>
-                    {s ? (
-                      <Link href={`/os/students/${s.id}`} className="os-table__primary">
-                        {studentName(e)}
-                      </Link>
-                    ) : (
-                      <span className="os-table__primary">{studentName(e)}</span>
-                    )}
+                    <span className="os-table__primary">{studentName(e)}</span>
                     <span className="os-table__sub">{courseName(e)}</span>
                   </span>
                 )
@@ -173,17 +168,26 @@ export async function EnrollmentsWorkspace({ payload, locale, sp }: Props) {
               key: 'actions',
               header: t(locale, 'colActions'),
               actions: true,
-              render: (e) =>
-                e.status === 'active' ? (
+              render: (e) => {
+                const s = typeof e.student === 'object' ? e.student : null
+                return (
                   <span className="os-cluster os-cluster--end">
-                    <EnrollmentExtendForm enrollmentId={e.id} locale={locale} currentExpires={e.expiresAt} />
-                    <EnrollmentRevokeButton
-                      enrollmentId={e.id}
-                      locale={locale}
-                      subject={`${studentName(e)} — ${courseName(e)}`}
-                    />
+                    {s ? (
+                      <ViewDetailsLink href={`/os/students/${s.id}`} locale={locale} />
+                    ) : null}
+                    {e.status === 'active' ? (
+                      <>
+                        <EnrollmentExtendForm enrollmentId={e.id} locale={locale} currentExpires={e.expiresAt} />
+                        <EnrollmentRevokeButton
+                          enrollmentId={e.id}
+                          locale={locale}
+                          subject={`${studentName(e)} — ${courseName(e)}`}
+                        />
+                      </>
+                    ) : null}
                   </span>
-                ) : null,
+                )
+              },
             },
           ]}
         />

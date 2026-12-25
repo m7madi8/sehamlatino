@@ -212,8 +212,62 @@ html:has(.seham-registration-modal[open]) body {
 }
 
 .seham-registration-modal .srm-status {
-  margin-top: 0.5rem;
-  font-size: 0.84rem;
+  margin-top: 0.55rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: 0.65rem;
+  font-size: 0.88rem;
+  line-height: 1.45;
+  background: rgb(42 18 24 / 6%);
+}
+
+.seham-registration-modal .srm-status--ok {
+  background: rgb(46 92 62 / 10%);
+  color: #1f4d32;
+}
+
+.seham-registration-modal .srm-field-error {
+  display: block;
+  margin-top: 0.15rem;
+  font-size: 0.78rem;
+  line-height: 1.35;
+  color: #8b1e1e;
+}
+
+.seham-registration-modal .srm-field.is-invalid input,
+.seham-registration-modal .srm-field.is-invalid select,
+.seham-registration-modal .srm-field.is-invalid textarea {
+  border-color: rgb(139 30 30 / 55%);
+}
+
+.seham-registration-modal .srm-thanks {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.35rem 0 0.2rem;
+}
+
+.seham-registration-modal .srm-thanks[hidden] {
+  display: none;
+}
+
+.seham-registration-modal .srm-thanks__title {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+.seham-registration-modal .srm-thanks__body {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.55;
+}
+
+.seham-registration-modal.is-thanks .srm-scroll,
+.seham-registration-modal.is-thanks .srm-foot,
+.seham-registration-modal.is-thanks .srm-packages,
+.seham-registration-modal.is-thanks .srm-service,
+.seham-registration-modal.is-thanks .srm-eligibility {
+  display: none;
 }
 
 .seham-registration-modal .srm-submit:disabled {
@@ -227,6 +281,7 @@ html:has(.seham-registration-modal[open]) body {
 
 .srm-status--error {
   color: #8b1e1e;
+  background: rgb(139 30 30 / 8%);
 }
 
 .seham-registration-modal .srm-packages {

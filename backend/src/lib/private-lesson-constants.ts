@@ -24,6 +24,12 @@ export const TERMINAL_PRIVATE_LESSON_REQUEST_STATUSES = new Set<PrivateLessonReq
   'cancelled',
 ])
 
+export const PRIVATE_LESSON_REVIEW_PENDING_STATUSES = ['new', 'under_review'] as const
+
+export function isPrivateLessonReviewPending(status: PrivateLessonRequestStatus): boolean {
+  return status === 'new' || status === 'under_review'
+}
+
 /**
  * Upper bound for staff-approved private-lesson prices (minor units, e.g. agorot).
  * ₪500,000 — far above realistic coaching packages; blocks overflow / fat-finger edits

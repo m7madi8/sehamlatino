@@ -2,6 +2,7 @@ import { MessageCircle } from 'lucide-react'
 import Link from 'next/link'
 import type { Payload, Where } from 'payload'
 
+import { PendingRequestRowActions } from '@/academy-os/components/PendingRequestRowActions'
 import { DataTable } from '@/academy-os/components/ui/DataTable'
 import { EmptyState } from '@/academy-os/components/ui/EmptyState'
 import { countActive, FilterBar, SelectFilter } from '@/academy-os/components/ui/FilterBar'
@@ -15,7 +16,11 @@ import { SERVICE_KINDS, servicesHref, type ServiceKind } from '@/academy-os/lib/
 import { classifyServiceKind } from '@/academy-os/lib/service-kind'
 import { statusOptions } from '@/academy-os/lib/status-labels'
 import { PRIVATE_LESSON_OFFERINGS_COLLECTION, PRIVATE_LESSON_REQUESTS_COLLECTION } from '@/lib/constants'
-import { PRIVATE_LESSON_REQUEST_STATUSES } from '@/lib/private-lesson-constants'
+import {
+  isPrivateLessonReviewPending,
+  PRIVATE_LESSON_REQUEST_STATUSES,
+  type PrivateLessonRequestStatus,
+} from '@/lib/private-lesson-constants'
 
 const LIMIT = 25
 
@@ -145,11 +150,7 @@ export async function ServicesRequestsTable({ payload, locale, sp }: Props) {
               key: 'ref',
               header: t(locale, 'plrReference'),
               primary: true,
-              render: (r) => (
-                <Link href={`/os/private-lessons/${r.id}`} className="os-table__primary os-mono">
-                  {r.requestReference}
-                </Link>
-              ),
+              render: (r) => <span className="os-table__primary os-mono">{r.requestReference}</span>,
             },
             {
               key: 'customer',
@@ -178,12 +179,20 @@ export async function ServicesRequestsTable({ payload, locale, sp }: Props) {
               actions: true,
               render: (r) => {
                 const next = plrNextActionKey(r.status)
-                return next ? (
-                  <Link href={`/os/private-lessons/${r.id}`} className="os-queue__action">
-                    {t(locale, next)}
-                  </Link>
-                ) : (
-                  <span className="os-muted">—</span>
+                return (
+                  <PendingRequestRowActions
+                    locale={locale}
+                    kind="private_lesson"
+                    requestId={r.id}
+                    detailsHref={`/os/private-lessons/${r.id}`}
+                    canDelete={isPrivateLessonReviewPending(r.status as PrivateLessonRequestStatus)}
+                  >
+                    {next ? (
+                      <Link href={`/os/private-lessons/${r.id}`} className="os-queue__action">
+                        {t(locale, next)}
+                      </Link>
+                    ) : null}
+                  </PendingRequestRowActions>
                 )
               },
             },
