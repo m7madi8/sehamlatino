@@ -114,14 +114,15 @@ html[dir="ltr"] .page-couples .couples-hero h1 {
   padding: clamp(40px, 6vw, 72px) 0;
   border: none;
   box-shadow: none;
+  background: transparent;
 }
 
 .page-couples .coach-band--cream {
-  background: var(--cp-cream);
+  background: transparent;
 }
 
 .page-couples .coach-band--ivory {
-  background: var(--cp-ivory);
+  background: transparent;
 }
 
 .page-couples .coach-shell {
@@ -220,8 +221,8 @@ html[dir="ltr"] .page-couples .couples-prose {
   padding: clamp(24px, 4vw, 40px);
   border-radius: var(--cp-radius);
   border: 1px solid var(--cp-line);
-  background: var(--cp-cream);
-  box-shadow: 0 14px 44px color-mix(in srgb, var(--cp-wine) 7%, transparent);
+  background: transparent;
+  box-shadow: none;
 }
 
 @media (min-width: 900px) {
@@ -238,8 +239,8 @@ html[dir="ltr"] .page-couples .couples-prose {
   padding: clamp(22px, 3vw, 28px);
   border-radius: calc(var(--cp-radius) - 4px);
   border: 1px solid color-mix(in srgb, var(--cp-wine) 12%, transparent);
-  background: var(--cp-ivory);
-  box-shadow: 0 6px 22px color-mix(in srgb, var(--cp-ink) 6%, transparent);
+  background: transparent;
+  box-shadow: none;
   margin: 0;
 }
 
