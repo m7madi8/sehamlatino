@@ -139,6 +139,20 @@
     nextEl.hidden = false;
   }
 
+  function showCourseStep(href) {
+    if (!nextEl || !href) return;
+    if (nextTitleEl) nextTitleEl.textContent = isEn ? "Your gift is active" : "تم تفعيل هديتك";
+    if (nextBodyEl) nextBodyEl.textContent = isEn
+      ? "The course is unlocked in your library. You can open it now or return to it later."
+      : "أصبحت الدورة متاحة في مكتبتك. يمكنك فتحها الآن أو العودة إليها لاحقًا.";
+    if (nextLinkEl) {
+      nextLinkEl.hidden = false;
+      nextLinkEl.href = href;
+      nextLinkEl.textContent = isEn ? "Open the course" : "افتحي الدورة";
+    }
+    nextEl.hidden = false;
+  }
+
   function destinationFor(redemption) {
     const mode = redemption && redemption.fulfillmentMode;
     if (mode === "digital_course") {
@@ -255,11 +269,8 @@
         return;
       }
       const href = destinationFor(redemption);
-      if (href) {
-        window.setTimeout(function () {
-          window.location.href = href;
-        }, 900);
-      }
+      if (submitBtn) submitBtn.hidden = true;
+      showCourseStep(href);
     } catch (err) {
       if (hasGiftSession && (err.code === "redeem_session_invalid" || err.code === "already_redeemed")) {
         hasGiftSession = false;

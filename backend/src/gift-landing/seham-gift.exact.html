@@ -193,12 +193,12 @@ const copy=locale==='en'?{
  sealed:'A gift for ', from:'From ', to:'For ', cont:'Continue', copy:'Copy the code', copied:'Code copied', select:'Code selected for copying',
  hint:'Press and hold the seal', quick:'Or open it now', codeLabel:'Redemption code', replay:'Watch the envelope open again', home:'Seham Latino',
  loading:'Preparing the gift…', openFail:'The gift could not be opened. Try again.',
- states:{invalid:['This link is not valid','Copy the whole link, or ask the sender to resend it.'],expired:['This gift has expired','The time to use this gift has passed.'],revoked:['This gift is no longer available','This gift has been withdrawn.'],already_redeemed:['This gift has already been used','It is already active on the recipient account.']}
+ states:{invalid:['This link is not valid','Copy the whole link, or ask the sender to resend it.'],unpaid:['Payment is not confirmed','This gift will be available after the purchaser completes payment.'],expired:['This gift has expired','The time to use this gift has passed.'],revoked:['This gift is no longer available','This gift has been withdrawn.'],already_redeemed:['This gift has already been used','It is already active on the recipient account.']}
 }:{
  sealed:'هدية إلى ', from:'من ', to:'إلى ', cont:'متابعة', copy:'نسخ الرمز', copied:'انتسخ الرمز', select:'حدّدنا الرمز للنسخ',
  hint:'الضغط المطوّل على الختم', quick:'أو الفتح مباشرة', codeLabel:'رمز الاسترداد', replay:'لمشاهدة فتح المغلف مرة تانية', home:'سهام لاتينو',
  loading:'نجهّز الهدية…', openFail:'تعذّر فتح الهدية. المحاولة مرة أخرى.',
- states:{invalid:['هذا الرابط غير صالح','يلزم نسخ الرابط كاملاً، أو طلب إعادة إرساله.'],expired:['انتهت صلاحية هذه الهدية','مضى وقت استخدام هذه الهدية.'],revoked:['هذه الهدية لم تعد متاحة','تم إيقاف هذه الهدية.'],already_redeemed:['تم استخدام هذه الهدية','الهدية مفعّلة على الحساب.']}
+ states:{invalid:['هذا الرابط غير صالح','يلزم نسخ الرابط كاملاً، أو طلب إعادة إرساله.'],unpaid:['لم يتم تأكيد الدفع','ستصبح هذه الهدية متاحة بعد إكمال الدفع.'],expired:['انتهت صلاحية هذه الهدية','مضى وقت استخدام هذه الهدية.'],revoked:['هذه الهدية لم تعد متاحة','تم إيقاف هذه الهدية.'],already_redeemed:['تم استخدام هذه الهدية','الهدية مفعّلة على الحساب.']}
 };
 document.documentElement.lang=locale;
 document.documentElement.dir=locale==='en'?'ltr':'rtl';

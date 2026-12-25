@@ -6,7 +6,7 @@ import { isDisplayCurrency } from '@/lib/catalog-currency'
 import { normalizeEmail, isValidEmail } from '@/lib/normalize-email'
 import { isPgUniqueViolation } from '@/lib/private-lesson-idempotency'
 import { withPgAdvisoryXactLock, withPgTransaction } from '@/lib/pg-pool'
-import { ORDERS_COLLECTION, REGISTRATION_REQUESTS_COLLECTION, STUDENTS_COLLECTION } from '@/lib/constants'
+import { ORDERS_COLLECTION, PAYMENTS_COLLECTION, REGISTRATION_REQUESTS_COLLECTION, STUDENTS_COLLECTION } from '@/lib/constants'
 import { normalizePromoCode } from '@/lib/promo-code'
 import { promoCodesGloballyDisabled, rejectPromoCodeInputIfDisabled } from '@/lib/promo-system-guard'
 import { normalizePackageSelectionToCatalogSlug } from '@/lib/registration-package-catalog'
@@ -47,6 +47,7 @@ import {
   buildRegistrationPaymentLinkSummary,
   buildRegistrationReceivedSummary,
 } from '@/lib/registration-email-payload'
+import { bindRegistrationPaymentLink } from '@/lib/registration-payment-link'
 import {
   safeEnqueueRegistrationNotification,
   safeEnqueueRegistrationReceivedOnce,
@@ -640,10 +641,11 @@ export async function approveRegistrationRequest(
       throw err
     }
 
+    const publicPaymentUrl = await bindRegistrationPaymentLink(payload, requestId, payment.paymentId)
     const emailPayload = await buildRegistrationPaymentLinkSummary(
       payload,
       refreshedDoc,
-      { ...payment, currency },
+      { ...payment, checkoutUrl: publicPaymentUrl, currency },
       { agreementDetails: input.agreementDetails },
     )
     await safeEnqueueRegistrationNotification(payload, {
@@ -706,11 +708,25 @@ export async function resendRegistrationPaymentEmail(
     }
 
     const manualToken = `${Date.now()}`
+    const paymentRows = linkedOrderId
+      ? await payload.find({
+          collection: PAYMENTS_COLLECTION,
+          where: { and: [{ order: { equals: linkedOrderId } }, { status: { equals: 'initiated' } }] },
+          sort: '-createdAt',
+          limit: 1,
+          overrideAccess: true,
+        })
+      : { docs: [] }
+    const currentPayment = paymentRows.docs[0]
+    if (!currentPayment) {
+      throw new RegistrationRequestStateError('No current payment attempt.', 'payment_link_missing')
+    }
+    const publicPaymentUrl = await bindRegistrationPaymentLink(payload, requestId, currentPayment.id)
     const emailPayload = await buildRegistrationPaymentLinkSummary(
       payload,
       doc,
       {
-        checkoutUrl,
+        checkoutUrl: publicPaymentUrl,
         orderReference,
         totalMinor: charge.amountMinor,
         discountMinor: 0,

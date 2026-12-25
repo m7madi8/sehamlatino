@@ -6,6 +6,17 @@ import type { DisplayCurrency } from '@/lib/catalog-currency'
 import { escapeHtml } from '@/lib/escape-html'
 import { safeValidatePaymentCheckoutUrl } from '@/lib/validate-payment-url'
 
+function safeRegistrationPaymentUrl(value: string | undefined): string | null {
+  if (!value) return null
+  try {
+    const url = new URL(value)
+    if (url.origin === 'https://www.sehamlatino.co' && !url.search && !url.hash && /^\/pay\/[a-f\d]{64}$/i.test(url.pathname)) {
+      return url.toString()
+    }
+  } catch { return null }
+  return safeValidatePaymentCheckoutUrl(value)
+}
+
 export type RegistrationPaymentRequiredData = {
   fullName?: string
   serviceTitle?: string
@@ -39,7 +50,7 @@ export function registrationPaymentRequiredTemplate(
   const packageLabel = data.packageLabel?.trim()
   const lineItem = data.lineItemTitle?.trim()
   // Validate payment URL against trusted Hyp origins only
-  const paymentUrl = safeValidatePaymentCheckoutUrl(data.paymentUrl)
+  const paymentUrl = safeRegistrationPaymentUrl(data.paymentUrl)
   const currency = data.currency
   const totalMinor = data.totalMinor ?? data.finalPriceMinor
   const subtotalMinor = data.subtotalMinor ?? totalMinor

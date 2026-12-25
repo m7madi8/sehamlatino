@@ -15,7 +15,7 @@ import {
   type GiftReadyDto,
 } from './gift-api'
 
-type QuietState = 'invalid' | 'expired' | 'revoked' | 'already_redeemed'
+type QuietState = 'invalid' | 'unpaid' | 'expired' | 'revoked' | 'already_redeemed'
 type View =
   | { kind: 'loading' }
   | { kind: 'failed'; message: string }
@@ -27,7 +27,7 @@ type Busy = 'open' | 'continue' | null
 
 const REDEEM_INTENT_KEY = 'seham.purchase.intent'
 
-const QUIET_CODES = new Set<string>(['invalid', 'expired', 'revoked', 'already_redeemed'])
+const QUIET_CODES = new Set<string>(['invalid', 'unpaid', 'expired', 'revoked', 'already_redeemed'])
 
 function isQuietState(code: string): code is QuietState {
   return QUIET_CODES.has(code)

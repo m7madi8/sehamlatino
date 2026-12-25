@@ -18,6 +18,7 @@ import { sanitizeOAuthContinuePath } from '@/lib/oauth-continue'
 import { validateGiftCheckoutInput } from '@/services/gift-checkout'
 import { whatsappRetryDelayMs, whatsappRetryIsDue } from '@/services/gift-notifications'
 import { isWhatsAppGiftConfigured, sendGiftWhatsAppTemplate } from '@/services/whatsapp-cloud'
+import { resolveLandingState } from '@/services/gift-landing'
 
 const envSnapshot = { ...process.env }
 
@@ -43,6 +44,12 @@ describe('gift page token', () => {
     expect(isWellFormedGiftPageToken('a'.repeat(42))).toBe(false)
     expect(isWellFormedGiftPageToken(`${'a'.repeat(42)}!`)).toBe(false)
     expect(isWellFormedGiftPageToken(undefined)).toBe(false)
+  })
+})
+
+describe('gift landing state', () => {
+  it('keeps a pending unpaid voucher unavailable with a distinct state', () => {
+    expect(resolveLandingState({ status: 'pending_payment', expires_at: null } as never)).toBe('unpaid')
   })
 })
 
@@ -364,6 +371,7 @@ describe('gift email templates & oauth continue', () => {
       ['https://www.sehamlatino.co'],
     )
     expect(email.html).toContain(url)
+    expect(email.text).toContain(url)
     expect(email.html).not.toContain('<b>hi</b>')
     expect(email.html).not.toMatch(/SEHAM-[A-Z0-9]{5}-/)
 

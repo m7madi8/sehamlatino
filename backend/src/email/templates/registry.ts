@@ -123,10 +123,9 @@ export function renderNotificationEmail(
         }),
       }
     case 'registration_payment_link': {
-      const paymentUrl =
-        typeof payload.paymentUrl === 'string'
-          ? safeValidatePaymentCheckoutUrl(payload.paymentUrl)
-          : null
+      const paymentUrl = typeof payload.paymentUrl === 'string' && /^https:\/\/www\.sehamlatino\.co\/pay\/[a-f\d]{64}$/i.test(payload.paymentUrl)
+        ? payload.paymentUrl
+        : typeof payload.paymentUrl === 'string' ? safeValidatePaymentCheckoutUrl(payload.paymentUrl) : null
       if (!paymentUrl) {
         return { ok: false, reason: 'registration_payment_url_not_ready' }
       }

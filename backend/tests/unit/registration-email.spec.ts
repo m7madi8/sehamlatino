@@ -88,6 +88,17 @@ describe('registration email templates', () => {
     expect(reminder.subject).not.toBe(approval.subject)
     expect(reminder.subject).toMatch(/تذكير/)
   })
+
+  it('uses the branded registration link in approval and reminder HTML and plain text', () => {
+    const paymentUrl = `https://www.sehamlatino.co/pay/${'a'.repeat(64)}`
+    for (const isReminder of [false, true]) {
+      const result = registrationPaymentRequiredTemplate('en', { paymentUrl, isReminder }, ['https://www.sehamlatino.co'])
+      expect(result.html).toContain(`href="${paymentUrl}"`)
+      expect(result.text).toContain(paymentUrl)
+      expect(result.html).not.toContain('pay.hyp.co.il')
+      expect(result.text).not.toContain('pay.hyp.co.il')
+    }
+  })
 })
 
 describe('parseSelectedPackageFromNotes', () => {

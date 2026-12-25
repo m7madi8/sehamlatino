@@ -207,6 +207,8 @@ export const RegistrationRequests: CollectionConfig = {
       type: 'text',
       admin: { readOnly: true },
     },
+    { name: 'paymentLinkTokenHash', type: 'text', admin: { readOnly: true } },
+    { name: 'paymentLinkPayment', type: 'relationship', relationTo: 'payments', admin: { readOnly: true } },
     {
       name: 'whatsappStatus',
       type: 'select',

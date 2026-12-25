@@ -36,7 +36,7 @@ export type GiftCopy = {
   homeHref: string
   errors: Record<string, string>
   states: Record<
-    'invalid' | 'expired' | 'revoked' | 'already_redeemed',
+    'invalid' | 'unpaid' | 'expired' | 'revoked' | 'already_redeemed',
     { title: string; body: string }
   >
 }
@@ -83,6 +83,10 @@ const ar: GiftCopy = {
     unknown: 'حدث خطأ غير متوقع. أعد المحاولة.',
   },
   states: {
+    unpaid: {
+      title: 'لم يتم تأكيد الدفع',
+      body: 'ستصبح هذه الهدية متاحة بعد إكمال الدفع.',
+    },
     invalid: {
       title: 'هذا الرابط غير صالح',
       body: 'تأكد من نسخ الرابط كاملًا، أو اطلب من مُرسل الهدية إعادة إرساله.',
@@ -144,6 +148,10 @@ const en: GiftCopy = {
     unknown: 'Something went wrong. Please try again.',
   },
   states: {
+    unpaid: {
+      title: 'Payment is not confirmed',
+      body: 'This gift will be available after the purchaser completes payment.',
+    },
     invalid: {
       title: 'This link is not valid',
       body: 'Make sure you copied the whole link, or ask the sender to resend it.',

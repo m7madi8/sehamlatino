@@ -2,6 +2,7 @@
 import config from '@/payload.config'
 import { GET as giftPageGET } from '@/app/(gift)/gift/[token]/route'
 import { createStudioFileGet } from '@/studio/create-studio-route'
+import { renderNotificationEmail } from '@/email/templates/registry'
 
 const redeemGiftPageGET = createStudioFileGet('redeem-gift.html')
 import { GET as claimGET } from '@/server/academy-v1/routes/gifts/claim/[token]'
@@ -41,6 +42,7 @@ import {
 import { issueTestGiftVoucher } from '@/services/gift-redemption'
 import { dispatchQueuedEmail } from '@/services/transactional-email'
 import { resetHypConfigCacheForTests } from '@/services/hyp'
+import { confirmHypPaymentReturn } from '@/services/hyp-return-confirmation'
 import type { GiftProduct, Student } from '@/payload-types'
 import { getPayload, type Payload } from 'payload'
 import { mintStudentSessionCookie } from '../helpers/student-session-cookie'
@@ -349,7 +351,7 @@ describe('Gift commerce & redemption (Phase 11 + delivery pipeline)', { timeout:
       }),
     )
     expect(res.status).toBe(403)
-    expect(((await res.json()) as { code?: string }).code).toBe('promo_gift_excluded')
+    expect(((await res.json()) as { code?: string }).code).toBe('promo_system_disabled')
   })
 
   it('rejects client-supplied prices and invalid recipient phones', async () => {
@@ -740,10 +742,11 @@ describe('Gift commerce & redemption (Phase 11 + delivery pipeline)', { timeout:
     expect(row.couponRevealedAt).toBeTruthy()
 
     // Continue → signed HttpOnly cookie; response body must not carry the code.
-    const cont = await claimContinuePOST(publicPost(`/api/academy/v1/gifts/claim/${token}/continue`), tokenParams(token))
+    const cont = await claimContinuePOST(publicPost(`/api/academy/v1/gifts/claim/${token}/continue?locale=en`), tokenParams(token))
     expect(cont.status).toBe(200)
     const contBody = await cont.text()
     expect(contBody).not.toContain(code)
+    expect(JSON.parse(contBody)).toMatchObject({ continuePath: '/en/redeem-gift.html', redeemSession: true })
     const setCookie = cont.headers.get('set-cookie') ?? ''
     expect(setCookie).toContain('seham-gift-redeem=')
     expect(setCookie).toContain('HttpOnly')
@@ -845,6 +848,8 @@ describe('Gift commerce & redemption (Phase 11 + delivery pipeline)', { timeout:
 
   it('email channel issues only after payment and enqueues the gift email with the greeting', async () => {
     enableHypTestEnv()
+    process.env.FRONTEND_URL = 'https://www.sehamlatino.co'
+    resetEnvCacheForTests()
     const buyer = await createStudent('email-channel')
     const checkout = await createGiftCheckout(payload, buyer, {
       giftSlug: paidGift.slug,
@@ -862,13 +867,20 @@ describe('Gift commerce & redemption (Phase 11 + delivery pipeline)', { timeout:
     expect(early.outcome).toBe('skipped')
 
     const hosted = await attachHostedCheckoutToOrder(payload, buyer, checkout, { hypFetch: mockSignFetch() })
-    await applyVerifiedPaymentSettlement({
-      orderReference: checkout.orderReference,
-      paymentId: hosted.paymentId,
-      hypTransactionId: `gift-email-txn-${Date.now()}`,
-      amountMinor: 11000,
-      currency: 'USD',
+    const txn = `gift-email-txn-${Date.now()}`
+    const raw = `Id=${txn}&CCode=0&Amount=110&Coin=2&Order=${checkout.orderReference}`
+    const verifyHypRedirect = vi.fn().mockResolvedValue({
+      verified: true,
+      outcome: 'paid' as const,
+      ccode: '0',
+      raw: 'CCode=0',
     })
+    const paid = await confirmHypPaymentReturn(payload, raw, { verifyHypRedirect })
+    expect(paid.paid).toBe(true)
+    const duplicateCallback = await confirmHypPaymentReturn(payload, raw, { verifyHypRedirect })
+    expect(duplicateCallback.paid).toBe(true)
+    expect(duplicateCallback.alreadyConfirmed).toBe(true)
+    expect(verifyHypRedirect).toHaveBeenCalledTimes(1)
     const result = await fulfillCommerceOrderAfterSettlement(payload, checkout.orderReference)
     expect(result.outcome).toBe('gift_issued')
     if (result.outcome !== 'gift_issued') throw new Error('expected gift_issued')
@@ -901,6 +913,15 @@ describe('Gift commerce & redemption (Phase 11 + delivery pipeline)', { timeout:
     expect(delivery?.recipient).toBe('mira-email@example.test')
     expect(JSON.stringify(delivery?.payloadSummary)).toContain('كل سنة وإنت بخير')
     expect(JSON.stringify(delivery?.payloadSummary)).toContain('/gift/')
+    const rendered = renderNotificationEmail('gift_delivery', 'en', delivery?.payloadSummary as Record<string, unknown>, {
+      allowedOrigins: ['https://www.sehamlatino.co'],
+    })
+    expect(rendered.ok).toBe(true)
+    if (!rendered.ok) throw new Error('gift email did not render')
+    expect(rendered.email.html).toContain('https://www.sehamlatino.co/gift/')
+    expect(rendered.email.text).toContain('https://www.sehamlatino.co/gift/')
+    expect(rendered.email.html).not.toMatch(/SEHAM-[A-Z0-9]{5}-/)
+    expect(rendered.email.text).not.toMatch(/SEHAM-[A-Z0-9]{5}-/)
     expect(confirmation?.recipient).toBe('explicit-sender@example.test')
     expect(JSON.stringify(confirmation?.payloadSummary)).not.toContain('/gift/')
     expect(JSON.stringify(confirmation?.payloadSummary)).not.toMatch(/SEHAM-/)
@@ -1031,6 +1052,8 @@ describe('Gift commerce & redemption (Phase 11 + delivery pipeline)', { timeout:
     expect(html).toContain('busy=false')
     expect(html).toContain('/api/academy/v1/gifts/claim/')
     expect(html).toContain('demo-token')
+    expect(res.headers.get('Referrer-Policy')).toBe('no-referrer')
+    expect(res.headers.get('Cache-Control')).toContain('no-store')
   })
 
   it('reports an expired gift link and does not reveal a code', async () => {

@@ -21,6 +21,7 @@ import * as migration_20261220_190000_guest_gift_checkout from './20261220_19000
 import * as migration_20261224_100000_unified_registration from './20261224_100000_unified_registration';
 import * as migration_20261224_110000_registration_collection_tables from './20261224_110000_registration_collection_tables';
 import * as migration_20261224_120000_latino5vip_99_percent from './20261224_120000_latino5vip_99_percent';
+import * as migration_20261225_100000_registration_payment_link_tokens from './20261225_100000_registration_payment_link_tokens';
 
 export const migrations = [
   {
@@ -137,5 +138,10 @@ export const migrations = [
     up: migration_20261224_120000_latino5vip_99_percent.up,
     down: migration_20261224_120000_latino5vip_99_percent.down,
     name: '20261224_120000_latino5vip_99_percent',
+  },
+  {
+    up: migration_20261225_100000_registration_payment_link_tokens.up,
+    down: migration_20261225_100000_registration_payment_link_tokens.down,
+    name: '20261225_100000_registration_payment_link_tokens',
   },
 ];

@@ -149,6 +149,6 @@ describe('registration email cycle', () => {
       paymentUrl?: string
       subtotalMinor?: number
     } | null
-    expect(summary?.paymentUrl).toContain('https://pay.hyp.co.il/p/?Order=MOCK-DUP')
+    expect(summary?.paymentUrl).toMatch(/^https:\/\/www\.sehamlatino\.co\/pay\/[a-f0-9]{64}$/)
   })
 })

@@ -8,11 +8,11 @@ import { getPgPool } from '@/lib/pg-pool'
  * never by voucher id, and the redemption code is only ever returned by `revealGiftCoupon`.
  */
 
-export type GiftLandingState = 'invalid' | 'expired' | 'revoked' | 'already_redeemed' | 'ready'
+export type GiftLandingState = 'invalid' | 'unpaid' | 'expired' | 'revoked' | 'already_redeemed' | 'ready'
 
 export type GiftLandingDto =
   | { state: 'invalid' }
-  | { state: 'expired' | 'revoked' | 'already_redeemed'; giftReference: string | null }
+  | { state: 'unpaid' | 'expired' | 'revoked' | 'already_redeemed'; giftReference: string | null }
   | {
       state: 'ready'
       giftReference: string | null
@@ -95,6 +95,8 @@ async function findByToken(token: string, locale: 'ar' | 'en'): Promise<LandingR
 
 export function resolveLandingState(row: LandingRow, now = new Date()): GiftLandingState {
   switch (row.status) {
+    case 'pending_payment':
+      return 'unpaid'
     case 'issued':
       return row.expires_at && row.expires_at.getTime() < now.getTime() ? 'expired' : 'ready'
     case 'expired':
@@ -162,6 +164,7 @@ async function requireReady(token: string, locale: 'ar' | 'en', now: Date): Prom
   if (!row) throw new GiftLandingError('This gift link is not valid.', 'invalid', 404)
   const state = resolveLandingState(row, now)
   if (state === 'invalid') throw new GiftLandingError('This gift link is not valid.', 'invalid', 404)
+  if (state === 'unpaid') throw new GiftLandingError('This gift is not available until payment is confirmed.', 'unpaid', 403)
   if (state === 'expired') throw new GiftLandingError('This gift has expired.', 'expired', 410)
   if (state === 'revoked') throw new GiftLandingError('This gift is no longer available.', 'revoked', 410)
   if (state === 'already_redeemed') {

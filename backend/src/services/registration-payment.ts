@@ -350,6 +350,7 @@ export async function issueRegistrationPayment(
   totalMinor: number
   discountMinor: number
   subtotalMinor: number
+  paymentId: number
 }> {
   const doc = await payload.findByID({
     collection: REGISTRATION_REQUESTS_COLLECTION,
@@ -529,5 +530,6 @@ export async function issueRegistrationPayment(
     totalMinor,
     discountMinor,
     subtotalMinor: orderSubtotal,
+    paymentId: hosted.paymentId,
   }
 }

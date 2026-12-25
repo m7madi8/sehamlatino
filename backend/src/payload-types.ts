@@ -729,6 +729,8 @@ export interface RegistrationRequest {
     approvedBy?: (number | null) | User;
   };
   paymentLinkUrl?: string | null;
+  paymentLinkTokenHash?: string | null;
+  paymentLinkPayment?: (number | null) | Payment;
   whatsappStatus?: ('not_sent' | 'sent' | 'failed' | 'not_configured') | null;
   whatsappIdempotencyKey?: string | null;
   whatsappAttempts?: number | null;
@@ -803,6 +805,24 @@ export interface ServiceOffering {
   currency?: ('ILS' | 'USD' | 'EUR') | null;
   status: 'draft' | 'published' | 'archived';
   sortOrder?: number | null;
+  updatedAt: string;
+  createdAt: string;
+}
+/**
+ * This interface was referenced by `Config`'s JSON-Schema
+ * via the `definition` "payments".
+ */
+export interface Payment {
+  id: number;
+  order: number | Order;
+  provider: string;
+  providerTransactionReference?: string | null;
+  providerSessionReference?: string | null;
+  currency: 'ILS' | 'USD' | 'EUR';
+  amountMinor: number;
+  status: 'initiated' | 'succeeded' | 'failed' | 'cancelled';
+  verificationStatus: 'unverified' | 'verified' | 'failed';
+  verifiedAt?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -926,24 +946,6 @@ export interface NotificationOutbox {
     | number
     | boolean
     | null;
-  updatedAt: string;
-  createdAt: string;
-}
-/**
- * This interface was referenced by `Config`'s JSON-Schema
- * via the `definition` "payments".
- */
-export interface Payment {
-  id: number;
-  order: number | Order;
-  provider: string;
-  providerTransactionReference?: string | null;
-  providerSessionReference?: string | null;
-  currency: 'ILS' | 'USD' | 'EUR';
-  amountMinor: number;
-  status: 'initiated' | 'succeeded' | 'failed' | 'cancelled';
-  verificationStatus: 'unverified' | 'verified' | 'failed';
-  verifiedAt?: string | null;
   updatedAt: string;
   createdAt: string;
 }
@@ -1625,6 +1627,8 @@ export interface RegistrationRequestsSelect<T extends boolean = true> {
         approvedBy?: T;
       };
   paymentLinkUrl?: T;
+  paymentLinkTokenHash?: T;
+  paymentLinkPayment?: T;
   whatsappStatus?: T;
   whatsappIdempotencyKey?: T;
   whatsappAttempts?: T;
