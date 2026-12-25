@@ -13,6 +13,18 @@ describe('academy v1 dispatch', () => {
     expect(m?.params).toEqual({})
   })
 
+  it('matches gifts/checkout to the literal checkout route', () => {
+    const m = matchAcademyV1Route(['gifts', 'checkout'])
+    expect(m?.entry.pattern).toEqual(['gifts', 'checkout'])
+    expect(m?.params).toEqual({})
+  })
+
+  it('matches an ordinary gift slug to the parameter route', () => {
+    const m = matchAcademyV1Route(['gifts', 'birthday-gift'])
+    expect(m?.entry.pattern).toEqual(['gifts', ':slug'])
+    expect(m?.params).toEqual({ slug: 'birthday-gift' })
+  })
+
   it('returns 404 for unknown segment path', async () => {
     const res = await dispatchAcademyV1(
       new Request('http://localhost/api/academy/v1/no/such/deep'),

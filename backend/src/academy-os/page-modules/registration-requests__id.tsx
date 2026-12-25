@@ -97,7 +97,6 @@ export default async function RegistrationRequestDetailPage({ params }: { params
               </dl>
             </div>
           ) : null}
-          {doc.paymentLinkUrl ? <p className="os-muted os-ltr">{doc.paymentLinkUrl}</p> : null}
         </SectionPanel>
 
         <SectionPanel>

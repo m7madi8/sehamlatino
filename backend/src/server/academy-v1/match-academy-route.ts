@@ -8,11 +8,22 @@ export type MatchedAcademyV1Route = {
 }
 
 export function matchAcademyV1Route(segments: string[]): MatchedAcademyV1Route | null {
-  for (const entry of academyV1RouteRegistry) {
+  const entries = [...academyV1RouteRegistry].sort(compareRouteSpecificity)
+  for (const entry of entries) {
     const params = matchPattern(entry.pattern, segments)
     if (params) return { entry, params }
   }
   return null
+}
+
+function compareRouteSpecificity(a: RegistryEntry, b: RegistryEntry): number {
+  const length = Math.min(a.pattern.length, b.pattern.length)
+  for (let i = 0; i < length; i++) {
+    const aIsLiteral = !a.pattern[i]!.startsWith(':')
+    const bIsLiteral = !b.pattern[i]!.startsWith(':')
+    if (aIsLiteral !== bIsLiteral) return aIsLiteral ? -1 : 1
+  }
+  return 0
 }
 
 function matchPattern(pattern: readonly string[], segments: string[]): Record<string, string> | null {
