@@ -38,6 +38,11 @@ export function classifyHypVerifyOutcome(httpResult: {
     return { outcome: 'paid', verified: true, ccode }
   }
 
+  /** Hyp Pay: missing/invalid VERIFY request parameters — not a card decline. */
+  if (ccode === '200') {
+    return { outcome: 'unavailable', verified: false, ccode }
+  }
+
   if (/^\d+$/.test(ccode)) {
     return { outcome: 'declined', verified: false, ccode }
   }

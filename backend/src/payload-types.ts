@@ -821,7 +821,7 @@ export interface Payment {
   currency: 'ILS' | 'USD' | 'EUR';
   amountMinor: number;
   status: 'initiated' | 'succeeded' | 'failed' | 'cancelled';
-  verificationStatus: 'unverified' | 'verified' | 'failed';
+  verificationStatus: 'unverified' | 'verified' | 'merchant_verified' | 'failed';
   verifiedAt?: string | null;
   updatedAt: string;
   createdAt: string;

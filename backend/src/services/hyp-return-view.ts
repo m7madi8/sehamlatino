@@ -8,6 +8,7 @@ import {
 } from '@/lib/hyp-return-routing'
 import { parseCheckoutReturnLocale, type CheckoutReturnLocale } from '@/lib/checkout-return-locale'
 import { REGISTRATION_REQUESTS_COLLECTION } from '@/lib/constants'
+import type { PaymentVerificationStatus } from '@/lib/commerce-constants'
 import { resolveStudentOrderPaymentState } from '@/lib/student-order-payment-state'
 import type { Order } from '@/payload-types'
 
@@ -19,7 +20,7 @@ export type HypReturnViewDto = {
   paymentStatus: string | null
   fulfillmentStatus: string | null
   paymentSettled: boolean
-  paymentVerificationStatus: 'unverified' | 'verified' | 'failed' | null
+  paymentVerificationStatus: PaymentVerificationStatus | null
   orderExpired: boolean
   serviceTitle: string | null
   requestReference: string | null

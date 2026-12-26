@@ -1,3 +1,4 @@
+import type { PaymentVerificationStatus } from '@/lib/commerce-constants'
 import type { Order } from '@/payload-types'
 import type { StudentOrderPaymentState } from '@/lib/student-order-payment-state'
 import { orderExpired } from '@/services/commerce-payment-state'
@@ -12,7 +13,7 @@ export type StudentOrderSummary = {
   createdAt: string
   expiresAt: string | null
   orderExpired: boolean
-  paymentVerificationStatus: 'unverified' | 'verified' | 'failed' | null
+  paymentVerificationStatus: PaymentVerificationStatus | null
   paymentSettled: boolean
   course?: { slug: string; title: string }
 }

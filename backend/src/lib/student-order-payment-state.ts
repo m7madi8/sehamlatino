@@ -1,18 +1,26 @@
 import type { Payload } from 'payload'
 
+import type { PaymentVerificationStatus } from '@/lib/commerce-constants'
 import { PAYMENTS_COLLECTION } from '@/lib/constants'
 import {
   isPaymentProofSettled,
   isSettlementComplete,
   orderExpired,
 } from '@/services/commerce-payment-state'
-import type { Order } from '@/payload-types'
+import type { Order, Payment } from '@/payload-types'
 
 export type StudentOrderPaymentState = {
   expiresAt: string | null
   orderExpired: boolean
-  paymentVerificationStatus: 'unverified' | 'verified' | 'merchant_verified' | 'failed' | null
+  paymentVerificationStatus: PaymentVerificationStatus | null
   paymentSettled: boolean
+}
+
+function paymentProofStatus(
+  status: Payment['verificationStatus'] | null | undefined,
+): 'verified' | 'merchant_verified' | null {
+  if (status === 'verified' || status === 'merchant_verified') return status
+  return null
 }
 
 export async function resolveStudentOrderPaymentState(
@@ -41,10 +49,11 @@ export async function resolveStudentOrderPaymentState(
     overrideAccess: true,
   })
   const proof = proofRows.docs[0]
+  const proofStatus = paymentProofStatus(proof?.verificationStatus)
 
   let paymentVerificationStatus: StudentOrderPaymentState['paymentVerificationStatus'] = null
-  if (proof?.verificationStatus === 'verified' || proof?.verificationStatus === 'merchant_verified') {
-    paymentVerificationStatus = proof.verificationStatus
+  if (proofStatus) {
+    paymentVerificationStatus = proofStatus
   } else {
     const latest = await payload.find({
       collection: PAYMENTS_COLLECTION,

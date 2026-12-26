@@ -217,6 +217,20 @@ describe('Hyp client (mocked network)', () => {
     expect(failResult.outcome).toBe('unavailable')
   })
 
+  it('classifies VERIFY CCode=200 as unavailable (request error, not declined)', async () => {
+    enableHypEnv()
+    const verifyFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      text: async () => 'CCode=200',
+    } as Response)
+
+    const result = await verifyHypRedirect('Id=9&CCode=0&Order=SEA-1', verifyFetch)
+    expect(result.outcome).toBe('unavailable')
+    expect(result.verified).toBe(false)
+    expect(result.ccode).toBe('200')
+  })
+
   it('classifies successful VERIFY from mocked gateway', async () => {
     enableHypEnv()
     const verifyFetch = vi.fn().mockResolvedValue({

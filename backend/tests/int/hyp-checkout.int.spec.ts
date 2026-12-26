@@ -354,6 +354,52 @@ describe('Hyp checkout + return (Phase 2A)', { timeout: 120_000 }, () => {
     expect(order.docs[0]?.paymentStatus).toBe('processing')
   })
 
+  it('VERIFY CCode=200 is pending verification, not declined/failed payment', async () => {
+    enableHypTestEnv()
+    const course = await createCommerceReadyCourse()
+    const { student } = await createActiveStudent('verify-200')
+    const checkout = await createCheckoutOrder(payload, student, {
+      courseSlug: course.slug,
+      currency: 'USD',
+      idempotencyKey: `v200-${Date.now()}`,
+    })
+    await attachHostedCheckoutToOrder(payload, student, checkout, {
+      hypFetch: mockHypSignFetch(),
+    })
+
+    const raw = `Id=hyp-200-${Date.now()}&CCode=0&Amount=110&Coin=2&Order=${checkout.orderReference}`
+    const result = await confirmHypPaymentReturn(payload, raw, {
+      verifyHypRedirect: vi.fn().mockResolvedValue({
+        verified: false,
+        outcome: 'unavailable',
+        ccode: '200',
+        raw: 'CCode=200',
+      }),
+    })
+    expect(result.paid).toBe(false)
+    expect(result.declined).toBe(false)
+    expect(result.pending).toBe(true)
+    expect(result.code).toBe('HYP_VERIFY_UNAVAILABLE')
+
+    const order = await payload.find({
+      collection: ORDERS_COLLECTION,
+      where: { orderReference: { equals: checkout.orderReference } },
+      limit: 1,
+      overrideAccess: true,
+    })
+    expect(order.docs[0]?.paymentStatus).not.toBe('failed')
+    expect(order.docs[0]?.paymentStatus).toBe('processing')
+
+    const pays = await payload.find({
+      collection: PAYMENTS_COLLECTION,
+      where: { order: { equals: order.docs[0]!.id } },
+      limit: 1,
+      overrideAccess: true,
+    })
+    expect(pays.docs[0]?.verificationStatus).not.toBe('failed')
+    expect(pays.docs[0]?.status).toBe('initiated')
+  })
+
   it('rejects invalid amount format (M3)', async () => {
     enableHypTestEnv()
     const course = await createCommerceReadyCourse()

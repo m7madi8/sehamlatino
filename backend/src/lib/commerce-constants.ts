@@ -30,6 +30,7 @@ export const PAYMENT_VERIFICATION_STATUSES = [
   'merchant_verified',
   'failed',
 ] as const
+export type PaymentVerificationStatus = (typeof PAYMENT_VERIFICATION_STATUSES)[number]
 
 export const REFUND_STATUSES = [
   'requested',
