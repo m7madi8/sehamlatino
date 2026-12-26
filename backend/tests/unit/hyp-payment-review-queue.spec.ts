@@ -63,6 +63,6 @@ describe('listHypPaymentsRequiringStaffReview', () => {
 
     const rows = await listHypPaymentsRequiringStaffReview(payload, { staleAfterHours: 2 })
     expect(rows.map((r) => r.orderReference)).toEqual(['SEA-OPEN'])
-    expect(rows[0]?.reviewReason).toBe('stale_unverified_attempt')
+    expect(rows[0]?.reviewReason).toBe('missing_browser_return')
   })
 })

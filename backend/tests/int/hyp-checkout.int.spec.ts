@@ -288,7 +288,7 @@ describe('Hyp checkout + return (Phase 2A)', { timeout: 120_000 }, () => {
     expect(enrollments.totalDocs).toBe(1)
   })
 
-  it('does not trust browser CCode when VERIFY declines', async () => {
+  it('does not mark order failed when VERIFY returns needs_review (non-zero CCode)', async () => {
     enableHypTestEnv()
     const course = await createCommerceReadyCourse()
     const { student } = await createActiveStudent('fake-ccode')
@@ -305,13 +305,14 @@ describe('Hyp checkout + return (Phase 2A)', { timeout: 120_000 }, () => {
     const result = await confirmHypPaymentReturn(payload, raw, {
       verifyHypRedirect: vi.fn().mockResolvedValue({
         verified: false,
-        outcome: 'declined',
+        outcome: 'needs_review',
         ccode: '1',
         raw: 'CCode=1',
       }),
     })
     expect(result.paid).toBe(false)
-    expect(result.declined).toBe(true)
+    expect(result.declined).toBe(false)
+    expect(result.pending).toBe(true)
 
     const order = await payload.find({
       collection: ORDERS_COLLECTION,
@@ -319,7 +320,7 @@ describe('Hyp checkout + return (Phase 2A)', { timeout: 120_000 }, () => {
       limit: 1,
       overrideAccess: true,
     })
-    expect(order.docs[0]?.paymentStatus).toBe('failed')
+    expect(order.docs[0]?.paymentStatus).toBe('processing')
   })
 
   it('sets processing on VERIFY unavailable (no paid)', async () => {
@@ -373,7 +374,7 @@ describe('Hyp checkout + return (Phase 2A)', { timeout: 120_000 }, () => {
     const result = await confirmHypPaymentReturn(payload, raw, {
       verifyHypRedirect: vi.fn().mockResolvedValue({
         verified: false,
-        outcome: 'unavailable',
+        outcome: 'needs_review',
         ccode: '200',
         raw: 'CCode=200',
       }),
@@ -381,7 +382,7 @@ describe('Hyp checkout + return (Phase 2A)', { timeout: 120_000 }, () => {
     expect(result.paid).toBe(false)
     expect(result.declined).toBe(false)
     expect(result.pending).toBe(true)
-    expect(result.code).toBe('HYP_VERIFY_UNAVAILABLE')
+    expect(result.code).toBe('HYP_VERIFY_NEEDS_REVIEW')
 
     const order = await payload.find({
       collection: ORDERS_COLLECTION,
@@ -424,7 +425,8 @@ describe('Hyp checkout + return (Phase 2A)', { timeout: 120_000 }, () => {
         raw: 'CCode=0',
       }),
     })
-    expect(result.invalid).toBe(true)
+    expect(result.invalid).toBe(false)
+    expect(result.pending).toBe(true)
     expect(result.code).toBe('INVALID_AMOUNT')
   })
 
@@ -629,7 +631,8 @@ describe('Hyp checkout + return (Phase 2A)', { timeout: 120_000 }, () => {
       }),
     })
     expect(result.paid).toBe(false)
-    expect(result.invalid).toBe(true)
+    expect(result.pending).toBe(true)
+    expect(result.invalid).toBe(false)
     expect(result.code).toBe('AMOUNT_MISMATCH')
   })
 
@@ -650,14 +653,21 @@ describe('Hyp checkout + return (Phase 2A)', { timeout: 120_000 }, () => {
     const result = await confirmHypPaymentReturn(payload, raw, {
       verifyHypRedirect: vi.fn().mockResolvedValue({
         verified: false,
-        outcome: 'declined',
+        outcome: 'needs_review',
         ccode: '1',
         raw: 'CCode=1',
       }),
     })
     expect(result.paid).toBe(false)
-    expect(result.declined).toBe(true)
-    expect(result.code).toBe('HYP_DECLINED')
+    expect(result.declined).toBe(false)
+    expect(result.pending).toBe(true)
+    const order = await payload.find({
+      collection: ORDERS_COLLECTION,
+      where: { orderReference: { equals: checkout.orderReference } },
+      limit: 1,
+      overrideAccess: true,
+    })
+    expect(order.docs[0]?.paymentStatus).not.toBe('failed')
   })
 
   it('rejects amount mismatch after VERIFY paid', async () => {
@@ -682,7 +692,8 @@ describe('Hyp checkout + return (Phase 2A)', { timeout: 120_000 }, () => {
         raw: 'CCode=0',
       }),
     })
-    expect(result.invalid).toBe(true)
+    expect(result.pending).toBe(true)
+    expect(result.invalid).toBe(false)
     expect(result.code).toBe('AMOUNT_MISMATCH')
   })
 

@@ -41,6 +41,11 @@ export function middleware(request: NextRequest) {
     url.pathname = '/api/ops/notifications'
     return NextResponse.rewrite(url)
   }
+  if (pathname === '/api/internal/workers/payment-recovery') {
+    const url = request.nextUrl.clone()
+    url.pathname = '/api/ops/payment-recovery'
+    return NextResponse.rewrite(url)
+  }
   if (pathname === '/api/graphql-playground') {
     const url = request.nextUrl.clone()
     url.pathname = '/api/graphql'

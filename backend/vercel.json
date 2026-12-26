@@ -14,6 +14,11 @@
       "schedule": "*/15 * * * *",
       "path": "/api/internal/workers/notifications",
       "requestMethod": "POST"
+    },
+    "payment-recovery-worker": {
+      "schedule": "*/15 * * * *",
+      "path": "/api/internal/workers/payment-recovery",
+      "requestMethod": "POST"
     }
   },
   "headers": [

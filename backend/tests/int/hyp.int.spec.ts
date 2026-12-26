@@ -138,8 +138,8 @@ describe('Hyp response parsing and VERIFY classification', () => {
 
   it('classifies VERIFY success and decline', () => {
     expect(classifyHypVerifyOutcome({ ok: true, text: 'CCode=0' }).outcome).toBe('paid')
-    expect(classifyHypVerifyOutcome({ ok: true, text: 'CCode=1' }).outcome).toBe('declined')
-    expect(classifyHypVerifyOutcome({ ok: true, text: '' }).outcome).toBe('unavailable')
+    expect(classifyHypVerifyOutcome({ ok: true, text: 'CCode=1' }).outcome).toBe('needs_review')
+    expect(classifyHypVerifyOutcome({ ok: true, text: '' }).outcome).toBe('retryable')
   })
 
   it('preserves redirect parameter order for VERIFY', () => {
@@ -244,10 +244,10 @@ describe('Hyp client (mocked network)', () => {
       'Id=9&CCode=0&Order=SEA-1',
       vi.fn().mockRejectedValue(new Error('x')),
     )
-    expect(failResult.outcome).toBe('unavailable')
+    expect(failResult.outcome).toBe('retryable')
   })
 
-  it('classifies VERIFY CCode=200 as unavailable (request error, not declined)', async () => {
+  it('classifies VERIFY CCode=200 as needs_review (request error, not declined)', async () => {
     enableHypEnv()
     const verifyFetch = vi.fn().mockResolvedValue({
       ok: true,
@@ -256,9 +256,31 @@ describe('Hyp client (mocked network)', () => {
     } as Response)
 
     const result = await verifyHypRedirect('Id=9&CCode=0&Order=SEA-1', verifyFetch)
-    expect(result.outcome).toBe('unavailable')
+    expect(result.outcome).toBe('needs_review')
     expect(result.verified).toBe(false)
     expect(result.ccode).toBe('200')
+  })
+
+  it('classifies VERIFY CCode=999 as retryable', async () => {
+    enableHypEnv()
+    const verifyFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      text: async () => 'CCode=999',
+    } as Response)
+    const result = await verifyHypRedirect('Id=9&CCode=0&Order=SEA-1', verifyFetch)
+    expect(result.outcome).toBe('retryable')
+  })
+
+  it('classifies VERIFY CCode=902 as configuration_error', async () => {
+    enableHypEnv()
+    const verifyFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      text: async () => 'CCode=902',
+    } as Response)
+    const result = await verifyHypRedirect('Id=9&CCode=0&Order=SEA-1', verifyFetch)
+    expect(result.outcome).toBe('configuration_error')
   })
 
   it('classifies successful VERIFY from mocked gateway', async () => {

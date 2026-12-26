@@ -1,7 +1,10 @@
 import { readCheckoutReturnLocaleFromCookie } from '@/lib/checkout-return-locale'
 import { getEnv } from '@/lib/env'
 import { buildHypReturnFrontendUrl } from '@/lib/hyp-return-routing'
+import { scheduleHypPaymentRecoveryKick } from '@/lib/hyp-payment-recovery-kick'
 import { confirmHypPaymentReturn } from '@/services/hyp-return-confirmation'
+import { HYP_RETURN_QUERY_MAX_BYTES } from '@/services/hyp-return-evidence-store'
+import { checkHypReturnPublicRateLimits } from '@/services/hyp-return-public-rate-limit'
 import { extractRedirectQueryFromUrl, logHypPaymentEvent, readRedirectOrderRef } from '@/services/hyp'
 import { getPayloadInstance } from '@/lib/payload-proxy'
 
@@ -33,6 +36,24 @@ export async function GET(request: Request) {
 
   const payload = await getPayloadInstance()
 
+  if (Buffer.byteLength(rawQuery, 'utf8') > HYP_RETURN_QUERY_MAX_BYTES) {
+    const location = await buildFrontendReturnUrl(
+      {
+        ok: false,
+        paid: false,
+        pending: true,
+        declined: false,
+        invalid: false,
+        code: 'QUERY_TOO_LARGE',
+        orderReference: ref.orderReference,
+        hypTransactionId: null,
+      },
+      request,
+      payload,
+    )
+    return Response.redirect(new URL(location), 302)
+  }
+
   if (!rawQuery) {
     const location = await buildFrontendReturnUrl(
       {
@@ -50,6 +71,30 @@ export async function GET(request: Request) {
     )
     return Response.redirect(new URL(location), 302)
   }
+
+  const rate = await checkHypReturnPublicRateLimits(request, ref.orderReference)
+  if (!rate.allowed) {
+    logHypPaymentEvent('return_rate_limited', {
+      orderReference: ref.orderReference,
+      bucket: rate.bucket,
+    })
+    const location = await buildFrontendReturnUrl(
+      {
+        ok: false,
+        paid: false,
+        pending: true,
+        declined: false,
+        invalid: false,
+        code: 'RATE_LIMITED',
+        orderReference: ref.orderReference,
+        hypTransactionId: null,
+      },
+      request,
+      payload,
+    )
+    return Response.redirect(new URL(location), 302)
+  }
+
   let result
   try {
     result = await confirmHypPaymentReturn(payload, rawQuery)
@@ -83,6 +128,10 @@ export async function GET(request: Request) {
     invalid: result.invalid,
     code: result.code,
   })
+
+  if (result.pending) {
+    scheduleHypPaymentRecoveryKick(payload)
+  }
 
   const location = await buildFrontendReturnUrl(result, request, payload)
   const headers = new Headers({

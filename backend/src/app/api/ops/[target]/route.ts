@@ -1,4 +1,9 @@
-import { healthGET, notificationsPOST, readyGET } from '@/server/ops-probes/handlers'
+import {
+  healthGET,
+  notificationsPOST,
+  paymentRecoveryPOST,
+  readyGET,
+} from '@/server/ops-probes/handlers'
 
 export const dynamic = 'force-dynamic'
 /** Vercel cron notification worker (rewritten from /api/internal/workers/notifications). */
@@ -16,5 +21,6 @@ export async function GET(request: Request, { params }: Params) {
 export async function POST(request: Request, { params }: Params) {
   const { target } = await params
   if (target === 'notifications') return notificationsPOST(request)
+  if (target === 'payment-recovery') return paymentRecoveryPOST(request)
   return Response.json({ error: 'Not found.' }, { status: 404 })
 }

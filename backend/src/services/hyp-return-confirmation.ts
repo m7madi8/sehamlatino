@@ -29,6 +29,12 @@ import { assertRegistrationOrderPaymentIntegrity } from '@/lib/registration-orde
 import { loadOrderByReference, orderDisplayCurrency } from '@/services/commerce-order'
 import { RegistrationPaymentError } from '@/services/registration-payment'
 import { findHypPaymentAttemptForSettlement } from '@/services/hyp-payment-attempt'
+import {
+  saveOrReuseHypReturnEvidence,
+  scheduleNextAttemptMs,
+  updateEvidenceAfterVerifyAttempt,
+} from '@/services/hyp-return-evidence-store'
+import { logHypPaymentEvent } from '@/services/hyp/logging'
 import { isSettlementComplete, orderExpired } from '@/services/commerce-payment-state'
 import { isPublicOrderReference } from '@/lib/hyp-return-routing'
 import type { Payment } from '@/payload-types'
@@ -54,6 +60,9 @@ export type HypReturnConfirmationCode =
   | 'SETTLEMENT_INCONSISTENT'
   | 'ORDER_EXPIRED_PAYMENT_RECEIVED'
   | 'REGISTRATION_ORDER_PRICING_BLOCKED'
+  | 'HYP_VERIFY_NEEDS_REVIEW'
+  | 'DUPLICATE_CHARGE'
+  | 'HYP_CONFIGURATION_ERROR'
 
 export type HypReturnConfirmationResult = {
   ok: boolean
@@ -67,12 +76,14 @@ export type HypReturnConfirmationResult = {
   alreadyConfirmed?: boolean
 }
 
-type ConfirmationDeps = {
+export type HypReturnConfirmationDeps = {
   verifyHypRedirect?: (rawQuery: string, fetchFn?: HypFetchFn) => Promise<HypVerifyResult>
   hypFetch?: HypFetchFn
   /** When false, skips post-settlement fulfillment (tests only). */
   runFulfillment?: boolean
 }
+
+type ConfirmationDeps = HypReturnConfirmationDeps
 
 async function runPostSettlementFulfillment(
   payload: Payload,
@@ -246,6 +257,28 @@ export async function confirmHypPaymentReturn(
 
   const orderCurrency = orderDisplayCurrency(order)
 
+  let evidenceId: number | null = null
+  let evidenceAttemptCount = 0
+  try {
+    const evidenceSave = await saveOrReuseHypReturnEvidence({
+      orderReference,
+      orderId: order.id,
+      claimedHypTransactionId: hypTransactionId,
+      rawQuery: raw,
+    })
+    if (evidenceSave.ok) {
+      evidenceId = evidenceSave.row.id
+      evidenceAttemptCount = evidenceSave.row.attempt_count
+    } else {
+      logHypPaymentEvent('hyp_evidence_save_alert', {
+        orderReference,
+        code: evidenceSave.code,
+      })
+    }
+  } catch {
+    logHypPaymentEvent('hyp_evidence_save_alert', { orderReference, code: 'EXCEPTION' })
+  }
+
   if (hypTransactionId) {
     const txnConflict = await withPgTransaction(async (client) => {
       const txnPayment = await lockPaymentByTransactionId(client, hypTransactionId)
@@ -293,6 +326,7 @@ export async function confirmHypPaymentReturn(
     orderReference,
     hypTransactionId,
   )
+
   if (!payment) {
     if (order.paymentStatus === 'paid') {
       const inconsistent = await evaluateCompletionState(orderReference)
@@ -313,20 +347,48 @@ export async function confirmHypPaymentReturn(
 
   const verify = await verifyFn(raw, deps.hypFetch)
 
-  if (verify.outcome === 'unavailable' || verify.outcome !== 'paid' || !verify.verified) {
-    if (verify.outcome === 'declined') {
-      await applyDeclinedSettlementPair({
-        orderReference,
-        paymentId: payment.id,
-        hypTransactionId,
+  if (verify.outcome !== 'paid' || !verify.verified) {
+    const ccode = verify.ccode ?? 'unknown'
+    if (evidenceId != null) {
+      let state: 'retrying' | 'needs_review' = 'retrying'
+      if (verify.outcome === 'needs_review' || verify.outcome === 'configuration_error') {
+        state = 'needs_review'
+      }
+      const delay =
+        verify.outcome === 'retryable' ? scheduleNextAttemptMs(evidenceAttemptCount) : null
+      const nextAt = delay != null ? new Date(Date.now() + delay) : null
+      await updateEvidenceAfterVerifyAttempt(evidenceId, {
+        state,
+        lastResultCode: ccode,
+        incrementAttempt: true,
+        nextAttemptAt: nextAt,
+        clearLease: true,
       })
+    }
+
+    if (verify.outcome === 'needs_review') {
+      await applyProcessingSettlementPair({ orderReference, paymentId: payment.id })
       return {
         ok: false,
         paid: false,
-        pending: false,
-        declined: true,
+        pending: true,
+        declined: false,
         invalid: false,
-        code: 'HYP_DECLINED',
+        code: 'HYP_VERIFY_NEEDS_REVIEW',
+        orderReference,
+        hypTransactionId,
+      }
+    }
+    if (verify.outcome === 'configuration_error') {
+      logHypPaymentEvent('hyp_verify_configuration_error', { orderReference, ccode })
+      await applyProcessingSettlementPair({ orderReference, paymentId: payment.id })
+      return {
+        ok: false,
+        paid: false,
+        pending: true,
+        declined: false,
+        invalid: false,
+        code: 'HYP_CONFIGURATION_ERROR',
         orderReference,
         hypTransactionId,
       }
@@ -344,42 +406,115 @@ export async function confirmHypPaymentReturn(
     }
   }
 
-  if (!hypTransactionId) {
-    await applyDeclinedSettlementPair({ orderReference, paymentId: payment.id, hypTransactionId: null })
-    return mismatch('MISSING_TRANSACTION_ID', orderReference)
-  }
-
-  const amountCheck = validateRedirectAmount(redirectParams.Amount, order.totalMinor)
-  if (!amountCheck.ok) {
-    await applyDeclinedSettlementPair({
-      orderReference,
-      paymentId: payment.id,
-      hypTransactionId,
+  if (evidenceId != null) {
+    await updateEvidenceAfterVerifyAttempt(evidenceId, {
+      state: 'verified',
+      lastResultCode: verify.ccode ?? '0',
+      incrementAttempt: true,
+      clearLease: true,
     })
-    return mismatch(amountCheck.code, orderReference)
   }
 
-  const matchedCurrency = redirectCurrency(redirectParams, orderCurrency)
-  if (!matchedCurrency) {
-    if (verify.verified && verify.outcome === 'paid') {
-      await applyProcessingSettlementPair({ orderReference, paymentId: payment.id })
+  if (order.paymentStatus === 'paid' && hypTransactionId) {
+    const boundTxn = await payload.find({
+      collection: PAYMENTS_COLLECTION,
+      where: {
+        and: [
+          { order: { equals: order.id } },
+          { providerTransactionReference: { equals: hypTransactionId } },
+        ],
+      },
+      limit: 1,
+      overrideAccess: true,
+    })
+    if (!boundTxn.docs[0]) {
+      logHypPaymentEvent('hyp_duplicate_charge', { orderReference })
+      await recordSecurityAudit(payload, 'payment_state_changed', {
+        actorType: 'system',
+        subjectType: 'order',
+        subjectId: order.id,
+        metadata: {
+          orderReference,
+          reason: 'DUPLICATE_CHARGE',
+          hypTransactionIdMasked:
+            hypTransactionId.length > 6
+              ? `${hypTransactionId.slice(0, 3)}***${hypTransactionId.slice(-3)}`
+              : '****',
+        },
+      })
+      const completion = await evaluateCompletionState(orderReference)
+      if (completion?.paid) return completion
       return {
         ok: false,
-        paid: false,
+        paid: true,
         pending: true,
         declined: false,
         invalid: false,
-        code: 'CURRENCY_MISMATCH',
+        code: 'DUPLICATE_CHARGE',
         orderReference,
         hypTransactionId,
       }
     }
-    await applyDeclinedSettlementPair({
+  }
+
+  if (!hypTransactionId) {
+    await applyProcessingSettlementPair({ orderReference, paymentId: payment.id })
+    return {
+      ok: false,
+      paid: false,
+      pending: true,
+      declined: false,
+      invalid: false,
+      code: 'MISSING_TRANSACTION_ID',
       orderReference,
-      paymentId: payment.id,
+      hypTransactionId: null,
+    }
+  }
+
+  const amountCheck = validateRedirectAmount(redirectParams.Amount, order.totalMinor)
+  if (!amountCheck.ok) {
+    if (evidenceId != null) {
+      await updateEvidenceAfterVerifyAttempt(evidenceId, {
+        state: 'needs_review',
+        lastResultCode: amountCheck.code,
+        incrementAttempt: false,
+        clearLease: true,
+      })
+    }
+    await applyProcessingSettlementPair({ orderReference, paymentId: payment.id })
+    return {
+      ok: false,
+      paid: false,
+      pending: true,
+      declined: false,
+      invalid: false,
+      code: amountCheck.code,
+      orderReference,
       hypTransactionId,
-    })
-    return mismatch('CURRENCY_MISMATCH', orderReference)
+    }
+  }
+
+  const matchedCurrency = redirectCurrency(redirectParams, orderCurrency)
+  if (!matchedCurrency) {
+    if (evidenceId != null) {
+      await updateEvidenceAfterVerifyAttempt(evidenceId, {
+        state: 'needs_review',
+        lastResultCode: 'CURRENCY_MISMATCH',
+        incrementAttempt: false,
+        clearLease: true,
+      })
+    }
+    await applyProcessingSettlementPair({ orderReference, paymentId: payment.id })
+    return {
+      ok: false,
+      paid: false,
+      pending: true,
+      declined: false,
+      invalid: false,
+      code: 'CURRENCY_MISMATCH',
+      orderReference,
+      hypTransactionId,
+    }
   }
 
   if (orderExpired(order.expiresAt)) {

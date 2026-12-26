@@ -14,6 +14,7 @@ import type { HypFetchFn } from '@/services/hyp'
 import type { Order, Payment, Student } from '@/payload-types'
 import { validatePaymentCheckoutUrl, PaymentUrlValidationError } from '@/lib/validate-payment-url'
 import { assertNoUnsettledHypTransactionOnOrder } from '@/services/hyp-payment-attempt'
+import { orderHasBlockingHypEvidence } from '@/services/hyp-return-evidence-store'
 
 const COMMERCE_CTX = { commerceSystem: true as const }
 
@@ -192,6 +193,13 @@ export async function attachHostedCheckoutToOrder(
 
   assertOrderChargeable(order)
   await assertNoUnsettledHypTransactionOnOrder(payload, order.id)
+  if (await orderHasBlockingHypEvidence(order.orderReference)) {
+    throw new CommerceError(
+      'A payment is awaiting gateway confirmation for this order.',
+      'payment_pending_confirmation',
+      409,
+    )
+  }
   await assertRegistrationOrderPaymentIntegrity(payload, order)
   const currency = orderDisplayCurrency(order)
   if (currency !== checkout.currency || order.totalMinor !== checkout.totalMinor) {

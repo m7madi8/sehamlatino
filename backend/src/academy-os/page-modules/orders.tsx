@@ -4,6 +4,7 @@ import { PageTabs } from '@/academy-os/components/ui/PageTabs'
 import { t } from '@/academy-os/i18n/messages'
 import { COMMERCE_TABS, ordersHref, parseTab, type CommerceTab } from '@/academy-os/lib/os-routes'
 import { OrdersTable } from '@/academy-os/views/OrdersTable'
+import { HypReturnEvidenceReviewSection } from '@/academy-os/views/HypReturnEvidenceReviewSection'
 import { PaymentsTable } from '@/academy-os/views/PaymentsTable'
 import { RefundsTable } from '@/academy-os/views/RefundsTable'
 
@@ -40,7 +41,10 @@ export default async function OrdersCommercePage({ searchParams }: { searchParam
           ]}
         />
         {tab === 'payments' ? (
-          <PaymentsTable payload={payload} locale={locale} sp={sp} />
+          <div className="os-stack">
+            <HypReturnEvidenceReviewSection locale={locale} />
+            <PaymentsTable payload={payload} locale={locale} sp={sp} />
+          </div>
         ) : tab === 'refunds' ? (
           <RefundsTable payload={payload} locale={locale} sp={sp} />
         ) : (

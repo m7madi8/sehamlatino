@@ -27,7 +27,9 @@
     checkoutCreating: "Preparing secure checkout…",
     paymentRedirecting: "Redirecting you to Hyp’s secure payment page…",
     paymentRedirectBlocked: "This payment link is not from Hyp. Checkout was stopped for your safety.",
-    paymentProcessing: "Processing your payment…",
+    paymentProcessing: "Confirming your payment with the bank — please do not pay again on this page.",
+    paymentPendingNoDoublePay:
+      "We are confirming your payment with Hyp. If your card was charged, do not start another payment; this page will update automatically.",
     paymentConnectionError: "We could not load the payment form. Check your connection and try again.",
     paymentRetryReady: "You can try payment again when you are ready.",
     paymentReturnCancelled: "Payment was cancelled. You can try again when you are ready.",
@@ -35,7 +37,7 @@
     paymentReturnConfirmed:
       "Payment confirmed and your course is ready. Open your library to start learning.",
     paymentReturnPending:
-      "Your payment or course access is still being confirmed. This page is checking for updates; if it stays pending, refresh shortly.",
+      "Your payment is still being confirmed. If you were charged, do not pay again — wait on this page while we finish verification.",
     paymentReturnFailed: "Payment was not completed. You can try again when you are ready.",
     paymentReturnInvalid:
       "We could not verify this payment return. If you were charged, contact support with your order reference.",
@@ -169,7 +171,9 @@
     checkoutCreating: "جاري تجهيز الدفع الآمن…",
     paymentRedirecting: "جاري تحويلك إلى صفحة الدفع الآمنة لدى Hyp…",
     paymentRedirectBlocked: "رابط الدفع ليس من Hyp. أوقفنا المتابعة لحمايتك.",
-    paymentProcessing: "جاري معالجة الدفع…",
+    paymentProcessing: "جاري تأكيد الدفع مع البنك — يُرجى عدم الدفع مرة أخرى من هذه الصفحة.",
+    paymentPendingNoDoublePay:
+      "نؤكّد الدفع مع Hyp. إذا تم الخصم من بطاقتكِ، لا تبدئي دفعة جديدة؛ ستُحدَّث الصفحة تلقائياً.",
     paymentConnectionError: "تعذّر تحميل نموذج الدفع. التحقق من الاتصال ثم إعادة المحاولة.",
     paymentRetryReady: "يمكنك إعادة المحاولة في أي وقت.",
     paymentReturnCancelled: "تم إلغاء الدفع. يمكنك المحاولة مجدداً.",
@@ -177,7 +181,7 @@
     paymentReturnConfirmed:
       "تم تأكيد الدفع وأصبحت دورتك جاهزة. افتحي مكتبتك لبدء التعلم.",
     paymentReturnPending:
-      "الدفع أو الوصول للدورة ما زال قيد التأكيد. الصفحة تتابع التحديثات؛ إذا بقيت معلقة، حدّثيها بعد قليل.",
+      "ما زال تأكيد الدفع قيد المعالجة. إذا تم الخصم، لا تدفعي مجدداً — انتظري على هذه الصفحة حتى يكتمل التحقق.",
     paymentReturnFailed: "لم يكتمل الدفع. يمكنك المحاولة مجدداً في أي وقت.",
     paymentReturnInvalid:
       "تعذّر التحقق من عودة الدفع. إذا تم الخصم، التواصل مع الدعم مع رقم الطلب.",

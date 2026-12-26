@@ -14,6 +14,30 @@ export type HypFetchFn = (url: string, init?: RequestInit) => Promise<Response>
 
 const defaultFetch: HypFetchFn = (...args) => fetch(...args)
 
+const HYP_VERIFY_TIMEOUT_MS = 8_000
+
+async function hypPayGetWithTimeout(
+  queryString: string,
+  fetchFn: HypFetchFn = defaultFetch,
+): Promise<HypFetchResult> {
+  const url = queryString.startsWith('http') ? queryString : `${HYP_PAY_API_BASE}?${queryString}`
+  const controller = new AbortController()
+  const timer = setTimeout(() => controller.abort(), HYP_VERIFY_TIMEOUT_MS)
+  let res: Response
+  try {
+    res = await fetchFn(url, { method: 'GET', cache: 'no-store', signal: controller.signal })
+  } catch (err) {
+    clearTimeout(timer)
+    if (err instanceof Error && err.name === 'AbortError') {
+      return { ok: false, status: 0, text: '' }
+    }
+    throw new HypError('Could not reach the payment gateway', 'HYP_NETWORK')
+  }
+  clearTimeout(timer)
+  const text = (await res.text()).trim()
+  return { ok: res.ok, status: res.status, text }
+}
+
 /**
  * Server-to-server GET to Hyp Pay (APISign SIGN / VERIFY).
  * Response body is a URL-encoded query string (not JSON).
@@ -98,7 +122,7 @@ export async function verifyHypRedirect(
   let ok = false
   let status = 0
   try {
-    const res = await hypPayGet(verifyUrl, fetchFn)
+    const res = await hypPayGetWithTimeout(verifyQuery, fetchFn)
     text = res.text
     ok = res.ok
     status = res.status
@@ -107,7 +131,7 @@ export async function verifyHypRedirect(
       verified: false,
       ccode: null,
       raw: '',
-      outcome: 'unavailable',
+      outcome: 'retryable',
       requestUrlForLog: safeHypLogUrl(verifyUrl),
     }
   }

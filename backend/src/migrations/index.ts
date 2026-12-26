@@ -23,6 +23,7 @@ import * as migration_20261224_110000_registration_collection_tables from './202
 import * as migration_20261224_120000_latino5vip_99_percent from './20261224_120000_latino5vip_99_percent';
 import * as migration_20261225_100000_registration_payment_link_tokens from './20261225_100000_registration_payment_link_tokens';
 import * as migration_20261226_170000_payment_merchant_verified_enum from './20261226_170000_payment_merchant_verified_enum';
+import * as migration_20261226_200000_hyp_return_evidence from './20261226_200000_hyp_return_evidence';
 
 export const migrations = [
   {
@@ -149,5 +150,10 @@ export const migrations = [
     up: migration_20261226_170000_payment_merchant_verified_enum.up,
     down: migration_20261226_170000_payment_merchant_verified_enum.down,
     name: '20261226_170000_payment_merchant_verified_enum',
+  },
+  {
+    up: migration_20261226_200000_hyp_return_evidence.up,
+    down: migration_20261226_200000_hyp_return_evidence.down,
+    name: '20261226_200000_hyp_return_evidence',
   },
 ];

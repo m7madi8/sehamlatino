@@ -82,7 +82,7 @@ describe('Payment link validation in email template', () => {
       },
       ['https://www.sehamlatino.co'],
     )
-    expect(subject).toBe('Approved — complete your payment')
+    expect(subject).toBe('Approved — Ready to pay')
     expect(html).toContain('Complete payment')
     expect(html).toContain('https://pay.hyp.co.il/p/?Order=TEST-123')
     expect(html).toContain('href="https://pay.hyp.co.il/p/?Order=TEST-123"')
