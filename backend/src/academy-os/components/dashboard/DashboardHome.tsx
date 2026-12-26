@@ -60,6 +60,16 @@ function buildAttention(locale: OsLocale, metrics: OverviewMetrics, paymentConfi
       action: t(locale, 'attnActionSetup'),
     })
   }
+  if (metrics.hypPaymentsNeedingReview > 0) {
+    items.push({
+      id: 'hyp-payment-review',
+      title: t(locale, 'attnHypReviewTitle'),
+      detail: t(locale, 'attnHypReviewText'),
+      count: String(metrics.hypPaymentsNeedingReview),
+      href: '/os/orders?tab=payments',
+      action: review,
+    })
+  }
   return items
 }
 

@@ -31,3 +31,15 @@ Do **not** guess VERIFY parameters. Options:
 - **Guarded:** Staff **merchant-portal settlement** (`payment_merchant_verified_settlement` audit) — see `MERCHANT_VERIFIED_SETTLEMENT.md`.
 
 No second Hyp charge for the same order.
+
+## Why automatic settlement can still fail (incidents)
+
+| Cause | Signal | Mitigation |
+|--------|--------|------------|
+| Success URL not pointing at Seham return | Paid at Hyp; DB payment `unverified`; no `hyp_return` audit | Fix portal Success URL; merchant-verify with portal txn match |
+| Customer closes browser before redirect | Same as above | Merchant-verify; educate staff on Hyp portal lookup |
+| Return hits Seham but VERIFY cannot run (no `Sign` in query) | `CCode=200` from reconstructed VERIFY | APISign path only with full redirect; else merchant-verify |
+| Return handler error before fix deploy | Vercel 5xx on return; order stuck `processing` | Replay return if signed params saved; else merchant-verify |
+| Wrong post-payment **frontend** redirect | VERIFY succeeded but wrong page | Fix `FRONTEND_URL` / journey routing (`hyp-return-routing.ts`) |
+
+**Staff monitoring:** Academy OS overview shows **Hyp payments need staff review** (stale unverified attempts ≥2h, processing without verify, txn stored but unsettled). Counts **do not** mark orders paid.

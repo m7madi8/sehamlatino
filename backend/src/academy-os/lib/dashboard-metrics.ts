@@ -20,6 +20,7 @@ import {
   summarizeVerifiedRevenueByCurrency,
   type PendingPaymentFollowUp,
 } from '@/services/financial-reporting'
+import { countHypPaymentsRequiringStaffReview } from '@/services/hyp-payment-review-queue'
 
 const PLR_ACTION_STATUSES = ['new', 'under_review', 'contacted'] as const
 
@@ -74,6 +75,8 @@ export type OverviewMetrics = {
     currency: string
   }[]
   paymentFollowUp: PendingPaymentFollowUp[]
+  /** Stale or inconsistent Hyp attempts — staff review only; never auto-paid. */
+  hypPaymentsNeedingReview: number
 }
 
 export async function loadNavBadges(payload: Payload): Promise<NavBadges> {
@@ -94,13 +97,7 @@ export async function loadNavBadges(payload: Payload): Promise<NavBadges> {
       overrideAccess: true,
     }),
     countPendingOrders(payload),
-    payload.count({
-      collection: 'payments',
-      where: {
-        and: [{ verificationStatus: { equals: 'unverified' } }, { status: { not_equals: 'cancelled' } }],
-      },
-      overrideAccess: true,
-    }),
+    countHypPaymentsRequiringStaffReview(payload, 2),
   ])
 
   return {
@@ -108,7 +105,7 @@ export async function loadNavBadges(payload: Payload): Promise<NavBadges> {
     registrationRequests: registrationRequests.totalDocs,
     notifications: notifications.totalDocs,
     orders,
-    payments: payments.totalDocs,
+    payments,
   }
 }
 
@@ -156,6 +153,7 @@ export async function loadOverviewMetrics(payload: Payload): Promise<OverviewMet
     orderQueue,
     paymentFollowUp,
     pendingPrivateLessons,
+    hypPaymentsNeedingReview,
   ] = await Promise.all([
     payload.count({
       collection: STUDENTS_COLLECTION,
@@ -261,6 +259,7 @@ export async function loadOverviewMetrics(payload: Payload): Promise<OverviewMet
       where: { status: { in: [...PLR_ACTION_STATUSES] } },
       overrideAccess: true,
     }),
+    countHypPaymentsRequiringStaffReview(payload, 2),
   ])
 
   return {
@@ -328,5 +327,6 @@ export async function loadOverviewMetrics(payload: Payload): Promise<OverviewMet
       }
     }),
     paymentFollowUp,
+    hypPaymentsNeedingReview,
   }
 }
