@@ -7,7 +7,9 @@ html:has(.seham-registration-modal[open]) body {
 
 .seham-registration-modal {
   box-sizing: border-box;
-  position: relative;
+  position: fixed;
+  inset: 0;
+  margin: auto;
   border: none;
   border-radius: 1.25rem;
   padding: 0;
@@ -20,6 +22,7 @@ html:has(.seham-registration-modal[open]) body {
   background: var(--sl-paper, #f6eee6);
   color: var(--sl-ink, #2a1218);
   box-shadow: 0 24px 80px rgb(42 18 24 / 22%);
+  z-index: 2500;
 }
 
 .seham-registration-modal::-webkit-scrollbar {
@@ -56,6 +59,60 @@ html:has(.seham-registration-modal[open]) body {
   min-height: 0;
   overflow: visible;
   touch-action: manipulation;
+}
+
+/* Step 2 (promo + confirm): scrollable body, fixed chrome — AR + EN, all breakpoints */
+.seham-registration-modal .srm-inner[data-srm-step="2"] {
+  min-height: 0;
+}
+
+.seham-registration-modal .srm-inner[data-srm-step="2"] .srm-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(42 18 24 / 22%) transparent;
+  padding-inline-end: 2px;
+  margin-inline-end: -2px;
+}
+
+.seham-registration-modal .srm-inner[data-srm-step="2"] .srm-body::-webkit-scrollbar {
+  width: 6px;
+}
+
+.seham-registration-modal .srm-inner[data-srm-step="2"] .srm-body::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgb(42 18 24 / 20%);
+}
+
+.seham-registration-modal .srm-inner[data-srm-step="2"] .srm-foot {
+  flex-shrink: 0;
+  padding-top: 0.5rem;
+  padding-bottom: max(0.35rem, env(safe-area-inset-bottom, 0px));
+}
+
+.seham-registration-modal .srm-inner[data-srm-step="2"] .srm-close,
+.seham-registration-modal .srm-inner[data-srm-step="2"] .srm-kicker,
+.seham-registration-modal .srm-inner[data-srm-step="2"] .srm-title,
+.seham-registration-modal .srm-inner[data-srm-step="2"] .srm-step-label,
+.seham-registration-modal .srm-inner[data-srm-step="2"] .srm-service {
+  flex-shrink: 0;
+}
+
+@media (min-width: 768px) {
+  .seham-registration-modal {
+    max-width: min(34rem, calc(100vw - 2.5rem));
+    max-height: calc(100dvh - 2.5rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  }
+
+  .seham-registration-modal .srm-inner {
+    max-height: calc(100dvh - 2.5rem - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  }
 }
 
 .seham-registration-modal .srm-step-label {
