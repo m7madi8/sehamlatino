@@ -637,7 +637,6 @@ export async function approveRegistrationRequest(
       }
       throw err
     }
-    const totalMinor = charge.totalMinor
     const currency = charge.currency
 
     if (!resumeAccepted) {
@@ -648,7 +647,7 @@ export async function approveRegistrationRequest(
         data: {
           status: 'accepted',
           approvalSnapshot: {
-            finalPriceMinor: totalMinor,
+            finalPriceMinor: charge.subtotalMinor,
             currency,
             agreementDetails: input.agreementDetails?.trim()?.slice(0, 4000),
             approvedAt: now,
@@ -670,7 +669,7 @@ export async function approveRegistrationRequest(
     let payment: Awaited<ReturnType<typeof issueRegistrationPayment>>
     try {
       payment = await issueRegistrationPayment(payload, requestId, {
-        finalPriceMinor: totalMinor,
+        finalPriceMinor: staffPriceMinor,
         currency,
         agreementDetails: input.agreementDetails,
         locale: input.locale,

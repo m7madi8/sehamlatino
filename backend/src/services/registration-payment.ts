@@ -33,7 +33,6 @@ import { loadOrderByReference, assertOrderChargeable, orderDisplayCurrency } fro
 import { CommerceError } from '@/services/commerce-errors'
 import { assertPaymentProviderAvailable } from '@/services/payment-provider'
 import { resolveRegistrationService } from '@/services/registration-catalog'
-import { promoCodesGloballyDisabled } from '@/lib/promo-system-guard'
 import {
   assertOrderMatchesAuthoritativeCharge,
   resolveAuthoritativeRegistrationCharge,
@@ -404,13 +403,14 @@ export async function issueRegistrationPayment(
       const existing = await loadOrderByReference(payload, orderRow.orderReference)
       if (existing) {
         assertOrderChargeable(existing)
-        if (existing.currency !== currency || existing.subtotalMinor !== subtotalMinor) {
+        if (existing.currency !== currency) {
           throw new RegistrationPaymentError(
             'Existing order price mismatch — contact support.',
             'order_snapshot_mismatch',
             409,
           )
         }
+        assertOrderMatchesAuthoritativeCharge(existing, charge)
         const expectedPromo = readRegistrationPromoCode(doc)
         const snap = existing.pricingSnapshot as { promoCode?: string } | null
         if (expectedPromo && snap?.promoCode !== expectedPromo) {
@@ -497,10 +497,6 @@ export async function issueRegistrationPayment(
 
   if (settled) {
     assertOrderMatchesAuthoritativeCharge(settled, charge)
-  }
-
-  if (promoCodesGloballyDisabled() && discountMinor !== 0) {
-    throw new RegistrationPaymentError('Discounts are disabled.', 'discount_not_allowed', 409)
   }
 
   // Validate that the checkout URL is from a trusted Hyp origin

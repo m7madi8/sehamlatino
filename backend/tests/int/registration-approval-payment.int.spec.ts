@@ -3,6 +3,7 @@ import config from '@/payload.config'
 import {
   NOTIFICATION_OUTBOX_COLLECTION,
   ORDERS_COLLECTION,
+  PAYMENTS_COLLECTION,
   PROMO_CODES_COLLECTION,
   PROMO_REDEMPTIONS_COLLECTION,
   REGISTRATION_REQUESTS_COLLECTION,
@@ -26,11 +27,13 @@ import { SERVICE_OFFERINGS_COLLECTION } from '@/lib/constants'
 import * as checkoutHosted from '@/services/checkout-hosted-payment'
 import { renderNotificationEmail } from '@/email/templates/registry'
 import * as whatsappModule from '@/services/whatsapp-registration-payment'
+import { hypAmountMatchesMinor } from '@/services/hyp/currency'
 import { vi, beforeAll, describe, expect, it } from 'vitest'
 
 let payload: Payload
 let staffUserId: number
 const offeringSlug = `reg-flow-${Date.now()}`
+const inPersonOfferingSlug = `reg-inperson-${Date.now()}`
 
 function mockHypFetch() {
   return vi.fn().mockResolvedValue({
@@ -63,6 +66,21 @@ beforeAll(async () => {
       audienceEligibility: 'all',
       pricingMode: 'quote_required',
       sortOrder: 1,
+    },
+    locale: 'ar',
+    overrideAccess: true,
+  })
+
+  await payload.create({
+    collection: SERVICE_OFFERINGS_COLLECTION,
+    data: {
+      slug: inPersonOfferingSlug,
+      kind: 'in_person_course',
+      status: 'published',
+      title: 'In-person promo approval',
+      audienceEligibility: 'all',
+      pricingMode: 'quote_required',
+      sortOrder: 2,
     },
     locale: 'ar',
     overrideAccess: true,
@@ -515,6 +533,209 @@ describe('registration approval → Hyp → WhatsApp (mocked)', () => {
       overrideAccess: true,
     })
     expect(row.docs[0]?.promoCode).toBe(LATINO5VIP_PROMO_CODE)
+  })
+
+  it('approves LATINO5VIP catalog package at 99% off (Hyp 2.90 ILS) and sends one payment email', async () => {
+    vi.restoreAllMocks()
+    process.env.PAYMENT_PROVIDER = 'hyp'
+    process.env.HYP_PAYMENTS_ENABLED = 'true'
+    process.env.HYP_TERMINAL_ID = '0010012345'
+    process.env.HYP_API_KEY = 'test-key'
+    process.env.HYP_API_PASSP = 'test-pass'
+    resetHypConfigCacheForTests()
+
+    const hypFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      text: async () => 'action=pay&signature=mock&Amount=2.9',
+    } as Response)
+    vi.stubGlobal('fetch', hypFetch)
+    vi.spyOn(whatsappModule, 'deliverRegistrationPaymentWhatsApp').mockResolvedValue({
+      status: 'sent',
+      messageId: 'wamid.promo',
+    })
+
+    const email = normalizeEmail(`latino5vip-appr-${Date.now()}@example.test`)
+    const submitted = await submitRegistrationRequest(payload, {
+      serviceKind: 'studio_offering',
+      serviceSlug: inPersonOfferingSlug,
+      packageSlug: 'in-person-private-single',
+      fullName: 'LATINO5VIP Approve',
+      email,
+      whatsappCountryCode: '+972',
+      whatsappNationalNumber: '501234567',
+      location: 'Haifa',
+      gender: 'female',
+      preferredLocale: 'ar',
+      promoCode: LATINO5VIP_PROMO_CODE,
+    })
+    const row = await payload.find({
+      collection: REGISTRATION_REQUESTS_COLLECTION,
+      where: { requestReference: { equals: submitted.requestReference } },
+      limit: 1,
+      overrideAccess: true,
+    })
+    const requestId = row.docs[0]!.id
+    await transitionRegistrationRequest(payload, requestId, staffUserId, 'under_review')
+
+    await approveRegistrationRequest(payload, requestId, staffUserId, {
+      currency: 'ILS',
+      locale: 'ar',
+    })
+
+    const after = await payload.findByID({
+      collection: REGISTRATION_REQUESTS_COLLECTION,
+      id: requestId,
+      depth: 1,
+      overrideAccess: true,
+    })
+    expect(after.status).toBe('payment_pending')
+    expect(after.approvalSnapshot?.finalPriceMinor).toBe(290_00)
+
+    const orders = await payload.find({
+      collection: ORDERS_COLLECTION,
+      where: { registrationRequest: { equals: requestId } },
+      overrideAccess: true,
+    })
+    expect(orders.totalDocs).toBe(1)
+    const order = orders.docs[0]!
+    expect(order.subtotalMinor).toBe(290_00)
+    expect(order.discountMinor).toBe(28_710)
+    expect(order.totalMinor).toBe(290)
+    expect(hypFetch).toHaveBeenCalled()
+    expect(hypAmountMatchesMinor('2.9', 290)).toBe(true)
+
+    const payments = await payload.find({
+      collection: PAYMENTS_COLLECTION,
+      where: { order: { equals: order.id } },
+      overrideAccess: true,
+    })
+    expect(payments.docs[0]?.amountMinor).toBe(290)
+
+    const outbox = await payload.find({
+      collection: NOTIFICATION_OUTBOX_COLLECTION,
+      where: { notificationType: { equals: 'registration_payment_link' } },
+      limit: 200,
+      overrideAccess: true,
+    })
+    const paymentEmails = outbox.docs.filter((r) => {
+      const p = r.payloadSummary as { requestReference?: string } | null
+      return p?.requestReference === submitted.requestReference
+    })
+    expect(paymentEmails.length).toBe(1)
+  })
+
+  it('resumeAccepted reuses orphan promo order after partial approval failure', async () => {
+    vi.spyOn(checkoutHosted, 'attachHostedCheckoutToOrder').mockResolvedValue({
+      checkoutUrl: 'https://pay.hyp.co.il/p/?Order=MOCK-PROMO-RESUME',
+      paymentId: 88,
+    } as Awaited<ReturnType<typeof checkoutHosted.attachHostedCheckoutToOrder>>)
+
+    const email = normalizeEmail(`promo-resume-${Date.now()}@example.test`)
+    const submitted = await submitRegistrationRequest(payload, {
+      serviceKind: 'studio_offering',
+      serviceSlug: inPersonOfferingSlug,
+      packageSlug: 'in-person-private-single',
+      fullName: 'Promo Resume',
+      email,
+      whatsappCountryCode: '+972',
+      whatsappNationalNumber: '501234567',
+      location: 'Haifa',
+      gender: 'female',
+      preferredLocale: 'ar',
+      promoCode: LATINO5VIP_PROMO_CODE,
+    })
+    const requestId = (
+      await payload.find({
+        collection: REGISTRATION_REQUESTS_COLLECTION,
+        where: { requestReference: { equals: submitted.requestReference } },
+        limit: 1,
+        overrideAccess: true,
+      })
+    ).docs[0]!.id
+
+    const orderRef = `SEA-PROMO-ORPHAN-${Date.now()}`
+    await payload.create({
+      collection: ORDERS_COLLECTION,
+      data: {
+        orderReference: orderRef,
+        orderStatus: 'pending',
+        paymentStatus: 'unpaid',
+        fulfillmentStatus: 'unfulfilled',
+        currency: 'ILS',
+        subtotalMinor: 290_00,
+        discountMinor: 28_710,
+        taxMinor: 0,
+        totalMinor: 290,
+        registrationRequest: requestId,
+        pricingSnapshot: {
+          promoCode: LATINO5VIP_PROMO_CODE,
+          discountMinor: 28_710,
+          amountMinor: 290_00,
+        },
+        items: [
+          {
+            productType: 'studio_service',
+            titleSnapshot: 'Orphan promo',
+            slugSnapshot: inPersonOfferingSlug,
+            quantity: 1,
+            unitPriceMinor: 290_00,
+            currency: 'ILS',
+            lineTotalMinor: 290_00,
+          },
+        ],
+      },
+      overrideAccess: true,
+    })
+
+    await payload.update({
+      collection: REGISTRATION_REQUESTS_COLLECTION,
+      id: requestId,
+      data: {
+        status: 'accepted',
+        linkedOrder: null,
+        paymentLinkUrl: null,
+        approvalSnapshot: {
+          finalPriceMinor: 290_00,
+          currency: 'ILS',
+          approvedAt: new Date().toISOString(),
+          approvedBy: staffUserId,
+        },
+      },
+      overrideAccess: true,
+    })
+
+    const ordersBefore = await payload.find({
+      collection: ORDERS_COLLECTION,
+      where: { registrationRequest: { equals: requestId } },
+      overrideAccess: true,
+    })
+    expect(ordersBefore.totalDocs).toBe(1)
+
+    await approveRegistrationRequest(payload, requestId, staffUserId, {
+      currency: 'ILS',
+      locale: 'ar',
+    })
+
+    const ordersAfter = await payload.find({
+      collection: ORDERS_COLLECTION,
+      where: { registrationRequest: { equals: requestId } },
+      overrideAccess: true,
+    })
+    expect(ordersAfter.totalDocs).toBe(1)
+    expect(ordersAfter.docs[0]?.orderReference).toBe(orderRef)
+
+    const outbox = await payload.find({
+      collection: NOTIFICATION_OUTBOX_COLLECTION,
+      where: { notificationType: { equals: 'registration_payment_link' } },
+      limit: 200,
+      overrideAccess: true,
+    })
+    const paymentEmails = outbox.docs.filter((r) => {
+      const p = r.payloadSummary as { requestReference?: string } | null
+      return p?.requestReference === submitted.requestReference
+    })
+    expect(paymentEmails.length).toBe(1)
   })
 
   it('fulfillment after paid sends confirmation WhatsApp once', async () => {

@@ -10,16 +10,23 @@ import {
 } from '@/lib/registration-package-catalog'
 import type { RegistrationServiceKind, ServicePricingMode } from '@/lib/registration-constants'
 import { assertPrivateLessonApprovedPriceMinor } from '@/lib/private-lesson-price'
+import { withPgTransaction } from '@/lib/pg-pool'
+import { promoCodesGloballyDisabled } from '@/lib/promo-system-guard'
 import type { Order, RegistrationRequest } from '@/payload-types'
 import {
   resolveRegistrationService,
   type ResolvedRegistrationService,
 } from '@/services/registration-catalog'
+import {
+  mapPromoCommerceError,
+  readRegistrationPromoCode,
+  resolveRegistrationPromoPricing,
+} from '@/services/promo-registration'
 import { RegistrationPaymentError } from '@/services/registration-payment'
 
 export type ResolvedRegistrationCharge = {
   subtotalMinor: number
-  discountMinor: 0
+  discountMinor: number
   totalMinor: number
   currency: DisplayCurrency
   service: ResolvedRegistrationService
@@ -102,10 +109,26 @@ export async function resolveAuthoritativeRegistrationCharge(
 
   assertIntegerMinor(subtotalMinor, 'subtotalMinor')
 
+  let discountMinor = 0
+  let totalMinor = subtotalMinor
+  const promoCode = readRegistrationPromoCode(doc)
+  if (promoCode) {
+    const pricing = await withPgTransaction((client) =>
+      resolveRegistrationPromoPricing(client, doc, slug, currency, subtotalMinor),
+    ).catch((err: unknown) => {
+      mapPromoCommerceError(err)
+    })
+    discountMinor = pricing.discountMinor
+    totalMinor = pricing.totalMinor
+  }
+
+  assertIntegerMinor(discountMinor, 'discountMinor')
+  assertIntegerMinor(totalMinor, 'totalMinor')
+
   return {
     subtotalMinor,
-    discountMinor: 0,
-    totalMinor: subtotalMinor,
+    discountMinor,
+    totalMinor,
     currency,
     service,
     packageSlug,
@@ -124,7 +147,10 @@ export function assertOrderMatchesAuthoritativeCharge(
   if (order.subtotalMinor !== charge.subtotalMinor) {
     throw new RegistrationPaymentError('Order subtotal mismatch.', 'order_snapshot_mismatch', 409)
   }
-  if ((order.discountMinor ?? 0) !== 0) {
+  if ((order.discountMinor ?? 0) !== charge.discountMinor) {
+    throw new RegistrationPaymentError('Order discount mismatch.', 'order_snapshot_mismatch', 409)
+  }
+  if (promoCodesGloballyDisabled() && (order.discountMinor ?? 0) !== 0) {
     throw new RegistrationPaymentError('Discounts are disabled.', 'discount_not_allowed', 409)
   }
   if (order.totalMinor !== charge.totalMinor) {
