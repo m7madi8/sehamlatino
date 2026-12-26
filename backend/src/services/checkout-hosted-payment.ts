@@ -13,6 +13,7 @@ import {
 import type { HypFetchFn } from '@/services/hyp'
 import type { Order, Payment, Student } from '@/payload-types'
 import { validatePaymentCheckoutUrl, PaymentUrlValidationError } from '@/lib/validate-payment-url'
+import { assertNoUnsettledHypTransactionOnOrder } from '@/services/hyp-payment-attempt'
 
 const COMMERCE_CTX = { commerceSystem: true as const }
 
@@ -190,6 +191,7 @@ export async function attachHostedCheckoutToOrder(
   assertHostedCheckoutOrderOwnership(order, student, options)
 
   assertOrderChargeable(order)
+  await assertNoUnsettledHypTransactionOnOrder(payload, order.id)
   await assertRegistrationOrderPaymentIntegrity(payload, order)
   const currency = orderDisplayCurrency(order)
   if (currency !== checkout.currency || order.totalMinor !== checkout.totalMinor) {

@@ -28,6 +28,7 @@ import { fulfillRegistrationRequestAfterOrderPaid } from '@/services/registratio
 import { assertRegistrationOrderPaymentIntegrity } from '@/lib/registration-order-pricing'
 import { loadOrderByReference, orderDisplayCurrency } from '@/services/commerce-order'
 import { RegistrationPaymentError } from '@/services/registration-payment'
+import { findHypPaymentAttemptForSettlement } from '@/services/hyp-payment-attempt'
 import { isSettlementComplete, orderExpired } from '@/services/commerce-payment-state'
 import { isPublicOrderReference } from '@/lib/hyp-return-routing'
 import type { Payment } from '@/payload-types'
@@ -103,22 +104,9 @@ async function findBoundPaymentAttempt(
   payload: Payload,
   orderId: number,
   orderReference: string,
+  hypTransactionId?: string | null,
 ): Promise<Payment | null> {
-  const rows = await payload.find({
-    collection: PAYMENTS_COLLECTION,
-    where: {
-      and: [
-        { order: { equals: orderId } },
-        { providerSessionReference: { equals: orderReference } },
-        { status: { equals: 'initiated' } },
-        { verificationStatus: { equals: 'unverified' } },
-      ],
-    },
-    sort: '-createdAt',
-    limit: 1,
-    overrideAccess: true,
-  })
-  return rows.docs[0] ?? null
+  return findHypPaymentAttemptForSettlement(payload, orderId, orderReference, hypTransactionId)
 }
 
 function mismatch(code: HypReturnConfirmationCode, orderReference: string | null): HypReturnConfirmationResult {
@@ -224,7 +212,12 @@ export async function confirmHypPaymentReturn(
       if (candidate) {
         const stuckOrder = await loadOrderByReference(payload, candidate)
         if (stuckOrder) {
-          const stuckPayment = await findBoundPaymentAttempt(payload, stuckOrder.id, candidate)
+          const stuckPayment = await findBoundPaymentAttempt(
+            payload,
+            stuckOrder.id,
+            candidate,
+            hypTransactionId,
+          )
           if (stuckPayment) {
             await applyProcessingSettlementPair({
               orderReference: candidate,
@@ -294,7 +287,12 @@ export async function confirmHypPaymentReturn(
     if (txnConflict) return txnConflict
   }
 
-  const payment = await findBoundPaymentAttempt(payload, order.id, orderReference)
+  const payment = await findBoundPaymentAttempt(
+    payload,
+    order.id,
+    orderReference,
+    hypTransactionId,
+  )
   if (!payment) {
     if (order.paymentStatus === 'paid') {
       const inconsistent = await evaluateCompletionState(orderReference)

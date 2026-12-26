@@ -2,7 +2,7 @@ import type { PoolClient } from 'pg'
 
 import { withPgTransaction } from '@/lib/pg-pool'
 import {
-  canApplyVerifiedSettlement,
+  canApplyHypPaymentSettlement,
   isPaymentProofSettled,
   isSettlementComplete,
   isSettlablePaymentAttempt,
@@ -220,11 +220,17 @@ export async function applyVerifiedPaymentSettlement(input: {
       throw new PaymentSettlementError('Payment not found for order', 'PAYMENT_NOT_FOUND')
     }
 
-    if (!canApplyVerifiedSettlement({
-      orderPaymentStatus: order.payment_status,
-      paymentStatus: payment.status,
-      paymentVerificationStatus: payment.verification_status,
-    })) {
+    if (
+      !canApplyHypPaymentSettlement({
+        orderPaymentStatus: order.payment_status,
+        paymentStatus: payment.status,
+        paymentVerificationStatus: payment.verification_status,
+        providerSessionReference: payment.provider_session_reference,
+        providerTransactionReference: payment.provider_transaction_reference,
+        orderReference: input.orderReference,
+        hypTransactionId: input.hypTransactionId,
+      })
+    ) {
       throw new PaymentSettlementError('Payment attempt is not settlable', 'STALE_PAYMENT_ATTEMPT')
     }
 
@@ -258,8 +264,15 @@ export async function applyVerifiedPaymentSettlement(input: {
            updated_at = now()
        WHERE id = $6
          AND order_id = $1
-         AND verification_status = 'unverified'::enum_payments_verification_status
-         AND status = 'initiated'::enum_payments_status`,
+         AND (
+           (verification_status = 'unverified'::enum_payments_verification_status
+            AND status = 'initiated'::enum_payments_status)
+           OR (
+             verification_status = 'failed'::enum_payments_verification_status
+             AND status = 'failed'::enum_payments_status
+             AND provider_transaction_reference = $3
+           )
+         )`,
       [order.id, now.toISOString(), input.hypTransactionId, input.amountMinor, input.currency, payment.id],
     )
     if (paymentUpdated.rowCount !== 1) {
@@ -319,11 +332,17 @@ export async function applyMerchantVerifiedPaymentSettlement(input: {
       throw new PaymentSettlementError('Payment not found for order', 'PAYMENT_NOT_FOUND')
     }
 
-    if (!canApplyVerifiedSettlement({
-      orderPaymentStatus: order.payment_status,
-      paymentStatus: payment.status,
-      paymentVerificationStatus: payment.verification_status,
-    })) {
+    if (
+      !canApplyHypPaymentSettlement({
+        orderPaymentStatus: order.payment_status,
+        paymentStatus: payment.status,
+        paymentVerificationStatus: payment.verification_status,
+        providerSessionReference: payment.provider_session_reference,
+        providerTransactionReference: payment.provider_transaction_reference,
+        orderReference: input.orderReference,
+        hypTransactionId: input.hypTransactionId,
+      })
+    ) {
       throw new PaymentSettlementError('Payment attempt is not settlable', 'STALE_PAYMENT_ATTEMPT')
     }
 
@@ -357,8 +376,15 @@ export async function applyMerchantVerifiedPaymentSettlement(input: {
            updated_at = now()
        WHERE id = $6
          AND order_id = $1
-         AND verification_status = 'unverified'::enum_payments_verification_status
-         AND status = 'initiated'::enum_payments_status`,
+         AND (
+           (verification_status = 'unverified'::enum_payments_verification_status
+            AND status = 'initiated'::enum_payments_status)
+           OR (
+             verification_status = 'failed'::enum_payments_verification_status
+             AND status = 'failed'::enum_payments_status
+             AND provider_transaction_reference = $3
+           )
+         )`,
       [order.id, now.toISOString(), input.hypTransactionId, input.amountMinor, input.currency, payment.id],
     )
     if (paymentUpdated.rowCount !== 1) {

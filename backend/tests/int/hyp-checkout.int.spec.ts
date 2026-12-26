@@ -4,7 +4,9 @@ import { POST as checkoutPOST } from '@/server/academy-v1/routes/checkout/sessio
 import { GET as hypReturnGET } from '@/server/academy-v1/routes/payment/hyp/return'
 import {
   COURSES_COLLECTION,
+  COMMERCE_INVOICES_COLLECTION,
   ENROLLMENTS_COLLECTION,
+  NOTIFICATION_OUTBOX_COLLECTION,
   ORDERS_COLLECTION,
   PAYMENTS_COLLECTION,
   STUDENTS_COLLECTION,
@@ -451,6 +453,101 @@ describe('Hyp checkout + return (Phase 2A)', { timeout: 120_000 }, () => {
     })
     expect(result.invalid).toBe(true)
     expect(result.code).toBe('ORDER_REFERENCE_MISMATCH')
+  })
+
+  it('ILS production shape (Currency=1): settles once with enrollment and purchase email outbox', async () => {
+    enableHypTestEnv()
+    const created = await payload.create({
+      collection: COURSES_COLLECTION,
+      data: {
+        slug: `hyp-ils-${Date.now()}`,
+        title: 'Hyp ILS course',
+        status: 'published',
+        visibility: 'public',
+        purchasable: true,
+        pricing: [{ currency: 'ILS', amountMinor: 335, enabled: true, acceptedForPayment: true }],
+        accessDuration: { kind: 'calendar_months', value: 12 },
+      },
+      locale: 'en',
+      overrideAccess: true,
+      user: staffUser,
+    })
+    const course = (await payload.update({
+      collection: COURSES_COLLECTION,
+      id: created.id,
+      data: { commercialReady: true, purchasable: true },
+      locale: 'en',
+      overrideAccess: true,
+      user: staffUser,
+      context: { preserveCommercialReady: true },
+    })) as Course
+
+    const { student } = await createActiveStudent('ils-cur1')
+    const checkout = await createCheckoutOrder(payload, student, {
+      courseSlug: course.slug,
+      currency: 'ILS',
+      idempotencyKey: `ils-cur1-${Date.now()}`,
+    })
+    await attachHostedCheckoutToOrder(payload, student, checkout, {
+      hypFetch: mockHypSignFetch('action=pay&signature=abc&Amount=3.35'),
+    })
+
+    const txn = `537${String(Math.floor(Math.random() * 1_000_000)).padStart(6, '0')}`
+    const hypInternalOrder = '80729999'
+    const raw = `Id=${txn}&CCode=0&Amount=3.35&Currency=1&Coin=1&Order=${hypInternalOrder}&Fild1=${checkout.orderReference}`
+    const verifyMock = vi.fn().mockResolvedValue({
+      verified: true,
+      outcome: 'paid' as const,
+      ccode: '0',
+      raw: 'CCode=0',
+    })
+    const paid = await confirmHypPaymentReturn(payload, raw, { verifyHypRedirect: verifyMock })
+    expect(paid.paid).toBe(true)
+    expect(paid.code).toBe('PAID_CONFIRMED')
+
+    const again = await confirmHypPaymentReturn(payload, raw, { verifyHypRedirect: verifyMock })
+    expect(again.paid).toBe(true)
+    expect(again.code).toBe('ALREADY_PAID')
+
+    const enrollments = await payload.count({
+      collection: ENROLLMENTS_COLLECTION,
+      where: {
+        and: [
+          { student: { equals: student.id } },
+          { course: { equals: course.id } },
+          { source: { equals: 'purchase' } },
+        ],
+      },
+      overrideAccess: true,
+    })
+    expect(enrollments.totalDocs).toBe(1)
+
+    const orderAfter = await payload.find({
+      collection: ORDERS_COLLECTION,
+      where: { orderReference: { equals: checkout.orderReference } },
+      limit: 1,
+      overrideAccess: true,
+    })
+    const invoices = await payload.find({
+      collection: COMMERCE_INVOICES_COLLECTION,
+      where: { order: { equals: orderAfter.docs[0]?.id } },
+      limit: 5,
+      overrideAccess: true,
+    })
+    expect(invoices.totalDocs).toBeGreaterThan(0)
+
+    const outbox = await payload.find({
+      collection: NOTIFICATION_OUTBOX_COLLECTION,
+      where: {
+        or: [
+          { eventReference: { equals: `payment_confirmation:${checkout.orderReference}` } },
+          { eventReference: { equals: `course_access_granted:${checkout.orderReference}` } },
+        ],
+      },
+      limit: 10,
+      overrideAccess: true,
+    })
+    expect(outbox.totalDocs).toBeGreaterThan(0)
   })
 
   it('settles when redirect Currency is Hyp coin id (Currency=2 → USD)', async () => {

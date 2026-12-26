@@ -1,11 +1,16 @@
 // @vitest-environment node
 import config from '@/payload.config'
 import {
+  COURSES_COLLECTION,
   ENROLLMENTS_COLLECTION,
   ORDERS_COLLECTION,
   PAYMENTS_COLLECTION,
   REGISTRATION_REQUESTS_COLLECTION,
+  STUDENTS_COLLECTION,
 } from '@/lib/constants'
+import { normalizeEmail } from '@/lib/normalize-email'
+import { createCheckoutOrder } from '@/services/checkout'
+import { attachHostedCheckoutToOrder } from '@/services/checkout-hosted-payment'
 import { applyMerchantVerifiedHypSettlement } from '@/services/merchant-verified-hyp-settlement'
 import { isSettlementComplete } from '@/services/commerce-payment-state'
 import { submitRegistrationRequest } from '@/services/registration-requests'
@@ -210,5 +215,104 @@ describe('merchant-verified Hyp settlement', { timeout: 120_000 }, () => {
     })
     expect(second.ok).toBe(true)
     if (second.ok) expect(second.alreadyComplete).toBe(true)
+  })
+
+  it('merchant-verifies erroneous decline on recorded course (failed row + stored txn)', async () => {
+    enableHypTestEnv()
+    const createdCourse = await payload.create({
+      collection: COURSES_COLLECTION,
+      data: {
+        slug: `mv-course-${Date.now()}`,
+        title: 'MV course',
+        status: 'published',
+        visibility: 'public',
+        purchasable: true,
+        pricing: [{ currency: 'ILS', amountMinor: 335, enabled: true, acceptedForPayment: true }],
+        accessDuration: { kind: 'calendar_months', value: 12 },
+      },
+      locale: 'en',
+      overrideAccess: true,
+    })
+    const course = await payload.update({
+      collection: COURSES_COLLECTION,
+      id: createdCourse.id,
+      data: { commercialReady: true, purchasable: true },
+      locale: 'en',
+      overrideAccess: true,
+      context: { preserveCommercialReady: true },
+    })
+    const student = await payload.create({
+      collection: STUDENTS_COLLECTION,
+      data: {
+        firstName: 'MV',
+        lastName: 'Course',
+        email: normalizeEmail(`mv-course-${Date.now()}@example.test`),
+        password: 'SehamTest2026!',
+        accountStatus: 'active',
+      },
+      overrideAccess: true,
+    })
+    const checkout = await createCheckoutOrder(payload, student, {
+      courseSlug: course.slug,
+      currency: 'ILS',
+      idempotencyKey: `mv-course-${Date.now()}`,
+    })
+    const hosted = await attachHostedCheckoutToOrder(payload, student, checkout, {
+      hypFetch: vi.fn().mockResolvedValue({
+        ok: true,
+        status: 200,
+        text: async () => 'action=pay&signature=abc',
+      } as Response),
+    })
+    const txnId = `537${String(Date.now()).padStart(9, '0').slice(-6)}`
+    await payload.update({
+      collection: PAYMENTS_COLLECTION,
+      id: hosted.paymentId,
+      data: {
+        status: 'failed',
+        verificationStatus: 'failed',
+        providerTransactionReference: txnId,
+      },
+      overrideAccess: true,
+      context: { commerceSystem: true },
+    })
+    const orderRow = await payload.find({
+      collection: ORDERS_COLLECTION,
+      where: { orderReference: { equals: checkout.orderReference } },
+      limit: 1,
+      overrideAccess: true,
+    })
+    await payload.update({
+      collection: ORDERS_COLLECTION,
+      id: orderRow.docs[0]!.id,
+      data: { paymentStatus: 'failed' },
+      overrideAccess: true,
+      context: { commerceSystem: true },
+    })
+
+    const result = await applyMerchantVerifiedHypSettlement(payload, {
+      orderReference: checkout.orderReference,
+      hypTransactionId: txnId,
+      portalAmountMinor: 335,
+      portalCurrency: 'ILS',
+      portalApprovedAtIso: '2026-12-26T17:19:00.000Z',
+      terminalMasof: '0010012345',
+      auditReason: 'CURRENCY_MISMATCH false decline; portal shows approved ILS 3.35',
+      evidenceSummary: 'Hyp portal txn 537*** approved; Order SEA-* Fild1 match',
+      actorAdminId: staffUserId,
+    })
+    expect(result.ok).toBe(true)
+
+    const enrollments = await payload.count({
+      collection: ENROLLMENTS_COLLECTION,
+      where: {
+        and: [
+          { student: { equals: student.id } },
+          { course: { equals: course.id } },
+        ],
+      },
+      overrideAccess: true,
+    })
+    expect(enrollments.totalDocs).toBe(1)
   })
 })

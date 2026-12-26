@@ -37,24 +37,62 @@ export function isSettlablePaymentAttempt(input: {
   return input.status === 'initiated' && input.verificationStatus === 'unverified'
 }
 
-export function canApplyVerifiedSettlement(input: {
+export function canRecoverErroneousDeclineSettlement(input: {
   orderPaymentStatus: string
   paymentStatus: string
   paymentVerificationStatus: string
+  providerSessionReference: string | null
+  providerTransactionReference: string | null
+  orderReference: string
+  hypTransactionId: string
 }): boolean {
-  if (isSettlementComplete(input)) return false
-  if (input.paymentVerificationStatus === 'verified') return false
-  if (input.paymentStatus === 'succeeded') return false
-  if (input.paymentStatus === 'failed' || input.paymentStatus === 'cancelled') return false
   if (input.orderPaymentStatus === 'paid') return false
-  if (input.orderPaymentStatus === 'refunded' || input.orderPaymentStatus === 'partially_refunded') {
+  if (
+    input.orderPaymentStatus === 'refunded' ||
+    input.orderPaymentStatus === 'partially_refunded'
+  ) {
     return false
   }
-  return isSettlablePaymentAttempt({
-    status: input.paymentStatus,
-    verificationStatus: input.paymentVerificationStatus,
-  })
+  if (input.paymentStatus !== 'failed' || input.paymentVerificationStatus !== 'failed') {
+    return false
+  }
+  if (input.providerSessionReference !== input.orderReference) return false
+  if (input.providerTransactionReference !== input.hypTransactionId) return false
+  return input.orderPaymentStatus === 'failed' || input.orderPaymentStatus === 'processing'
 }
+
+/** OPEN initiated attempt or recovery after false decline with txn already stored on payment. */
+export function canApplyHypPaymentSettlement(input: {
+  orderPaymentStatus: string
+  paymentStatus: string
+  paymentVerificationStatus: string
+  providerSessionReference: string | null
+  providerTransactionReference: string | null
+  orderReference: string
+  hypTransactionId: string
+}): boolean {
+  if (isSettlementComplete(input)) return false
+  if (isPaymentProofSettled(input.paymentVerificationStatus)) return false
+  if (input.paymentStatus === 'succeeded') return false
+  if (input.paymentStatus === 'cancelled') return false
+  if (input.orderPaymentStatus === 'paid') return false
+  if (
+    input.orderPaymentStatus === 'refunded' ||
+    input.orderPaymentStatus === 'partially_refunded'
+  ) {
+    return false
+  }
+  if (
+    isSettlablePaymentAttempt({
+      status: input.paymentStatus,
+      verificationStatus: input.paymentVerificationStatus,
+    })
+  ) {
+    return true
+  }
+  return canRecoverErroneousDeclineSettlement(input)
+}
+
 
 export function orderExpired(expiresAt: Date | string | null | undefined, now = new Date()): boolean {
   if (!expiresAt) return false

@@ -30,6 +30,7 @@ const dbUrl = out
   .map((l) => l.trim())
   .find((l) => l.startsWith('postgres'))
 if (!dbUrl) throw new Error('No production DATABASE_URL')
+process.env.SEHAM_OPS_DATABASE_URL = dbUrl
 process.env.DATABASE_URL = dbUrl
 process.env.DATABASE_URI = dbUrl
 process.env.APP_ENV = 'production'

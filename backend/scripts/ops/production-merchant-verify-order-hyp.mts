@@ -23,14 +23,16 @@ if (!orderRef || !hypTxnId || !portalApprovedAt || !adminId || !auditReason || !
   process.exit(1)
 }
 
-let dbUrl = process.env.DATABASE_URI?.trim() || process.env.DATABASE_URL?.trim() || ''
-if (!dbUrl) {
-  const out = execSync('neon connection-string production --project-id autumn-glitter-07142316', {
-    encoding: 'utf8',
-    env: { ...process.env, NODE_OPTIONS: '--use-system-ca' },
-  })
-  dbUrl = out.split(/\r?\n/).find((l) => l.trim().startsWith('postgres')) ?? ''
-}
+const out = execSync('neon connection-string production --project-id autumn-glitter-07142316', {
+  encoding: 'utf8',
+  env: { ...process.env, NODE_OPTIONS: '--use-system-ca' },
+})
+const dbUrl =
+  out
+    .split(/\r?\n/)
+    .map((l) => l.trim())
+    .find((l) => l.startsWith('postgres')) ?? ''
+if (!dbUrl) throw new Error('No production DATABASE_URL from Neon CLI')
 process.env.SEHAM_OPS_DATABASE_URL = dbUrl
 process.env.DATABASE_URL = dbUrl
 process.env.DATABASE_URI = dbUrl

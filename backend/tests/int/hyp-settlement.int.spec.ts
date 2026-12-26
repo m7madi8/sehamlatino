@@ -376,7 +376,7 @@ describe('Hyp payment settlement (PostgreSQL)', { timeout: 120_000 }, () => {
     expect(followUp.alreadyConfirmed).toBe(true)
   })
 
-  it('rejects stale payment attempt after prior failure (H2)', async () => {
+  it('rejects stale payment attempt after prior failure without matching txn (H2)', async () => {
     const { checkout, hosted } = await seedCheckout()
     await payload.update({
       collection: PAYMENTS_COLLECTION,
@@ -392,6 +392,58 @@ describe('Hyp payment settlement (PostgreSQL)', { timeout: 120_000 }, () => {
     )
     expect(result.code).toBe('STALE_PAYMENT_ATTEMPT')
     expect(result.paid).toBe(false)
+  })
+
+  it('recovers erroneous decline when failed payment already stores the same Hyp txn id', async () => {
+    const { checkout, hosted } = await seedCheckout()
+    const txn = `txn-err-decline-${Date.now()}`
+    await payload.update({
+      collection: PAYMENTS_COLLECTION,
+      id: hosted.paymentId,
+      data: {
+        status: 'failed',
+        verificationStatus: 'failed',
+        providerTransactionReference: txn,
+      },
+      overrideAccess: true,
+      context: { commerceSystem: true },
+    })
+    await payload.update({
+      collection: ORDERS_COLLECTION,
+      id: await orderId(payload, checkout.orderReference),
+      data: { paymentStatus: 'failed' },
+      overrideAccess: true,
+      context: { commerceSystem: true },
+    })
+
+    const raw = `Id=${txn}&Amount=110&Currency=2&Coin=2&Order=${checkout.orderReference}&Fild1=${checkout.orderReference}`
+    const first = await confirmHypPaymentReturn(payload, raw, { verifyHypRedirect: mockVerifyPaid() })
+    expect(first.paid).toBe(true)
+    expect(first.code).toBe('PAID_CONFIRMED')
+
+    const second = await confirmHypPaymentReturn(payload, raw, { verifyHypRedirect: mockVerifyPaid() })
+    expect(second.paid).toBe(true)
+    expect(second.alreadyConfirmed).toBe(true)
+    expect(second.code).toBe('ALREADY_PAID')
+  })
+
+  it('blocks second hosted SIGN while unsettled Hyp txn is stored on order', async () => {
+    const { checkout, hosted, student } = await seedCheckout()
+    const txn = `537${String(Date.now()).padStart(9, '0').slice(-6)}`
+    await payload.update({
+      collection: PAYMENTS_COLLECTION,
+      id: hosted.paymentId,
+      data: {
+        status: 'failed',
+        verificationStatus: 'failed',
+        providerTransactionReference: txn,
+      },
+      overrideAccess: true,
+      context: { commerceSystem: true },
+    })
+    await expect(
+      attachHostedCheckoutToOrder(payload, student, checkout, { hypFetch: mockSignFetch() }),
+    ).rejects.toMatchObject({ code: 'payment_pending_confirmation' })
   })
 
   it('parallel returns same txn idempotent via PostgreSQL locking', async () => {

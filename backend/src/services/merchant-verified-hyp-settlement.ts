@@ -12,6 +12,7 @@ import {
 import { fulfillRegistrationRequestAfterOrderPaid } from '@/services/registration-fulfillment'
 import { getHypPayConfig } from '@/services/hyp/config'
 import { loadOrderByReference } from '@/services/commerce-order'
+import { findHypPaymentAttemptForSettlement } from '@/services/hyp-payment-attempt'
 
 export type MerchantVerifiedHypEvidence = {
   orderReference: string
@@ -122,21 +123,12 @@ export async function applyMerchantVerifiedHypSettlement(
     return { ok: false, code: 'CURRENCY_MISMATCH', message: 'Portal currency does not match order.' }
   }
 
-  const paymentRows = await payload.find({
-    collection: PAYMENTS_COLLECTION,
-    where: {
-      and: [
-        { order: { equals: order.id } },
-        { providerSessionReference: { equals: orderReference } },
-        { status: { equals: 'initiated' } },
-        { verificationStatus: { equals: 'unverified' } },
-      ],
-    },
-    sort: '-createdAt',
-    limit: 1,
-    overrideAccess: true,
-  })
-  const payment = paymentRows.docs[0]
+  const payment = await findHypPaymentAttemptForSettlement(
+    payload,
+    order.id,
+    orderReference,
+    hypTransactionId,
+  )
   if (!payment) {
     return {
       ok: false,
