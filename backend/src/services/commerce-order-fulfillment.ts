@@ -2,7 +2,6 @@ import type { PoolClient } from 'pg'
 import type { Payload } from 'payload'
 
 import { computeExpiresAtUTC } from '@/lib/access-policy-snapshot'
-import { resolveCourseAccessPolicyForGrant } from '@/lib/bachata-course-access'
 import type { AccessDurationPolicy } from '@/lib/catalog-access-duration'
 import { isDisplayCurrency } from '@/lib/catalog-currency'
 import { ORDERS_COLLECTION } from '@/lib/constants'
@@ -62,6 +61,7 @@ type LockedOrderRow = {
 type VerifiedPaymentRow = {
   id: number
   verification_status: string
+  verified_at: Date | null
 }
 
 async function lockOrderForFulfillment(
@@ -101,7 +101,7 @@ async function lockVerifiedPayment(
   orderId: number,
 ): Promise<VerifiedPaymentRow | null> {
   const res = await client.query<VerifiedPaymentRow>(
-    `SELECT id, verification_status::text AS verification_status
+    `SELECT id, verification_status::text AS verification_status, verified_at
      FROM payments
      WHERE order_id = $1
        AND verification_status = 'verified'::enum_payments_verification_status
@@ -304,6 +304,9 @@ export async function fulfillCommerceOrderAfterSettlement(
         }
         return { outcome: 'skipped' as const, reason: 'not_settled' as const, orderId: order.id }
       }
+      if (!payment?.verified_at) {
+        return { outcome: 'skipped' as const, reason: 'not_settled' as const, orderId: order.id }
+      }
 
       if (order.product_type === 'gift_product') {
         const plan = planGiftIssuance(order, now)
@@ -385,11 +388,11 @@ export async function fulfillCommerceOrderAfterSettlement(
         }
       }
 
-      const policy: AccessDurationPolicy = resolveCourseAccessPolicyForGrant(order.course_slug, {
-        kind: (order.access_kind as AccessDurationPolicy['kind']) || 'calendar_months',
-        value: order.access_value ?? 12,
-      })
-      const startsAt = now
+      // Paid Hyp course purchases receive 12 calendar months from the persisted,
+      // verified payment time. Fulfillment retries reuse the same payment row and
+      // source reference, so neither the start nor expiry can slide forward.
+      const policy: AccessDurationPolicy = { kind: 'calendar_months', value: 12 }
+      const startsAt = payment.verified_at
       const expiresAt = computeExpiresAtUTC(startsAt, policy)
 
       let insert

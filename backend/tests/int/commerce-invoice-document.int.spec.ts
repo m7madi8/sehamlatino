@@ -113,9 +113,10 @@ describe('commerce invoice document', () => {
     expect(en).not.toContain('ILS 335.00')
   })
 
-  it('hides tax row when taxMinor is zero', () => {
+  it('shows the stored tax amount, including zero, without inventing a rate', () => {
     const html = renderCommerceInvoiceHtmlFromDocument(sampleDoc({ taxMinor: 0 }))
-    expect(html).toMatch(/data-field="tax_row" hidden/)
+    expect(html).toMatch(/data-field="tax_row"(?! hidden)/)
+    expect(html).toContain('<span class="cur">₪</span>0.00')
   })
 
   it('shows tax only when stored on order', () => {
@@ -167,6 +168,43 @@ describe('commerce invoice document', () => {
     expect(html).not.toMatch(/[٠-٩]/)
     expect(html).toMatch(/data-field="discount_row" hidden/)
     expect(html).toMatch(/data-field="customer_phone_row" hidden/)
+  })
+
+  it('includes authoritative customer contact, payment reference, and exact zero tax', () => {
+    const doc = buildCommerceInvoiceDocument(
+      {
+        orderReference: 'SEA-DETAILS',
+        subtotalMinor: 18000,
+        discountMinor: 2000,
+        taxMinor: 0,
+        totalMinor: 16000,
+        currency: 'ILS',
+        paymentStatus: 'paid',
+        paidAt: '2026-12-25T10:30:00.000Z',
+        customerSnapshot: {
+          phoneE164: '+972501234567',
+          location: 'Haifa, 14 Long Street',
+          checkoutLocale: 'en',
+        },
+        items: [{ titleSnapshot: 'Private lesson package', quantity: 1, unitPriceMinor: 18000, lineTotalMinor: 18000 }],
+      },
+      {
+        invoiceNumber: 'INV-20261225-9',
+        amountMinor: 16000,
+        currency: 'ILS',
+        issuedAt: '2026-12-25T10:30:00.000Z',
+        customerName: 'A Long Customer Name',
+        customerEmail: 'buyer@example.test',
+        paymentReference: 'HYP-TXN-123456',
+      },
+    )!
+    const html = renderCommerceInvoiceHtmlFromDocument(doc)
+    expect(doc.customerPhone).toBe('+972501234567')
+    expect(doc.customerLocation).toBe('Haifa, 14 Long Street')
+    expect(html).toContain('HYP-TXN-123456')
+    expect(html).toContain('Haifa, 14 Long Street')
+    expect(html).toContain('160.00')
+    expect(html).toContain('0.00')
   })
 
   it('marks partial and unpaid sheets from amounts without inventing extras', () => {

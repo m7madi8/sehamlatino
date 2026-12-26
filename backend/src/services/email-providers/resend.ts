@@ -12,6 +12,8 @@ export type ResendSendInput = {
   html: string
   text: string
   attachments?: ResendAttachment[]
+  /** Stable per outbox event so provider retries cannot create a second message. */
+  idempotencyKey?: string
   /** Upper bound on provider HTTP wait (default 120s when omitted). */
   timeoutMs?: number
   /** Aborts fetch when the outbox claim lease is lost. */
@@ -97,6 +99,7 @@ export async function sendViaResend(input: ResendSendInput): Promise<ResendSendR
         headers: {
           Authorization: `Bearer ${input.apiKey}`,
           'Content-Type': 'application/json',
+          ...(input.idempotencyKey ? { 'Idempotency-Key': input.idempotencyKey } : {}),
         },
         body: JSON.stringify(body),
         signal,

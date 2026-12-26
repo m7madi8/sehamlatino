@@ -4,8 +4,14 @@ import type { Payload } from 'payload'
 import { DataTable } from '@/academy-os/components/ui/DataTable'
 import { EmptyState } from '@/academy-os/components/ui/EmptyState'
 import { EnumBadge } from '@/academy-os/components/ui/StatusBadge'
+import { StatusBadge } from '@/academy-os/components/ui/StatusBadge'
 import { intlLocale, t, type OsLocale } from '@/academy-os/i18n/messages'
 import { formatDateTime } from '@/academy-os/lib/format'
+import {
+  classifyServiceCategory,
+  SERVICE_CATEGORY_LABELS,
+  SERVICE_OFFERING_KIND_LABELS,
+} from '@/academy-os/lib/service-category'
 import { SERVICE_OFFERINGS_COLLECTION } from '@/lib/constants'
 
 type Props = {
@@ -39,7 +45,19 @@ export async function ServiceOfferingsTable({ payload, locale }: Props) {
     {
       key: 'kind',
       header: t(locale, 'fieldKind'),
-      render: (row: (typeof rows.docs)[number]) => <span className="os-mono">{row.kind}</span>,
+      render: (row: (typeof rows.docs)[number]) => (
+        <span>
+          <StatusBadge>
+            {t(locale, SERVICE_CATEGORY_LABELS[classifyServiceCategory({
+              serviceKind: 'studio_offering',
+              serviceSlug: row.slug,
+              serviceTitle: row.title,
+              offeringKind: row.kind,
+            })])}
+          </StatusBadge>
+          <span className="os-table__sub">{t(locale, SERVICE_OFFERING_KIND_LABELS[row.kind])}</span>
+        </span>
+      ),
     },
     {
       key: 'status',

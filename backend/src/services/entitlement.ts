@@ -4,6 +4,7 @@ import {
   getEffectiveEnrollmentStatus,
   hasLearningAccess,
   resolveEnrollmentExpiresAt,
+  type EnrollmentTimestamps,
   type EffectiveEnrollmentStatus,
 } from '@/lib/enrollment-lifecycle'
 import type { AccessPolicySnapshot } from '@/lib/access-policy-snapshot'
@@ -79,7 +80,7 @@ export async function getStudentCourseEntitlement(
       startsAt: row.startsAt,
       expiresAt: row.expiresAt,
       revokedAt: row.revokedAt,
-      status: row.status as 'scheduled' | 'active' | 'revoked',
+      status: row.status as 'scheduled' | 'active' | 'expired' | 'revoked',
       accessPolicySnapshot: row.accessPolicySnapshot as AccessPolicySnapshot | null,
     },
     now,
@@ -188,20 +189,23 @@ export async function getStudentLibrary(
         startsAt: enrollment.startsAt,
         expiresAt: enrollment.expiresAt,
         revokedAt: enrollment.revokedAt,
-        status: enrollment.status as 'scheduled' | 'active' | 'revoked',
+        status: enrollment.status as 'scheduled' | 'active' | 'expired' | 'revoked',
         accessPolicySnapshot: enrollment.accessPolicySnapshot as AccessPolicySnapshot | null,
       },
       now,
     )
+    const expiresAt = resolveEnrollmentExpiresAt(enrollment as EnrollmentTimestamps)
 
-    if (!hasLearningAccess(effectiveStatus)) continue
+    // Keep naturally expired courses visible so customers can see their expiry
+    // and the localized expired badge; only active rows grant learning access.
+    if (effectiveStatus !== 'active' && effectiveStatus !== 'expired') continue
 
     items.push({
       enrollmentId: enrollment.id,
       effectiveStatus,
       learningAccessAvailable: hasLearningAccess(effectiveStatus),
       startsAt: enrollment.startsAt,
-      expiresAt: enrollment.expiresAt ?? null,
+      expiresAt,
       revokedAt: enrollment.revokedAt ?? null,
       source: enrollment.source,
       course: {

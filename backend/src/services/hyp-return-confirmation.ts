@@ -231,7 +231,12 @@ export async function confirmHypPaymentReturn(
   }
 
   const earlyCompletion = await evaluateCompletionState(orderReference)
-  if (earlyCompletion) return earlyCompletion
+  if (earlyCompletion) {
+    if (earlyCompletion.paid) {
+      await runPostSettlementFulfillment(payload, orderReference, deps)
+    }
+    return earlyCompletion
+  }
 
   const order = await loadOrderByReference(payload, orderReference)
   if (!order) {

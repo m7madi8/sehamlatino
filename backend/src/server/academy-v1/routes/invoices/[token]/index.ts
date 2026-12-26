@@ -1,10 +1,12 @@
 import { COMMERCE_INVOICES_COLLECTION, ORDERS_COLLECTION } from '@/lib/constants'
 import { getPayloadInstance } from '@/lib/payload-proxy'
 import { renderCommerceInvoiceHtmlFromOrder } from '@/services/commerce-invoice-render'
+import { renderHtmlToPdfBuffer } from '@/services/commerce-invoice-pdf'
+import { getVerifiedCommercePaymentReference } from '@/services/commerce-payment-reference'
 
 type Params = Promise<{ token: string }>
 
-export async function GET(_request: Request, context: { params: Params }) {
+export async function GET(request: Request, context: { params: Params }) {
   const token = decodeURIComponent((await context.params).token ?? '').trim()
   if (!token || token.length < 16) {
     return new Response('Not found', { status: 404 })
@@ -31,6 +33,7 @@ export async function GET(_request: Request, context: { params: Params }) {
     return new Response('Not found', { status: 404 })
   }
 
+  const paymentReference = await getVerifiedCommercePaymentReference(payload, Number(order.id))
   const html = renderCommerceInvoiceHtmlFromOrder(order, {
     invoiceNumber: invoice.invoiceNumber,
     amountMinor: invoice.amountMinor,
@@ -38,9 +41,30 @@ export async function GET(_request: Request, context: { params: Params }) {
     issuedAt: invoice.issuedAt,
     customerName: invoice.customerName ?? undefined,
     customerEmail: invoice.customerEmail ?? undefined,
+    paymentReference,
   })
 
   if (!html) return new Response('Not found', { status: 404 })
+
+  if (new URL(request.url).searchParams.get('download') === 'pdf') {
+    const pdf = await renderHtmlToPdfBuffer(html)
+    if (!pdf.ok) {
+      return new Response('Invoice download temporarily unavailable', {
+        status: 503,
+        headers: { 'Cache-Control': 'private, no-store', 'Retry-After': '30' },
+      })
+    }
+    const filename = `${String(invoice.invoiceNumber || 'invoice').replace(/[^a-zA-Z0-9._-]/g, '-')}.pdf`
+    return new Response(new Uint8Array(pdf.buffer), {
+      status: 200,
+      headers: {
+        'Content-Type': 'application/pdf',
+        'Content-Disposition': `attachment; filename="${filename}"`,
+        'Cache-Control': 'private, no-store',
+        'X-Content-Type-Options': 'nosniff',
+      },
+    })
+  }
 
   return new Response(html, {
     status: 200,

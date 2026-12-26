@@ -11,6 +11,8 @@
 
 # testing
 /coverage
+/.local-test-postgres-*/
+/test-artifacts/
 
 # next.js
 /.next/

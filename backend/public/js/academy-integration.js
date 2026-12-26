@@ -165,8 +165,11 @@
     if (order.orderExpired && !order.paymentSettled) {
       return { text: t("paymentReturnExpired"), isError: true, state: "expired" };
     }
-    if (order.paymentSettled) {
+    if (order.paymentSettled && order.fulfillmentStatus === "fulfilled") {
       return { text: t("paymentReturnConfirmed"), isError: false, state: "success" };
+    }
+    if (order.paymentSettled) {
+      return { text: t("paymentReturnPending"), isError: false, state: "processing" };
     }
     if (order.paymentStatus === "failed" || urlHint === "failed") {
       return { text: t("paymentReturnFailed"), isError: true, state: "declined" };
@@ -186,6 +189,7 @@
   function setPaymentExperience(stateKey, options) {
     const banner = document.querySelector("[data-academy-payment-banner]");
     const bannerText = document.querySelector("[data-academy-payment-banner-text]");
+    const libraryLink = document.querySelector("[data-academy-payment-library-link]");
     const retryBtn = document.querySelector("[data-academy-payment-retry]");
     const submitBtn = document.querySelector("[data-academy-checkout-submit]");
     const checkoutStatus = document.querySelector("[data-academy-checkout-status]");
@@ -220,6 +224,10 @@
 
     if (retryBtn) {
       retryBtn.hidden = !showRetry;
+    }
+    if (libraryLink) {
+      libraryLink.hidden = state !== "success";
+      if (state === "success") libraryLink.href = libraryHref();
     }
     if (submitBtn) {
       submitBtn.hidden = showRetry;
@@ -369,11 +377,26 @@
 
     let settled = false;
     try {
-      const data = await api.getOrder(returnParams.order);
-      const ui = mapOrderPaymentReturnMessage(data.order, returnParams.payment);
-      settled = Boolean(data.order && data.order.paymentSettled);
-      setStatus(statusEl, ui.text, ui.isError);
-      if (ui.state) setPaymentExperience(ui.state, { text: ui.text });
+      const pollable = returnParams.payment === "success" || returnParams.payment === "pending";
+      const pollDelays = [500, 750, 1000, 1250, 1500];
+      for (let attempt = 0; attempt <= pollDelays.length; attempt += 1) {
+        const data = await api.getOrder(returnParams.order);
+        const order = data.order || {};
+        const ui = mapOrderPaymentReturnMessage(order, returnParams.payment);
+        const accessReady = Boolean(order.paymentSettled && order.fulfillmentStatus === "fulfilled");
+        const terminal = Boolean(
+          order.orderStatus === "cancelled" || order.orderExpired || order.paymentStatus === "failed",
+        );
+        if (!pollable || accessReady || terminal || attempt === pollDelays.length) {
+          settled = accessReady;
+          setStatus(statusEl, ui.text, ui.isError);
+          if (ui.state) setPaymentExperience(ui.state, { text: ui.text });
+          break;
+        }
+        setStatus(statusEl, ui.text, ui.isError);
+        if (ui.state) setPaymentExperience(ui.state, { text: ui.text });
+        await new Promise((resolve) => window.setTimeout(resolve, pollDelays[attempt]));
+      }
     } catch (err) {
       if (returnParams.payment === "success") {
         setStatus(statusEl, t("paymentReturnPending"), false);
@@ -2021,8 +2044,9 @@
         const months = accessMonths(course);
         if (months) meta.appendChild(el("li", "", `${months} ${t("monthsAccess")}`));
         const when = formatAccessDate(row.expiresAt);
-        if (when && row.effectiveStatus === "expired") {
-          meta.appendChild(el("li", "", when));
+        if (when) {
+          const expiryLabel = row.effectiveStatus === "expired" ? t("expiredOn") : t("accessExpires");
+          meta.appendChild(el("li", "", `${expiryLabel} ${when}`));
         }
       }
       const progress = row.progress;

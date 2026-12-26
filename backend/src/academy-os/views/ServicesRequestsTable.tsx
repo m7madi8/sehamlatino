@@ -1,19 +1,26 @@
 import { MessageCircle } from 'lucide-react'
 import Link from 'next/link'
-import type { Payload, Where } from 'payload'
+import type { Payload } from 'payload'
 
 import { PendingRequestRowActions } from '@/academy-os/components/PendingRequestRowActions'
 import { DataTable } from '@/academy-os/components/ui/DataTable'
 import { EmptyState } from '@/academy-os/components/ui/EmptyState'
 import { countActive, FilterBar, SelectFilter } from '@/academy-os/components/ui/FilterBar'
 import { Pagination } from '@/academy-os/components/ui/Pagination'
-import { EnumBadge } from '@/academy-os/components/ui/StatusBadge'
-import { intlLocale, t, type OsLocale } from '@/academy-os/i18n/messages'
+import { EnumBadge, StatusBadge } from '@/academy-os/components/ui/StatusBadge'
+import { intlLocale, t, tf, type OsLocale } from '@/academy-os/i18n/messages'
 import { plrNextActionKey } from '@/academy-os/lib/plr-next-action'
 import { formatDateTime } from '@/academy-os/lib/format'
 import { parsePageParam } from '@/academy-os/lib/pagination'
-import { SERVICE_KINDS, servicesHref, type ServiceKind } from '@/academy-os/lib/os-routes'
-import { classifyServiceKind } from '@/academy-os/lib/service-kind'
+import { servicesHref } from '@/academy-os/lib/os-routes'
+import {
+  classifyServiceCategory,
+  fetchAllServiceRequestPages,
+  filterAndPaginateServiceRequests,
+  SERVICE_CATEGORIES,
+  SERVICE_CATEGORY_LABELS,
+  type ServiceCategory,
+} from '@/academy-os/lib/service-category'
 import { statusOptions } from '@/academy-os/lib/status-labels'
 import { PRIVATE_LESSON_OFFERINGS_COLLECTION, PRIVATE_LESSON_REQUESTS_COLLECTION } from '@/lib/constants'
 import {
@@ -23,19 +30,24 @@ import {
 } from '@/lib/private-lesson-constants'
 
 const LIMIT = 25
-
-const KIND_LABEL: Record<ServiceKind, 'serviceKindLifeCoaching' | 'serviceKindInPerson' | 'serviceKindPrivateCouple' | 'serviceKindOnline'> =
-  {
-    life_coaching: 'serviceKindLifeCoaching',
-    in_person: 'serviceKindInPerson',
-    private_couple: 'serviceKindPrivateCouple',
-    online: 'serviceKindOnline',
-  }
+const PAGE_SIZE = 250
 
 type Props = {
   payload: Payload
   locale: OsLocale
-  sp: { page?: string; status?: string; q?: string; kind?: string }
+  sp: { page?: string; status?: string; q?: string; category?: string; kind?: string }
+}
+
+function categoryParam(sp: Props['sp']): ServiceCategory | undefined {
+  const category = sp.category
+  if (category && (SERVICE_CATEGORIES as readonly string[]).includes(category)) return category as ServiceCategory
+  const legacy: Record<string, ServiceCategory> = {
+    life_coaching: 'personal_development',
+    in_person: 'in_person_group',
+    private_couple: 'couples_dance',
+    online: 'online',
+  }
+  return sp.kind ? legacy[sp.kind] : undefined
 }
 
 export async function ServicesRequestsTable({ payload, locale, sp }: Props) {
@@ -44,46 +56,58 @@ export async function ServicesRequestsTable({ payload, locale, sp }: Props) {
   const q = sp.q?.trim() ?? ''
   const status =
     sp.status && (PRIVATE_LESSON_REQUEST_STATUSES as readonly string[]).includes(sp.status) ? sp.status : undefined
-  const kind = sp.kind && (SERVICE_KINDS as readonly string[]).includes(sp.kind) ? (sp.kind as ServiceKind) : undefined
+  const category = categoryParam(sp)
 
-  const where: Where = {}
-  if (status) where.status = { equals: status }
-  if (q) {
-    where.or = [
-      { fullName: { contains: q } },
-      { email: { contains: q } },
-      { whatsappE164: { contains: q.replace(/\D/g, '') || q } },
-      { requestReference: { contains: q } },
-    ]
-  }
-
-  if (kind) {
-    const offerings = await payload.find({
-      collection: PRIVATE_LESSON_OFFERINGS_COLLECTION,
-      limit: 200,
+  const rows = await fetchAllServiceRequestPages((requestedPage) =>
+    payload.find({
+      collection: PRIVATE_LESSON_REQUESTS_COLLECTION,
+      limit: PAGE_SIZE,
+      page: requestedPage,
+      sort: '-createdAt',
       depth: 0,
-      locale,
       overrideAccess: true,
-    })
-    const ids = offerings.docs
-      .filter((offering) => classifyServiceKind(offering.slug, offering.title) === kind)
-      .map((offering) => offering.id)
-    where.offering = ids.length > 0 ? { in: ids } : { equals: -1 }
-  }
-
-  const result = await payload.find({
-    collection: PRIVATE_LESSON_REQUESTS_COLLECTION,
-    where,
-    limit: LIMIT,
-    page,
-    sort: '-createdAt',
+    }),
+  )
+  const offeringRows = await payload.find({
+    collection: PRIVATE_LESSON_OFFERINGS_COLLECTION,
+    limit: 500,
     depth: 0,
+    locale,
     overrideAccess: true,
   })
+  const offeringsById = new Map(offeringRows.docs.map((offering) => [Number(offering.id), offering]))
+  type Row = (typeof rows)[number]
+  const classify = (row: Row) => {
+    const snapshot = row.offeringSnapshot as { slug?: string | null; title?: string | null } | null
+    const relation =
+      typeof row.offering === 'object' && row.offering
+        ? row.offering
+        : offeringsById.get(Number(row.offering))
+    return classifyServiceCategory({
+      serviceKind: 'private_lesson_offering',
+      serviceSlug: snapshot?.slug ?? relation?.slug,
+      serviceTitle: snapshot?.title ?? relation?.title,
+      packageIdentifier: snapshot?.slug ?? relation?.slug,
+      packageTitle: snapshot?.title ?? relation?.title,
+      notes: row.customerNotes,
+    })
+  }
+  const result = filterAndPaginateServiceRequests(
+    rows,
+    {
+      category,
+      status,
+      query: q,
+      page,
+      limit: LIMIT,
+      searchText: (row) => String((row.offeringSnapshot as { title?: string } | null)?.title ?? ''),
+    },
+    classify,
+  )
 
-  type Row = (typeof result.docs)[number]
-  const activeFilters = countActive([q, status, kind])
+  const activeFilters = countActive([q, status, category])
   const clearHref = servicesHref()
+  const selectedCategory = category ?? 'other'
 
   return (
     <div className="os-stack">
@@ -109,12 +133,15 @@ export async function ServicesRequestsTable({ payload, locale, sp }: Props) {
           />
         </div>
         <SelectFilter
-          id="svc-kind"
-          name="kind"
-          label={t(locale, 'serviceKind')}
-          value={kind}
-          allLabel={t(locale, 'serviceKindAll')}
-          options={SERVICE_KINDS.map((value) => ({ value, label: t(locale, KIND_LABEL[value]) }))}
+          id="service-category"
+          name="category"
+          label={t(locale, 'serviceCategory')}
+          value={category}
+          allLabel={t(locale, 'serviceCategoryAll')}
+          options={SERVICE_CATEGORIES.map((value) => ({
+            value,
+            label: t(locale, SERVICE_CATEGORY_LABELS[value]),
+          }))}
         />
         <SelectFilter
           id="plr-status"
@@ -125,6 +152,11 @@ export async function ServicesRequestsTable({ payload, locale, sp }: Props) {
           options={statusOptions('privateLessonRequestStatus', locale)}
         />
       </FilterBar>
+
+      <div className="os-cluster" role="status" aria-live="polite">
+        <StatusBadge>{category ? t(locale, SERVICE_CATEGORY_LABELS[selectedCategory]) : t(locale, 'serviceCategoryAll')}</StatusBadge>
+        <span className="os-muted">{tf(locale, 'serviceCategoryRequestCount', { n: result.totalDocs })}</span>
+      </div>
 
       {result.docs.length === 0 ? (
         activeFilters > 0 ? (
@@ -163,10 +195,9 @@ export async function ServicesRequestsTable({ payload, locale, sp }: Props) {
               ),
             },
             {
-              key: 'kind',
-              header: t(locale, 'serviceKind'),
-              render: (r) =>
-                t(locale, KIND_LABEL[classifyServiceKind(r.offeringSnapshot?.slug, r.offeringSnapshot?.title)]),
+              key: 'category',
+              header: t(locale, 'serviceCategory'),
+              render: (r) => <StatusBadge>{t(locale, SERVICE_CATEGORY_LABELS[classify(r)])}</StatusBadge>,
             },
             {
               key: 'status',
@@ -199,7 +230,10 @@ export async function ServicesRequestsTable({ payload, locale, sp }: Props) {
             {
               key: 'offering',
               header: t(locale, 'plrOffering'),
-              render: (r) => r.offeringSnapshot?.title ?? '—',
+              render: (r) => {
+                const relation = typeof r.offering === 'object' && r.offering ? r.offering : null
+                return r.offeringSnapshot?.title ?? relation?.title ?? offeringsById.get(Number(r.offering))?.title ?? '—'
+              },
             },
             {
               key: 'created',
@@ -214,8 +248,9 @@ export async function ServicesRequestsTable({ payload, locale, sp }: Props) {
         locale={locale}
         page={page}
         totalPages={result.totalPages}
+        totalDocs={result.totalDocs}
         basePath="/os/services"
-        query={{ q: q || undefined, status, kind }}
+        query={{ q: q || undefined, status, category }}
       />
     </div>
   )

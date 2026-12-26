@@ -16,7 +16,6 @@ Email policy: `registration_request_received` on submit (once); `registration_pa
 
 | Variable | Purpose |
 | -------- | ------- |
-| `ALLOW_LEGACY_DIRECT_CHECKOUT` | Set `true` only during migration; default blocks public `POST /checkout/sessions` for bare course checkout. |
 | `WHATSAPP_PAYMENT_TEMPLATE_NAME` | Meta template for payment link (fallback: gift template name). |
 | `WHATSAPP_PAYMENT_TEMPLATE_LANGUAGE` | Template locale (default `ar`). |
 

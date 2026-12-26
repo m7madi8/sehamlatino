@@ -33,9 +33,9 @@
     paymentReturnCancelled: "Payment was cancelled. You can try again when you are ready.",
     paymentReturnVerifying: "Verifying your payment…",
     paymentReturnConfirmed:
-      "Payment received. Your order is confirmed — course access will be activated soon. Open My Library when it appears there.",
+      "Payment confirmed and your course is ready. Open your library to start learning.",
     paymentReturnPending:
-      "Your payment is being verified. This may take a moment — refresh this page shortly or check your email.",
+      "Your payment or course access is still being confirmed. This page is checking for updates; if it stays pending, refresh shortly.",
     paymentReturnFailed: "Payment was not completed. You can try again when you are ready.",
     paymentReturnInvalid:
       "We could not verify this payment return. If you were charged, contact support with your order reference.",
@@ -67,6 +67,8 @@
     videoUnconfigured: "This lesson video is not ready yet.",
     scheduled: "Access starts",
     expired: "Access expired",
+    accessExpires: "Access ends",
+    expiredOn: "Expired on",
     revoked: "Access revoked",
     active: "Active",
     ordersEmpty: "No orders yet.",
@@ -173,9 +175,9 @@
     paymentReturnCancelled: "تم إلغاء الدفع. يمكنك المحاولة مجدداً.",
     paymentReturnVerifying: "جاري التحقق من الدفع…",
     paymentReturnConfirmed:
-      "تم استلام الدفع وتأكيد الطلب. سيتم تفعيل الوصول للدورة قريباً — المكتبة بتبيّن هناك.",
+      "تم تأكيد الدفع وأصبحت دورتك جاهزة. افتحي مكتبتك لبدء التعلم.",
     paymentReturnPending:
-      "الدفع قيد التحقق. قد يستغرق دقيقة — تحديث الصفحة، أو مراجعة البريد.",
+      "الدفع أو الوصول للدورة ما زال قيد التأكيد. الصفحة تتابع التحديثات؛ إذا بقيت معلقة، حدّثيها بعد قليل.",
     paymentReturnFailed: "لم يكتمل الدفع. يمكنك المحاولة مجدداً في أي وقت.",
     paymentReturnInvalid:
       "تعذّر التحقق من عودة الدفع. إذا تم الخصم، التواصل مع الدعم مع رقم الطلب.",
@@ -206,6 +208,8 @@
     videoUnconfigured: "فيديو هذا الدرس غير جاهز بعد.",
     scheduled: "يبدأ الوصول",
     expired: "انتهى الوصول",
+    accessExpires: "ينتهي الوصول في",
+    expiredOn: "انتهى الوصول في",
     revoked: "تم إلغاء الوصول",
     active: "نشط",
     ordersEmpty: "لا توجد طلبات بعد.",

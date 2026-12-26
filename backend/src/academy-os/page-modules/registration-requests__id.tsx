@@ -5,13 +5,19 @@ import { RegistrationRequestOpsForm } from '@/academy-os/components/Registration
 import { requireAdminSession } from '@/academy-os/auth/session'
 import { PageHeader } from '@/academy-os/components/ui/PageHeader'
 import { SectionPanel } from '@/academy-os/components/ui/SectionPanel'
-import { EnumBadge } from '@/academy-os/components/ui/StatusBadge'
+import { EnumBadge, StatusBadge } from '@/academy-os/components/ui/StatusBadge'
 import { t } from '@/academy-os/i18n/messages'
 import { formatDateTime, formatMinorAmount } from '@/academy-os/lib/format'
 import { resolveRegistrationPackageSlug } from '@/lib/registration-package-catalog'
 import { intlLocale } from '@/academy-os/i18n/messages'
 import { REGISTRATION_REQUESTS_COLLECTION } from '@/lib/constants'
+import { parseSelectedPackageFromNotes } from '@/lib/registration-email-payload'
 import type { RegistrationRequestStatus } from '@/lib/registration-constants'
+import {
+  classifyServiceCategory,
+  SERVICE_CATEGORY_LABELS,
+  SERVICE_OFFERING_KIND_LABELS,
+} from '@/academy-os/lib/service-category'
 
 type Params = Promise<{ id: string }>
 
@@ -36,12 +42,32 @@ export default async function RegistrationRequestDetailPage({ params }: { params
   }
 
   const snap = doc.serviceSnapshot as {
+    slug?: string
     title?: string
     pricingMode?: string
     selectedPackageSlug?: string
+    packageSelectionKey?: string
   } | null
   const selectedPackageSlug =
     snap?.selectedPackageSlug ?? resolveRegistrationPackageSlug(doc) ?? null
+  const packageIdentifier = snap?.packageSelectionKey ?? selectedPackageSlug ?? parseSelectedPackageFromNotes(doc.customerNotes).packageSlug
+  const relatedOffering =
+    doc.serviceKind === 'private_lesson_offering' ? doc.privateLessonOffering : doc.studioOffering
+  const offeringData = relatedOffering && typeof relatedOffering === 'object'
+    ? (relatedOffering as { slug?: string; title?: string; kind?: string })
+    : undefined
+  const serviceCategory = classifyServiceCategory({
+    serviceKind: doc.serviceKind,
+    serviceSlug: snap?.slug ?? offeringData?.slug,
+    serviceTitle: snap?.title ?? offeringData?.title,
+    offeringKind: offeringData?.kind,
+    packageIdentifier,
+    packageTitle: parseSelectedPackageFromNotes(doc.customerNotes).packageLabel,
+    notes: doc.customerNotes,
+  })
+  const offeringKindLabelKey = offeringData?.kind && offeringData.kind in SERVICE_OFFERING_KIND_LABELS
+    ? SERVICE_OFFERING_KIND_LABELS[offeringData.kind as keyof typeof SERVICE_OFFERING_KIND_LABELS]
+    : undefined
   const approvalMinor = doc.approvalSnapshot?.finalPriceMinor
   const approvalCurrency = doc.approvalSnapshot?.currency
   const linkedOrder =
@@ -69,6 +95,20 @@ export default async function RegistrationRequestDetailPage({ params }: { params
             <dd>
               <EnumBadge domain="registrationRequestStatus" value={doc.status} locale={locale} />
             </dd>
+            <dt>{t(locale, 'serviceCategory')}</dt>
+            <dd><StatusBadge>{t(locale, SERVICE_CATEGORY_LABELS[serviceCategory])}</StatusBadge></dd>
+            {offeringData?.kind ? (
+              <>
+                <dt>{t(locale, 'serviceCategoryKind')}</dt>
+                <dd>{offeringKindLabelKey ? t(locale, offeringKindLabelKey) : offeringData.kind}</dd>
+              </>
+            ) : null}
+            {packageIdentifier ? (
+              <>
+                <dt>{t(locale, 'servicePackageIdentifier')}</dt>
+                <dd className="os-mono">{packageIdentifier}</dd>
+              </>
+            ) : null}
             <dt>{t(locale, 'regColDate')}</dt>
             <dd>{formatDateTime(doc.createdAt, intl)}</dd>
             {doc.customerNotes ? (

@@ -61,6 +61,7 @@ function labels(locale: InvoiceLocale) {
       billTo: 'العميلة',
       from: 'من',
       phone: 'الهاتف',
+      location: 'العنوان',
       email: 'البريد الإلكتروني',
       taxId: 'الرقم الضريبي',
       idx: '#',
@@ -97,6 +98,7 @@ function labels(locale: InvoiceLocale) {
     billTo: 'Bill to',
     from: 'From',
     phone: 'Phone',
+    location: 'Location',
     email: 'Email',
     taxId: 'Tax ID',
     idx: '#',
@@ -146,14 +148,15 @@ export function renderCommerceInvoiceHtmlFromDocument(doc: CommerceInvoiceDocume
   const paidOn = doc.paidAt ? escapeHtml(formatInvoiceDate(doc.paidAt, doc.locale)) : ''
   const showPaymentDate = Boolean(paidOn)
   const showDiscount = doc.discountMinor > 0
-  const showTax = doc.taxMinor > 0
+  const showTax = true
   const dueDate = ''
   const showDue = Boolean(dueDate) && (status === 'unpaid' || status === 'partial')
-  const showPhone = false
+  const showPhone = Boolean(doc.customerPhone)
+  const showLocation = Boolean(doc.customerLocation)
   const showSellerAddress = false
   const showSellerTaxId = false
   const showPayMethod = false
-  const showPayRef = false
+  const showPayRef = Boolean(doc.paymentReference)
   const showPay = showPaymentDate || showDue || showPayMethod || showPayRef
 
   const academyLink = doc.academyUrl
@@ -231,7 +234,10 @@ ${invoiceDocumentCss()}
           <div class="name" data-field="customer_name">${escapeHtml(doc.customerName)}</div>
           <div class="contact" data-field="customer_email">${doc.customerEmail ? ltr(doc.customerEmail) : ''}</div>
           <div class="contact" data-field="customer_phone_row"${optionalAttr(showPhone)}>
-            <span>${escapeHtml(L.phone)}: </span>
+            <span>${escapeHtml(L.phone)}: ${doc.customerPhone ? ltr(doc.customerPhone) : ''}</span>
+          </div>
+          <div class="contact" data-field="customer_location_row"${optionalAttr(showLocation)}>
+            <span>${escapeHtml(L.location)}: ${doc.customerLocation ? escapeHtml(doc.customerLocation) : ''}</span>
           </div>
         </div>
         <div class="party">
@@ -303,7 +309,7 @@ ${invoiceDocumentCss()}
           </div>
           <div class="pay-row" data-field="payment_ref_row"${optionalAttr(showPayRef)}>
             <span class="k">${escapeHtml(L.payRef)}</span>
-            <span class="v" data-field="payment_ref"></span>
+            <span class="v" data-field="payment_ref">${doc.paymentReference ? ltr(doc.paymentReference) : ''}</span>
           </div>
         </section>
 

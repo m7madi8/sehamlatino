@@ -1,6 +1,5 @@
 // @vitest-environment node
 import config from '@/payload.config'
-import { POST as checkoutPOST } from '@/server/academy-v1/routes/checkout/sessions'
 import { GET as courseAccessGET } from '@/server/academy-v1/routes/me/courses/[slug]'
 import { GET as lessonAccessGET } from '@/server/academy-v1/routes/me/lessons/[id]'
 import { GET as libraryGET } from '@/server/academy-v1/routes/me/library'
@@ -20,24 +19,34 @@ import {
 } from '@/lib/constants'
 import { resetEnvCacheForTests } from '@/lib/env'
 import { normalizeEmail } from '@/lib/normalize-email'
-import { STAFF_TEST_PROMO_CODE } from '@/lib/staff-test-promo'
+import { createCheckoutOrder } from '@/services/checkout'
+import { attachHostedCheckoutToOrder } from '@/services/checkout-hosted-payment'
+import { applyVerifiedPaymentSettlement } from '@/services/commerce-payment-settlement'
+import { fulfillCommerceOrderAfterSettlement } from '@/services/commerce-order-fulfillment'
+import { resetHypConfigCacheForTests } from '@/services/hyp'
 import { issueTestGiftVoucher, redeemGiftVoucher } from '@/services/gift-redemption'
 import { getPayload, type Payload } from 'payload'
 import { mintStudentSessionCookie } from '../helpers/student-session-cookie'
 
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 
-function checkoutRequest(cookie: string, body: Record<string, unknown>, idempotencyKey: string) {
-  return new Request('http://localhost:3000/api/academy/v1/checkout/sessions', {
-    method: 'POST',
-    headers: {
-      cookie,
-      'Content-Type': 'application/json',
-      'Idempotency-Key': idempotencyKey,
-      origin: process.env.FRONTEND_URL ?? 'http://localhost:3000',
-    },
-    body: JSON.stringify(body),
-  })
+function enableHypTestEnv() {
+  process.env.PAYMENT_PROVIDER = 'hyp'
+  process.env.APP_ENV = 'test'
+  process.env.HYP_PAYMENTS_ENABLED = 'true'
+  process.env.HYP_TERMINAL_ID = '0010012345'
+  process.env.HYP_API_KEY = 'test-key'
+  process.env.HYP_API_PASSP = 'test-pass'
+  resetHypConfigCacheForTests()
+  resetEnvCacheForTests()
+}
+
+function mockSignFetch() {
+  return vi.fn().mockResolvedValue({
+    ok: true,
+    status: 200,
+    text: async () => 'action=pay&signature=abc&Amount=110',
+  } as Response)
 }
 
 const TEST_BUNNY_LIBRARY = 'test-library-bachata-access'
@@ -78,7 +87,6 @@ describe('Bachata lady-style 12-month access', { timeout: 120_000 }, () => {
       overrideAccess: true,
     })
     bachataCourseId = bachata.docs[0]!.id
-
     const lessons = await payload.find({
       collection: LESSONS_COLLECTION,
       where: { course: { equals: bachataCourseId } },
@@ -176,25 +184,47 @@ describe('Bachata lady-style 12-month access', { timeout: 120_000 }, () => {
     expect(course.accessDuration).toEqual(BACHATA_LADY_STYLE_ACCESS_POLICY)
   })
 
-  it('purchase fulfillment sets 12 months from activation', async () => {
-    const fetchMock = vi.fn()
-    vi.stubGlobal('fetch', fetchMock)
-
-    const { student, cookie } = await createStudent('purchase')
-    const res = await checkoutPOST(
-      checkoutRequest(
-        cookie,
-        {
-          courseSlug: BACHATA_LADY_STYLE_SLUG,
-          currency: 'USD',
-          promoCode: STAFF_TEST_PROMO_CODE,
-        },
-        `bachata-purchase-${Date.now()}`,
-      ),
-    )
-    expect(res.status).toBe(200)
-    const body = (await res.json()) as { fulfillmentStatus: string }
-    expect(body.fulfillmentStatus).toBe('fulfilled')
+  it('paid Hyp purchase fulfillment sets 12 months from verified payment time', async () => {
+    enableHypTestEnv()
+    const originalCourse = await payload.findByID({
+      collection: COURSES_COLLECTION,
+      id: bachataCourseId,
+      overrideAccess: true,
+    })
+    await payload.update({
+      collection: COURSES_COLLECTION,
+      id: bachataCourseId,
+      data: {
+        status: 'published',
+        visibility: 'public',
+        purchasable: true,
+        commercialReady: true,
+        pricing: [{ currency: 'USD', amountMinor: 11000, enabled: true, acceptedForPayment: true }],
+      },
+      overrideAccess: true,
+      user: staffUser,
+      context: { preserveCommercialReady: true },
+    })
+    const { student } = await createStudent('purchase')
+    const checkout = await createCheckoutOrder(payload, student, {
+      courseSlug: BACHATA_LADY_STYLE_SLUG,
+      currency: 'USD',
+      idempotencyKey: `bachata-hyp-purchase-${Date.now()}`,
+    })
+    const hosted = await attachHostedCheckoutToOrder(payload, student, checkout, {
+      hypFetch: mockSignFetch(),
+    })
+    const verifiedAt = new Date('2026-01-31T09:15:00.000Z')
+    await applyVerifiedPaymentSettlement({
+      orderReference: checkout.orderReference,
+      paymentId: hosted.paymentId,
+      hypTransactionId: `bachata-hyp-txn-${Date.now()}`,
+      amountMinor: 11000,
+      currency: 'USD',
+      now: verifiedAt,
+    })
+    const fulfillment = await fulfillCommerceOrderAfterSettlement(payload, checkout.orderReference)
+    expect(fulfillment.outcome).toBe('fulfilled')
 
     const enrollments = await payload.find({
       collection: ENROLLMENTS_COLLECTION,
@@ -204,8 +234,24 @@ describe('Bachata lady-style 12-month access', { timeout: 120_000 }, () => {
     const row = enrollments.docs[0]!
     expect(row.source).toBe('purchase')
     expect(row.expiresAt).toBeTruthy()
-    const expected = computeExpiresAtUTC(new Date(row.startsAt), BACHATA_LADY_STYLE_ACCESS_POLICY)
+    expect(row.startsAt).toBe(verifiedAt.toISOString())
+    const expected = computeExpiresAtUTC(verifiedAt, BACHATA_LADY_STYLE_ACCESS_POLICY)
     expect(row.expiresAt).toBe(expected?.toISOString())
+
+    await payload.update({
+      collection: COURSES_COLLECTION,
+      id: bachataCourseId,
+      data: {
+        status: originalCourse.status,
+        visibility: originalCourse.visibility,
+        purchasable: originalCourse.purchasable,
+        commercialReady: originalCourse.commercialReady,
+        pricing: originalCourse.pricing,
+      },
+      overrideAccess: true,
+      user: staffUser,
+      context: { preserveCommercialReady: true },
+    })
   })
 
   it('gift redemption sets 12 months from redemption time', async () => {
@@ -282,8 +328,11 @@ describe('Bachata lady-style 12-month access', { timeout: 120_000 }, () => {
     const libRes = await libraryGET(
       new Request('http://localhost/api/academy/v1/me/library?locale=en', { headers: { cookie } }),
     )
-    const libBody = (await libRes.json()) as { library: { course: { slug: string } }[] }
-    expect(libBody.library.some((r) => r.course.slug === BACHATA_LADY_STYLE_SLUG)).toBe(false)
+    const libBody = (await libRes.json()) as {
+      library: { effectiveStatus: string; expiresAt: string | null; course: { slug: string } }[]
+    }
+    const expiredCourse = libBody.library.find((r) => r.course.slug === BACHATA_LADY_STYLE_SLUG)
+    expect(expiredCourse).toMatchObject({ effectiveStatus: 'expired', expiresAt: pastExpires })
 
     const courseRes = await courseAccessGET(
       new Request(`http://localhost/api/academy/v1/me/courses/${BACHATA_LADY_STYLE_SLUG}?locale=en`, {

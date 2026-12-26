@@ -3,7 +3,7 @@ import { PageHeader } from '@/academy-os/components/ui/PageHeader'
 import { t } from '@/academy-os/i18n/messages'
 import { RegistrationRequestsTable } from '@/academy-os/views/RegistrationRequestsTable'
 
-type SearchParams = Promise<{ page?: string; status?: string; q?: string }>
+type SearchParams = Promise<{ page?: string; status?: string; q?: string; category?: string }>
 
 export default async function RegistrationRequestsPage({ searchParams }: { searchParams: SearchParams }) {
   const sp = await searchParams

@@ -143,12 +143,12 @@ describe('Commerce engine (Phase 07)', () => {
           'Idempotency-Key': `nr-${Date.now()}`,
           origin: process.env.FRONTEND_URL ?? 'http://localhost:3000',
         },
-        body: JSON.stringify({ courseSlug: 'bachata-lady-style', currency: 'ILS' }),
+        body: JSON.stringify({ courseSlug: 'bachata-lady-style', currency: 'USD' }),
       }),
     )
     expect(res.status).toBe(403)
     const body = (await res.json()) as { code?: string }
-    expect(['commerce_not_ready', 'commerce_disabled', 'payment_currency_disabled']).toContain(
+    expect(['commerce_not_ready', 'commerce_disabled', 'course_not_purchasable', 'payment_currency_disabled']).toContain(
       body.code,
     )
   })

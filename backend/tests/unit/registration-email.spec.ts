@@ -99,6 +99,15 @@ describe('registration email templates', () => {
       expect(result.text).not.toContain('pay.hyp.co.il')
     }
   })
+
+  it('labels the approval email Ready to pay in the English subject', () => {
+    const result = registrationPaymentRequiredTemplate(
+      'en',
+      { paymentUrl: `https://www.sehamlatino.co/pay/${'b'.repeat(64)}` },
+      ['https://www.sehamlatino.co'],
+    )
+    expect(result.subject).toBe('Approved — Ready to pay')
+  })
 })
 
 describe('parseSelectedPackageFromNotes', () => {

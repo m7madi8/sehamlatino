@@ -45,12 +45,10 @@ import {
 import { assertRegistrationPromoAtSubmit } from '@/services/promo-registration'
 import {
   buildRegistrationPaymentLinkSummary,
-  buildRegistrationReceivedSummary,
 } from '@/lib/registration-email-payload'
 import { bindRegistrationPaymentLink } from '@/lib/registration-payment-link'
 import {
   safeEnqueueRegistrationNotification,
-  safeEnqueueRegistrationReceivedOnce,
 } from '@/services/registration-notifications'
 import { CommerceError } from '@/services/commerce-errors'
 import { validatePaymentCheckoutUrl, PaymentUrlValidationError } from '@/lib/validate-payment-url'
@@ -225,16 +223,6 @@ export async function submitRegistrationRequest(
           409,
         )
       }
-      await safeEnqueueRegistrationReceivedOnce(payload, {
-        requestId: existing.id,
-        requestReference: existing.requestReference,
-        recipient: existing.email,
-        locale: existing.preferredLocale === 'en' ? 'en' : 'ar',
-        templatePayload: buildRegistrationReceivedSummary(
-          existing,
-          (existing.serviceSnapshot as { title?: string } | null)?.title ?? '',
-        ),
-      })
       return { requestReference: existing.requestReference, status: 'new' }
     }
   }
@@ -352,16 +340,6 @@ export async function submitRegistrationRequest(
             409,
           )
         }
-        await safeEnqueueRegistrationReceivedOnce(payload, {
-          requestId: existing.id,
-          requestReference: existing.requestReference,
-          recipient: existing.email,
-          locale: existing.preferredLocale === 'en' ? 'en' : 'ar',
-          templatePayload: buildRegistrationReceivedSummary(
-            existing,
-            (existing.serviceSnapshot as { title?: string } | null)?.title ?? '',
-          ),
-        })
         return { requestReference: existing.requestReference, status: 'new' }
       }
     }
@@ -373,14 +351,6 @@ export async function submitRegistrationRequest(
     subjectType: 'registration_request',
     subjectId: doc.id,
     metadata: { requestReference: ref, serviceKind, serviceSlug: service.slug },
-  })
-
-  await safeEnqueueRegistrationReceivedOnce(payload, {
-    requestId: doc.id,
-    requestReference: ref,
-    recipient: email,
-    locale: input.preferredLocale === 'en' ? 'en' : 'ar',
-    templatePayload: buildRegistrationReceivedSummary(doc, service.title),
   })
 
   return { requestReference: ref, status: 'new' }

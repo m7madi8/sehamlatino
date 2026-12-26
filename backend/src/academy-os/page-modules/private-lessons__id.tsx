@@ -5,11 +5,12 @@ import { requireAdminSession } from '@/academy-os/auth/session'
 import { PrivateLessonRequestOpsForm } from '@/academy-os/components/PrivateLessonRequestOpsForm'
 import { PageHeader } from '@/academy-os/components/ui/PageHeader'
 import { SectionPanel } from '@/academy-os/components/ui/SectionPanel'
-import { EnumBadge } from '@/academy-os/components/ui/StatusBadge'
+import { EnumBadge, StatusBadge } from '@/academy-os/components/ui/StatusBadge'
 import { intlLocale, t } from '@/academy-os/i18n/messages'
 import { formatDateTime, formatMinorAmount } from '@/academy-os/lib/format'
 import { plrFlowSteps, plrNextActionKey } from '@/academy-os/lib/plr-next-action'
 import { statusLabel } from '@/academy-os/lib/status-labels'
+import { classifyServiceCategory, SERVICE_CATEGORY_LABELS } from '@/academy-os/lib/service-category'
 import { isDisplayCurrency } from '@/lib/catalog-currency'
 import { whatsAppChatUrl } from '@/lib/whatsapp-phone'
 import { PRIVATE_LESSON_REQUESTS_COLLECTION } from '@/lib/constants'
@@ -36,6 +37,14 @@ export default async function PrivateLessonRequestDetailPage({ params }: { param
   const currentIndex = flow.indexOf(doc.status as (typeof flow)[number])
   const approvalPrice = doc.approvalSnapshot?.finalPriceMinor
   const approvalCurrency = doc.approvalSnapshot?.currency
+  const serviceCategory = classifyServiceCategory({
+    serviceKind: 'private_lesson_offering',
+    serviceSlug: doc.offeringSnapshot?.slug,
+    serviceTitle: doc.offeringSnapshot?.title,
+    packageIdentifier: doc.offeringSnapshot?.slug,
+    packageTitle: doc.offeringSnapshot?.title,
+    notes: doc.customerNotes,
+  })
 
   return (
     <>
@@ -97,6 +106,8 @@ export default async function PrivateLessonRequestDetailPage({ params }: { param
                   ? ` · ${doc.offeringSnapshot.sessionCount}`
                   : null}
               </dd>
+              <dt>{t(locale, 'serviceCategory')}</dt>
+              <dd><StatusBadge>{t(locale, SERVICE_CATEGORY_LABELS[serviceCategory])}</StatusBadge></dd>
               <dt>{t(locale, 'plrCustomerNotes')}</dt>
               <dd>{doc.customerNotes || t(locale, 'notSet')}</dd>
               <dt>{t(locale, 'orderCreatedAt')}</dt>

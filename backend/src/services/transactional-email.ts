@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import type { Payload } from 'payload'
 
 import { renderNotificationEmail } from '@/email/templates/registry'
@@ -18,6 +19,7 @@ import { sendViaResend, sanitizeProviderReason } from '@/services/email-provider
 import { renderHtmlToPdfBuffer } from '@/services/commerce-invoice-pdf'
 import { renderCommerceInvoiceHtmlFromOrder } from '@/services/commerce-invoice-render'
 import { ORDERS_COLLECTION, COMMERCE_INVOICES_COLLECTION } from '@/lib/constants'
+import { getVerifiedCommercePaymentReference } from '@/services/commerce-payment-reference'
 
 export type NotificationEnqueueInput = {
   eventReference: string
@@ -144,6 +146,20 @@ export async function dispatchQueuedEmail(
     return { status: 'skipped', reason: `status_${row.status}` }
   }
 
+  // Retire legacy request-submitted acknowledgments still sitting in the outbox.
+  // The approved/payment-required journey now has exactly approval + settlement emails.
+  if (row.notificationType === 'registration_request_received') {
+    const reason = 'registration_email_suppressed'
+    if (claimToken) {
+      await markNotificationFailedForClaim(payload, rowId, claimToken, reason, row.attemptCount ?? 0, {
+        permanent: true,
+      })
+    } else {
+      await markNotificationFailed(payload, rowId, reason, row.attemptCount ?? 0, { permanent: true })
+    }
+    return { status: 'skipped', reason }
+  }
+
   if (!isValidEmail(row.recipient)) {
     const reason = 'invalid_recipient'
     if (claimToken) {
@@ -219,6 +235,7 @@ export async function dispatchQueuedEmail(
       })
       const invoice = inv.docs[0]
       if (invoice) {
+        const paymentReference = await getVerifiedCommercePaymentReference(payload, Number(order.id))
         const html = renderCommerceInvoiceHtmlFromOrder(order, {
           invoiceNumber: invoice.invoiceNumber,
           customerName: invoice.customerName ?? undefined,
@@ -226,6 +243,7 @@ export async function dispatchQueuedEmail(
           amountMinor: invoice.amountMinor,
           currency: invoice.currency,
           issuedAt: invoice.issuedAt,
+          paymentReference,
         })
         if (html) {
           const pdf = await renderHtmlToPdfBuffer(html)
@@ -325,6 +343,7 @@ export async function dispatchQueuedEmail(
         html: rendered.html,
         text: rendered.text,
         attachments,
+        idempotencyKey: `seham-outbox-${createHash('sha256').update(row.eventReference).digest('hex')}`,
         timeoutMs: resendRequestTimeoutMs(),
         abortSignal,
       })

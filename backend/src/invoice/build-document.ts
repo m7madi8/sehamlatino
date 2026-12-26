@@ -32,6 +32,7 @@ type InvoiceLike = {
   issuedAt: string
   customerName?: string
   customerEmail?: string
+  paymentReference?: string
 }
 
 export function resolveInvoiceLocale(order: OrderLike): 'ar' | 'en' {
@@ -77,6 +78,10 @@ export function buildCommerceInvoiceDocument(
   }
 
   const locale = resolveInvoiceLocale(order)
+  const snapshot = order.customerSnapshot as
+    | { phoneE164?: string; location?: string }
+    | null
+    | undefined
 
   return {
     locale,
@@ -85,6 +90,9 @@ export function buildCommerceInvoiceDocument(
     issuedAt: invoice.issuedAt,
     customerName: invoice.customerName?.trim() ?? '',
     customerEmail: invoice.customerEmail?.trim() ?? '',
+    customerPhone: snapshot?.phoneE164?.trim() || undefined,
+    customerLocation: snapshot?.location?.trim() || undefined,
+    paymentReference: invoice.paymentReference?.trim() || undefined,
     currency: invoice.currency,
     lineItems,
     subtotalMinor,

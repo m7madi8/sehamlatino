@@ -3,7 +3,7 @@ import { PageHeader } from '@/academy-os/components/ui/PageHeader'
 import { t } from '@/academy-os/i18n/messages'
 import { ServicesRequestsTable } from '@/academy-os/views/ServicesRequestsTable'
 
-type SearchParams = Promise<{ page?: string; status?: string; q?: string; kind?: string }>
+type SearchParams = Promise<{ page?: string; status?: string; q?: string; category?: string; kind?: string }>
 
 export default async function ServicesPage({ searchParams }: { searchParams: SearchParams }) {
   const sp = await searchParams

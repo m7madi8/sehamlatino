@@ -30,14 +30,6 @@ export async function POST(request: Request) {
     return jsonError('Origin not allowed.', 403, 'cors_forbidden')
   }
 
-  if (process.env.ALLOW_LEGACY_DIRECT_CHECKOUT !== 'true') {
-    return jsonError(
-      'Course checkout requires staff approval. Submit a registration request from the website.',
-      409,
-      'registration_required',
-    )
-  }
-
   const idempotencyKey = request.headers.get('Idempotency-Key')?.trim()
   if (!idempotencyKey) {
     return jsonError('Idempotency-Key header is required.', 400, 'idempotency_required')

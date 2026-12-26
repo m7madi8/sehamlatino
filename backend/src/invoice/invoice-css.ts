@@ -186,7 +186,10 @@ body {
   margin-top: 4px;
   font-size: 13px;
   color: var(--ink);
+  overflow-wrap: anywhere;
+  word-break: normal;
 }
+.party .name { overflow-wrap: anywhere; word-break: normal; }
 .lines {
   width: 100%;
   border-collapse: collapse;

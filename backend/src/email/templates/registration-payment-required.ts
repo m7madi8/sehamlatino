@@ -66,7 +66,7 @@ export function registrationPaymentRequiredTemplate(
       : 'Reminder: complete your payment — Seham Latino'
     : locale === 'ar'
       ? 'تمت الموافقة — يمكنكِ إتمام الدفع'
-      : 'Approved — complete your payment'
+      : 'Approved — Ready to pay'
 
   const rows: { label: string; value: string; mono?: boolean }[] = []
   rows.push({

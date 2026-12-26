@@ -105,7 +105,13 @@ export function invoiceEmailTemplate(
     preheader: locale === 'ar' ? 'رابط الفاتورة الآمن' : 'Secure invoice link',
     bodyHtml,
     cta: {
-      label: locale === 'ar' ? 'فتح الفاتورة' : 'Open invoice',
+      label: isRegistration
+        ? locale === 'ar'
+          ? 'تحميل الفاتورة بصيغة PDF'
+          : 'Download invoice PDF'
+        : locale === 'ar'
+          ? 'فتح الفاتورة'
+          : 'Open invoice',
       href: invoiceUrl,
     },
   })

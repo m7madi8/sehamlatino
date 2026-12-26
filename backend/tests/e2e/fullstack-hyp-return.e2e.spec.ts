@@ -82,3 +82,43 @@ test.describe('Hyp return UX — query forgery (2A.4)', () => {
     })
   }
 })
+
+test('English checkout waits for verified payment and course fulfillment before offering the library', async ({
+  page,
+  baseURL,
+}) => {
+  const site = baseURL!
+  await registerAndLogin(page.request, site, 'access-ready')
+
+  const orderReference = 'SEA-20990101-ACCESS-READY'
+  let reads = 0
+  await page.route(`**/api/academy/v1/me/orders/${orderReference}`, async (route) => {
+    reads += 1
+    const ready = reads >= 3
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        order: {
+          orderReference,
+          orderStatus: 'pending',
+          paymentStatus: ready ? 'paid' : reads === 2 ? 'processing' : 'unpaid',
+          fulfillmentStatus: ready ? 'fulfilled' : reads === 2 ? 'pending' : 'unfulfilled',
+          paymentSettled: ready,
+          orderExpired: false,
+        },
+      }),
+    })
+  })
+
+  await page.goto(`${site}/en/checkout.html?payment=success&order=${orderReference}`)
+  await page.waitForFunction(() => document.body.classList.contains('is-auth-ready'))
+
+  const status = page.locator('[data-academy-checkout-status]')
+  await expect(status).toContainText(/still being confirmed/i)
+  await expect(status).toContainText(/course is ready/i, { timeout: 10_000 })
+  const library = page.locator('[data-academy-payment-library-link]')
+  await expect(library).toBeVisible()
+  await expect(library).toHaveAttribute('href', '/en/library.html')
+  expect(reads).toBeGreaterThanOrEqual(3)
+})

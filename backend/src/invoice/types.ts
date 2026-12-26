@@ -16,6 +16,9 @@ export type CommerceInvoiceDocument = {
   issuedAt: string
   customerName: string
   customerEmail: string
+  customerPhone?: string
+  customerLocation?: string
+  paymentReference?: string
   currency: DisplayCurrency
   lineItems: InvoiceLineItem[]
   subtotalMinor: number

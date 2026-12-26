@@ -1,8 +1,10 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { dispatchQueuedEmail } from '@/services/transactional-email'
+import { resetEnvCacheForTests } from '@/lib/env'
 
 const renderHtmlToPdfBuffer = vi.fn()
+const sendViaResendMock = vi.fn(async () => ({ acceptance: 'accepted' as const, id: 'resend_1' }))
 
 vi.mock('@/services/commerce-invoice-pdf', () => ({
   renderHtmlToPdfBuffer: (...args: unknown[]) => renderHtmlToPdfBuffer(...args),
@@ -20,7 +22,7 @@ vi.mock('@/email/templates/registry', () => ({
 }))
 
 vi.mock('@/services/email-providers/resend', () => ({
-  sendViaResend: vi.fn(async () => ({ ok: true, id: 'resend_1' })),
+  sendViaResend: (...args: unknown[]) => sendViaResendMock(...(args as [never])),
   sanitizeProviderReason: (s: string) => s,
 }))
 
@@ -28,13 +30,14 @@ const patchOutboxIfClaimHeld = vi.fn()
 vi.mock('@/lib/notification-outbox-claim', () => ({
   patchOutboxIfClaimHeld: (...args: unknown[]) => patchOutboxIfClaimHeld(...args),
   patchOutboxWithoutActiveClaim: vi.fn(),
-  isNotificationClaimToken: () => true,
+  isNotificationClaimToken: (value: unknown) => typeof value === 'string' && value.startsWith('proc:'),
 }))
 
 const markNotificationFailedForClaim = vi.fn()
+const markNotificationFailed = vi.fn()
 vi.mock('@/lib/notification-outbox-state', () => ({
   markNotificationFailedForClaim: (...args: unknown[]) => markNotificationFailedForClaim(...args),
-  markNotificationFailed: vi.fn(),
+  markNotificationFailed: (...args: unknown[]) => markNotificationFailed(...args),
 }))
 
 function mockPayload(row: Record<string, unknown>) {
@@ -72,6 +75,8 @@ describe('invoice_email PDF gate', () => {
     vi.stubEnv('EMAIL_FROM', 'seham@sehamlatino.co')
     vi.stubEnv('FRONTEND_URL', 'http://localhost:3000')
     vi.stubEnv('SERVER_URL', 'http://localhost:3000')
+    vi.stubEnv('EMAIL_API_KEY', 're_test_key')
+    resetEnvCacheForTests()
   })
 
   it('does not send email when pdf generation fails (retryable)', async () => {
@@ -134,5 +139,60 @@ describe('invoice_email PDF gate', () => {
     const again = await dispatchQueuedEmail(payload, 44, { claimToken: 'claim-token' })
     expect(again).toEqual({ status: 'skipped', reason: 'already_sent' })
     expect(renderHtmlToPdfBuffer).not.toHaveBeenCalled()
+  })
+
+  it('delivers the rendered PDF with a stable provider idempotency key', async () => {
+    vi.stubEnv('EMAIL_PROVIDER', 'resend')
+    resetEnvCacheForTests()
+    renderHtmlToPdfBuffer.mockResolvedValue({ ok: true, buffer: Buffer.from('%PDF-1.7 invoice bytes') })
+    patchOutboxIfClaimHeld.mockResolvedValue(true)
+    const row = {
+      id: 45,
+      status: 'processing',
+      notificationType: 'invoice_email',
+      eventReference: 'invoice_email:ORD-1',
+      recipient: 'buyer@example.com',
+      locale: 'en',
+      payloadSummary: { orderReference: 'ORD-1' },
+      providerReference: 'claim-token',
+      attemptCount: 0,
+    }
+    const payload = mockPayload(row)
+
+    const sent = await dispatchQueuedEmail(payload, 45, { claimToken: 'claim-token' })
+
+    expect(sent.status).toBe('sent')
+    expect(sendViaResendMock).toHaveBeenCalledTimes(1)
+    const providerInput = sendViaResendMock.mock.calls[0]?.[0] as {
+      idempotencyKey: string
+      attachments: Array<{ filename: string; content: string }>
+    }
+    expect(providerInput.idempotencyKey).toMatch(/^seham-outbox-[a-f0-9]{64}$/)
+    expect(providerInput.attachments[0]?.filename).toBe('INV-1.pdf')
+    expect(Buffer.from(providerInput.attachments[0]!.content, 'base64').toString()).toContain('%PDF-1.7')
+  })
+
+  it('retires queued legacy request-received emails without sending them', async () => {
+    const payload = mockPayload({
+      id: 46,
+      status: 'queued',
+      notificationType: 'registration_request_received',
+      eventReference: 'registration_request_received:REG-LEGACY:received',
+      recipient: 'buyer@example.com',
+      locale: 'en',
+      payloadSummary: {},
+      providerReference: null,
+      attemptCount: 0,
+    })
+    const result = await dispatchQueuedEmail(payload, 46)
+    expect(result).toEqual({ status: 'skipped', reason: 'registration_email_suppressed' })
+    expect(markNotificationFailed).toHaveBeenCalledWith(
+      payload,
+      46,
+      'registration_email_suppressed',
+      0,
+      { permanent: true },
+    )
+    expect(sendViaResendMock).not.toHaveBeenCalled()
   })
 })

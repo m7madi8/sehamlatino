@@ -173,7 +173,8 @@ describe('registration approval → Hyp → WhatsApp (mocked)', () => {
     })
     expect(paymentLinkEmails.length).toBe(1)
     const emailSummary = paymentLinkEmails[0]?.payloadSummary as { paymentUrl?: string } | null
-    expect(emailSummary?.paymentUrl).toBe('https://pay.hyp.co.il/p/?Order=MOCK-APPROVAL')
+    const paymentUrl = emailSummary?.paymentUrl ?? ''
+    expect(paymentUrl).toMatch(/^https:\/\/www\.sehamlatino\.co\/pay\/[a-f0-9]{64}$/)
     const rendered = renderNotificationEmail(
       'registration_payment_link',
       'en',
@@ -182,8 +183,8 @@ describe('registration approval → Hyp → WhatsApp (mocked)', () => {
     )
     expect(rendered.ok).toBe(true)
     if (rendered.ok) {
-      expect(rendered.email.html).toContain('href="https://pay.hyp.co.il/p/?Order=MOCK-APPROVAL"')
-      expect(rendered.email.text).toContain('https://pay.hyp.co.il/p/?Order=MOCK-APPROVAL')
+      expect(rendered.email.html).toContain(`href="${paymentUrl}"`)
+      expect(rendered.email.text).toContain(paymentUrl)
     }
 
     const orders = await payload.find({

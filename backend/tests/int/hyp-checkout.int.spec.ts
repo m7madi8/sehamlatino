@@ -116,7 +116,7 @@ describe('Hyp checkout + return (Phase 2A)', { timeout: 120_000 }, () => {
     vi.restoreAllMocks()
   })
 
-  it('creates checkout session with checkoutUrl (mock SIGN)', async () => {
+  it('creates a direct checkout session for a commercially ready course (mock SIGN)', async () => {
     enableHypTestEnv()
     const course = await createCommerceReadyCourse()
     const { cookie } = await createActiveStudent('checkout-ok')
@@ -135,9 +135,11 @@ describe('Hyp checkout + return (Phase 2A)', { timeout: 120_000 }, () => {
       }),
     )
 
-    expect(res.status).toBe(409)
-    const body = (await res.json()) as { code?: string }
-    expect(body.code).toBe('registration_required')
+    expect(res.status).toBe(200)
+    const body = (await res.json()) as { checkoutUrl?: string; orderReference?: string; checkoutAvailable?: boolean }
+    expect(body.orderReference).toMatch(/^SEA-/)
+    expect(body.checkoutUrl).toContain('https://pay.hyp.co.il/p/')
+    expect(body.checkoutAvailable).toBe(true)
   })
 
   it('marks payment failed when SIGN fails and leaves order unpaid', async () => {
@@ -231,9 +233,9 @@ describe('Hyp checkout + return (Phase 2A)', { timeout: 120_000 }, () => {
         body: JSON.stringify({ courseSlug: 'bachata-lady-style', currency: 'USD', totalMinor: 1 }),
       }),
     )
-    expect(res.status).toBe(409)
+    expect(res.status).toBe(400)
     const body = (await res.json()) as { code?: string }
-    expect(body.code).toBe('registration_required')
+    expect(body.code).toBe('price_tampering')
   })
 
   it('confirm return: VERIFY paid settles payment and fulfills enrollment', async () => {

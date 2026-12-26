@@ -32,6 +32,10 @@ export function buildCommerceInvoicePublicUrl(accessToken: string): string {
   return `${base}${ACADEMY_API_BASE}/invoices/${encodeURIComponent(token)}`
 }
 
+export function buildCommerceInvoiceDownloadUrl(accessToken: string): string {
+  return `${buildCommerceInvoicePublicUrl(accessToken)}?download=pdf`
+}
+
 export function formatCommerceInvoiceNumber(orderId: number, issuedAt: Date): string {
   const day = issuedAt.toISOString().slice(0, 10).replace(/-/g, '')
   return `INV-${day}-${orderId}`
@@ -119,7 +123,7 @@ export async function ensureCommerceInvoiceAfterSettlement(
     }
   }
 
-  const invoiceUrl = buildCommerceInvoicePublicUrl(accessToken ?? invoice.accessToken ?? '')
+  const invoiceUrl = buildCommerceInvoiceDownloadUrl(accessToken ?? invoice.accessToken ?? '')
   const courseOrder = order.items?.[0]?.productType === 'online_course'
   const shouldEmail = options?.enqueueEmail ?? !courseOrder
   if (shouldEmail && customerEmail && invoiceUrl) {
