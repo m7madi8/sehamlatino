@@ -51,16 +51,22 @@ html:has(.seham-registration-modal[open]) body {
   padding: clamp(0.85rem, 2.1dvh, 1.35rem) clamp(0.95rem, 3.4vw, 1.35rem) clamp(0.65rem, 1.4dvh, 1rem);
 }
 
-.seham-registration-modal .srm-scroll {
-  flex: 1 1 auto;
+.seham-registration-modal .srm-body {
+  flex: 0 1 auto;
   min-height: 0;
-  overflow-x: hidden;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  -webkit-overflow-scrolling: touch;
-  touch-action: pan-y;
-  padding-inline-end: 0.1rem;
-  scrollbar-width: thin;
+  overflow: visible;
+  touch-action: manipulation;
+}
+
+.seham-registration-modal .srm-step-label {
+  margin: 0 0 clamp(0.35rem, 0.9dvh, 0.55rem);
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: rgb(42 18 24 / 72%);
+}
+
+.seham-registration-modal .srm-step[hidden] {
+  display: none !important;
 }
 
 .seham-registration-modal .srm-foot {
@@ -246,7 +252,33 @@ html:has(.seham-registration-modal[open]) body {
 }
 
 .seham-registration-modal .srm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
   margin-top: clamp(0.2rem, 0.7dvh, 0.45rem);
+}
+
+.seham-registration-modal .srm-back,
+.seham-registration-modal .srm-next {
+  flex: 1 1 auto;
+  border-radius: 999px;
+  padding: clamp(0.58rem, 1.4dvh, 0.75rem) 1rem;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid rgb(42 18 24 / 18%);
+  background: #fff;
+  color: var(--sl-ink, #2a1218);
+}
+
+.seham-registration-modal .srm-next {
+  background: var(--sl-ink, #2a1218);
+  color: var(--sl-paper, #f6eee6);
+  border-color: transparent;
+}
+
+.seham-registration-modal .srm-submit {
+  flex: 1 1 100%;
 }
 
 .seham-registration-modal .srm-submit {
@@ -312,7 +344,8 @@ html:has(.seham-registration-modal[open]) body {
   line-height: 1.55;
 }
 
-.seham-registration-modal.is-thanks .srm-scroll,
+.seham-registration-modal.is-thanks .srm-body,
+.seham-registration-modal.is-thanks .srm-step-label,
 .seham-registration-modal.is-thanks .srm-foot,
 .seham-registration-modal.is-thanks .srm-packages,
 .seham-registration-modal.is-thanks .srm-service,

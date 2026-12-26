@@ -51,6 +51,10 @@
         promoChecking: "Checking code…",
         promoAcceptedNoPrice:
           "Code accepted. The final amount will be shown when you pay after approval.",
+        next: "Next",
+        back: "Back",
+        step1Heading: "Your contact details",
+        step2Heading: "Request details",
         validationError: "Please make sure all required details are entered correctly.",
         fieldRequired: "This field is required.",
         fieldEmail: "Please enter a valid email address.",
@@ -94,6 +98,10 @@
         promoDue: "المبلغ المستحق",
         promoChecking: "جاري التحقق من الرمز…",
         promoAcceptedNoPrice: "تم قبول الرمز. سيظهر المبلغ النهائي عند الدفع بعد الموافقة.",
+        next: "التالي",
+        back: "رجوع",
+        step1Heading: "بيانات التواصل",
+        step2Heading: "تفاصيل الطلب",
         validationError: "يرجى التأكد من إدخال جميع البيانات المطلوبة بشكل صحيح.",
         fieldRequired: "هذا الحقل مطلوب.",
         fieldEmail: "يرجى إدخال بريد إلكتروني صحيح.",
@@ -139,14 +147,11 @@
     '<button type="button" class="srm-close" data-srm-close aria-label="' + copy.close + '">×</button>' +
     '<p class="srm-kicker">' + copy.kicker + "</p>" +
     '<h2 class="srm-title" id="srm-title">' + copy.title + "</h2>" +
+    '<p class="srm-step-label" id="srm-step-label" data-srm-step-label>' + copy.step1Heading + "</p>" +
     '<p class="srm-service" id="srm-service" hidden></p>' +
-    '<div class="srm-packages" id="srm-packages" hidden>' +
-    '<p class="srm-packages__label" id="srm-packages-label"></p>' +
-    '<div class="srm-packages__list" id="srm-packages-list" role="radiogroup" aria-labelledby="srm-packages-label"></div>' +
-    "</div>" +
-    '<p class="srm-eligibility" id="srm-eligibility" role="status" hidden></p>' +
     '<span class="srm-hp" aria-hidden="true"><input type="text" name="srm_hp" id="srm-hp" autocomplete="off" tabindex="-1" /></span>' +
-    '<div class="srm-scroll" id="srm-scroll" data-lenis-prevent="">' +
+    '<div class="srm-body" id="srm-body" data-lenis-prevent="">' +
+    '<div class="srm-step" data-srm-panel="1">' +
     '<label class="srm-field"><span>' + copy.fullName + '</span><input name="fullName" required autocomplete="name" /><span class="srm-field-error" data-srm-error-for="fullName" hidden></span></label>' +
     '<label class="srm-field"><span>' + copy.email + '</span><input name="email" type="email" required autocomplete="email" /><span class="srm-field-error" data-srm-error-for="email" hidden></span></label>' +
     '<div class="srm-row">' +
@@ -161,6 +166,13 @@
     '<option value="other">' + copy.genderOther + "</option>" +
     '<option value="prefer_not_say">' + copy.genderPrefer + "</option>" +
     '</select><span class="srm-field-error" data-srm-error-for="gender" hidden></span></label>' +
+    "</div>" +
+    '<div class="srm-step" data-srm-panel="2" hidden>' +
+    '<div class="srm-packages" id="srm-packages" hidden>' +
+    '<p class="srm-packages__label" id="srm-packages-label"></p>' +
+    '<div class="srm-packages__list" id="srm-packages-list" role="radiogroup" aria-labelledby="srm-packages-label"></div>' +
+    "</div>" +
+    '<p class="srm-eligibility" id="srm-eligibility" role="status" hidden></p>' +
     '<div class="srm-promo" data-srm-promo-wrap>' +
     '<label class="srm-field srm-field--promo"><span>' + copy.promoLabel + '</span>' +
     '<div class="srm-promo-row">' +
@@ -184,6 +196,7 @@
     "</div>" +
     '<label class="srm-field"><span>' + copy.notes + '</span><textarea name="notes" rows="2"></textarea></label>' +
     "</div>" +
+    "</div>" +
     '<div class="srm-thanks" id="srm-thanks" hidden>' +
     '<p class="srm-thanks__title" id="srm-thanks-title">' + copy.thanksTitle + "</p>" +
     '<p class="srm-thanks__body" id="srm-thanks-body">' + copy.success + "</p>" +
@@ -191,7 +204,16 @@
     "</div>" +
     '<div class="srm-foot">' +
     '<button class="srm-submit-hidden" type="submit" tabindex="-1" aria-hidden="true" hidden></button>' +
-    '<div class="srm-actions"><button type="button" class="srm-submit" id="srm-submit-btn">' + copy.submit + "</button></div>" +
+    '<div class="srm-actions">' +
+    '<button type="button" class="srm-back" data-srm-back hidden>' +
+    copy.back +
+    "</button>" +
+    '<button type="button" class="srm-next" data-srm-next>' +
+    copy.next +
+    "</button>" +
+    '<button type="button" class="srm-submit" id="srm-submit-btn" hidden>' +
+    copy.submit +
+    "</button></div>" +
     '<p class="srm-status" id="srm-status" role="status" aria-live="polite" hidden></p>' +
     "</div>" +
     "</form>";
@@ -201,7 +223,8 @@
   var lockedScrollY = 0;
   var lockedByRegistration = false;
 
-  var scrollPanel = dialog.querySelector("#srm-scroll");
+  var bodyPanel = dialog.querySelector("#srm-body");
+  var stepLabel = dialog.querySelector("[data-srm-step-label]");
 
   function lockPageScroll() {
     if (lockedByRegistration) return;
@@ -244,7 +267,7 @@
 
   dialog.addEventListener("focusin", function (e) {
     var target = e.target;
-    if (!target || !target.closest || !target.closest("#srm-scroll")) return;
+    if (!target || !target.closest || !target.closest("#srm-body")) return;
     if (target.tagName !== "INPUT" && target.tagName !== "SELECT" && target.tagName !== "TEXTAREA") return;
     global.setTimeout(function () {
       try {
@@ -288,7 +311,12 @@
   var submitting = false;
   var packagesCache = [];
 
+  var formStep = 1;
   var submitBtn = dialog.querySelector("#srm-submit-btn");
+  var nextBtn = dialog.querySelector("[data-srm-next]");
+  var backBtn = dialog.querySelector("[data-srm-back]");
+  var stepPanel1 = dialog.querySelector('[data-srm-panel="1"]');
+  var stepPanel2 = dialog.querySelector('[data-srm-panel="2"]');
   var promoInput = dialog.querySelector("[data-srm-promo-code]");
   var promoApplyBtn = dialog.querySelector("[data-srm-promo-apply]");
   var promoPricing = dialog.querySelector("[data-srm-order-pricing]");
@@ -429,16 +457,101 @@
 
   function setSubmitting(active) {
     submitting = active;
-    if (!submitBtn) return;
-    submitBtn.disabled = active;
-    submitBtn.textContent = active ? copy.submitting : copy.submit;
+    if (submitBtn) {
+      submitBtn.disabled = active;
+      submitBtn.textContent = active ? copy.submitting : copy.submit;
+    }
+    if (nextBtn) nextBtn.disabled = active;
+    if (backBtn) backBtn.disabled = active;
     dialog.setAttribute("aria-busy", active ? "true" : "false");
+  }
+
+  function focusFirstInStep(panel) {
+    if (!panel) return;
+    var el = panel.querySelector(
+      "input:not([disabled]):not([type='hidden']), select:not([disabled]), textarea:not([disabled]), button.srm-package",
+    );
+    if (!el) return;
+    try {
+      el.focus({ preventScroll: true });
+    } catch (_) {
+      el.focus();
+    }
+  }
+
+  function setFormStep(nextStep) {
+    formStep = nextStep;
+    if (formEl) formEl.dataset.srmStep = String(nextStep);
+    if (stepPanel1) stepPanel1.hidden = nextStep !== 1;
+    if (stepPanel2) stepPanel2.hidden = nextStep !== 2;
+    if (backBtn) backBtn.hidden = nextStep !== 2;
+    if (nextBtn) nextBtn.hidden = nextStep !== 1;
+    if (submitBtn) submitBtn.hidden = nextStep !== 2;
+    if (stepLabel) {
+      stepLabel.textContent = nextStep === 1 ? copy.step1Heading : copy.step2Heading;
+    }
+    if (nextStep === 2) {
+      refreshEligibility();
+      focusFirstInStep(stepPanel2);
+    } else {
+      focusFirstInStep(stepPanel1);
+    }
+  }
+
+  function validateStep1() {
+    clearFieldErrors();
+    var firstInvalid = null;
+
+    function fail(name, message) {
+      setFieldError(name, message);
+      if (!firstInvalid) firstInvalid = formEl.querySelector('[name="' + name + '"]');
+    }
+
+    var fullName = String((formEl.fullName && formEl.fullName.value) || "").trim();
+    var email = String((formEl.email && formEl.email.value) || "").trim();
+    var cc = String((formEl.cc && formEl.cc.value) || "").trim();
+    var phone = digitsOnly(formEl.phone && formEl.phone.value);
+    var location = String((formEl.location && formEl.location.value) || "").trim();
+    var gender = String((formEl.gender && formEl.gender.value) || "").trim();
+
+    if (!fullName) fail("fullName", copy.fieldRequired);
+    if (!email) fail("email", copy.fieldRequired);
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail("email", copy.fieldEmail);
+    if (!cc) fail("cc", copy.fieldRequired);
+    else if (!/^\+\d{1,4}$/.test(cc.replace(/\s/g, ""))) fail("cc", copy.fieldCountry);
+    if (!phone) fail("phone", copy.fieldRequired);
+    else if (!/^\d{6,14}$/.test(phone)) fail("phone", copy.fieldPhone);
+
+    if (!omitProfileFields()) {
+      if (!location) fail("location", copy.fieldRequired);
+      if (!gender) fail("gender", copy.fieldRequired);
+    }
+
+    return firstInvalid;
+  }
+
+  function goToStep2() {
+    if (submitting) return;
+    var invalid = validateStep1();
+    if (invalid) {
+      setFormStep(1);
+      showStatus(copy.validationError, true);
+      try {
+        invalid.focus({ preventScroll: false });
+      } catch (_) {
+        invalid.focus();
+      }
+      return;
+    }
+    clearStatus();
+    setFormStep(2);
+    if (bodyPanel) bodyPanel.scrollTop = 0;
   }
 
   function hideThankYou() {
     dialog.classList.remove("is-thanks");
     if (thanksPanel) thanksPanel.hidden = true;
-    if (scrollPanel) scrollPanel.hidden = false;
+    if (bodyPanel) bodyPanel.hidden = false;
     if (formFoot) formFoot.hidden = false;
     if (packagesWrap && state.pickerMode) packagesWrap.hidden = false;
     var serviceEl = document.getElementById("srm-service");
@@ -447,7 +560,7 @@
 
   function showThankYou() {
     dialog.classList.add("is-thanks");
-    if (scrollPanel) scrollPanel.hidden = true;
+    if (bodyPanel) bodyPanel.hidden = true;
     if (formFoot) formFoot.hidden = true;
     if (packagesWrap) packagesWrap.hidden = true;
     var serviceEl = document.getElementById("srm-service");
@@ -470,6 +583,8 @@
     if (hp) hp.value = "";
     clearFieldErrors();
     clearStatus();
+    resetPromoPricing();
+    setFormStep(1);
   }
 
   function refreshEligibility() {
@@ -628,6 +743,7 @@
     hideThankYou();
     resetPromoPricing();
     if (promoInput) promoInput.value = "";
+    setFormStep(1);
     applyProfileFieldVisibility();
     hidePackagePicker();
     clearFieldErrors();
@@ -663,7 +779,7 @@
       }
     }
     lockPageScroll();
-    if (scrollPanel) scrollPanel.scrollTop = 0;
+    if (bodyPanel) bodyPanel.scrollTop = 0;
     if (!canSubmit()) {
       showStatus(copy.apiUnavailable, true);
     }
@@ -688,41 +804,19 @@
   }
 
   function validateForm() {
-    clearFieldErrors();
-    var firstInvalid = null;
-
-    function fail(name, message) {
-      setFieldError(name, message);
-      if (!firstInvalid) firstInvalid = formEl.querySelector('[name="' + name + '"]');
-    }
-
-    var fullName = String((formEl.fullName && formEl.fullName.value) || "").trim();
-    var email = String((formEl.email && formEl.email.value) || "").trim();
-    var cc = String((formEl.cc && formEl.cc.value) || "").trim();
-    var phone = digitsOnly(formEl.phone && formEl.phone.value);
-    var location = String((formEl.location && formEl.location.value) || "").trim();
-    var gender = String((formEl.gender && formEl.gender.value) || "").trim();
-
-    if (!fullName) fail("fullName", copy.fieldRequired);
-    if (!email) fail("email", copy.fieldRequired);
-    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) fail("email", copy.fieldEmail);
-    if (!cc) fail("cc", copy.fieldRequired);
-    else if (!/^\+\d{1,4}$/.test(cc.replace(/\s/g, ""))) fail("cc", copy.fieldCountry);
-    if (!phone) fail("phone", copy.fieldRequired);
-    else if (!/^\d{6,14}$/.test(phone)) fail("phone", copy.fieldPhone);
-
-    if (!omitProfileFields()) {
-      if (!location) fail("location", copy.fieldRequired);
-      if (!gender) fail("gender", copy.fieldRequired);
-    }
-
-    return firstInvalid;
+    var firstInvalid = validateStep1();
+    if (firstInvalid) return firstInvalid;
+    return null;
   }
 
   function runSubmit() {
     if (submitting) return;
     if (!formEl) return;
     if (dialog.classList.contains("is-thanks")) return;
+    if (formStep !== 2) {
+      goToStep2();
+      return;
+    }
 
     var invalid = validateForm();
     if (invalid) {
@@ -811,6 +905,7 @@
     setSubmitting(false);
     hidePackagePicker();
     hideThankYou();
+    setFormStep(1);
     unlockPageScroll();
   });
 
@@ -832,6 +927,23 @@
         error.textContent = "";
       }
       if (t.closest && t.closest(".srm-field")) t.closest(".srm-field").classList.remove("is-invalid");
+    });
+  }
+
+  if (nextBtn) {
+    nextBtn.addEventListener("click", function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      goToStep2();
+    });
+  }
+
+  if (backBtn) {
+    backBtn.addEventListener("click", function (e) {
+      e.preventDefault();
+      clearStatus();
+      setFormStep(1);
+      if (bodyPanel) bodyPanel.scrollTop = 0;
     });
   }
 
