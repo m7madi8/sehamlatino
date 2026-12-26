@@ -3,11 +3,47 @@ import type { Payload } from 'payload'
 import { COURSES_COLLECTION } from '@/lib/constants'
 import { ORDERS_COLLECTION } from '@/lib/constants'
 import { getEffectiveEnrollmentStatus, hasLearningAccess } from '@/lib/enrollment-lifecycle'
+import type { DisplayCurrency } from '@/lib/catalog-currency'
 import type { AccessPolicySnapshot } from '@/lib/access-policy-snapshot'
 import { CommerceError } from '@/services/commerce-errors'
 import { getStudentCourseEntitlement } from '@/services/entitlement'
 
-const BLOCKING_ORDER_STATUSES = ['pending'] as const
+export async function findResumablePendingCourseOrder(
+  payload: Payload,
+  studentId: number,
+  courseId: number,
+  currency: DisplayCurrency,
+  now = new Date(),
+): Promise<{ orderReference: string; orderId: number } | null> {
+  const pendingOrders = await payload.find({
+    collection: ORDERS_COLLECTION,
+    where: {
+      and: [
+        { student: { equals: studentId } },
+        { orderStatus: { equals: 'pending' } },
+        { paymentStatus: { equals: 'unpaid' } },
+      ],
+    },
+    depth: 1,
+    limit: 20,
+    overrideAccess: true,
+  })
+
+  for (const order of pendingOrders.docs) {
+    const items = (order.items ?? []) as { course?: number | { id: number } }[]
+    const match = items.some((item) => {
+      const cid = typeof item.course === 'object' ? item.course?.id : item.course
+      return cid === courseId
+    })
+    if (!match) continue
+    const orderCurrency = String(order.currency || '').trim().toUpperCase()
+    if (orderCurrency !== currency) continue
+    const expiresAt = order.expiresAt ? new Date(order.expiresAt) : null
+    if (expiresAt && expiresAt.getTime() < now.getTime()) continue
+    return { orderReference: order.orderReference, orderId: order.id as number }
+  }
+  return null
+}
 
 export async function assertNoBlockingOwnership(
   payload: Payload,
@@ -34,34 +70,7 @@ export async function assertNoBlockingOwnership(
     }
   }
 
-  const pendingOrders = await payload.find({
-    collection: ORDERS_COLLECTION,
-    where: {
-      and: [
-        { student: { equals: studentId } },
-        { orderStatus: { in: [...BLOCKING_ORDER_STATUSES] } },
-      ],
-    },
-    depth: 1,
-    limit: 50,
-    overrideAccess: true,
-  })
-
-  for (const order of pendingOrders.docs) {
-    const items = (order.items ?? []) as { course?: number | { id: number } }[]
-    const match = items.some((item) => {
-      const cid = typeof item.course === 'object' ? item.course?.id : item.course
-      return cid === courseId
-    })
-    if (match) {
-      throw new CommerceError(
-        'A pending order already exists for this course.',
-        'pending_order_exists',
-        409,
-        { orderReference: order.orderReference },
-      )
-    }
-  }
+  // Unpaid pending orders are resumed at checkout (idempotency + hosted Hyp), not blocked here.
 }
 
 export async function loadCourseBySlug(payload: Payload, slug: string) {

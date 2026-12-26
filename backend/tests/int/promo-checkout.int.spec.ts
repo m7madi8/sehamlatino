@@ -758,6 +758,52 @@ describe('Promo checkout (MOHAMED100 path)', { timeout: 120_000 }, () => {
       expect(hypUrl.startsWith('https://pay.hyp.co.il/')).toBe(true)
     })
 
+    it('resumes pending promo order when pay uses a different idempotency key than promo quote', async () => {
+      enableHypTestEnv()
+      const fetchMock = mockHypSignFetch()
+      vi.stubGlobal('fetch', fetchMock)
+
+      const course = await createLockedCourse('resume-key')
+      const promo = await createFixedFinalPromo({
+        courseSlug: course.slug,
+        fixedFinalPriceMinor: 500,
+        fixedFinalCurrency: 'ILS',
+      })
+      const { cookie } = await createStudent('resume-key')
+      const quoteKey = `promo-quote-${course.slug}-ILS-${promo.code.toLowerCase()}`
+      const payKey = `checkout-${course.slug}-ILS-${Date.now()}`
+
+      const first = await checkoutPOST(
+        checkoutRequest(
+          cookie,
+          { courseSlug: course.slug, currency: 'ILS', promoCode: promo.code },
+          quoteKey,
+        ),
+      )
+      expect(first.status).toBe(200)
+      const firstBody = (await first.json()) as { orderReference: string; checkoutUrl: string }
+      expect(firstBody.checkoutUrl).toContain('signature=')
+
+      const second = await checkoutPOST(
+        checkoutRequest(
+          cookie,
+          { courseSlug: course.slug, currency: 'ILS', promoCode: promo.code },
+          payKey,
+        ),
+      )
+      expect(second.status).toBe(200)
+      const secondBody = (await second.json()) as { orderReference: string; checkoutUrl: string }
+      expect(secondBody.orderReference).toBe(firstBody.orderReference)
+      expect(secondBody.checkoutUrl).toContain('signature=')
+
+      const orderCount = await payload.count({
+        collection: ORDERS_COLLECTION,
+        where: { orderReference: { equals: firstBody.orderReference } },
+        overrideAccess: true,
+      })
+      expect(orderCount.totalDocs).toBe(1)
+    })
+
     it('rejects fixed promo on another course', async () => {
       enableHypTestEnv()
       vi.stubGlobal('fetch', mockHypSignFetch())

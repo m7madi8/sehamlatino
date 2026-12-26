@@ -3029,7 +3029,9 @@
         const currency = picked ? picked.value : "ILS";
         const promoInput = document.querySelector("[data-academy-promo-code]");
         const promoCode = promoInput && promoInput.value ? String(promoInput.value).trim() : "";
-        const key = `checkout-${slug}-${currency}-${Date.now()}`;
+        const key = promoCode
+          ? `promo-quote-${slug}-${currency}-${promoCode.toLowerCase()}`
+          : `checkout-${slug}-${currency}-${Date.now()}`;
         let recoverableCheckoutError = false;
         try {
           const session = await api.checkoutSession(

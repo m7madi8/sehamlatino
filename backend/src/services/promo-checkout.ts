@@ -24,16 +24,16 @@ import { DEFAULT_PENDING_ORDER_TTL_SECONDS } from '@/lib/commerce-constants'
 import { getConfiguredPaymentProvider } from '@/services/payment-provider'
 import type { Student } from '@/payload-types'
 import { recordSecurityAudit } from '@/services/audit-log'
-import {
-  isUniqueViolation,
-  loadIdempotentCheckout,
-  type CheckoutResult,
-} from '@/services/checkout'
+import { isUniqueViolation, loadIdempotentCheckout, type CheckoutResult } from '@/services/checkout'
 import { CommerceError } from '@/services/commerce-errors'
 import { fulfillCommerceOrderAfterSettlement } from '@/services/commerce-order-fulfillment'
 import { assertIntegerMinor } from '@/lib/money-minor'
 import { resolveAuthoritativePrice } from '@/services/pricing-authority'
-import { assertNoBlockingOwnership, loadCourseBySlug } from '@/services/purchase-eligibility'
+import {
+  assertNoBlockingOwnership,
+  findResumablePendingCourseOrder,
+  loadCourseBySlug,
+} from '@/services/purchase-eligibility'
 
 export type PromoCheckoutResult = Omit<
   CheckoutResult,
@@ -213,6 +213,73 @@ export async function checkoutWithPromo(
   const course = await loadCourseBySlug(payload, input.courseSlug)
   assertCourseVisibleForPromoCheckout(course, promoCode, course.slug)
   await assertNoBlockingOwnership(payload, student.id, course.id)
+
+  const resumable = await findResumablePendingCourseOrder(
+    payload,
+    student.id,
+    course.id,
+    input.currency,
+  )
+  if (resumable) {
+    const adopted = await withPgTransaction(async (client) => {
+      await client.query('SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))', [
+        `checkout-student:${student.id}`,
+        idemKey,
+      ])
+      const replayed = await presentFromIdempotency(client, student.id, idemKey, fingerprint, locale)
+      if (replayed) return replayed
+      const existing = await loadIdempotentCheckout(client, student.id, idemKey, fingerprint)
+      if (existing) {
+        return presentFromIdempotency(client, student.id, idemKey, fingerprint, locale)
+      }
+      const money = await client.query<{
+        discount_minor: string | number
+        payment_status: string
+        fulfillment_status: string
+        expires_at: Date | string | null
+      }>(
+        `SELECT discount_minor, payment_status::text AS payment_status,
+                fulfillment_status::text AS fulfillment_status, expires_at
+         FROM orders WHERE id = $1`,
+        [resumable.orderId],
+      )
+      const doc = money.rows[0]
+      const row = await client.query<{ order_reference: string; currency: string; total_minor: string }>(
+        `SELECT order_reference, currency::text, total_minor FROM orders WHERE id = $1`,
+        [resumable.orderId],
+      )
+      const ord = row.rows[0]
+      if (!ord || !doc) return null
+      const expiresAt =
+        doc.expires_at instanceof Date
+          ? doc.expires_at.toISOString()
+          : doc.expires_at
+            ? String(doc.expires_at)
+            : new Date().toISOString()
+      return presentPromo({
+        orderReference: ord.order_reference,
+        currency: input.currency,
+        totalMinor: assertIntegerMinor(Number(ord.total_minor), 'totalMinor'),
+        discountMinor: assertIntegerMinor(Number(doc.discount_minor ?? 0), 'discountMinor'),
+        expiresAt,
+        locale,
+        paymentStatus: doc.payment_status,
+        fulfillmentStatus: doc.fulfillment_status,
+      })
+    })
+    if (adopted) {
+      if (
+        adopted.paymentSettled &&
+        adopted.paymentStatus === 'paid' &&
+        adopted.fulfillmentStatus !== 'fulfilled'
+      ) {
+        await fulfillCommerceOrderAfterSettlement(payload, adopted.orderReference)
+      }
+      return adopted.paymentSettled
+        ? { ...adopted, checkoutUrl: libraryUrl(locale), checkoutAvailable: true }
+        : adopted
+    }
+  }
 
   const { amountMinor, snapshot } = resolveAuthoritativePrice(course, input.currency)
   const subtotalMinor = assertIntegerMinor(amountMinor, 'subtotalMinor')

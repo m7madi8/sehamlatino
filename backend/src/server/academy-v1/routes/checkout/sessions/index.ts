@@ -3,12 +3,7 @@ import { resolveStudentFromRequest } from '@/lib/academy-request'
 import { isDisplayCurrency } from '@/lib/catalog-currency'
 import { isOriginAllowed } from '@/lib/request-security'
 import { attachHostedCheckoutToOrder } from '@/services/checkout-hosted-payment'
-import {
-  assertCheckoutEligibility,
-  createCheckoutOrder,
-  rejectClientTamperedPricing,
-  type CheckoutResult,
-} from '@/services/checkout'
+import { createCheckoutOrder, rejectClientTamperedPricing, type CheckoutResult } from '@/services/checkout'
 import { CommerceError } from '@/services/commerce-errors'
 import { EntitlementError, assertActiveStudent } from '@/services/entitlement'
 import { assertPaymentProviderAvailable } from '@/services/payment-provider'
@@ -128,7 +123,6 @@ export async function POST(request: Request) {
       return response
     }
 
-    await assertCheckoutEligibility(payload, active.id, { courseSlug, currency })
     assertPaymentProviderAvailable()
 
     const checkout = await createCheckoutOrder(payload, active, {

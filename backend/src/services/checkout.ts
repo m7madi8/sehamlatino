@@ -18,7 +18,11 @@ import {
   assertCourseCommerciallyPurchasable,
   resolveAuthoritativePrice,
 } from '@/services/pricing-authority'
-import { assertNoBlockingOwnership, loadCourseBySlug } from '@/services/purchase-eligibility'
+import {
+  assertNoBlockingOwnership,
+  findResumablePendingCourseOrder,
+  loadCourseBySlug,
+} from '@/services/purchase-eligibility'
 import { getConfiguredPaymentProvider } from '@/services/payment-provider'
 import { recordSecurityAudit } from '@/services/audit-log'
 
@@ -122,6 +126,46 @@ export async function loadIdempotentCheckout(
   return presentCheckout(doc)
 }
 
+async function resumePendingCourseCheckout(
+  payload: Payload,
+  student: Student,
+  input: CheckoutRequest,
+  fingerprint: string,
+): Promise<CheckoutResult | null> {
+  const course = await loadCourseBySlug(payload, input.courseSlug)
+  const pending = await findResumablePendingCourseOrder(
+    payload,
+    student.id,
+    course.id,
+    input.currency,
+  )
+  if (!pending) return null
+
+  return withPgTransaction(async (client) => {
+    await client.query('SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))', [
+      `checkout-student:${student.id}`,
+      input.idempotencyKey,
+    ])
+    const replay = await loadIdempotentCheckout(
+      client,
+      student.id,
+      input.idempotencyKey,
+      fingerprint,
+    )
+    if (replay) return replay
+
+    const order = await client.query<CheckoutOrderRow>(
+      `SELECT id, order_reference, order_status, payment_status, fulfillment_status,
+              currency, total_minor, expires_at
+       FROM orders WHERE id = $1`,
+      [pending.orderId],
+    )
+    const doc = order.rows[0]
+    if (!doc) return null
+    return presentCheckout(doc)
+  })
+}
+
 export async function createCheckoutOrder(
   payload: Payload,
   student: Student,
@@ -148,16 +192,11 @@ export async function createCheckoutOrder(
   if (earlyReplay) return earlyReplay
 
   // Eligibility uses Payload (catalog/entitlements). New-order persistence is a single PG transaction.
-  try {
-    await assertCheckoutEligibility(payload, student.id, input)
-  } catch (err) {
-    // Concurrent winner may have inserted the pending order after our empty idempotency probe.
-    if (err instanceof CommerceError && err.code === 'pending_order_exists') {
-      const raced = await replayUnderLock()
-      if (raced) return raced
-    }
-    throw err
-  }
+  await assertCheckoutEligibility(payload, student.id, input)
+
+  const resumed = await resumePendingCourseCheckout(payload, student, input, fingerprint)
+  if (resumed) return resumed
+
   const course = await loadCourseBySlug(payload, input.courseSlug)
 
   const { amountMinor, snapshot } = resolveAuthoritativePrice(course, input.currency)
@@ -190,24 +229,21 @@ export async function createCheckoutOrder(
       const replay = await loadIdempotentCheckout(client, student.id, idemKey, fingerprint)
       if (replay) return replay
 
-      // Re-check pending ownership under the lock to shrink the race window.
-      const pending = await client.query<{ order_reference: string }>(
-        `SELECT o.order_reference
+      const lockedPending = await client.query<CheckoutOrderRow>(
+        `SELECT o.id, o.order_reference, o.order_status, o.payment_status, o.fulfillment_status,
+                o.currency, o.total_minor, o.expires_at
          FROM orders o
          INNER JOIN orders_items oi ON oi._parent_id = o.id
          WHERE o.student_id = $1
            AND o.order_status = 'pending'::enum_orders_order_status
+           AND o.payment_status = 'unpaid'::enum_orders_payment_status
            AND oi.course_id = $2
+           AND o.currency = $3::enum_orders_currency
          LIMIT 1`,
-        [student.id, course.id],
+        [student.id, course.id, input.currency],
       )
-      if (pending.rows[0]) {
-        throw new CommerceError(
-          'A pending order already exists for this course.',
-          'pending_order_exists',
-          409,
-          { orderReference: pending.rows[0].order_reference },
-        )
+      if (lockedPending.rows[0]) {
+        return presentCheckout(lockedPending.rows[0])
       }
 
       const customerSnapshot = {
@@ -293,10 +329,7 @@ export async function createCheckoutOrder(
       })
     })
   } catch (err) {
-    if (
-      isUniqueViolation(err, 'checkout_idempotency_student_idempotency_key') ||
-      (err instanceof CommerceError && err.code === 'pending_order_exists')
-    ) {
+    if (isUniqueViolation(err, 'checkout_idempotency_student_idempotency_key')) {
       // Concurrent winner committed — replay under a fresh lock.
       const replayed = await replayUnderLock()
       if (replayed) return replayed
