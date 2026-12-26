@@ -156,7 +156,15 @@ export async function reconcileRegistrationSettlementInvoices(
       overrideAccess: true,
     })
     const row = outbox.docs[0]
-    if (invoice.docs[0] && row && (row.status === 'sent' || row.status === 'queued' || row.status === 'processing')) {
+    if (
+      invoice.docs[0] &&
+      row &&
+      (row.status === 'sent' ||
+        row.status === 'queued' ||
+        row.status === 'processing' ||
+        (row.status === 'failed' &&
+          (row.payloadSummary as { invoiceUrl?: string } | null)?.invoiceUrl?.trim()))
+    ) {
       continue
     }
 
