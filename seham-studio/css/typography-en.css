@@ -1,18 +1,10 @@
 /**
- * English typography — visual scale & rhythm parity with Arabic.
+ * English typography — fix LTR display scale without overriding page components.
  * Loaded only on html[lang="en"] pages, after heading-display-safe.css.
  */
 
-/* Shared display rhythm (Arabic optical metrics on English) */
+/* Program / checkout pages — Arabic optical rhythm on English display headings */
 html[lang="en"][dir="ltr"] :is(
-    h1,
-    h2,
-    h3,
-    .academy-display,
-    .academy-course-title,
-    .sip h1,
-    .sip h2,
-    .sip .studio h2,
     .page-classes .lsp-hero h1,
     .page-classes .lsp-card h2,
     .page-classes .lsp-path h2,
@@ -20,20 +12,10 @@ html[lang="en"][dir="ltr"] :is(
     .page-coaching .coach-hero h1,
     .page-coaching .coach-what__head h2,
     .page-couples .couples-hero h1,
-    .ho-title,
-    .ap-title,
-    .final-cta h2,
-    .footer-brand h2,
-    .freedom-title-quiet,
-    .freedom-title-quiet--solo,
-    .freedom-title-lead,
-    .page-online-course .course-hero h1,
     .page-online-course .course-band h2,
     .page-online-course .course-about__grid h2,
     .page-online-course .course-audience__grid h2,
-    .page-online-course .sl-course-v2 h2,
     .curated-head h2,
-    .seham-first-step__title,
     .grp-hero h1,
     .grp-chapter__title,
     .gift-editorial__title,
@@ -51,75 +33,10 @@ html[lang="en"][dir="ltr"] :is(
   max-height: none;
 }
 
-/* Global display headings — reduce uppercase mass vs Arabic */
-html[lang="en"][dir="ltr"] h1,
-html[lang="en"][dir="ltr"] h2 {
-  letter-spacing: 0.04em;
-  line-height: var(--sl-display-ar-lh, 1.58);
-  font-weight: 300;
-}
-
-html[lang="en"][dir="ltr"] h1 {
-  font-size: clamp(2.2rem, 4.5vw, 4.55rem);
-}
-
-html[lang="en"][dir="ltr"] h2 {
-  font-size: clamp(1.75rem, 3.5vw, 3.5rem);
-}
-
-html[lang="en"][dir="ltr"] .feature-copy h3,
-html[lang="en"][dir="ltr"] .product-body h3,
-html[lang="en"][dir="ltr"] .social-grid h3 {
-  letter-spacing: 0.03em;
-  line-height: 1.35;
-  text-transform: none;
-  font-weight: 500;
-}
-
-/* Philosophy — match Arabic first-step title scale */
-html[lang="en"][dir="ltr"] .seham-first-step__title {
-  font-size: clamp(2.25rem, 4.6vw, 4.75rem);
-  line-height: 1.45;
-  letter-spacing: 0.02em;
-  max-width: 16ch;
-  text-transform: none;
-}
-
-/* Academy */
-html[lang="en"][dir="ltr"] .academy-display {
-  font-family: var(--english-display);
-  font-size: clamp(64px, 6.5vw, 124px);
-  font-weight: 400;
-  letter-spacing: 0;
-  line-height: 1.22;
-  text-transform: none;
-  padding-block: 0.08em 0.04em;
-}
-
-/* Curated strip */
 html[lang="en"][dir="ltr"] .curated-head h2 {
   font-size: clamp(1.85rem, 3.6vw, 3.15rem);
   letter-spacing: 0.03em;
   line-height: 1.35;
-}
-
-/* Home online block */
-html[lang="en"] .ho[dir="ltr"] .ho-title,
-html[lang="en"][dir="ltr"] .ho-title {
-  font-size: clamp(42px, 5.2vw, 74px);
-  font-weight: 700;
-  letter-spacing: 0;
-  line-height: var(--sl-display-ar-lh, 1.58);
-  max-width: none;
-}
-
-/* About portrait */
-html[lang="en"][dir="ltr"] .about-portrait .ap-title,
-html[lang="en"] .editorial-story .about-portrait .ap-title {
-  font-size: max(46px, calc(108 * var(--px)));
-  font-weight: 600;
-  line-height: 1.3;
-  letter-spacing: 0;
 }
 
 /* Online course (v2 hero) — studio.css LTR inflates legacy .course-hero h1; match course-v2.css Arabic */
@@ -157,7 +74,6 @@ html[lang="en"][dir="ltr"] .page-online-course .course-band h2 {
   line-height: 1.35;
 }
 
-/* Program pages */
 html[lang="en"][dir="ltr"] .page-coaching .coach-hero h1,
 html[lang="en"][dir="ltr"] .page-couples .couples-hero h1,
 html[lang="en"][dir="ltr"] .page-classes .lsp-hero h1 {
@@ -166,64 +82,122 @@ html[lang="en"][dir="ltr"] .page-classes .lsp-hero h1 {
   text-transform: none;
 }
 
-html[lang="en"][dir="ltr"] .sip h1,
-html[lang="en"][dir="ltr"] .sip h2 {
-  letter-spacing: 0;
+/* ——— Homepage (.page-index) — component rhythm, not global h1/h2 ——— */
+html[lang="en"] body.page-index .seham-first-step__title {
+  font-size: clamp(2.05rem, 4.2vw, 4.35rem);
+  line-height: 1.32;
+  letter-spacing: 0.015em;
+  max-width: min(38rem, 100%);
   text-transform: none;
+  font-weight: 400;
+  padding-block: 0.06em;
 }
 
-/* Gift closing section */
-html[lang="en"] .sg[dir="ltr"] h2 {
-  line-height: 1.35;
+html[lang="en"] body.page-index .academy-display {
+  font-family: var(--english-display);
+  font-size: clamp(56px, 6vw, 108px);
+  font-weight: 400;
   letter-spacing: 0;
-}
-
-/* Footer CTA */
-html[lang="en"][dir="ltr"] .final-cta h2 {
-  line-height: 1.35;
-  letter-spacing: 0.03em;
-}
-
-html[lang="en"][dir="ltr"] .footer-brand h2 {
   line-height: 1.2;
-  letter-spacing: 0.03em;
+  text-transform: none;
+  padding-block: 0.06em 0.02em;
 }
 
-/* Desktop homepage hero */
+html[lang="en"] body.page-index .ho[dir="ltr"] .ho-title {
+  font-size: clamp(40px, 4.8vw, 68px);
+  font-weight: 400;
+  letter-spacing: -0.03em;
+  line-height: 1.14;
+  max-width: 13ch;
+  padding-block: var(--sl-display-en-pad-block, 0.06em);
+}
+
+html[lang="en"] body.page-index .about-portrait .ap-title {
+  font-size: max(38px, calc(70 * var(--px))) !important;
+  font-weight: 400;
+  line-height: 1.16;
+  letter-spacing: -0.012em;
+  padding-block: 0.08em;
+}
+
+html[lang="en"] body.page-index .sip h1,
+html[lang="en"] body.page-index .sip h2 {
+  font: 300 clamp(46px, 5vw, 80px) / 1.2 var(--english-display, Jost, sans-serif);
+  letter-spacing: 0.03em;
+  text-transform: none;
+  padding-block: 0.06em;
+}
+
+html[lang="en"] body.page-index .sip .sub {
+  font-size: clamp(24px, 2.6vw, 38px);
+  line-height: 1.4;
+}
+
+html[lang="en"] body.page-index .slc[dir="ltr"] h2 {
+  font-size: clamp(38px, 3.8vw, 58px);
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+  font-weight: 300;
+  padding-block: 0.05em;
+}
+
+html[lang="en"] body.page-index .sg[dir="ltr"] h2 {
+  font-size: clamp(32px, 3vw, 56px);
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+  font-weight: 300;
+  max-width: 18em;
+}
+
+html[lang="en"] body.page-index .hero-content h1 {
+  line-height: 1.2;
+  letter-spacing: 0.035em;
+  font-weight: 300;
+}
+
 @media (min-width: 1100px) {
-  html[lang="en"][dir="ltr"] .page-index .hero-content h1 {
-    font-size: var(--hero-h1-size, clamp(2.7rem, 4.4vw, 4.75rem));
-    line-height: 1.22;
-    letter-spacing: 0.04em;
+  html[lang="en"] body.page-index .hero-content h1 {
+    font-size: var(--hero-h1-size, clamp(2.55rem, 4vw, 4.35rem));
   }
 }
 
 @media (max-width: 760px) {
-  html[lang="en"][dir="ltr"] .hero-content h1 {
-    line-height: 1.22;
-    letter-spacing: 0.045em;
+  html[lang="en"] body.page-index .seham-first-step__title {
+    font-size: clamp(1.85rem, 7vw, 2.25rem);
+    line-height: 1.28;
+    max-width: 100%;
   }
 
-  html[lang="en"][dir="ltr"] h1 {
-    font-size: clamp(1.95rem, 8.2vw, 2.65rem);
+  html[lang="en"] body.page-index .academy-display {
+    font-size: clamp(46px, 10.5vw, 64px);
   }
 
-  html[lang="en"][dir="ltr"] h2 {
-    font-size: clamp(1.45rem, 5.2vw, 2.1rem);
+  html[lang="en"] body.page-index .ho[dir="ltr"] .ho-title {
+    font-size: clamp(34px, 8.5vw, 44px);
+    max-width: 14ch;
   }
 
-  html[lang="en"][dir="ltr"] .academy-display {
-    font-size: clamp(48px, 11vw, 68px);
+  html[lang="en"] body.page-index .about-portrait .ap-title {
+    font-size: max(34px, calc(58 * var(--px))) !important;
   }
 
-  html[lang="en"][dir="ltr"] .seham-first-step__title {
-    font-size: clamp(1.95rem, 7.5vw, 2.35rem);
-    max-width: 36rem;
+  html[lang="en"] body.page-index .sip h1,
+  html[lang="en"] body.page-index .sip h2 {
+    font-size: clamp(38px, 9vw, 52px);
+    line-height: 1.18;
+  }
+
+  html[lang="en"] body.page-index .slc[dir="ltr"] h2 {
+    font-size: clamp(32px, 7.5vw, 42px);
+  }
+
+  html[lang="en"] body.page-index .sg[dir="ltr"] h2 {
+    font-size: clamp(28px, 7vw, 40px);
   }
 }
 
 @media (min-width: 761px) and (max-width: 1099px) {
-  html[lang="en"][dir="ltr"] .academy-display {
-    font-size: clamp(56px, 8vw, 92px);
+  html[lang="en"] body.page-index .academy-display {
+    font-size: clamp(52px, 7.5vw, 88px);
   }
 }

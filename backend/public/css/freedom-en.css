@@ -1,24 +1,18 @@
 /**
- * English homepage — Student voices (.freedom) parity with Arabic editorial.
+ * English homepage — Student voices (.freedom): typography + studio portrait layout.
  * Loaded only from en/index.html. Does not alter RTL / Arabic.
  */
 
-/* Section title — Arabic display rhythm (beats heading-display-safe :is() specificity) */
 html[lang="en"][dir="ltr"] .freedom[data-freedom-portrait] .freedom-title-quiet--solo {
   font-size: clamp(1.85rem, 3.4vw, 2.75rem);
-  line-height: var(--sl-display-ar-lh, 1.58);
-  padding-block: var(--sl-display-ar-pad-block);
-  padding-inline: var(--sl-display-ar-pad-inline);
+  line-height: 1.35;
+  padding-block: 0.04em;
+  padding-inline: 0.04em;
 }
 
-/* Quotes — match Arabic size & leading (not global LTR 1.4) */
 html[lang="en"][dir="ltr"] .freedom-quote p {
-  font-size: clamp(1.35rem, 2.35vw, 2.05rem);
-  line-height: 1.55;
-  max-width: 34ch;
-}
-
-html[lang="en"][dir="ltr"] .freedom[data-freedom-portrait] .freedom-quote p {
+  font-size: clamp(1.25rem, 2.1vw, 1.85rem);
+  line-height: 1.5;
   max-width: 32ch;
 }
 
@@ -30,79 +24,78 @@ html[lang="en"][dir="ltr"] .freedom[data-freedom-portrait] .freedom-quote p {
 
 @media (max-width: 480px) {
   html[lang="en"][dir="ltr"] .freedom-quote p {
-    font-size: clamp(1.375rem, 5.4vw, 1.65rem);
-    max-width: 22ch;
+    font-size: clamp(1.3rem, 5vw, 1.55rem);
+    max-width: 24ch;
   }
 }
 
-/* Tablet portrait — narrower measure so quote block height matches Arabic */
 @media (min-width: 768px) and (max-width: 1199px) {
   html[lang="en"][dir="ltr"] .editorial-story .freedom[data-freedom-portrait] .freedom-quote p {
-    max-width: 26ch;
+    max-width: 30ch;
   }
 }
 
 @media (min-width: 1200px) {
-  html[lang="en"][dir="ltr"] .freedom[data-freedom-portrait] .freedom-title-quiet--solo {
-    padding-block: 0;
-  }
-
-  html[lang="en"][dir="ltr"] .editorial-story .freedom[data-freedom-portrait] .freedom-quote p {
-    font-size: clamp(1.25rem, 1.95vw, 1.9rem);
-    line-height: 1.55;
-    max-width: none;
-  }
-
-  html[lang="en"][dir="ltr"] .editorial-story .freedom[data-freedom-portrait] .freedom-quote {
-    gap: 0.65rem;
-  }
-
-  html[lang="en"][dir="ltr"] .editorial-story .freedom[data-freedom-portrait] .freedom-voices {
-    margin-top: clamp(25px, 3vw, 55px);
-  }
-
   /*
-   * Desktop layout — same portrait box as Arabic editorial (40% × 88%, bottom-anchored).
-   * Undo prior EN overscale / top anchoring so crop and fabric alignment match AR.
+   * Re-assert studio immersive portrait (editorial-story % rules + bad object-position broke EN).
+   * Text stays left; portrait stays on the physical right with the same mask/crop as Arabic.
    */
   html[lang="en"][dir="ltr"] .editorial-story .freedom[data-freedom-portrait] .freedom-portrait {
-    width: 40%;
-    top: auto;
-    bottom: 0;
-    height: 88%;
+    display: block;
+    position: absolute;
     left: auto;
-    right: 0;
+    right: clamp(-4%, -1vw, 0%);
+    top: 0;
+    bottom: 0;
+    width: clamp(380px, 36vw, 540px);
+    height: 100%;
+    z-index: 1;
+    overflow: visible;
   }
 
   html[lang="en"][dir="ltr"] .editorial-story .freedom[data-freedom-portrait] .freedom-portrait-img {
-    width: 100%;
-    max-width: 100%;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: auto;
+    right: 0;
+    width: calc(100% + clamp(72px, 8vw, 128px));
+    max-width: none;
     height: 100%;
-    margin: 0;
+    object-fit: cover;
+    object-position: 58% 12%;
+    --freedom-portrait-opacity: 0.82;
+    filter: saturate(1.03) contrast(1.02) brightness(1.015);
     transform: none;
-    object-position: right 8%;
   }
 
-  html[lang="en"][dir="ltr"] .editorial-story .freedom[data-freedom-portrait] .freedom-inner {
-    margin-top: 0;
-    padding-top: clamp(10px, 1.4vw, 22px);
+  html[lang="en"][dir="ltr"] .editorial-story .freedom[data-freedom-portrait] .freedom-quote p {
+    font-size: clamp(1.2rem, 1.75vw, 1.75rem);
+    line-height: 1.48;
+    max-width: 32ch;
   }
 
-  /* Pull About up so nothing peeks under the photographic bridge (EN only) */
-  html[lang="en"][dir="ltr"] .editorial-story .about-portrait {
-    margin-top: clamp(-24px, -2.2vw, -8px);
+  html[lang="en"][dir="ltr"] .editorial-story .freedom[data-freedom-portrait] .freedom-voices {
+    margin-top: clamp(2rem, 3.5vw, 3rem);
   }
-}
 
-/* Tablet — typography measure only; layout follows shared editorial */
-@media (min-width: 768px) and (max-width: 1199px) {
   html[lang="en"][dir="ltr"] .editorial-story .freedom[data-freedom-portrait] .freedom-inner {
     margin-top: 0;
     padding-top: 0;
   }
+
+  html[lang="en"][dir="ltr"] .editorial-story .about-portrait {
+    margin-top: 0;
+  }
 }
 
-/* Phone — wave under portrait matches Arabic stacking */
+/* Visible portrait once motion completes or IO runs (EN safety — no Arabic selectors) */
+html[lang="en"] .freedom[data-freedom-portrait].is-portrait-in .freedom-portrait-img,
+html[lang="en"].freedom-motion-settled .freedom[data-freedom-portrait] .freedom-portrait-img,
+html[lang="en"].freedom-motion-fallback .freedom[data-freedom-portrait] .freedom-portrait-img {
+  opacity: var(--freedom-portrait-opacity, 0.82) !important;
+}
+
 @media (max-width: 767.98px) {
   html[lang="en"][dir="ltr"] .editorial-story .freedom[data-freedom-portrait] .freedom-inner {
     margin-top: 24px;
