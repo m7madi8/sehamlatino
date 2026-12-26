@@ -3,6 +3,7 @@ import type { Payload } from 'payload'
 import { ORDERS_COLLECTION, PAYMENTS_COLLECTION } from '@/lib/constants'
 import { isDisplayCurrency } from '@/lib/catalog-currency'
 import { recordSecurityAudit } from '@/services/audit-log'
+import { ensureCommerceInvoiceAfterSettlement } from '@/services/commerce-invoice'
 import { fulfillCommerceOrderAfterSettlement } from '@/services/commerce-order-fulfillment'
 import {
   applyMerchantVerifiedPaymentSettlement,
@@ -216,6 +217,11 @@ export async function applyMerchantVerifiedHypSettlement(
     })
   } catch (err) {
     payload.logger?.error?.({ err, orderReference, msg: 'merchant_verified_registration_fulfillment_error' })
+  }
+  try {
+    await ensureCommerceInvoiceAfterSettlement(payload, orderReference, { enqueueEmail: true })
+  } catch (err) {
+    payload.logger?.error?.({ err, orderReference, msg: 'merchant_verified_invoice_error' })
   }
 
   return { ok: true, alreadyComplete: false, orderReference, hypTransactionId }

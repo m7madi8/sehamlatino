@@ -1,13 +1,17 @@
 import type { Payload } from 'payload'
 
 import { PAYMENTS_COLLECTION } from '@/lib/constants'
-import { isSettlementComplete, orderExpired } from '@/services/commerce-payment-state'
+import {
+  isPaymentProofSettled,
+  isSettlementComplete,
+  orderExpired,
+} from '@/services/commerce-payment-state'
 import type { Order } from '@/payload-types'
 
 export type StudentOrderPaymentState = {
   expiresAt: string | null
   orderExpired: boolean
-  paymentVerificationStatus: 'unverified' | 'verified' | 'failed' | null
+  paymentVerificationStatus: 'unverified' | 'verified' | 'merchant_verified' | 'failed' | null
   paymentSettled: boolean
 }
 
@@ -18,12 +22,17 @@ export async function resolveStudentOrderPaymentState(
   const expiresAt = order.expiresAt ?? null
   const expired = orderExpired(expiresAt)
 
-  const verifiedRows = await payload.find({
+  const proofRows = await payload.find({
     collection: PAYMENTS_COLLECTION,
     where: {
       and: [
         { order: { equals: order.id } },
-        { verificationStatus: { equals: 'verified' } },
+        {
+          or: [
+            { verificationStatus: { equals: 'verified' } },
+            { verificationStatus: { equals: 'merchant_verified' } },
+          ],
+        },
       ],
     },
     sort: '-verifiedAt',
@@ -31,11 +40,11 @@ export async function resolveStudentOrderPaymentState(
     depth: 0,
     overrideAccess: true,
   })
-  const verified = verifiedRows.docs[0]
+  const proof = proofRows.docs[0]
 
   let paymentVerificationStatus: StudentOrderPaymentState['paymentVerificationStatus'] = null
-  if (verified) {
-    paymentVerificationStatus = 'verified'
+  if (proof?.verificationStatus === 'verified' || proof?.verificationStatus === 'merchant_verified') {
+    paymentVerificationStatus = proof.verificationStatus
   } else {
     const latest = await payload.find({
       collection: PAYMENTS_COLLECTION,
@@ -52,7 +61,10 @@ export async function resolveStudentOrderPaymentState(
 
   const paymentSettled = isSettlementComplete({
     orderPaymentStatus: order.paymentStatus ?? 'unpaid',
-    paymentVerificationStatus: paymentVerificationStatus ?? 'unverified',
+    paymentVerificationStatus:
+      paymentVerificationStatus && isPaymentProofSettled(paymentVerificationStatus)
+        ? paymentVerificationStatus
+        : paymentVerificationStatus ?? 'unverified',
   })
 
   return {
