@@ -61,6 +61,16 @@
   const finishLabel = dialog.dataset.finishLabel || "";
   const backLabel = dialog.dataset.backLabel || "";
   const isEn = (dialog.getAttribute("lang") || "").toLowerCase().startsWith("en");
+  if (isEn) {
+    const baseGiftCss = document.querySelector('link[href*="gift-experience.css"]');
+    if (baseGiftCss && !document.querySelector('link[href*="gift-experience-en.css"]')) {
+      const enCss = document.createElement("link");
+      enCss.id = "seham-gift-css-en";
+      enCss.rel = "stylesheet";
+      enCss.href = baseGiftCss.href.replace(/gift-experience\.css/, "gift-experience-en.css");
+      document.head.appendChild(enCss);
+    }
+  }
   const ctaArrowMarkup =
     '<svg class="cta-arrow" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><g class="cta-arrow__ltr"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></g><g class="cta-arrow__rtl"><path d="M17 7H7v10"/><path d="m17 17-10-10"/></g></svg>';
   const supportsStableGutter =
