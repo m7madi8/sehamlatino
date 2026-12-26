@@ -351,6 +351,15 @@ describe('Hyp return journey routing', { timeout: 120_000 }, () => {
     const view = body.view ?? {}
     expect(view.journey).toBe('registration')
     expect(view.orderReference).toBe(orderRef)
+    expect(view).toMatchObject({
+      paymentSettled: false,
+      amountMinor: expect.any(Number),
+      currency: 'ILS',
+      paidAt: null,
+      invoiceDownloadPath: null,
+      invoiceDeliveryStatus: 'none',
+      libraryAccessAvailable: false,
+    })
     expect(JSON.stringify(view)).not.toContain(email)
     expect(JSON.stringify(view)).not.toContain('Secret Name')
   })
@@ -373,5 +382,9 @@ describe('Hyp return journey routing', { timeout: 120_000 }, () => {
       expect(html).toContain('payment-return-page.js')
     }
     expect(hypReturnFrontendPath('registration', 'en')).toBe('/en/registration-payment-return.html')
+    const js = fs.readFileSync(path.join(studioRoot, 'js/payment-return-page.js'), 'utf8')
+    expect(js).toContain('parseViewBody')
+    expect(js).toContain('paymentSettled')
+    expect(js).not.toContain('pack.body.data.view')
   })
 })

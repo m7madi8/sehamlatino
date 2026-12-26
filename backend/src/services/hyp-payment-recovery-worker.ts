@@ -6,7 +6,10 @@ import {
   confirmHypPaymentReturn,
   type HypReturnConfirmationDeps,
 } from '@/services/hyp-return-confirmation'
-import { retryCommerceOrderFulfillment } from '@/services/commerce-order-fulfillment'
+import {
+  ensureRegistrationOrderPostPaymentArtifacts,
+  retryCommerceOrderFulfillment,
+} from '@/services/commerce-order-fulfillment'
 import { fulfillRegistrationRequestAfterOrderPaid } from '@/services/registration-fulfillment'
 import {
   claimEvidenceForWorker,
@@ -117,6 +120,33 @@ export async function runHypPaymentRecoveryWorker(
       await fulfillRegistrationRequestAfterOrderPaid(payload, order.orderReference)
     } catch (err) {
       payload.logger?.error?.({ err, orderReference: order.orderReference, msg: 'recovery_fulfillment_error' })
+    }
+  }
+
+  const paidRegistrationFulfilled = await payload.find({
+    collection: ORDERS_COLLECTION,
+    where: {
+      and: [
+        { paymentStatus: { equals: 'paid' } },
+        { fulfillmentStatus: { equals: 'fulfilled' } },
+        { registrationRequest: { exists: true } },
+      ],
+    },
+    limit: 15,
+    overrideAccess: true,
+  })
+  for (const order of paidRegistrationFulfilled.docs) {
+    if (!order.orderReference) continue
+    try {
+      const result = await ensureRegistrationOrderPostPaymentArtifacts(payload, order.orderReference)
+      if (result.repaired) summary.fulfillmentReplayed += 1
+      await fulfillRegistrationRequestAfterOrderPaid(payload, order.orderReference)
+    } catch (err) {
+      payload.logger?.error?.({
+        err,
+        orderReference: order.orderReference,
+        msg: 'recovery_registration_artifacts_error',
+      })
     }
   }
 

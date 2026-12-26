@@ -109,6 +109,12 @@ async function runPostSettlementFulfillment(
       msg: 'registration_post_settlement_error',
     })
   }
+  try {
+    const { scheduleNotificationWorkerKick } = await import('@/lib/notification-worker-kick')
+    scheduleNotificationWorkerKick(payload)
+  } catch {
+    /* cron remains fallback */
+  }
 }
 
 async function findBoundPaymentAttempt(

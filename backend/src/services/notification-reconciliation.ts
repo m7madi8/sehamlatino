@@ -1,7 +1,13 @@
 import type { Payload } from 'payload'
 
-import { NOTIFICATION_OUTBOX_COLLECTION, ORDERS_COLLECTION, PRIVATE_LESSON_REQUESTS_COLLECTION } from '@/lib/constants'
+import {
+  COMMERCE_INVOICES_COLLECTION,
+  NOTIFICATION_OUTBOX_COLLECTION,
+  ORDERS_COLLECTION,
+  PRIVATE_LESSON_REQUESTS_COLLECTION,
+} from '@/lib/constants'
 import { ensureCommercePurchaseEmails } from '@/services/commerce-order-notifications'
+import { ensureRegistrationOrderPostPaymentArtifacts } from '@/services/commerce-order-fulfillment'
 import { ensurePrivateLessonReceivedNotification } from '@/services/private-lesson-notification-recovery'
 
 const RECEIVED_TYPE_PREFIX = 'private_lesson_request_received:'
@@ -101,6 +107,61 @@ export async function reconcileCommercePurchaseNotifications(
       accessGranted: !access && !legacyCourseEmail,
     })
     if (result.enqueued) repaired += 1
+  }
+  return repaired
+}
+
+/**
+ * Registration / private-lesson orders: invoice row + invoice_email outbox (PDF at send time).
+ * Repairs paid orders that fulfilled without post-payment notifications (unsupported_product path).
+ */
+export async function reconcileRegistrationSettlementInvoices(
+  payload: Payload,
+  options?: { limit?: number; lookbackDays?: number },
+): Promise<number> {
+  const limit = options?.limit ?? 20
+  const lookbackDays = options?.lookbackDays ?? 60
+  const since = new Date(Date.now() - lookbackDays * 24 * 60 * 60 * 1000).toISOString()
+
+  const orders = await payload.find({
+    collection: ORDERS_COLLECTION,
+    where: {
+      and: [
+        { paymentStatus: { equals: 'paid' } },
+        { registrationRequest: { exists: true } },
+        { updatedAt: { greater_than: since } },
+      ],
+    },
+    sort: '-updatedAt',
+    limit,
+    depth: 0,
+    overrideAccess: true,
+  })
+
+  let repaired = 0
+  for (const order of orders.docs) {
+    const ref = order.orderReference
+    if (!ref) continue
+
+    const invoice = await payload.find({
+      collection: COMMERCE_INVOICES_COLLECTION,
+      where: { order: { equals: order.id } },
+      limit: 1,
+      overrideAccess: true,
+    })
+    const outbox = await payload.find({
+      collection: NOTIFICATION_OUTBOX_COLLECTION,
+      where: { eventReference: { equals: `invoice_email:${ref}` } },
+      limit: 1,
+      overrideAccess: true,
+    })
+    const row = outbox.docs[0]
+    if (invoice.docs[0] && row && (row.status === 'sent' || row.status === 'queued' || row.status === 'processing')) {
+      continue
+    }
+
+    const result = await ensureRegistrationOrderPostPaymentArtifacts(payload, ref)
+    if (result.repaired) repaired += 1
   }
   return repaired
 }
