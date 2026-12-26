@@ -33,6 +33,7 @@ const DATABASE_ALIAS_KEYS = [
 ] as const
 
 function envFileLoaded(): void {
+  if (process.env.SEHAM_OPS_SKIP_DOTENV === '1') return
   const envPath = path.join(backendRoot, '.env')
   if (fs.existsSync(envPath)) {
     loadDotenv({ path: envPath })
@@ -54,6 +55,15 @@ function guardDirectPayloadMigrateCli(): void {
     argv.some((a, i) => argv[i + 1] === 'migrate' || argv[i + 1]?.startsWith('migrate:'))
   if (!payloadCli) return
   assertLocalDatabaseOpsAllowed(process.env, 'migrate', { migrating: true })
+}
+
+/** Production ops scripts set this so .env.local split-brain does not override Neon. */
+function forceOpsDatabaseOverride(env: EnvSource = process.env): void {
+  const forced = String(env.SEHAM_OPS_DATABASE_URL || '').trim()
+  if (!forced) return
+  for (const key of DATABASE_ALIAS_KEYS) {
+    env[key] = forced
+  }
 }
 
 function pinLocalDatabaseAliases(env: EnvSource = process.env): void {
@@ -91,6 +101,7 @@ export function loadProjectEnv(): void {
     return
   }
   envFileLoaded()
+  forceOpsDatabaseOverride()
   pinLocalDatabaseAliases()
   if (shouldEnforceLocalDevDatabase(process.env, process.argv)) {
     assertLocalDevDatabaseForNextDev({ backendRoot, env: process.env })
