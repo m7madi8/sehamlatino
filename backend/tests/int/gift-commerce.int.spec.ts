@@ -328,30 +328,36 @@ describe('Gift commerce & redemption (Phase 11 + delivery pipeline)', { timeout:
     }
   })
 
-  it('rejects promoCode on gift checkout even when sent manually', async () => {
+  it('applies LATINO5VIP as 99% off paid gift checkout (Hyp total stays above zero)', async () => {
+    enableHypTestEnv()
+    const fetchMock = mockSignFetch()
+    vi.stubGlobal('fetch', fetchMock)
     const student = await createStudent('gift-promo')
-    const cookie = await mintStudentSessionCookie(payload, { id: student.id, email: student.email })
-    const res = await checkoutPOST(
-      new Request('http://localhost/api/academy/v1/gifts/checkout', {
-        method: 'POST',
-        headers: {
-          cookie,
-          'content-type': 'application/json',
-          'Idempotency-Key': `gift-promo-${Date.now()}`,
-        },
-        body: JSON.stringify({
-          giftSlug: 'online-course-gift',
-          currency: 'ILS',
-          promoCode: 'LATINO5VIP',
-          ...explicitGiftSender(),
-          recipientName: 'Mira',
-          recipientWhatsAppCountryCode: '+972',
-          recipientWhatsAppNationalNumber: '501234567',
-        }),
-      }),
-    )
-    expect(res.status).toBe(403)
-    expect(((await res.json()) as { code?: string }).code).toBe('promo_system_disabled')
+    const idem = `gift-promo-${Date.now()}`
+    const checkout = await createGiftCheckout(payload, student, {
+      giftSlug: paidGift.slug,
+      currency: 'USD',
+      promoCode: 'LATINO5VIP',
+      ...explicitGiftSender('email'),
+      recipientName: 'Mira',
+      recipientEmail: 'mira-promo@example.test',
+      idempotencyKey: idem,
+    })
+    expect(checkout.totalMinor).toBe(110)
+    const hosted = await attachHostedCheckoutToOrder(payload, student, checkout, { hypFetch: fetchMock })
+    expect(hosted.totalMinor).toBe(110)
+    expect(fetchMock).toHaveBeenCalled()
+    const orders = await payload.find({
+      collection: ORDERS_COLLECTION,
+      where: { orderReference: { equals: checkout.orderReference } },
+      overrideAccess: true,
+    })
+    const order = orders.docs[0]!
+    expect(order.subtotalMinor).toBe(11_000)
+    expect(order.discountMinor).toBe(10_890)
+    expect(order.totalMinor).toBe(110)
+    expect(order.paymentStatus).toBe('unpaid')
+    vi.unstubAllGlobals()
   })
 
   it('rejects client-supplied prices and invalid recipient phones', async () => {

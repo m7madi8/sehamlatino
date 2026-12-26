@@ -48,10 +48,7 @@ function asInt(value: string | number | null | undefined): number | null {
 export function rejectPromoOnGiftCheckout(promoCode: string | undefined | null): void {
   const code = normalizePromoCode(String(promoCode ?? ''))
   if (!code) return
-  if (promoCodesGloballyDisabled()) {
-    assertPromoCodesAcceptingCheckout()
-  }
-  throw new CommerceError('Promo codes do not apply to gift purchases.', 'promo_gift_excluded', 403)
+  assertPromoCodesAcceptingCheckout()
 }
 
 export function assertPromoUsableForPaidService(

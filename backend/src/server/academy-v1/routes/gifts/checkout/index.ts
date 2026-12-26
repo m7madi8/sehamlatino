@@ -15,7 +15,7 @@ import { attachHostedCheckoutToOrder } from '@/services/checkout-hosted-payment'
 import { CommerceError } from '@/services/commerce-errors'
 import { rejectPromoOnGiftCheckout } from '@/services/promo-eligibility'
 import { EntitlementError, assertActiveStudent } from '@/services/entitlement'
-import { createGiftCheckout } from '@/services/gift-checkout'
+import { createGiftCheckout, previewGiftCheckoutPromo } from '@/services/gift-checkout'
 import type { Student } from '@/payload-types'
 
 export const dynamic = 'force-dynamic'
@@ -39,6 +39,7 @@ type GiftCheckoutRequestBody = {
   returnLocale?: string
   checkoutLocale?: string
   promoCode?: string
+  intent?: string
   amountMinor?: number
   totalMinor?: number
 }
@@ -65,12 +66,13 @@ export async function POST(request: Request) {
     return jsonError('Origin not allowed.', 403, 'cors_forbidden')
   }
 
+  const body = (await request.json().catch(() => ({}))) as GiftCheckoutRequestBody
+  const previewOnly = body.intent === 'promo_preview'
+
   const idempotencyKey = request.headers.get('Idempotency-Key')?.trim()
-  if (!idempotencyKey) {
+  if (!previewOnly && !idempotencyKey) {
     return jsonError('Idempotency-Key header is required.', 400, 'idempotency_required')
   }
-
-  const body = (await request.json().catch(() => ({}))) as GiftCheckoutRequestBody
 
   try {
     rejectPromoOnGiftCheckout(body.promoCode)
@@ -125,6 +127,15 @@ export async function POST(request: Request) {
 
     const returnLocale = parseCheckoutReturnLocale(body.returnLocale ?? body.checkoutLocale)
 
+    if (previewOnly) {
+      const preview = await previewGiftCheckoutPromo(payload, active, {
+        giftSlug,
+        currency,
+        promoCode: body.promoCode,
+      })
+      return jsonOk(preview, 200, { 'Cache-Control': PRIVATE_CACHE })
+    }
+
     // Gift checkout does not require a student session. Sender identity comes from the form.
     const checkout = await createGiftCheckout(payload, active, {
       giftSlug,
@@ -142,7 +153,8 @@ export async function POST(request: Request) {
       recipientEmail: asString(body.recipientEmail) || undefined,
       giftMessage: asString(body.giftMessage) || undefined,
       checkoutLocale: returnLocale,
-      idempotencyKey,
+      idempotencyKey: idempotencyKey!,
+      promoCode: body.promoCode,
     })
 
     const hosted = await attachHostedCheckoutToOrder(payload, active, checkout)
@@ -156,6 +168,8 @@ export async function POST(request: Request) {
         paymentStatus: hosted.paymentStatus,
         fulfillmentStatus: hosted.fulfillmentStatus,
         currency: hosted.currency,
+        subtotalMinor: checkout.subtotalMinor,
+        discountMinor: checkout.discountMinor,
         totalMinor: hosted.totalMinor,
         expiresAt: hosted.expiresAt,
         paymentProvider: hosted.paymentProvider,

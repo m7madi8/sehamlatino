@@ -845,5 +845,30 @@ describe('Promo checkout (MOHAMED100 path)', { timeout: 120_000 }, () => {
       expect(promo.repeatablePerStudent).toBe(true)
       expect(promo.enabled).toBe(true)
     })
+
+    it('prices course checkout at 1% of catalog with LATINO5VIP and sends Hyp the discounted ILS total', async () => {
+      enableHypTestEnv()
+      const fetchMock = mockHypSignFetch('action=pay&signature=abc&Amount=3.35')
+      vi.stubGlobal('fetch', fetchMock)
+
+      const course = await createLockedCourse('vip99')
+      const { cookie } = await createStudent('vip99')
+
+      const res = await checkoutPOST(
+        checkoutRequest(
+          cookie,
+          { courseSlug: course.slug, currency: 'ILS', promoCode: LATINO5VIP_PROMO_CODE },
+          `vip99-${Date.now()}`,
+        ),
+      )
+      expect(res.status).toBe(200)
+      const body = (await res.json()) as { totalMinor: number; discountMinor: number; paymentSettled: boolean }
+      expect(body.discountMinor).toBe(33_165)
+      expect(body.totalMinor).toBe(335)
+      expect(body.paymentSettled).toBe(false)
+      expect(fetchMock).toHaveBeenCalled()
+      const hypParams = new URL(String(fetchMock.mock.calls[0]?.[0] ?? '')).searchParams
+      expect(hypParams.get('Amount')).toBe('3.35')
+    })
   })
 })

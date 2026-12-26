@@ -1,4 +1,24 @@
 // @vitest-environment node
+import { vi } from 'vitest'
+
+vi.mock('@/lib/promo-system-guard', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/promo-system-guard')>()
+  const { CommerceError } = await import('@/services/commerce-errors')
+  const disabled = (locale: 'ar' | 'en' = 'ar') => {
+    throw new CommerceError(actual.promoSystemDisabledMessage(locale), actual.PROMO_SYSTEM_DISABLED_CODE, 403)
+  }
+  return {
+    ...actual,
+    PROMO_CODES_GLOBALLY_DISABLED: true,
+    promoCodesGloballyDisabled: () => true,
+    rejectPromoCodeInputIfDisabled: (raw: string | undefined | null, locale: 'ar' | 'en' = 'ar') => {
+      if (!String(raw ?? '').trim()) return
+      disabled(locale)
+    },
+    assertPromoCodesAcceptingRegistration: disabled,
+  }
+})
+
 import config from '@/payload.config'
 import {
   ORDERS_COLLECTION,
@@ -8,11 +28,7 @@ import {
 import { promoCodesGloballyDisabled } from '@/lib/promo-system-guard'
 import { LATINO5VIP_PROMO_CODE } from '@/lib/staff-test-promo'
 import { normalizeEmail } from '@/lib/normalize-email'
-import {
-  approveRegistrationRequest,
-  submitRegistrationRequest,
-  transitionRegistrationRequest,
-} from '@/services/registration-requests'
+import { approveRegistrationRequest, transitionRegistrationRequest } from '@/services/registration-requests'
 import * as checkoutHosted from '@/services/checkout-hosted-payment'
 import { getPayload, type Payload } from 'payload'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
@@ -44,6 +60,7 @@ describe('registration pricing with promos disabled', () => {
   })
 
   it('rejects LATINO5VIP at registration API', async () => {
+    const { submitRegistrationRequest } = await import('@/services/registration-requests')
     await expect(
       submitRegistrationRequest(payload, {
         serviceKind: 'studio_offering',
@@ -82,6 +99,7 @@ describe('registration pricing with promos disabled', () => {
     })
 
     const email = normalizeEmail(`pkg-290-${Date.now()}@example.test`)
+    const { submitRegistrationRequest } = await import('@/services/registration-requests')
     const submitted = await submitRegistrationRequest(payload, {
       serviceKind: 'private_lesson_offering',
       serviceSlug: slug,

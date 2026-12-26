@@ -179,9 +179,59 @@ html:has(.seham-registration-modal[open]) body {
   margin-bottom: 0;
 }
 
+.seham-registration-modal .srm-promo-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.45rem;
+  align-items: stretch;
+}
+
+.seham-registration-modal .srm-promo-apply {
+  border: 1px solid rgb(42 18 24 / 18%);
+  border-radius: 999px;
+  padding: 0.45rem 0.85rem;
+  font: inherit;
+  font-size: 0.86rem;
+  font-weight: 600;
+  background: #fff;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
 .seham-registration-modal .srm-field--promo input {
   letter-spacing: 0.06em;
   font-variant-numeric: tabular-nums;
+}
+
+.seham-registration-modal .srm-order-pricing {
+  margin: 0.35rem 0 0;
+  padding: 0.55rem 0.65rem;
+  border-radius: 0.65rem;
+  background: rgb(255 255 255 / 88%);
+  border: 1px solid rgb(42 18 24 / 8%);
+  display: grid;
+  gap: 0.35rem;
+  font-size: 0.88rem;
+}
+
+.seham-registration-modal .srm-order-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  align-items: baseline;
+}
+
+.seham-registration-modal .srm-order-line--due {
+  font-weight: 600;
+  padding-top: 0.25rem;
+  border-top: 1px solid rgb(42 18 24 / 10%);
+}
+
+.seham-registration-modal .srm-promo-hint {
+  margin: 0.45rem 0 0;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: rgb(42 18 24 / 72%);
 }
 
 .seham-registration-modal .srm-row {

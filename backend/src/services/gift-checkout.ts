@@ -2,11 +2,13 @@ import { createHash, randomBytes } from 'node:crypto'
 
 import type { Payload } from 'payload'
 
+import type { PoolClient } from 'pg'
+
 import type { DisplayCurrency } from '@/lib/catalog-currency'
 import { DEFAULT_PENDING_ORDER_TTL_SECONDS } from '@/lib/commerce-constants'
 import { GIFT_PRODUCTS_COLLECTION } from '@/lib/constants'
 import { isValidEmail, normalizeEmail } from '@/lib/normalize-email'
-import { assertIntegerMinor } from '@/lib/money-minor'
+import { assertIntegerMinor, formatMinorDisplay } from '@/lib/money-minor'
 import { generateOrderReference } from '@/lib/order-reference'
 import { withPgTransaction } from '@/lib/pg-pool'
 import { parseGiftPhone } from '@/lib/gift-phone'
@@ -14,18 +16,44 @@ import type { GiftProduct, Student } from '@/payload-types'
 import { recordSecurityAudit } from '@/services/audit-log'
 import {
   isUniqueViolation,
-  loadIdempotentCheckout,
   presentCheckout,
   type CheckoutResult,
 } from '@/services/checkout'
 import { CommerceError } from '@/services/commerce-errors'
 import { assertPaymentProviderAvailable } from '@/services/payment-provider'
+import { isPromoCodeInput, normalizePromoCode } from '@/lib/promo-code'
+import { resolvePromoCheckoutAmounts } from '@/lib/promo-discount'
+import {
+  assertPromoQuota,
+  assertPromoUsableForPaidService,
+  insertPromoRedemption,
+  lockPromoByCode,
+  type PromoRowEligibility,
+} from '@/services/promo-eligibility'
+import { promoCodesGloballyDisabled } from '@/lib/promo-system-guard'
+import { GLOBAL_PROMO_COURSE_SLUG } from '@/lib/latino5vip-promo'
 
 export const GIFT_RECIPIENT_NAME_MAX = 80
 export const GIFT_SENDER_NAME_MAX = 80
 export const GIFT_MESSAGE_MAX = 500
 
 export type GiftDeliveryChannel = 'email' | 'whatsapp'
+
+export type GiftCheckoutSession = CheckoutResult & {
+  subtotalMinor: number
+  discountMinor: number
+}
+
+export type GiftPromoPreview = {
+  pricingAvailable: true
+  currency: DisplayCurrency
+  subtotalMinor: number
+  discountMinor: number
+  totalMinor: number
+  subtotalDisplay: string
+  discountDisplay: string
+  totalDisplay: string
+}
 
 export type GiftCheckoutBody = {
   giftSlug: string
@@ -44,6 +72,7 @@ export type GiftCheckoutBody = {
   giftMessage?: string
   checkoutLocale?: 'ar' | 'en'
   idempotencyKey: string
+  promoCode?: string
 }
 
 /** Gift metadata persisted in `orders.customer_snapshot.gift` — read again at fulfillment time. */
@@ -280,12 +309,64 @@ function splitDisplayName(name: string): { firstName: string; lastName: string }
   }
 }
 
+async function loadStudentIdempotentGiftCheckout(
+  client: PoolClient,
+  studentId: number,
+  idemKey: string,
+  fingerprint: string,
+): Promise<GiftCheckoutSession | null> {
+  const existing = await client.query<{
+    request_fingerprint: string
+    order_id: number
+  }>(
+    `SELECT request_fingerprint, order_id
+     FROM checkout_idempotency
+     WHERE student_id = $1 AND idempotency_key = $2
+     LIMIT 1
+     FOR UPDATE`,
+    [studentId, idemKey],
+  )
+
+  const row = existing.rows[0]
+  if (!row) return null
+
+  if (row.request_fingerprint !== fingerprint) {
+    throw new CommerceError(
+      'Idempotency key was already used with different checkout parameters.',
+      'idempotency_conflict',
+      409,
+    )
+  }
+
+  const order = await client.query<{
+    order_reference: string
+    order_status: string
+    payment_status: string
+    fulfillment_status: string
+    currency: CheckoutResult['currency']
+    subtotal_minor: string | number
+    discount_minor: string | number
+    total_minor: string | number
+    expires_at: Date | string | null
+  }>(
+    `SELECT order_reference, order_status, payment_status, fulfillment_status,
+            currency, subtotal_minor, discount_minor, total_minor, expires_at
+     FROM orders WHERE id = $1`,
+    [row.order_id],
+  )
+  const doc = order.rows[0]
+  if (!doc) {
+    throw new CommerceError('Idempotent checkout is inconsistent.', 'idempotency_orphan', 500)
+  }
+  return presentGiftCheckoutOrder(doc)
+}
+
 async function loadGuestIdempotentCheckout(
-  client: Parameters<typeof loadIdempotentCheckout>[0],
+  client: PoolClient,
   guestKey: string,
   idemKey: string,
   fingerprint: string,
-): Promise<CheckoutResult | null> {
+): Promise<GiftCheckoutSession | null> {
   const existing = await client.query<{
     request_fingerprint: string
     order_id: number
@@ -316,11 +397,13 @@ async function loadGuestIdempotentCheckout(
     payment_status: string
     fulfillment_status: string
     currency: CheckoutResult['currency']
+    subtotal_minor: string | number
+    discount_minor: string | number
     total_minor: string | number
     expires_at: Date | string | null
   }>(
     `SELECT id, order_reference, order_status, payment_status, fulfillment_status,
-            currency, total_minor, expires_at
+            currency, subtotal_minor, discount_minor, total_minor, expires_at
      FROM orders WHERE id = $1`,
     [row.order_id],
   )
@@ -328,7 +411,86 @@ async function loadGuestIdempotentCheckout(
   if (!doc) {
     throw new CommerceError('Idempotent checkout is inconsistent.', 'idempotency_orphan', 500)
   }
-  return presentCheckout(doc)
+  return presentGiftCheckoutOrder(doc)
+}
+
+function presentGiftCheckoutOrder(order: {
+  order_reference: string
+  order_status: string
+  payment_status: string
+  fulfillment_status: string
+  currency: CheckoutResult['currency']
+  subtotal_minor: string | number
+  discount_minor: string | number
+  total_minor: string | number
+  expires_at: Date | string | null
+}): GiftCheckoutSession {
+  const subtotalMinor = assertIntegerMinor(Number(order.subtotal_minor), 'subtotalMinor')
+  const discountMinor = assertIntegerMinor(Number(order.discount_minor ?? 0), 'discountMinor')
+  const base = presentCheckout({
+    id: 0,
+    order_reference: order.order_reference,
+    order_status: order.order_status,
+    payment_status: order.payment_status,
+    fulfillment_status: order.fulfillment_status,
+    currency: order.currency,
+    total_minor: order.total_minor,
+    expires_at: order.expires_at,
+  })
+  return {
+    ...base,
+    subtotalMinor,
+    discountMinor,
+  }
+}
+
+export async function previewGiftCheckoutPromo(
+  payload: Payload,
+  student: Student | null,
+  input: { giftSlug: string; currency: DisplayCurrency; promoCode?: string },
+): Promise<GiftPromoPreview> {
+  const locale = 'ar'
+  const { amountMinor } = await assertGiftCheckoutEligibility(payload, input.giftSlug, input.currency, locale)
+  const subtotalMinor = assertIntegerMinor(amountMinor, 'subtotalMinor')
+  const normalizedPromo =
+    !promoCodesGloballyDisabled() && isPromoCodeInput(input.promoCode)
+      ? normalizePromoCode(input.promoCode)
+      : ''
+  if (!normalizedPromo) {
+    throw validationError('Promo code is required.')
+  }
+
+  let discountMinor = 0
+  let totalMinor = subtotalMinor
+  await withPgTransaction(async (client) => {
+    const promoRow = await lockPromoByCode(client, normalizedPromo)
+    if (!promoRow) {
+      throw new CommerceError('Invalid promo code.', 'promo_invalid', 400)
+    }
+    await client.query('SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))', [
+      'promo-redeem',
+      String(promoRow.id),
+    ])
+    assertPromoUsableForPaidService(promoRow, GLOBAL_PROMO_COURSE_SLUG)
+    if (student?.id != null) {
+      await assertPromoQuota(client, promoRow, student.id)
+    }
+    const amounts = resolvePromoCheckoutAmounts(promoRow, input.currency, subtotalMinor)
+    discountMinor = amounts.discountMinor
+    totalMinor = amounts.totalMinor
+  })
+
+  const currency = input.currency
+  return {
+    pricingAvailable: true,
+    currency,
+    subtotalMinor,
+    discountMinor,
+    totalMinor,
+    subtotalDisplay: formatMinorDisplay(subtotalMinor, currency),
+    discountDisplay: formatMinorDisplay(discountMinor, currency),
+    totalDisplay: formatMinorDisplay(totalMinor, currency),
+  }
 }
 
 function fingerprintGiftRequest(input: GiftCheckoutBody, validated: ValidatedGiftInput): string {
@@ -347,6 +509,11 @@ function fingerprintGiftRequest(input: GiftCheckoutBody, validated: ValidatedGif
         validated.senderEmail,
         validated.senderPhoneE164,
         input.idempotencyKey.trim(),
+        promoCodesGloballyDisabled()
+          ? ''
+          : isPromoCodeInput(input.promoCode)
+            ? normalizePromoCode(input.promoCode)
+            : '',
       ].join('|'),
     )
     .digest('hex')
@@ -360,7 +527,7 @@ export async function createGiftCheckout(
   payload: Payload,
   student: Student | null,
   body: GiftCheckoutBody,
-): Promise<CheckoutResult> {
+): Promise<GiftCheckoutSession> {
   const idemKey = body.idempotencyKey.trim()
   if (!idemKey || idemKey.length > 128) {
     throw new CommerceError('Invalid idempotency key.', 'validation_error', 400)
@@ -372,13 +539,13 @@ export async function createGiftCheckout(
   const guestKey = student ? null : giftGuestIdempotencyKey(validated.senderEmail)
   const lockScope = student ? `checkout-student:${student.id}` : `checkout-guest:${guestKey}`
 
-  const replayUnderLock = async (): Promise<CheckoutResult | null> =>
+  const replayUnderLock = async (): Promise<GiftCheckoutSession | null> =>
     withPgTransaction(async (client) => {
       await client.query('SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))', [
         lockScope,
         idemKey,
       ])
-      if (student) return loadIdempotentCheckout(client, student.id, idemKey, fingerprint)
+      if (student) return loadStudentIdempotentGiftCheckout(client, student.id, idemKey, fingerprint)
       return loadGuestIdempotentCheckout(client, guestKey!, idemKey, fingerprint)
     })
 
@@ -392,7 +559,11 @@ export async function createGiftCheckout(
     body.currency,
     locale,
   )
-  const totalMinor = amountMinor
+  const subtotalMinor = assertIntegerMinor(amountMinor, 'subtotalMinor')
+  const normalizedPromo =
+    !promoCodesGloballyDisabled() && isPromoCodeInput(body.promoCode)
+      ? normalizePromoCode(body.promoCode)
+      : ''
 
   const now = new Date()
   const expiresAt = new Date(now.getTime() + DEFAULT_PENDING_ORDER_TTL_SECONDS * 1000)
@@ -400,12 +571,12 @@ export async function createGiftCheckout(
   const itemId = randomBytes(12).toString('hex')
   const title = typeof product.title === 'string' && product.title.trim() ? product.title : product.slug
 
-  const pricingSnapshot: GiftPricingSnapshot = {
+  let pricingSnapshot: GiftPricingSnapshot & Record<string, unknown> = {
     kind: 'gift_product',
     giftProductId: product.id,
     giftSlug: product.slug,
     currency: body.currency,
-    amountMinor: totalMinor,
+    amountMinor: subtotalMinor,
     commercialReady: product.availability?.commercialReady === true,
     purchasable: true,
     snapshottedAt: now.toISOString(),
@@ -429,7 +600,7 @@ export async function createGiftCheckout(
     ? { firstName: student.firstName, lastName: student.lastName }
     : splitDisplayName(validated.senderName)
 
-  const customerSnapshot = {
+  let customerSnapshot: Record<string, unknown> = {
     studentId: student?.id ?? null,
     email: student?.email ?? validated.senderEmail,
     firstName: buyerName.firstName,
@@ -439,7 +610,7 @@ export async function createGiftCheckout(
     gift: giftSnapshot,
   }
 
-  let result: CheckoutResult
+  let result: GiftCheckoutSession
   try {
     result = await withPgTransaction(async (client) => {
       await client.query('SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))', [
@@ -448,9 +619,42 @@ export async function createGiftCheckout(
       ])
 
       const replay = student
-        ? await loadIdempotentCheckout(client, student.id, idemKey, fingerprint)
+        ? await loadStudentIdempotentGiftCheckout(client, student.id, idemKey, fingerprint)
         : await loadGuestIdempotentCheckout(client, guestKey!, idemKey, fingerprint)
       if (replay) return replay
+
+      let discountMinor = 0
+      let totalMinor = subtotalMinor
+      let promoRow: PromoRowEligibility | null = null
+
+      if (normalizedPromo) {
+        promoRow = await lockPromoByCode(client, normalizedPromo)
+        if (!promoRow) {
+          throw new CommerceError('Invalid promo code.', 'promo_invalid', 400)
+        }
+        await client.query('SELECT pg_advisory_xact_lock(hashtext($1), hashtext($2))', [
+          'promo-redeem',
+          String(promoRow.id),
+        ])
+        assertPromoUsableForPaidService(promoRow, GLOBAL_PROMO_COURSE_SLUG)
+        if (student?.id != null) {
+          await assertPromoQuota(client, promoRow, student.id)
+        }
+        const amounts = resolvePromoCheckoutAmounts(promoRow, body.currency, subtotalMinor)
+        discountMinor = amounts.discountMinor
+        totalMinor = amounts.totalMinor
+        pricingSnapshot = {
+          ...pricingSnapshot,
+          promoCode: promoRow.code,
+          discountKind: amounts.discountKind,
+          discountMinor,
+          ...(amounts.discountPercent != null ? { discountPercent: amounts.discountPercent } : {}),
+        }
+        customerSnapshot = {
+          ...customerSnapshot,
+          promoCode: promoRow.code,
+        }
+      }
 
       const inserted = await client.query<{ id: number }>(
         `INSERT INTO orders (
@@ -463,14 +667,16 @@ export async function createGiftCheckout(
           'unpaid'::enum_orders_payment_status,
           'unfulfilled'::enum_orders_fulfillment_status,
           $3::enum_orders_currency,
-          $4, 0, 0, $4,
-          $5::jsonb, $6::jsonb, $7::timestamptz, now(), now()
+          $4, $5, 0, $6,
+          $7::jsonb, $8::jsonb, $9::timestamptz, now(), now()
         )
         RETURNING id`,
         [
           orderReference,
           student?.id ?? null,
           body.currency,
+          subtotalMinor,
+          discountMinor,
           totalMinor,
           JSON.stringify(pricingSnapshot),
           JSON.stringify(customerSnapshot),
@@ -487,8 +693,12 @@ export async function createGiftCheckout(
           $1, 1, $2, NULL, $3, 'gift_product'::enum_orders_items_product_type,
           $4, $5, 1, $6, $7::enum_orders_items_currency, $6
         )`,
-        [itemId, orderId, product.id, title, product.slug, totalMinor, body.currency],
+        [itemId, orderId, product.id, title, product.slug, subtotalMinor, body.currency],
       )
+
+      if (promoRow) {
+        await insertPromoRedemption(client, promoRow, student?.id ?? null, orderId)
+      }
 
       await client.query(
         `INSERT INTO checkout_idempotency (
@@ -497,13 +707,14 @@ export async function createGiftCheckout(
         [student?.id ?? null, guestKey, idemKey, fingerprint, orderId],
       )
 
-      return presentCheckout({
-        id: orderId,
+      return presentGiftCheckoutOrder({
         order_reference: orderReference,
         order_status: 'pending',
         payment_status: 'unpaid',
         fulfillment_status: 'unfulfilled',
         currency: body.currency,
+        subtotal_minor: subtotalMinor,
+        discount_minor: discountMinor,
         total_minor: totalMinor,
         expires_at: expiresAt,
       })
@@ -526,10 +737,11 @@ export async function createGiftCheckout(
     subjectId: result.orderReference,
     metadata: {
       currency: body.currency,
-      totalMinor,
+      totalMinor: result.totalMinor,
       giftSlug: product.slug,
       productType: 'gift_product',
       guestCheckout: !student,
+      promo: normalizedPromo ? 1 : 0,
     },
   })
 

@@ -588,6 +588,68 @@
   border-color: #a66a79;
 }
 
+.seham-gift-modal .slg-promo {
+  padding: 10px 12px;
+  border-radius: 16px;
+  border: 1px dashed rgb(140 73 96 / 28%);
+  background: rgb(255 250 246 / 92%);
+}
+
+.seham-gift-modal .slg-promo-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.seham-gift-modal .slg-promo-apply {
+  border: 1px solid #d7c3c7;
+  border-radius: 999px;
+  padding: 10px 14px;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  background: #fff;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.seham-gift-modal .slg-field--promo input {
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+}
+
+.seham-gift-modal .slg-order-pricing {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: #fff;
+  border: 1px solid rgb(42 18 24 / 8%);
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+}
+
+.seham-gift-modal .slg-order-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  align-items: baseline;
+}
+
+.seham-gift-modal .slg-order-line--due {
+  font-weight: 600;
+  padding-top: 6px;
+  border-top: 1px solid rgb(42 18 24 / 10%);
+}
+
+.seham-gift-modal .slg-promo-status {
+  margin: 8px 0 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--slg-muted);
+}
+
 .seham-gift-modal .slg-bottom {
   display: flex;
   align-items: center;

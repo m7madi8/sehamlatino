@@ -6,13 +6,8 @@ import { rejectPromoOnGiftCheckout, assertPromoUsableForPaidService } from '@/se
 import { CommerceError } from '@/services/commerce-errors'
 
 describe('promo eligibility (gifts + global scope)', () => {
-  it('rejects any promo on gift checkout', () => {
-    expect(() => rejectPromoOnGiftCheckout('LATINO5VIP')).toThrow(CommerceError)
-    try {
-      rejectPromoOnGiftCheckout('LATINO5VIP')
-    } catch (err) {
-      expect((err as CommerceError).code).toBe('promo_gift_excluded')
-    }
+  it('accepts promo input on gift checkout when promos are enabled', () => {
+    expect(() => rejectPromoOnGiftCheckout('LATINO5VIP')).not.toThrow()
     expect(() => rejectPromoOnGiftCheckout('')).not.toThrow()
   })
 

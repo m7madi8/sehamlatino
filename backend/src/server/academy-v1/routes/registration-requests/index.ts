@@ -7,6 +7,7 @@ import { isOriginAllowed } from '@/lib/request-security'
 import { rejectPromoCodeInputIfDisabled, promoCodesGloballyDisabled } from '@/lib/promo-system-guard'
 import { CommerceError } from '@/services/commerce-errors'
 import {
+  previewRegistrationPromoPricing,
   RegistrationRequestError,
   submitRegistrationRequest,
 } from '@/services/registration-requests'
@@ -25,6 +26,7 @@ type Body = {
   customerNotes?: string
   packageSlug?: string
   promoCode?: string
+  intent?: string
   honeypot?: string
   finalPriceMinor?: number
   status?: string
@@ -55,6 +57,19 @@ export async function POST(request: Request) {
 
   try {
     rejectPromoCodeInputIfDisabled(body.promoCode, locale)
+
+    if (body.intent === 'promo_preview') {
+      const preview = await previewRegistrationPromoPricing(payload, {
+        serviceKind: body.serviceKind ?? '',
+        serviceSlug: body.serviceSlug ?? '',
+        packageSlug: body.packageSlug,
+        promoCode: body.promoCode ?? '',
+        email: body.email ?? '',
+        preferredLocale: locale,
+      })
+      return jsonOk(preview, 200)
+    }
+
     const result = await submitRegistrationRequest(payload, {
       serviceKind: body.serviceKind ?? '',
       serviceSlug: body.serviceSlug ?? '',

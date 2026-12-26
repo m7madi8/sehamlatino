@@ -4,7 +4,7 @@ import { CommerceError } from '@/services/commerce-errors'
  * Temporary operations flag — flip to `false` to re-enable promo codes (no DB migration).
  * Central kill-switch for all visitor checkout and registration promo paths.
  */
-export const PROMO_CODES_GLOBALLY_DISABLED = true
+export const PROMO_CODES_GLOBALLY_DISABLED = false
 
 export const PROMO_SYSTEM_DISABLED_CODE = 'promo_system_disabled'
 

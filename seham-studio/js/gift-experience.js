@@ -68,6 +68,89 @@
   let suppressClose = false;
   let step = 1;
   let catalogByProgram = null;
+  const promoInput = dialog.querySelector("[data-slg-promo-code]");
+  const promoApplyBtn = dialog.querySelector("[data-slg-promo-apply]");
+  const promoPricing = dialog.querySelector("[data-slg-order-pricing]");
+  const promoStatus = dialog.querySelector("[data-slg-promo-status]");
+  let appliedGiftPromo = "";
+
+  function resetGiftPromoPricing() {
+    appliedGiftPromo = "";
+    if (promoPricing) promoPricing.hidden = true;
+    if (promoStatus) {
+      promoStatus.hidden = true;
+      promoStatus.textContent = "";
+    }
+    const discRow = dialog.querySelector("[data-slg-discount-row]");
+    if (discRow) discRow.hidden = true;
+  }
+
+  function paintGiftPromoPreview(preview) {
+    if (!promoPricing || !preview || !preview.pricingAvailable) {
+      resetGiftPromoPricing();
+      return;
+    }
+    promoPricing.hidden = false;
+    const subEl = dialog.querySelector("[data-slg-subtotal]");
+    const discEl = dialog.querySelector("[data-slg-discount]");
+    const totalEl = dialog.querySelector("[data-slg-total]");
+    const discRow = dialog.querySelector("[data-slg-discount-row]");
+    if (subEl) subEl.textContent = preview.subtotalDisplay || "";
+    if (discEl) discEl.textContent = preview.discountDisplay ? "-" + preview.discountDisplay : "";
+    if (totalEl) totalEl.textContent = preview.totalDisplay || "";
+    if (discRow) discRow.hidden = !(preview.discountMinor > 0);
+    appliedGiftPromo = String((promoInput && promoInput.value) || "").trim();
+    if (promoStatus) promoStatus.hidden = true;
+  }
+
+  function giftPromoErrorMessage(err) {
+    const api = window.SehamAcademyApi;
+    if (api && typeof api.registrationSubmitErrorMessage === "function") {
+      return api.registrationSubmitErrorMessage(err);
+    }
+    return (err && err.message) || (isEn ? "This promo code is not valid." : "رمز الخصم غير صالح.");
+  }
+
+  function applyGiftPromo() {
+    const api = window.SehamAcademyApi;
+    const code = String((promoInput && promoInput.value) || "").trim();
+    if (!code) {
+      resetGiftPromoPricing();
+      return;
+    }
+    const chosen = form.querySelector('input[name="giftProgram"]:checked');
+    if (!chosen || !catalogByProgram) return;
+    const meta = catalogByProgram[chosen.value];
+    if (!meta || !meta.slug) return;
+    if (!api || typeof api.previewGiftPromo !== "function") return;
+    if (promoApplyBtn) promoApplyBtn.disabled = true;
+    if (promoStatus) {
+      promoStatus.hidden = false;
+      promoStatus.textContent = isEn ? "Checking code…" : "جاري التحقق من الرمز…";
+    }
+    api
+      .previewGiftPromo({ giftSlug: meta.slug, currency: "ILS", promoCode: code })
+      .then(function (preview) {
+        paintGiftPromoPreview(preview);
+      })
+      .catch(function (err) {
+        resetGiftPromoPricing();
+        if (promoStatus) {
+          promoStatus.hidden = false;
+          promoStatus.textContent = giftPromoErrorMessage(err);
+        }
+      })
+      .finally(function () {
+        if (promoApplyBtn) promoApplyBtn.disabled = false;
+      });
+  }
+
+  if (promoApplyBtn) {
+    promoApplyBtn.addEventListener("click", function (e) {
+      e.preventDefault();
+      applyGiftPromo();
+    });
+  }
 
   const programLabels = {
     "private-lesson": isEn ? "One private lesson" : "درس برايفت واحد",
@@ -242,6 +325,8 @@
     }
     dialog.scrollTop = 0;
     setStep(1);
+    resetGiftPromoPricing();
+    if (promoInput) promoInput.value = "";
     focusClose();
   }
 
@@ -430,6 +515,7 @@
     const recipientWhatsAppNationalNumber = recipientPhone.national || "";
     const recipientEmail = String((form.elements.recipientEmail && form.elements.recipientEmail.value) || "").trim();
     const giftMessage = String((form.elements.giftMessage && form.elements.giftMessage.value) || "").trim();
+    const promoCode = String((promoInput && promoInput.value) || appliedGiftPromo || "").trim();
 
     if (
       !senderName ||
@@ -485,7 +571,12 @@
 
       const api = window.SehamAcademyApi;
       if (api && meta && meta.slug && meta.checkoutAvailable === true) {
-        const key = "gift-" + meta.slug + "-" + Date.now();
+        const key =
+          "gift-" +
+          meta.slug +
+          "-" +
+          (promoCode ? promoCode.toLowerCase() + "-" : "") +
+          Date.now();
         api
           .giftCheckout(
             {
@@ -503,12 +594,18 @@
               recipientWhatsAppCountry: detail.recipientWhatsAppCountry,
               recipientEmail: detail.recipientEmail,
               giftMessage: detail.giftMessage,
+              promoCode: promoCode || undefined,
               returnLocale: isEn ? "en" : "ar",
             },
             key,
           )
           .then(function (res) {
             if (res && (res.url || res.checkoutUrl)) {
+              if (status) {
+                status.textContent = isEn
+                  ? "Redirecting to secure payment…"
+                  : "جاري التحويل إلى الدفع الآمن…";
+              }
               window.location.href = res.url || res.checkoutUrl;
               return;
             }
@@ -519,7 +616,14 @@
             next.disabled = false;
             if (status) {
               const code = err && err.code;
-              if (code === "hyp_live_terminal_forbidden" || code === "payment_provider_unavailable" || code === "hyp_disabled" || code === "hyp_not_configured") {
+              if (
+                code &&
+                /^promo_/.test(code) &&
+                window.SehamAcademyApi &&
+                typeof window.SehamAcademyApi.registrationSubmitErrorMessage === "function"
+              ) {
+                status.textContent = window.SehamAcademyApi.registrationSubmitErrorMessage(err);
+              } else if (code === "hyp_live_terminal_forbidden" || code === "payment_provider_unavailable" || code === "hyp_disabled" || code === "hyp_not_configured") {
                 status.textContent = isEn
                   ? "Online payment is not available in this environment yet."
                   : "الدفع الإلكتروني غير متاح في هذه البيئة بعد.";

@@ -261,6 +261,18 @@
         body: JSON.stringify(body),
       });
     },
+    previewGiftPromo(body) {
+      return request("/gifts/checkout", {
+        method: "POST",
+        body: JSON.stringify(Object.assign({ intent: "promo_preview" }, body || {})),
+      });
+    },
+    previewRegistrationPromo(body) {
+      return request("/registration-requests", {
+        method: "POST",
+        body: JSON.stringify(Object.assign({ intent: "promo_preview" }, body || {})),
+      });
+    },
     redeemGift(code) {
       return request("/me/gifts/redeem", {
         method: "POST",

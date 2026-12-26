@@ -44,6 +44,13 @@
         packageLoadError: "Could not load packages. Refresh the page or try again later.",
         promoLabel: "Promo code (optional)",
         promoPlaceholder: "Enter code",
+        promoApply: "Apply",
+        promoSubtotal: "Price",
+        promoDiscount: "Discount",
+        promoDue: "Amount due",
+        promoChecking: "Checking code…",
+        promoAcceptedNoPrice:
+          "Code accepted. The final amount will be shown when you pay after approval.",
         validationError: "Please make sure all required details are entered correctly.",
         fieldRequired: "This field is required.",
         fieldEmail: "Please enter a valid email address.",
@@ -81,6 +88,12 @@
         packageLoadError: "تعذّر تحميل الرزم. حدّثي الصفحة أو حاولي لاحقًا.",
         promoLabel: "كود الخصم (اختياري)",
         promoPlaceholder: "أدخلي الكود",
+        promoApply: "تطبيق",
+        promoSubtotal: "السعر",
+        promoDiscount: "الخصم",
+        promoDue: "المبلغ المستحق",
+        promoChecking: "جاري التحقق من الرمز…",
+        promoAcceptedNoPrice: "تم قبول الرمز. سيظهر المبلغ النهائي عند الدفع بعد الموافقة.",
         validationError: "يرجى التأكد من إدخال جميع البيانات المطلوبة بشكل صحيح.",
         fieldRequired: "هذا الحقل مطلوب.",
         fieldEmail: "يرجى إدخال بريد إلكتروني صحيح.",
@@ -148,6 +161,27 @@
     '<option value="other">' + copy.genderOther + "</option>" +
     '<option value="prefer_not_say">' + copy.genderPrefer + "</option>" +
     '</select><span class="srm-field-error" data-srm-error-for="gender" hidden></span></label>' +
+    '<div class="srm-promo" data-srm-promo-wrap>' +
+    '<label class="srm-field srm-field--promo"><span>' + copy.promoLabel + '</span>' +
+    '<div class="srm-promo-row">' +
+    '<input name="promoCode" type="text" data-srm-promo-code placeholder="' +
+    copy.promoPlaceholder +
+    '" autocomplete="off" autocapitalize="characters" spellcheck="false" dir="ltr" />' +
+    '<button type="button" class="srm-promo-apply" data-srm-promo-apply>' +
+    copy.promoApply +
+    "</button></div></label>" +
+    '<div class="srm-order-pricing" data-srm-order-pricing hidden>' +
+    '<div class="srm-order-line" data-srm-subtotal-row><span>' +
+    copy.promoSubtotal +
+    '</span><strong dir="ltr" data-srm-subtotal></strong></div>' +
+    '<div class="srm-order-line" data-srm-discount-row hidden><span>' +
+    copy.promoDiscount +
+    '</span><strong dir="ltr" data-srm-discount></strong></div>' +
+    '<div class="srm-order-line srm-order-line--due"><span>' +
+    copy.promoDue +
+    '</span><strong dir="ltr" data-srm-total></strong></div></div>' +
+    '<p class="srm-promo-hint" data-srm-promo-hint hidden></p>' +
+    "</div>" +
     '<label class="srm-field"><span>' + copy.notes + '</span><textarea name="notes" rows="2"></textarea></label>' +
     "</div>" +
     '<div class="srm-thanks" id="srm-thanks" hidden>' +
@@ -255,6 +289,101 @@
   var packagesCache = [];
 
   var submitBtn = dialog.querySelector("#srm-submit-btn");
+  var promoInput = dialog.querySelector("[data-srm-promo-code]");
+  var promoApplyBtn = dialog.querySelector("[data-srm-promo-apply]");
+  var promoPricing = dialog.querySelector("[data-srm-order-pricing]");
+  var promoHint = dialog.querySelector("[data-srm-promo-hint]");
+  var appliedPromo = "";
+
+  function resetPromoPricing() {
+    appliedPromo = "";
+    if (promoPricing) promoPricing.hidden = true;
+    if (promoHint) {
+      promoHint.hidden = true;
+      promoHint.textContent = "";
+    }
+    var discRow = dialog.querySelector("[data-srm-discount-row]");
+    if (discRow) discRow.hidden = true;
+  }
+
+  function paintPromoPreview(preview) {
+    if (!promoPricing) return;
+    if (!preview || !preview.pricingAvailable) {
+      promoPricing.hidden = true;
+      if (promoHint) {
+        promoHint.hidden = false;
+        promoHint.textContent = copy.promoAcceptedNoPrice;
+      }
+      return;
+    }
+    if (promoHint) promoHint.hidden = true;
+    promoPricing.hidden = false;
+    var subEl = dialog.querySelector("[data-srm-subtotal]");
+    var discEl = dialog.querySelector("[data-srm-discount]");
+    var totalEl = dialog.querySelector("[data-srm-total]");
+    var discRow = dialog.querySelector("[data-srm-discount-row]");
+    if (subEl) subEl.textContent = preview.subtotalDisplay || "";
+    if (discEl) discEl.textContent = preview.discountDisplay ? "-" + preview.discountDisplay : "";
+    if (totalEl) totalEl.textContent = preview.totalDisplay || "";
+    if (discRow) discRow.hidden = !(preview.discountMinor > 0);
+    appliedPromo = String((promoInput && promoInput.value) || "").trim();
+  }
+
+  function applyRegistrationPromo() {
+    var api = global.SehamAcademyApi;
+    var code = String((promoInput && promoInput.value) || "").trim();
+    if (!code) {
+      resetPromoPricing();
+      return;
+    }
+    if (!state.serviceSlug || !state.serviceKind) {
+      showStatus(state.pickerMode ? copy.packageRequired : copy.missingService, true);
+      return;
+    }
+    if (!formEl || !api || typeof api.previewRegistrationPromo !== "function") return;
+    var email = String((formEl.email && formEl.email.value) || "").trim();
+    if (!email) {
+      setFieldError("email", copy.fieldRequired);
+      showStatus(copy.validationError, true);
+      return;
+    }
+    if (promoApplyBtn) promoApplyBtn.disabled = true;
+    showStatus(copy.promoChecking, false);
+    api
+      .previewRegistrationPromo({
+        serviceKind: state.serviceKind,
+        serviceSlug: state.serviceSlug,
+        packageSlug: state.packageSlug || undefined,
+        promoCode: code,
+        email: email,
+      })
+      .then(function (preview) {
+        if (!preview || preview.promoValid === false) {
+          resetPromoPricing();
+          showStatus(
+            isEn ? "This promo code is not valid." : "رمز الخصم غير صالح.",
+            true,
+          );
+          return;
+        }
+        paintPromoPreview(preview);
+        clearStatus();
+      })
+      .catch(function (err) {
+        resetPromoPricing();
+        showStatus(userFacingError(err), true);
+      })
+      .finally(function () {
+        if (promoApplyBtn) promoApplyBtn.disabled = false;
+      });
+  }
+
+  if (promoApplyBtn) {
+    promoApplyBtn.addEventListener("click", function (e) {
+      e.preventDefault();
+      applyRegistrationPromo();
+    });
+  }
   var packagesWrap = dialog.querySelector("#srm-packages");
   var packagesList = dialog.querySelector("#srm-packages-list");
   var packagesLabel = dialog.querySelector("#srm-packages-label");
@@ -497,6 +626,8 @@
   function openModal(trigger) {
     if (!trigger) return;
     hideThankYou();
+    resetPromoPricing();
+    if (promoInput) promoInput.value = "";
     applyProfileFieldVisibility();
     hidePackagePicker();
     clearFieldErrors();
@@ -652,6 +783,9 @@
       customerNotes: notes || undefined,
       honeypot: honeypot,
     };
+
+    var promoRaw = String(fd.get("promoCode") || "").trim();
+    if (promoRaw) payload.promoCode = promoRaw;
 
     api
       .submitRegistrationRequest(payload, idempotencyKey())

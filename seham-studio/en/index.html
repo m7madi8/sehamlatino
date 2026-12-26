@@ -123,7 +123,7 @@
 <link href="../css/sl-menu.css?v=sl-menu-wa-1" rel="stylesheet" media="print" onload="this.media='all'"/>
 <link href="../css/about-portrait.css?v=ana-4" rel="stylesheet" media="print" onload="this.media='all'"/>
 <link href="../css/editorial-story.css?v=portrait-scale-3" rel="stylesheet" media="print" onload="this.media='all'"/>
-<link href="../css/gift-experience.css?v=gift-phone-4" rel="stylesheet" media="print" onload="this.media='all'"/>
+<link href="../css/gift-experience.css?v=gift-promo-1" rel="stylesheet" media="print" onload="this.media='all'"/>
 <link href="../css/life-coaching-signature.css?v=seham-portrait-3" rel="stylesheet" media="print" onload="this.media='all'"/>
 <link href="../css/in-person-chapters.css?v=sip-slides-2" rel="stylesheet" media="print" onload="this.media='all'"/>
 <link href="../css/in-person-modal.css?v=sip-modal-2" rel="stylesheet" media="print" onload="this.media='all'"/>
@@ -134,7 +134,7 @@
 <link href="../css/sl-menu.css?v=sl-menu-wa-1" rel="stylesheet"/>
 <link href="../css/about-portrait.css?v=ana-4" rel="stylesheet"/>
 <link href="../css/editorial-story.css?v=portrait-scale-3" rel="stylesheet"/>
-<link href="../css/gift-experience.css?v=gift-phone-4" rel="stylesheet"/>
+<link href="../css/gift-experience.css?v=gift-promo-1" rel="stylesheet"/>
 <link href="../css/life-coaching-signature.css?v=seham-portrait-3" rel="stylesheet"/>
 <link href="../css/in-person-chapters.css?v=sip-slides-2" rel="stylesheet"/>
 <link href="../css/in-person-modal.css?v=sip-modal-2" rel="stylesheet"/>
@@ -165,7 +165,7 @@
 <script defer src="../js/sip-studio-slides.js?v=sip-slides-1"></script>
 <script defer src="../vendor/libphonenumber-max.js?v=lpn-1"></script>
 <script defer src="../js/phone-input.js?v=gift-phone-4"></script>
-<script defer src="../js/gift-experience.js?v=gift-phone-2"></script>
+<script defer src="../js/gift-experience.js?v=gift-promo-1"></script>
 <script defer src="../js/about-portrait.js?v=sculptural-v4"></script>
 <script defer src="../js/home-online.js?v=ho-live-1"></script>
 <meta name="seham-api-base" content="/api/academy/v1"/>
@@ -834,6 +834,21 @@ window.addEventListener("load", function () {
             <input name="recipientEmail" type="email" autocomplete="email" dir="ltr">
           </label>
           <div class="slg-field slg-channel" data-recipient-phone hidden data-phone-input data-phone-role="recipient" data-required="false" data-label="Recipient WhatsApp" data-country-name="recipientWhatsAppCountryCode" data-national-name="recipientWhatsAppNationalNumber" data-iso-name="recipientWhatsAppCountry"></div>
+          <div class="slg-promo" data-slg-promo-wrap>
+            <label class="slg-field slg-field--promo">
+              <span>Promo code (optional)</span>
+              <div class="slg-promo-row">
+                <input name="promoCode" type="text" data-slg-promo-code placeholder="Enter code" autocomplete="off" autocapitalize="characters" spellcheck="false" dir="ltr"/>
+                <button type="button" class="slg-promo-apply" data-slg-promo-apply>Apply</button>
+              </div>
+            </label>
+            <div class="slg-order-pricing" data-slg-order-pricing hidden>
+              <div class="slg-order-line" data-slg-subtotal-row><span>Price</span><strong dir="ltr" data-slg-subtotal></strong></div>
+              <div class="slg-order-line" data-slg-discount-row hidden><span>Discount</span><strong dir="ltr" data-slg-discount></strong></div>
+              <div class="slg-order-line slg-order-line--due"><span>Amount due</span><strong dir="ltr" data-slg-total></strong></div>
+            </div>
+            <p class="slg-promo-status" data-slg-promo-status hidden role="status"></p>
+          </div>
           <label class="slg-field">
             <span>Greeting (optional)</span>
             <textarea name="giftMessage" rows="2" maxlength="500"></textarea>

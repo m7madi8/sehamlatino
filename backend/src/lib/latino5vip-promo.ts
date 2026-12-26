@@ -2,7 +2,7 @@ import { normalizePromoCode } from '@/lib/promo-code'
 
 export const LATINO5VIP_PROMO_CODE = 'LATINO5VIP' as const
 
-/** Sentinel course_slug — promo applies to all eligible paid services (not gifts). */
+/** Sentinel course_slug — promo applies to all eligible paid offerings (services, courses, gifts). */
 export const GLOBAL_PROMO_COURSE_SLUG = '*' as const
 
 export const LATINO5VIP_PERCENT_OFF = 99 as const

@@ -85,7 +85,7 @@ describe('registration approval → Hyp → WhatsApp (mocked)', () => {
         preferredLocale: 'ar',
         promoCode: 'NOT-A-REAL-CODE',
       }),
-    ).rejects.toMatchObject({ code: 'promo_system_disabled' })
+    ).rejects.toMatchObject({ code: 'promo_invalid' })
   })
 
   it('reject does not create orders', async () => {
@@ -495,21 +495,26 @@ describe('registration approval → Hyp → WhatsApp (mocked)', () => {
     expect(ordersAfter.totalDocs).toBe(ordersBefore.totalDocs)
   })
 
-  it('blocks promo codes on registration submit while promos are globally disabled', async () => {
-    await expect(
-      submitRegistrationRequest(payload, {
-        serviceKind: 'studio_offering',
-        serviceSlug: offeringSlug,
-        fullName: 'Promo Blocked',
-        email: normalizeEmail(`promo-reg-${Date.now()}@example.test`),
-        whatsappCountryCode: '+972',
-        whatsappNationalNumber: '501234567',
-        location: 'Haifa',
-        gender: 'female',
-        preferredLocale: 'ar',
-        promoCode: LATINO5VIP_PROMO_CODE,
-      }),
-    ).rejects.toMatchObject({ code: 'promo_system_disabled' })
+  it('stores LATINO5VIP on registration submit for pricing at approval', async () => {
+    const submitted = await submitRegistrationRequest(payload, {
+      serviceKind: 'studio_offering',
+      serviceSlug: offeringSlug,
+      fullName: 'Promo Stored',
+      email: normalizeEmail(`promo-reg-${Date.now()}@example.test`),
+      whatsappCountryCode: '+972',
+      whatsappNationalNumber: '501234567',
+      location: 'Haifa',
+      gender: 'female',
+      preferredLocale: 'ar',
+      promoCode: LATINO5VIP_PROMO_CODE,
+    })
+    const row = await payload.find({
+      collection: REGISTRATION_REQUESTS_COLLECTION,
+      where: { requestReference: { equals: submitted.requestReference } },
+      limit: 1,
+      overrideAccess: true,
+    })
+    expect(row.docs[0]?.promoCode).toBe(LATINO5VIP_PROMO_CODE)
   })
 
   it('fulfillment after paid sends confirmation WhatsApp once', async () => {

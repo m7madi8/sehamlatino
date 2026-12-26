@@ -2,7 +2,7 @@ import type { Payload } from 'payload'
 
 import { isCouplesInPersonRegistration, type ApplicantGender } from '@/lib/audience-eligibility'
 import type { CatalogLocale } from '@/lib/catalog-dto'
-import { isDisplayCurrency } from '@/lib/catalog-currency'
+import { isDisplayCurrency, type DisplayCurrency } from '@/lib/catalog-currency'
 import { normalizeEmail, isValidEmail } from '@/lib/normalize-email'
 import { isPgUniqueViolation } from '@/lib/private-lesson-idempotency'
 import { withPgAdvisoryXactLock, withPgTransaction } from '@/lib/pg-pool'
@@ -10,7 +10,12 @@ import { ORDERS_COLLECTION, PAYMENTS_COLLECTION, REGISTRATION_REQUESTS_COLLECTIO
 import { normalizePromoCode } from '@/lib/promo-code'
 import { promoCodesGloballyDisabled, rejectPromoCodeInputIfDisabled } from '@/lib/promo-system-guard'
 import { normalizePackageSelectionToCatalogSlug } from '@/lib/registration-package-catalog'
-import { parseStaffIlsMajorToMinor, resolveAuthoritativeRegistrationCharge } from '@/lib/registration-order-pricing'
+import { formatMinorDisplay } from '@/lib/money-minor'
+import {
+  parseStaffIlsMajorToMinor,
+  resolveAuthoritativeRegistrationCharge,
+  resolvePackageCatalogPriceMinor,
+} from '@/lib/registration-order-pricing'
 import {
   REGISTRATION_SERVICE_KINDS,
   type RegistrationRequestStatus,
@@ -42,7 +47,11 @@ import {
   canTransitionRegistrationRequest,
   RegistrationRequestStateError,
 } from '@/services/registration-request-state'
-import { assertRegistrationPromoAtSubmit } from '@/services/promo-registration'
+import {
+  assertRegistrationPromoAtSubmit,
+  resolveRegistrationPromoPricing,
+} from '@/services/promo-registration'
+import type { RegistrationRequest } from '@/payload-types'
 import {
   buildRegistrationPaymentLinkSummary,
 } from '@/lib/registration-email-payload'
@@ -94,6 +103,101 @@ type StatusHistoryRow = {
 
 function appendHistory(existing: StatusHistoryRow[] | null | undefined, row: StatusHistoryRow) {
   return [...(existing ?? []), row]
+}
+
+export type RegistrationPromoPreview =
+  | {
+      promoValid: true
+      pricingAvailable: true
+      currency: DisplayCurrency
+      subtotalMinor: number
+      discountMinor: number
+      totalMinor: number
+      subtotalDisplay: string
+      discountDisplay: string
+      totalDisplay: string
+    }
+  | { promoValid: true; pricingAvailable: false }
+  | { promoValid: false }
+
+export async function previewRegistrationPromoPricing(
+  payload: Payload,
+  input: {
+    serviceKind: string
+    serviceSlug: string
+    packageSlug?: string
+    promoCode: string
+    email: string
+    preferredLocale: CatalogLocale
+  },
+): Promise<RegistrationPromoPreview> {
+  const promoCode = promoCodesGloballyDisabled() ? undefined : readStoredPromoCode(input.promoCode)
+  if (!promoCode) {
+    return { promoValid: false }
+  }
+
+  const kind = input.serviceKind as RegistrationServiceKind
+  if (!REGISTRATION_SERVICE_KINDS.includes(kind) || !input.serviceSlug.trim()) {
+    throw new RegistrationRequestError('Invalid registration service.', 'validation_error', 400)
+  }
+
+  const email = normalizeEmail(input.email.trim())
+  if (!isValidEmail(email)) {
+    throw new RegistrationRequestError('Email is required.', 'validation_error', 400)
+  }
+
+  const service = await resolveRegistrationService(payload, kind, input.serviceSlug.trim(), input.preferredLocale)
+  const catalogPackageMinor = resolvePackageCatalogPriceMinor(
+    normalizePackageSelectionToCatalogSlug(input.packageSlug),
+  )
+  let subtotalMinor: number | null = null
+  const currency = (service.currency ?? 'ILS') as DisplayCurrency
+  if (catalogPackageMinor != null) {
+    subtotalMinor = catalogPackageMinor
+  } else if (
+    service.pricingMode === 'fixed' &&
+    typeof service.defaultPriceMinor === 'number' &&
+    service.defaultPriceMinor > 0
+  ) {
+    subtotalMinor = service.defaultPriceMinor
+  }
+
+  const studentMatch = await payload.find({
+    collection: STUDENTS_COLLECTION,
+    where: { email: { equals: email } },
+    limit: 1,
+    overrideAccess: true,
+  })
+  const linkedStudentId = studentMatch.docs[0]?.id ?? null
+
+  await withPgTransaction(async (client) => {
+    await assertRegistrationPromoAtSubmit(client, promoCode, service.slug, linkedStudentId)
+  })
+
+  if (subtotalMinor == null) {
+    return { promoValid: true, pricingAvailable: false }
+  }
+
+  const promoDoc = {
+    promoCode,
+    linkedStudent: linkedStudentId,
+  } as RegistrationRequest
+
+  const pricing = await withPgTransaction(async (client) =>
+    resolveRegistrationPromoPricing(client, promoDoc, service.slug, currency, subtotalMinor),
+  )
+
+  return {
+    promoValid: true,
+    pricingAvailable: true,
+    currency,
+    subtotalMinor: pricing.subtotalMinor,
+    discountMinor: pricing.discountMinor,
+    totalMinor: pricing.totalMinor,
+    subtotalDisplay: formatMinorDisplay(pricing.subtotalMinor, currency),
+    discountDisplay: formatMinorDisplay(pricing.discountMinor, currency),
+    totalDisplay: formatMinorDisplay(pricing.totalMinor, currency),
+  }
 }
 
 function readStoredPromoCode(input: string | undefined): string | undefined {
