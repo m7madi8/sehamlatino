@@ -122,7 +122,8 @@ export function mapHypReturnConfirmationToPaymentQuery(result: HypReturnConfirma
   else if (
     result.code === 'ORDER_EXPIRED_PAYMENT_RECEIVED' ||
     result.code === 'SETTLEMENT_INCONSISTENT' ||
-    (result.code === 'ORDER_REFERENCE_MISMATCH' && result.hypTransactionId)
+    (result.code === 'ORDER_REFERENCE_MISMATCH' && result.hypTransactionId) ||
+    (result.code === 'CURRENCY_MISMATCH' && result.hypTransactionId)
   ) {
     qs.set('payment', 'pending')
   } else if (result.invalid) qs.set('payment', 'invalid')

@@ -18,6 +18,7 @@ import {
   minorToHypAmountString,
   parseHypQueryResponse,
   parseRedirectParamsPreservingOrder,
+  resolveHypRedirectDisplayCurrency,
   resolveHypRedirectOrderReference,
   requestPaymentPageSign,
   resetHypConfigCacheForTests,
@@ -156,6 +157,16 @@ describe('Hyp response parsing and VERIFY classification', () => {
       Id: '537052100',
     })
     expect(resolved).toEqual({ ok: true, orderReference: sehamRef })
+  })
+
+  it('maps Hyp Currency=1 on redirect to ILS (production shape)', () => {
+    expect(
+      resolveHypRedirectDisplayCurrency({
+        Currency: '1',
+        Amount: '3.35',
+        Coin: '1',
+      }),
+    ).toBe('ILS')
   })
 
   it('rejects two different Seham public refs on Order and Fild1', () => {

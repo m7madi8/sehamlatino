@@ -302,7 +302,35 @@ describe('Hyp payment settlement (PostgreSQL)', { timeout: 120_000 }, () => {
     expect(payment.verificationStatus).toBe('unverified')
   })
 
-  it('rejects VERIFY success without currency fields (M2)', async () => {
+  it('keeps VERIFY-paid return pending (not failed) when Currency cannot be mapped (M2)', async () => {
+    const { checkout, hosted } = await seedCheckout()
+    const txn = `txn-badcur-${Date.now()}`
+    const result = await confirmHypPaymentReturn(
+      payload,
+      `Id=${txn}&Amount=110&Currency=XXX&Order=${checkout.orderReference}`,
+      { verifyHypRedirect: mockVerifyPaid() },
+    )
+    expect(result.code).toBe('CURRENCY_MISMATCH')
+    expect(result.pending).toBe(true)
+    expect(result.paid).toBe(false)
+    expect(result.invalid).toBe(false)
+
+    const order = await payload.findByID({
+      collection: ORDERS_COLLECTION,
+      id: await orderId(payload, checkout.orderReference),
+      overrideAccess: true,
+    })
+    expect(order.paymentStatus).toBe('processing')
+    const payment = await payload.findByID({
+      collection: PAYMENTS_COLLECTION,
+      id: hosted.paymentId,
+      overrideAccess: true,
+    })
+    expect(payment.verificationStatus).toBe('unverified')
+    expect(payment.status).not.toBe('failed')
+  })
+
+  it('returns pending when VERIFY paid but redirect has no currency fields (M2)', async () => {
     const { checkout } = await seedCheckout()
     const result = await confirmHypPaymentReturn(
       payload,
@@ -311,6 +339,8 @@ describe('Hyp payment settlement (PostgreSQL)', { timeout: 120_000 }, () => {
     )
     expect(result.code).toBe('CURRENCY_MISMATCH')
     expect(result.paid).toBe(false)
+    expect(result.pending).toBe(true)
+    expect(result.invalid).toBe(false)
   })
 
   it('allows new initiated attempt after failed payment (retry path)', async () => {

@@ -13,10 +13,10 @@ import {
   PaymentSettlementError,
 } from '@/services/commerce-payment-settlement'
 import {
-  hypCoinToDisplayCurrency,
   HypError,
   hypAmountMatchesMinor,
   parseRedirectParamsPreservingOrder,
+  resolveHypRedirectDisplayCurrency,
   resolveHypRedirectOrderReference,
   verifyHypRedirect,
   type HypFetchFn,
@@ -139,19 +139,9 @@ function redirectCurrency(
   redirectParams: Record<string, string>,
   orderCurrency: DisplayCurrency,
 ): DisplayCurrency | null {
-  const explicit = redirectParams.Currency || redirectParams.currency
-  if (explicit) {
-    const code = String(explicit).trim().toUpperCase()
-    if (code === orderCurrency) return orderCurrency
-    return null
-  }
-  const coin = redirectParams.Coin
-  if (coin != null && String(coin).trim() !== '') {
-    const mapped = hypCoinToDisplayCurrency(coin)
-    if (mapped === orderCurrency) return mapped
-    return null
-  }
-  return null
+  const resolved = resolveHypRedirectDisplayCurrency(redirectParams)
+  if (!resolved || resolved !== orderCurrency) return null
+  return orderCurrency
 }
 
 function validateRedirectAmount(
@@ -373,6 +363,19 @@ export async function confirmHypPaymentReturn(
 
   const matchedCurrency = redirectCurrency(redirectParams, orderCurrency)
   if (!matchedCurrency) {
+    if (verify.verified && verify.outcome === 'paid') {
+      await applyProcessingSettlementPair({ orderReference, paymentId: payment.id })
+      return {
+        ok: false,
+        paid: false,
+        pending: true,
+        declined: false,
+        invalid: false,
+        code: 'CURRENCY_MISMATCH',
+        orderReference,
+        hypTransactionId,
+      }
+    }
     await applyDeclinedSettlementPair({
       orderReference,
       paymentId: payment.id,

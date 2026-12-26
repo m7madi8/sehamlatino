@@ -31,6 +31,7 @@ export {
   hypMajorToMinor,
   isHypCoinSupportedForSeham,
   minorToHypAmountString,
+  resolveHypRedirectDisplayCurrency,
 } from '@/services/hyp/currency'
 
 export { buildHypSignRequestParams, type BuiltSignRequest } from '@/services/hyp/build-sign-request'

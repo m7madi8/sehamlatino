@@ -171,6 +171,13 @@
     if (order.paymentSettled) {
       return { text: t("paymentReturnPending"), isError: false, state: "processing" };
     }
+    if (
+      !order.paymentSettled &&
+      (urlHint === "invalid" || urlHint === "pending") &&
+      order.paymentVerificationStatus === "failed"
+    ) {
+      return { text: t("paymentReturnPending"), isError: false, state: "processing" };
+    }
     if (order.paymentStatus === "failed" || urlHint === "failed") {
       return { text: t("paymentReturnFailed"), isError: true, state: "declined" };
     }

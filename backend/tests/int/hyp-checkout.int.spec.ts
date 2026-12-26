@@ -453,6 +453,33 @@ describe('Hyp checkout + return (Phase 2A)', { timeout: 120_000 }, () => {
     expect(result.code).toBe('ORDER_REFERENCE_MISMATCH')
   })
 
+  it('settles when redirect Currency is Hyp coin id (Currency=2 → USD)', async () => {
+    enableHypTestEnv()
+    const course = await createCommerceReadyCourse()
+    const { student } = await createActiveStudent('hyp-cur1')
+    const checkout = await createCheckoutOrder(payload, student, {
+      courseSlug: course.slug,
+      currency: 'USD',
+      idempotencyKey: `hyp-cur1-${Date.now()}`,
+    })
+    await attachHostedCheckoutToOrder(payload, student, checkout, {
+      hypFetch: mockHypSignFetch(),
+    })
+
+    const txn = `hyp-cur1-${Date.now()}`
+    const raw = `Id=${txn}&CCode=0&Amount=110&Currency=2&Coin=2&Order=${checkout.orderReference}&Fild1=${checkout.orderReference}`
+    const result = await confirmHypPaymentReturn(payload, raw, {
+      verifyHypRedirect: vi.fn().mockResolvedValue({
+        verified: true,
+        outcome: 'paid' as const,
+        ccode: '0',
+        raw: 'CCode=0',
+      }),
+    })
+    expect(result.paid).toBe(true)
+    expect(result.code).toBe('PAID_CONFIRMED')
+  })
+
   it('settles when Hyp Order is internal id and Fild1 is the Seham reference (VERIFY required)', async () => {
     enableHypTestEnv()
     const course = await createCommerceReadyCourse()

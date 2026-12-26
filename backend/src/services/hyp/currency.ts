@@ -90,4 +90,26 @@ export function isHypCoinSupportedForSeham(coin: string): boolean {
   return hypCoinToDisplayCurrency(coin) !== null
 }
 
+/**
+ * Map Hyp success-redirect currency fields to Seham display currency.
+ * Hyp may send ISO codes (`ILS`) or coin ids (`1`) on `Currency` / `Coin` (not only on `Coin`).
+ */
+export function resolveHypRedirectDisplayCurrency(
+  redirectParams: Record<string, string>,
+): DisplayCurrency | null {
+  const tryRaw = (raw: string | undefined): DisplayCurrency | null => {
+    if (raw == null || String(raw).trim() === '') return null
+    const trimmed = String(raw).trim()
+    const upper = trimmed.toUpperCase()
+    if (isDisplayCurrency(upper)) return upper
+    return hypCoinToDisplayCurrency(trimmed)
+  }
+
+  const fromExplicit =
+    tryRaw(redirectParams.Currency) ?? tryRaw(redirectParams.currency) ?? tryRaw(redirectParams.CUR)
+  if (fromExplicit) return fromExplicit
+
+  return tryRaw(redirectParams.Coin)
+}
+
 export { COIN_GBP }
