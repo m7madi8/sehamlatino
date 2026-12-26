@@ -20,6 +20,27 @@
   background: var(--ci-cream);
 }
 
+/* Lenis (desktop) sets html.lenis, html.lenis body { height: auto }, which collapses
+   the checkout flex column so the panel is ~header-tall and the form is off-screen. */
+html.lenis:has(body.page-checkout) {
+  height: 100dvh;
+  height: 100svh;
+  min-height: 100dvh;
+  min-height: 100svh;
+}
+
+html.lenis body.page-checkout {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  height: 100svh;
+  min-height: 100dvh;
+  min-height: 100svh;
+  max-height: 100dvh;
+  max-height: 100svh;
+  overflow: hidden;
+}
+
 .page-checkout .site-header.checkout-header {
   position: relative;
   z-index: 100;
@@ -123,12 +144,14 @@ html[dir="ltr"] .page-checkout .checkout-bg img {
   flex-shrink: 0;
 }
 
-.page-checkout .checkout-panel > :first-child {
-  margin-top: auto;
-}
+@media (max-width: 767px) {
+  .page-checkout .checkout-panel > :first-child {
+    margin-top: auto;
+  }
 
-.page-checkout .checkout-panel > :last-child {
-  margin-bottom: auto;
+  .page-checkout .checkout-panel > :last-child {
+    margin-bottom: auto;
+  }
 }
 
 .page-checkout .checkout-panel::after {
@@ -425,6 +448,10 @@ html[dir="ltr"] .page-checkout .checkout-board__back-ico {
 }
 
 @keyframes checkout-line-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
   to {
     opacity: 1;
     transform: translateY(0);
@@ -482,6 +509,12 @@ html[dir="ltr"] .page-checkout .checkout-board__back-ico {
 }
 
 @media (min-width: 768px) {
+  .page-checkout .checkout-panel > :first-child,
+  .page-checkout .checkout-panel > :last-child {
+    margin-top: 0;
+    margin-bottom: 0;
+  }
+
   .page-checkout .checkout-board__sticky {
     position: static;
     padding: 0;
