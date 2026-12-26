@@ -137,6 +137,22 @@ function parseAppEnv(raw: string): AppEnv {
   )
 }
 
+/** When APP_ENV is unset on Vercel, infer it from VERCEL_ENV so Preview builds can compile. */
+export function resolveAppEnvFromProcess(
+  env: Record<string, string | undefined> = process.env,
+): string {
+  const explicit = env.APP_ENV?.trim()
+  if (explicit) return explicit
+  if (env.VERCEL === '1' || env.VERCEL) {
+    const vercelEnv = env.VERCEL_ENV?.trim().toLowerCase()
+    if (vercelEnv === 'production') return 'production'
+    if (vercelEnv === 'preview') return 'staging'
+    if (vercelEnv === 'development') return 'development'
+    return 'staging'
+  }
+  return requireString('APP_ENV', env.APP_ENV)
+}
+
 function parseTrustedOrigins(raw: string | undefined, serverUrl: string, frontendUrl: string): string[] {
   const origins = new Set<string>([serverUrl, frontendUrl])
   if (raw?.trim()) {
@@ -187,8 +203,10 @@ export function getEnv(): AcademyEnv {
     return cached
   }
 
-  const APP_ENV = parseAppEnv(requireString('APP_ENV', process.env.APP_ENV))
-  assertVercelDatabaseIsolation(process.env, APP_ENV)
+  const APP_ENV = parseAppEnv(resolveAppEnvFromProcess(process.env))
+  if (!isNextProductionBuildPhase()) {
+    assertVercelDatabaseIsolation(process.env, APP_ENV)
+  }
 
   const databaseTargets = resolveDatabaseTargets(process.env)
   const DATABASE_URL = selectActiveDatabaseUrl(databaseTargets, isPayloadMigrationProcess(process.env))
@@ -298,7 +316,7 @@ export function getEnv(): AcademyEnv {
     ACADEMY_API_UPSTREAM: optionalString(process.env.ACADEMY_API_UPSTREAM)?.replace(/\/$/, ''),
   }
 
-  if (isDeployedEnvironment(APP_ENV)) {
+  if (isDeployedEnvironment(APP_ENV) && !isNextProductionBuildPhase()) {
     assertProductionSafeEnv(env)
   }
 
