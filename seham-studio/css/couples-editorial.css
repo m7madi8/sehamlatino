@@ -11,7 +11,8 @@
   --cp-pad: 40px;
   --cp-radius: 24px;
   --cp-body: 19px;
-  background: var(--cp-ivory);
+  --cp-page: #fff;
+  background: var(--cp-page);
   color: var(--cp-ink);
 }
 
@@ -29,13 +30,14 @@
 
 .page-couples main.couples-page {
   padding-bottom: clamp(48px, 8vw, 88px);
+  background: var(--cp-page);
 }
 
 /* Hero */
 .page-couples .couples-hero {
   margin-top: clamp(72px, 10vh, 96px);
   padding: clamp(32px, 5vw, 56px) 0 clamp(40px, 6vw, 64px);
-  background: transparent;
+  background: var(--cp-page);
   border-bottom: none;
 }
 
@@ -114,14 +116,12 @@ html[dir="ltr"] .page-couples .couples-hero h1 {
   padding: clamp(40px, 6vw, 72px) 0;
   border: none;
   box-shadow: none;
+  background: var(--cp-page);
 }
 
-.page-couples .coach-band--cream {
-  background: var(--cp-cream);
-}
-
+.page-couples .coach-band--cream,
 .page-couples .coach-band--ivory {
-  background: var(--cp-ivory);
+  background: var(--cp-page);
 }
 
 .page-couples .coach-shell {
