@@ -423,7 +423,17 @@
       return;
     }
 
+    const unresolvedHypReturn =
+      Boolean(returnParams.order) &&
+      (returnParams.payment === "success" || returnParams.payment === "pending");
+
     if (submit && !settled) {
+      if (unresolvedHypReturn) {
+        submit.disabled = true;
+        submit.setAttribute("aria-disabled", "true");
+        setPaymentExperience("processing");
+        return;
+      }
       const retryBtn = document.querySelector("[data-academy-payment-retry]");
       if (!retryBtn || retryBtn.hidden) {
         submit.disabled = false;
