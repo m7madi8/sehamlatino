@@ -15,6 +15,9 @@ import {
   transitionRegistrationRequest,
   updateRegistrationInternalNotes,
 } from '@/services/registration-requests'
+import { ORDERS_COLLECTION, REGISTRATION_REQUESTS_COLLECTION } from '@/lib/constants'
+import { applyMerchantVerifiedHypSettlement } from '@/services/merchant-verified-hyp-settlement'
+import { getHypPayConfig } from '@/services/hyp/config'
 
 export async function regTransitionStatus(
   requestId: number,
@@ -114,6 +117,62 @@ export async function regReissuePaymentLink(
     } catch (e) {
       return staffActionFailure(e)
     }
+    safeRevalidate(`/os/registration-requests/${requestId}`)
+    return { ok: true as const }
+  })
+}
+
+export async function regMerchantVerifyHypPayment(
+  requestId: number,
+  input: {
+    hypTransactionId: string
+    portalApprovedAtIso: string
+    auditReason: string
+    evidenceSummary: string
+  },
+): Promise<StaffActionResult> {
+  return withStaffPayload(async ({ payload, user }) => {
+    try {
+      const reg = await payload.findByID({
+        collection: REGISTRATION_REQUESTS_COLLECTION,
+        id: requestId,
+        depth: 0,
+        overrideAccess: true,
+      })
+      if (reg.status !== 'payment_pending') {
+        return staffActionFailure(new Error('Merchant verify applies only while payment is pending.'))
+      }
+      const orders = await payload.find({
+        collection: ORDERS_COLLECTION,
+        where: { registrationRequest: { equals: requestId } },
+        limit: 1,
+        depth: 0,
+        overrideAccess: true,
+      })
+      const order = orders.docs[0]
+      if (!order?.orderReference) {
+        return staffActionFailure(new Error('No linked order for this registration.'))
+      }
+      const totalMinor = typeof order.totalMinor === 'number' ? order.totalMinor : Number(order.totalMinor)
+      const cfg = getHypPayConfig()
+      const result = await applyMerchantVerifiedHypSettlement(payload, {
+        orderReference: order.orderReference,
+        hypTransactionId: input.hypTransactionId.trim(),
+        portalAmountMinor: totalMinor,
+        portalCurrency: String(order.currency),
+        portalApprovedAtIso: input.portalApprovedAtIso.trim(),
+        terminalMasof: cfg.masof,
+        auditReason: input.auditReason.trim(),
+        evidenceSummary: input.evidenceSummary.trim(),
+        actorAdminId: user.id,
+      })
+      if (!result.ok) {
+        return staffActionFailure(new Error(`${result.code}: ${result.message}`))
+      }
+    } catch (e) {
+      return staffActionFailure(e)
+    }
+    safeRevalidate('/os/registration-requests')
     safeRevalidate(`/os/registration-requests/${requestId}`)
     return { ok: true as const }
   })

@@ -12,13 +12,21 @@ export type OrderPaymentStatus =
   | 'partially_refunded'
 
 export type PaymentRecordStatus = 'initiated' | 'succeeded' | 'failed' | 'cancelled'
-export type PaymentVerificationStatus = 'unverified' | 'verified' | 'failed'
+export type PaymentVerificationStatus = 'unverified' | 'verified' | 'merchant_verified' | 'failed'
+
+export function isPaymentProofSettled(verificationStatus: string): boolean {
+  return verificationStatus === 'verified' || verificationStatus === 'merchant_verified'
+}
 
 export function isSettlementComplete(input: {
   orderPaymentStatus: string
   paymentVerificationStatus: string
 }): boolean {
-  return input.orderPaymentStatus === 'paid' && input.paymentVerificationStatus === 'verified'
+  return input.orderPaymentStatus === 'paid' && isPaymentProofSettled(input.paymentVerificationStatus)
+}
+
+export function isApisignVerifiedSettlement(paymentVerificationStatus: string): boolean {
+  return paymentVerificationStatus === 'verified'
 }
 
 /** Settlable Hyp attempt: open initiated checkout, bound to order reference session. */

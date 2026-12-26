@@ -252,7 +252,10 @@ export async function confirmHypPaymentReturn(
       if (txnPayment.order_id !== order.id) {
         return mismatch('TRANSACTION_ORDER_MISMATCH', orderReference)
       }
-      if (txnPayment.verification_status === 'verified') {
+      if (
+        txnPayment.verification_status === 'verified' ||
+        txnPayment.verification_status === 'merchant_verified'
+      ) {
         const completion = await readSettlementCompletion(client, orderReference)
         if (completion?.outcome === 'already_complete') {
           return {

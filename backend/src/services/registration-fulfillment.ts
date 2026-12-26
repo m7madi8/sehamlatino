@@ -21,6 +21,7 @@ function appendHistory(existing: StatusHistoryRow[] | null | undefined, row: Sta
 export async function fulfillRegistrationRequestAfterOrderPaid(
   payload: Payload,
   orderReference: string,
+  options?: { settlementNote?: string },
 ): Promise<void> {
   const orders = await payload.find({
     collection: ORDERS_COLLECTION,
@@ -66,7 +67,7 @@ export async function fulfillRegistrationRequestAfterOrderPaid(
         toStatus: next,
         changedAt: now,
         actorId: null,
-        note: 'payment_settled',
+        note: options?.settlementNote ?? 'payment_settled',
       }),
     },
     overrideAccess: true,

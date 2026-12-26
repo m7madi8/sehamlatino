@@ -43,6 +43,8 @@ export type BuiltSignRequest = {
 
 /**
  * Build APISign SIGN query for a hosted payment page.
+ * Success / cancel redirect URLs are **not** in this SIGN payload — Hyp uses terminal
+ * settings in the merchant portal (must match `HYP_RETURN_URL` / `resolveHypReturnUrl()`).
  * @see https://developers.hyp.co.il/pay/getting-started/creating-a-payment-page
  */
 export function buildHypSignRequestParams(input: HypBuildSignInput): BuiltSignRequest {

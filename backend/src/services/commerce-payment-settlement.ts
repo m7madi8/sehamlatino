@@ -3,6 +3,7 @@ import type { PoolClient } from 'pg'
 import { withPgTransaction } from '@/lib/pg-pool'
 import {
   canApplyVerifiedSettlement,
+  isPaymentProofSettled,
   isSettlementComplete,
   isSettlablePaymentAttempt,
   PROCESSING_PAIR,
@@ -139,7 +140,11 @@ export async function readSettlementCompletion(
             provider_session_reference, provider_transaction_reference,
             amount_minor::text AS amount_minor, currency::text AS currency
      FROM payments
-     WHERE order_id = $1 AND verification_status = 'verified'::enum_payments_verification_status
+     WHERE order_id = $1
+       AND verification_status IN (
+         'verified'::enum_payments_verification_status,
+         'merchant_verified'::enum_payments_verification_status
+       )
      ORDER BY verified_at DESC NULLS LAST, created_at DESC
      LIMIT 1
      FOR UPDATE`,
@@ -156,7 +161,10 @@ export async function readSettlementCompletion(
     return { outcome: 'already_complete' }
   }
 
-  if (order.payment_status === 'paid' || verified?.verification_status === 'verified') {
+  if (
+    order.payment_status === 'paid' ||
+    (verified?.verification_status && isPaymentProofSettled(verified.verification_status))
+  ) {
     return { outcome: 'inconsistent', code: 'SETTLEMENT_INCONSISTENT' }
   }
 
@@ -183,8 +191,13 @@ export async function applyVerifiedPaymentSettlement(input: {
       if (existingTxn.order_id !== order.id) {
         throw new PaymentSettlementError('Transaction bound to another order', 'TRANSACTION_ORDER_MISMATCH')
       }
-      if (existingTxn.verification_status === 'verified') {
-        if (isSettlementComplete({ orderPaymentStatus: order.payment_status, paymentVerificationStatus: 'verified' })) {
+      if (isPaymentProofSettled(existingTxn.verification_status)) {
+        if (
+          isSettlementComplete({
+            orderPaymentStatus: order.payment_status,
+            paymentVerificationStatus: existingTxn.verification_status,
+          })
+        ) {
           return { outcome: 'already_complete' }
         }
         return { outcome: 'inconsistent', code: 'SETTLEMENT_INCONSISTENT' }
@@ -196,7 +209,7 @@ export async function applyVerifiedPaymentSettlement(input: {
 
     if (order.payment_status === 'paid') {
       const pay = await lockPaymentByIdForOrder(client, input.paymentId, order.id)
-      if (pay?.verification_status === 'verified') {
+      if (pay && isPaymentProofSettled(pay.verification_status)) {
         return { outcome: 'already_complete' }
       }
       return { outcome: 'inconsistent', code: 'SETTLEMENT_INCONSISTENT' }
@@ -257,6 +270,105 @@ export async function applyVerifiedPaymentSettlement(input: {
   })
 }
 
+/** Atomic merchant-portal settlement — not APISign verified. */
+export async function applyMerchantVerifiedPaymentSettlement(input: {
+  orderReference: string
+  paymentId: number
+  hypTransactionId: string
+  amountMinor: number
+  currency: string
+  now?: Date
+}): Promise<SettlementApplyResult> {
+  const now = input.now ?? new Date()
+  return withPgTransaction(async (client) => {
+    await advisoryLockReturn(client, input.orderReference)
+
+    const existingTxn = await lockPaymentByTransactionId(client, input.hypTransactionId)
+    if (existingTxn) {
+      const order = await lockOrderByReference(client, input.orderReference)
+      if (!order) throw new PaymentSettlementError('Order not found', 'ORDER_NOT_FOUND')
+      if (existingTxn.order_id !== order.id) {
+        throw new PaymentSettlementError('Transaction bound to another order', 'TRANSACTION_ORDER_MISMATCH')
+      }
+      if (isPaymentProofSettled(existingTxn.verification_status)) {
+        if (
+          isSettlementComplete({
+            orderPaymentStatus: order.payment_status,
+            paymentVerificationStatus: existingTxn.verification_status,
+          })
+        ) {
+          return { outcome: 'already_complete' }
+        }
+        return { outcome: 'inconsistent', code: 'SETTLEMENT_INCONSISTENT' }
+      }
+    }
+
+    const order = await lockOrderByReference(client, input.orderReference)
+    if (!order) throw new PaymentSettlementError('Order not found', 'ORDER_NOT_FOUND')
+
+    if (order.payment_status === 'paid') {
+      const pay = await lockPaymentByIdForOrder(client, input.paymentId, order.id)
+      if (pay && isPaymentProofSettled(pay.verification_status)) {
+        return { outcome: 'already_complete' }
+      }
+      return { outcome: 'inconsistent', code: 'SETTLEMENT_INCONSISTENT' }
+    }
+
+    const payment = await lockPaymentByIdForOrder(client, input.paymentId, order.id)
+    if (!payment) {
+      throw new PaymentSettlementError('Payment not found for order', 'PAYMENT_NOT_FOUND')
+    }
+
+    if (!canApplyVerifiedSettlement({
+      orderPaymentStatus: order.payment_status,
+      paymentStatus: payment.status,
+      paymentVerificationStatus: payment.verification_status,
+    })) {
+      throw new PaymentSettlementError('Payment attempt is not settlable', 'STALE_PAYMENT_ATTEMPT')
+    }
+
+    if (payment.provider_session_reference !== input.orderReference) {
+      throw new PaymentSettlementError('Payment session reference mismatch', 'PAYMENT_SESSION_MISMATCH')
+    }
+
+    const orderUpdated = await client.query(
+      `UPDATE orders
+       SET payment_status = 'paid'::enum_orders_payment_status,
+           order_status = 'confirmed'::enum_orders_order_status,
+           paid_at = $2,
+           fulfillment_status = 'unfulfilled'::enum_orders_fulfillment_status,
+           updated_at = now()
+       WHERE id = $1
+         AND payment_status NOT IN ('paid'::enum_orders_payment_status, 'refunded'::enum_orders_payment_status, 'partially_refunded'::enum_orders_payment_status)`,
+      [order.id, now.toISOString()],
+    )
+    if (orderUpdated.rowCount !== 1) {
+      throw new PaymentSettlementError('Order could not be marked paid', 'ORDER_UPDATE_REJECTED')
+    }
+
+    const paymentUpdated = await client.query(
+      `UPDATE payments
+       SET status = 'succeeded'::enum_payments_status,
+           verification_status = 'merchant_verified'::enum_payments_verification_status,
+           verified_at = $2,
+           provider_transaction_reference = $3,
+           amount_minor = $4,
+           currency = $5::enum_payments_currency,
+           updated_at = now()
+       WHERE id = $6
+         AND order_id = $1
+         AND verification_status = 'unverified'::enum_payments_verification_status
+         AND status = 'initiated'::enum_payments_status`,
+      [order.id, now.toISOString(), input.hypTransactionId, input.amountMinor, input.currency, payment.id],
+    )
+    if (paymentUpdated.rowCount !== 1) {
+      throw new PaymentSettlementError('Payment could not be merchant-verified', 'PAYMENT_UPDATE_REJECTED')
+    }
+
+    return { outcome: 'applied' }
+  })
+}
+
 export async function applyProcessingSettlementPair(input: {
   orderReference: string
   paymentId: number
@@ -284,7 +396,11 @@ export async function applyProcessingSettlementPair(input: {
        SET status = $2::enum_payments_status,
            verification_status = $3::enum_payments_verification_status,
            updated_at = now()
-       WHERE id = $1 AND verification_status <> 'verified'::enum_payments_verification_status`,
+       WHERE id = $1
+         AND verification_status NOT IN (
+           'verified'::enum_payments_verification_status,
+           'merchant_verified'::enum_payments_verification_status
+         )`,
       [payment.id, PROCESSING_PAIR.paymentStatus, PROCESSING_PAIR.paymentVerificationStatus],
     )
   })
@@ -303,7 +419,7 @@ export async function applyDeclinedSettlementPair(input: {
 
     const payment = await lockPaymentByIdForOrder(client, input.paymentId, order.id)
     if (!payment) return
-    if (payment.verification_status === 'verified') return
+    if (isPaymentProofSettled(payment.verification_status)) return
 
     await client.query(
       `UPDATE orders
@@ -317,7 +433,11 @@ export async function applyDeclinedSettlementPair(input: {
            verification_status = 'failed'::enum_payments_verification_status,
            provider_transaction_reference = COALESCE($2, provider_transaction_reference),
            updated_at = now()
-       WHERE id = $1 AND verification_status <> 'verified'::enum_payments_verification_status`,
+       WHERE id = $1
+         AND verification_status NOT IN (
+           'verified'::enum_payments_verification_status,
+           'merchant_verified'::enum_payments_verification_status
+         )`,
       [payment.id, input.hypTransactionId ?? null],
     )
   })

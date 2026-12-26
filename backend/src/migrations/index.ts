@@ -22,6 +22,7 @@ import * as migration_20261224_100000_unified_registration from './20261224_1000
 import * as migration_20261224_110000_registration_collection_tables from './20261224_110000_registration_collection_tables';
 import * as migration_20261224_120000_latino5vip_99_percent from './20261224_120000_latino5vip_99_percent';
 import * as migration_20261225_100000_registration_payment_link_tokens from './20261225_100000_registration_payment_link_tokens';
+import * as migration_20261226_170000_payment_merchant_verified_enum from './20261226_170000_payment_merchant_verified_enum';
 
 export const migrations = [
   {
@@ -143,5 +144,10 @@ export const migrations = [
     up: migration_20261225_100000_registration_payment_link_tokens.up,
     down: migration_20261225_100000_registration_payment_link_tokens.down,
     name: '20261225_100000_registration_payment_link_tokens',
+  },
+  {
+    up: migration_20261226_170000_payment_merchant_verified_enum.up,
+    down: migration_20261226_170000_payment_merchant_verified_enum.down,
+    name: '20261226_170000_payment_merchant_verified_enum',
   },
 ];

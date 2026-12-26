@@ -24,7 +24,12 @@ export const FULFILLMENT_STATUSES = ['unfulfilled', 'pending', 'fulfilled', 'fai
 export type FulfillmentStatus = (typeof FULFILLMENT_STATUSES)[number]
 
 export const PAYMENT_RECORD_STATUSES = ['initiated', 'succeeded', 'failed', 'cancelled'] as const
-export const PAYMENT_VERIFICATION_STATUSES = ['unverified', 'verified', 'failed'] as const
+export const PAYMENT_VERIFICATION_STATUSES = [
+  'unverified',
+  'verified',
+  'merchant_verified',
+  'failed',
+] as const
 
 export const REFUND_STATUSES = [
   'requested',

@@ -104,7 +104,10 @@ async function lockVerifiedPayment(
     `SELECT id, verification_status::text AS verification_status, verified_at
      FROM payments
      WHERE order_id = $1
-       AND verification_status = 'verified'::enum_payments_verification_status
+       AND verification_status IN (
+         'verified'::enum_payments_verification_status,
+         'merchant_verified'::enum_payments_verification_status
+       )
      ORDER BY verified_at DESC NULLS LAST, created_at DESC
      LIMIT 1
      FOR UPDATE`,

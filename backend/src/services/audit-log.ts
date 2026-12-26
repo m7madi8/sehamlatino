@@ -29,6 +29,7 @@ export type AuditEvent =
   | 'order_expired'
   | 'payment_state_changed'
   | 'payment_verified'
+  | 'payment_merchant_verified_settlement'
   | 'fulfillment_completed'
   | 'refund_requested'
   | 'refund_confirmed'

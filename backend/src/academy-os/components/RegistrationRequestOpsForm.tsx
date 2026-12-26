@@ -5,6 +5,7 @@ import { useState, useTransition } from 'react'
 import {
   regApprove,
   regReject,
+  regMerchantVerifyHypPayment,
   regReissuePaymentLink,
   regResendPaymentEmail,
   regSaveInternalNotes,
@@ -41,6 +42,10 @@ export function RegistrationRequestOpsForm({
   const [currency, setCurrency] = useState('ILS')
   const [agreement, setAgreement] = useState('')
   const [rejectReason, setRejectReason] = useState('')
+  const [hypTxnId, setHypTxnId] = useState('')
+  const [portalApprovedAt, setPortalApprovedAt] = useState('')
+  const [merchantAuditReason, setMerchantAuditReason] = useState('')
+  const [merchantEvidence, setMerchantEvidence] = useState('')
 
   function run(action: () => Promise<unknown>) {
     setError(null)
@@ -155,6 +160,58 @@ export function RegistrationRequestOpsForm({
       {status === 'payment_pending' ? (
         <div className="os-stack">
           <p className="os-muted">{t(locale, 'regPaymentEmailHint')}</p>
+          <details className="os-disclosure">
+            <summary>{t(locale, 'regMerchantVerifyTitle')}</summary>
+            <p className="os-muted">{t(locale, 'regMerchantVerifyHint')}</p>
+            <form
+              className="os-stack"
+              onSubmit={(e) => {
+                e.preventDefault()
+                run(() =>
+                  regMerchantVerifyHypPayment(requestId, {
+                    hypTransactionId: hypTxnId,
+                    portalApprovedAtIso: portalApprovedAt,
+                    auditReason: merchantAuditReason,
+                    evidenceSummary: merchantEvidence,
+                  }),
+                )
+              }}
+            >
+              <label className="os-field">
+                <span className="os-field__label">{t(locale, 'regMerchantVerifyTxnId')}</span>
+                <input className="os-input" value={hypTxnId} onChange={(e) => setHypTxnId(e.target.value)} />
+              </label>
+              <label className="os-field">
+                <span className="os-field__label">{t(locale, 'regMerchantVerifyPortalTime')}</span>
+                <input
+                  className="os-input"
+                  value={portalApprovedAt}
+                  onChange={(e) => setPortalApprovedAt(e.target.value)}
+                />
+              </label>
+              <label className="os-field">
+                <span className="os-field__label">{t(locale, 'regMerchantVerifyAuditReason')}</span>
+                <textarea
+                  className="os-textarea"
+                  rows={2}
+                  value={merchantAuditReason}
+                  onChange={(e) => setMerchantAuditReason(e.target.value)}
+                />
+              </label>
+              <label className="os-field">
+                <span className="os-field__label">{t(locale, 'regMerchantVerifyEvidence')}</span>
+                <textarea
+                  className="os-textarea"
+                  rows={3}
+                  value={merchantEvidence}
+                  onChange={(e) => setMerchantEvidence(e.target.value)}
+                />
+              </label>
+              <button type="submit" className="os-btn os-btn--secondary" disabled={pending}>
+                {t(locale, 'regMerchantVerifySubmit')}
+              </button>
+            </form>
+          </details>
           <button
             type="button"
             className="os-btn os-btn--secondary"

@@ -67,6 +67,9 @@ const report = {
     cfg.returnUrl && env.SERVER_URL
       ? hostOf(cfg.returnUrl) === hostOf(env.SERVER_URL)
       : null,
+  signRequestIncludesReturnUrl: false,
+  portalSuccessUrlMustMatchHYP_RETURN_URL:
+    'Hyp hosted SIGN does not send Success URL — merchant portal terminal setting must match HYP_RETURN_URL exactly.',
 }
 
 console.log(JSON.stringify(report, null, 2))
