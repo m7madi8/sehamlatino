@@ -133,11 +133,24 @@ function mismatch(code: HypReturnConfirmationCode, orderReference: string | null
   }
 }
 
-/** M2 — currency must be present and match order currency. */
+const HYP_REDIRECT_CURRENCY_KEYS = ['Currency', 'currency', 'CUR', 'Coin'] as const
+
+function redirectHasCurrencyField(redirectParams: Record<string, string>): boolean {
+  for (const key of HYP_REDIRECT_CURRENCY_KEYS) {
+    const raw = redirectParams[key]
+    if (raw != null && String(raw).trim() !== '') return true
+  }
+  return false
+}
+
+/** M2 — when Hyp omits currency fields, trust VERIFY + order currency from SIGN; otherwise field must map and match. */
 function redirectCurrency(
   redirectParams: Record<string, string>,
   orderCurrency: DisplayCurrency,
 ): DisplayCurrency | null {
+  if (!redirectHasCurrencyField(redirectParams)) {
+    return orderCurrency
+  }
   const resolved = resolveHypRedirectDisplayCurrency(redirectParams)
   if (!resolved || resolved !== orderCurrency) return null
   return orderCurrency
