@@ -53,6 +53,7 @@
           "Code accepted. The final amount will be shown when you pay after approval.",
         next: "Next",
         back: "Back",
+        stepPickHeading: "Choose your package",
         step1Heading: "Your contact details",
         step2Heading: "Request details",
         validationError: "Please make sure all required details are entered correctly.",
@@ -100,6 +101,7 @@
         promoAcceptedNoPrice: "تم قبول الرمز. سيظهر المبلغ النهائي عند الدفع بعد الموافقة.",
         next: "التالي",
         back: "رجوع",
+        stepPickHeading: "اختاري الرزمة",
         step1Heading: "بيانات التواصل",
         step2Heading: "تفاصيل الطلب",
         validationError: "يرجى التأكد من إدخال جميع البيانات المطلوبة بشكل صحيح.",
@@ -151,6 +153,11 @@
     '<p class="srm-service" id="srm-service" hidden></p>' +
     '<span class="srm-hp" aria-hidden="true"><input type="text" name="srm_hp" id="srm-hp" autocomplete="off" tabindex="-1" /></span>' +
     '<div class="srm-body" id="srm-body" data-lenis-prevent="">' +
+    '<div class="srm-step" data-srm-panel="pick" hidden>' +
+    '<div class="srm-packages" id="srm-packages" hidden>' +
+    '<p class="srm-packages__label" id="srm-packages-label"></p>' +
+    '<div class="srm-packages__list" id="srm-packages-list" role="radiogroup" aria-labelledby="srm-packages-label"></div>' +
+    "</div></div>" +
     '<div class="srm-step" data-srm-panel="1">' +
     '<label class="srm-field"><span>' + copy.fullName + '</span><input name="fullName" required autocomplete="name" /><span class="srm-field-error" data-srm-error-for="fullName" hidden></span></label>' +
     '<label class="srm-field"><span>' + copy.email + '</span><input name="email" type="email" required autocomplete="email" /><span class="srm-field-error" data-srm-error-for="email" hidden></span></label>' +
@@ -168,10 +175,6 @@
     '</select><span class="srm-field-error" data-srm-error-for="gender" hidden></span></label>' +
     "</div>" +
     '<div class="srm-step" data-srm-panel="2" hidden>' +
-    '<div class="srm-packages" id="srm-packages" hidden>' +
-    '<p class="srm-packages__label" id="srm-packages-label"></p>' +
-    '<div class="srm-packages__list" id="srm-packages-list" role="radiogroup" aria-labelledby="srm-packages-label"></div>' +
-    "</div>" +
     '<p class="srm-eligibility" id="srm-eligibility" role="status" hidden></p>' +
     '<div class="srm-promo" data-srm-promo-wrap>' +
     '<label class="srm-field srm-field--promo"><span>' + copy.promoLabel + '</span>' +
@@ -315,6 +318,7 @@
   var submitBtn = dialog.querySelector("#srm-submit-btn");
   var nextBtn = dialog.querySelector("[data-srm-next]");
   var backBtn = dialog.querySelector("[data-srm-back]");
+  var stepPanelPick = dialog.querySelector('[data-srm-panel="pick"]');
   var stepPanel1 = dialog.querySelector('[data-srm-panel="1"]');
   var stepPanel2 = dialog.querySelector('[data-srm-panel="2"]');
   var promoInput = dialog.querySelector("[data-srm-promo-code]");
@@ -482,20 +486,56 @@
   function setFormStep(nextStep) {
     formStep = nextStep;
     if (formEl) formEl.dataset.srmStep = String(nextStep);
+    var onPick = nextStep === 0;
+    if (stepPanelPick) stepPanelPick.hidden = !onPick;
     if (stepPanel1) stepPanel1.hidden = nextStep !== 1;
     if (stepPanel2) stepPanel2.hidden = nextStep !== 2;
-    if (backBtn) backBtn.hidden = nextStep !== 2;
-    if (nextBtn) nextBtn.hidden = nextStep !== 1;
+    if (packagesWrap) packagesWrap.hidden = !onPick || !state.pickerMode;
+    if (backBtn) {
+      backBtn.hidden = onPick || (nextStep === 1 && !state.pickerMode);
+    }
+    if (nextBtn) nextBtn.hidden = nextStep === 2;
     if (submitBtn) submitBtn.hidden = nextStep !== 2;
     if (stepLabel) {
-      stepLabel.textContent = nextStep === 1 ? copy.step1Heading : copy.step2Heading;
+      if (onPick) stepLabel.textContent = copy.stepPickHeading;
+      else stepLabel.textContent = nextStep === 1 ? copy.step1Heading : copy.step2Heading;
     }
     if (nextStep === 2) {
       refreshEligibility();
       focusFirstInStep(stepPanel2);
+    } else if (onPick) {
+      focusFirstInStep(stepPanelPick);
     } else {
       focusFirstInStep(stepPanel1);
     }
+  }
+
+  function validatePickStep() {
+    if (!state.pickerMode) return null;
+    if (state.serviceSlug) return null;
+    var first = packagesList ? packagesList.querySelector(".srm-package") : null;
+    if (first) {
+      try {
+        first.focus({ preventScroll: false });
+      } catch (_) {
+        first.focus();
+      }
+    }
+    showStatus(copy.packageRequired, true);
+    return first || document.getElementById("srm-packages-list");
+  }
+
+  function goToNextStep() {
+    if (submitting) return;
+    if (formStep === 0) {
+      var pickInvalid = validatePickStep();
+      if (pickInvalid) return;
+      clearStatus();
+      setFormStep(1);
+      if (bodyPanel) bodyPanel.scrollTop = 0;
+      return;
+    }
+    goToStep2();
   }
 
   function validateStep1() {
@@ -584,7 +624,7 @@
     clearFieldErrors();
     clearStatus();
     resetPromoPricing();
-    setFormStep(1);
+    setFormStep(state.pickerMode ? 0 : 1);
   }
 
   function refreshEligibility() {
@@ -667,6 +707,10 @@
     });
     setService(kind, regSlug, label);
     clearStatus();
+    resetPromoPricing();
+    if (formStep === 2 && promoInput && String(promoInput.value || "").trim()) {
+      applyRegistrationPromo();
+    }
   }
 
   function renderPackageList(packages, initialSlug) {
@@ -743,7 +787,6 @@
     hideThankYou();
     resetPromoPricing();
     if (promoInput) promoInput.value = "";
-    setFormStep(1);
     applyProfileFieldVisibility();
     hidePackagePicker();
     clearFieldErrors();
@@ -759,7 +802,9 @@
       var preKind = state.pickerKey === "in-person-lady" ? "studio_offering" : "private_lesson_offering";
       setService(preKind, "", "");
       loadPackagePicker(preSlug, state.pickerKey, state.packageScope);
+      setFormStep(0);
     } else {
+      setFormStep(1);
       var kind = trigger.getAttribute("data-service-kind");
       var slug = trigger.getAttribute("data-service-slug");
       var title = trigger.getAttribute("data-service-title");
@@ -814,7 +859,7 @@
     if (!formEl) return;
     if (dialog.classList.contains("is-thanks")) return;
     if (formStep !== 2) {
-      goToStep2();
+      goToNextStep();
       return;
     }
 
@@ -934,7 +979,7 @@
     nextBtn.addEventListener("click", function (e) {
       e.preventDefault();
       e.stopPropagation();
-      goToStep2();
+      goToNextStep();
     });
   }
 
@@ -942,7 +987,8 @@
     backBtn.addEventListener("click", function (e) {
       e.preventDefault();
       clearStatus();
-      setFormStep(1);
+      if (formStep === 2) setFormStep(1);
+      else if (formStep === 1 && state.pickerMode) setFormStep(0);
       if (bodyPanel) bodyPanel.scrollTop = 0;
     });
   }

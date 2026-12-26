@@ -592,17 +592,29 @@
   gap: 10px;
 }
 
-.seham-gift-modal .slg-form[data-slg-step="2"] .slg-options {
+.seham-gift-modal .slg-form[data-slg-step="pick"] .slg-options {
   margin-bottom: 12px;
 }
 
-.seham-gift-modal .slg-form[data-slg-step="2"] .slg-option {
+.seham-gift-modal .slg-form[data-slg-step="pick"] .slg-option {
   padding: 10px 12px;
 }
 
-.seham-gift-modal .slg-form[data-slg-step="2"] .slg-desc,
-.seham-gift-modal .slg-form[data-slg-step="2"] .slg-quote {
-  display: none;
+@media (max-width: 640px) {
+  .seham-gift-modal .slg-form[data-slg-step="pick"] .slg-desc,
+  .seham-gift-modal .slg-form[data-slg-step="pick"] .slg-quote {
+    display: none;
+  }
+}
+
+.seham-gift-modal .slg-pick-summary {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(140, 73, 96, 0.08);
+  color: var(--slg-ink);
+  font-size: 14px;
+  line-height: 1.45;
 }
 
 @media (max-width: 640px) {

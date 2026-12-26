@@ -123,7 +123,7 @@
 <link href="../css/sl-menu.css?v=sl-menu-wa-1" rel="stylesheet" media="print" onload="this.media='all'"/>
 <link href="../css/about-portrait.css?v=ana-4" rel="stylesheet" media="print" onload="this.media='all'"/>
 <link href="../css/editorial-story.css?v=portrait-scale-3" rel="stylesheet" media="print" onload="this.media='all'"/>
-<link href="../css/gift-experience.css?v=gift-steps-1" rel="stylesheet" media="print" onload="this.media='all'"/>
+<link href="../css/gift-experience.css?v=gift-steps-2" rel="stylesheet" media="print" onload="this.media='all'"/>
 <link href="../css/life-coaching-signature.css?v=seham-portrait-3" rel="stylesheet" media="print" onload="this.media='all'"/>
 <link href="../css/in-person-chapters.css?v=sip-slides-2" rel="stylesheet" media="print" onload="this.media='all'"/>
 <link href="../css/in-person-modal.css?v=sip-modal-2" rel="stylesheet" media="print" onload="this.media='all'"/>
@@ -134,7 +134,7 @@
 <link href="../css/sl-menu.css?v=sl-menu-wa-1" rel="stylesheet"/>
 <link href="../css/about-portrait.css?v=ana-4" rel="stylesheet"/>
 <link href="../css/editorial-story.css?v=portrait-scale-3" rel="stylesheet"/>
-<link href="../css/gift-experience.css?v=gift-steps-1" rel="stylesheet"/>
+<link href="../css/gift-experience.css?v=gift-steps-2" rel="stylesheet"/>
 <link href="../css/life-coaching-signature.css?v=seham-portrait-3" rel="stylesheet"/>
 <link href="../css/in-person-chapters.css?v=sip-slides-2" rel="stylesheet"/>
 <link href="../css/in-person-modal.css?v=sip-modal-2" rel="stylesheet"/>
@@ -165,7 +165,7 @@
 <script defer src="../js/sip-studio-slides.js?v=sip-slides-1"></script>
 <script defer src="../vendor/libphonenumber-max.js?v=lpn-1"></script>
 <script defer src="../js/phone-input.js?v=gift-phone-4"></script>
-<script defer src="../js/gift-experience.js?v=gift-steps-1"></script>
+<script defer src="../js/gift-experience.js?v=gift-steps-2"></script>
 <script defer src="../js/about-portrait.js?v=sculptural-v4"></script>
 <script defer src="../js/home-online.js?v=ho-live-1"></script>
 <meta name="seham-api-base" content="/api/academy/v1"/>
@@ -745,7 +745,7 @@ window.addEventListener("load", function () {
     </div>
   </div>
 </footer>
-<dialog class="seham-gift-modal" id="seham-gift-modal" lang="en" dir="ltr" aria-labelledby="seham-gift-title" aria-describedby="seham-gift-desc" data-status-idle="Every experience begins a new memory." data-status-selected="The experience is chosen." data-status-details="Add the recipient’s name and email to finish the gift." data-status-pending="Preparing checkout…" data-status-sent="Your gift order is ready." data-status-auth="Sign in first to complete the gift purchase." data-gift-mail="seham@sehamlatino.co" data-step1-title="Your details" data-step1-desc="Your name, email, and phone" data-step2-title="Gift & payment" data-step2-desc="Choose the experience, recipient, and promo code" data-next-label="Continue the gift" data-finish-label="Complete payment" data-back-label="Back">
+<dialog class="seham-gift-modal" id="seham-gift-modal" lang="en" dir="ltr" aria-labelledby="seham-gift-title" aria-describedby="seham-gift-desc" data-status-idle="Every experience begins a new memory." data-status-selected="The experience is chosen." data-status-details="Add the recipient’s name and email to finish the gift." data-status-pending="Preparing checkout…" data-status-sent="Your gift order is ready." data-status-auth="Sign in first to complete the gift purchase." data-gift-mail="seham@sehamlatino.co" data-step0-title="Choose the gift" data-step0-desc="The experience you want to give" data-step1-title="Your details" data-step1-desc="Your name, email, and phone" data-step2-title="Recipient & payment" data-step2-desc="Recipient details, promo code, and checkout" data-next-label="Continue the gift" data-finish-label="Complete payment" data-back-label="Back">
   <div class="slg-layout">
     <button class="slg-close" type="button" aria-label="Close the gift window" data-seham-gift-close>
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>
@@ -760,26 +760,13 @@ window.addEventListener("load", function () {
         <span class="slg-motto" dir="ltr">DANCE · LOVE · GROW</span>
       </div>
     </aside>
-    <form class="slg-form" data-slg-step="1" novalidate>
+    <form class="slg-form" data-slg-step="pick" novalidate>
       <header class="slg-heading">
         <p>Three experiences, one meaning</p>
-        <h3 id="seham-gift-title">Your details</h3>
-        <span id="seham-gift-desc">Your name, email, and phone</span>
+        <h3 id="seham-gift-title">Choose the gift</h3>
+        <span id="seham-gift-desc">The experience you want to give</span>
       </header>
-      <div class="slg-panel" data-slg-panel="1">
-        <div class="slg-fields slg-fields--contact">
-          <label class="slg-field">
-            <span>Your full name</span>
-            <input name="senderName" type="text" autocomplete="name" required maxlength="80">
-          </label>
-          <label class="slg-field">
-            <span>Your email</span>
-            <input name="senderEmail" type="email" autocomplete="email" dir="ltr" required>
-          </label>
-          <div class="slg-field" data-phone-input data-phone-role="sender" data-required="true" data-label="Your phone" data-country-name="senderWhatsAppCountryCode" data-national-name="senderWhatsAppNationalNumber" data-iso-name="senderWhatsAppCountry"></div>
-        </div>
-      </div>
-      <div class="slg-panel" data-slg-panel="2" hidden>
+      <div class="slg-panel" data-slg-panel="pick">
         <fieldset class="slg-options">
           <legend class="slg-sr">Gift options</legend>
           <label class="slg-option">
@@ -816,6 +803,22 @@ window.addEventListener("load", function () {
             <span class="slg-radio" aria-hidden="true"></span>
           </label>
         </fieldset>
+      </div>
+      <div class="slg-panel" data-slg-panel="1" hidden>
+        <div class="slg-fields slg-fields--contact">
+          <label class="slg-field">
+            <span>Your full name</span>
+            <input name="senderName" type="text" autocomplete="name" required maxlength="80">
+          </label>
+          <label class="slg-field">
+            <span>Your email</span>
+            <input name="senderEmail" type="email" autocomplete="email" dir="ltr" required>
+          </label>
+          <div class="slg-field" data-phone-input data-phone-role="sender" data-required="true" data-label="Your phone" data-country-name="senderWhatsAppCountryCode" data-national-name="senderWhatsAppNationalNumber" data-iso-name="senderWhatsAppCountry"></div>
+        </div>
+      </div>
+      <div class="slg-panel" data-slg-panel="2" hidden>
+        <p class="slg-pick-summary" data-slg-pick-summary hidden role="status"></p>
         <div class="slg-fields">
           <label class="slg-field">
             <span>Recipient full name</span>

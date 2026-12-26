@@ -1,4 +1,4 @@
-/* Gift experience modal — two steps: choose program, then recipient details.
+/* Gift experience modal — pick program, then purchaser contact, then recipient/checkout.
    If gift checkout is available, step 2 posts to the API.
    Otherwise it shows that checkout is not available yet.
    Listen on the dialog for `seham:gift-selected`:
@@ -39,8 +39,10 @@
   const title = dialog.querySelector("#seham-gift-title");
   const desc = dialog.querySelector("#seham-gift-desc");
   const closeBtn = dialog.querySelector("[data-seham-gift-close]");
+  const panelPick = dialog.querySelector('[data-slg-panel="pick"]');
   const panel1 = dialog.querySelector('[data-slg-panel="1"]');
   const panel2 = dialog.querySelector('[data-slg-panel="2"]');
+  const pickSummary = dialog.querySelector("[data-slg-pick-summary]");
   const root = document.documentElement;
   const drawer = document.getElementById("drawer");
   const idle = dialog.dataset.statusIdle || "";
@@ -49,6 +51,8 @@
   const pendingCopy = dialog.dataset.statusPending || "";
   const sentCopy = dialog.dataset.statusSent || "";
   const giftMail = dialog.dataset.giftMail || "seham@sehamlatino.co";
+  const step0Title = dialog.dataset.step0Title || "";
+  const step0Desc = dialog.dataset.step0Desc || "";
   const step1Title = dialog.dataset.step1Title || "";
   const step1Desc = dialog.dataset.step1Desc || "";
   const step2Title = dialog.dataset.step2Title || "";
@@ -66,7 +70,7 @@
   let lockedByGift = false;
   let lockedScrollY = 0;
   let suppressClose = false;
-  let step = 1;
+  let step = "pick";
   let catalogByProgram = null;
   const promoInput = dialog.querySelector("[data-slg-promo-code]");
   const promoApplyBtn = dialog.querySelector("[data-slg-promo-apply]");
@@ -197,6 +201,35 @@
     next.innerHTML = label + " " + ctaArrowMarkup;
   }
 
+  function chosenProgram() {
+    return form.querySelector('input[name="giftProgram"]:checked');
+  }
+
+  function paintPickSummary() {
+    if (!pickSummary) return;
+    const chosen = chosenProgram();
+    if (!chosen || step !== 2) {
+      pickSummary.hidden = true;
+      pickSummary.textContent = "";
+      return;
+    }
+    const meta = catalogByProgram && catalogByProgram[chosen.value];
+    const amounts = ((meta && meta.displayPrices) || []).map(function (row) { return row.displayAmount; }).filter(Boolean);
+    const price = amounts.length ? amounts.join(" / ") : "";
+    const label = programLabel(chosen.value);
+    pickSummary.hidden = false;
+    pickSummary.textContent = isEn
+      ? "Gift: " + label + (price ? " · " + price : "")
+      : "الهدية: " + label + (price ? " · " + price : "");
+  }
+
+  function syncPick() {
+    if (step !== "pick") return;
+    const chosen = chosenProgram();
+    if (next) next.disabled = !chosen;
+    if (status) status.textContent = chosen ? selectedCopy : idle;
+  }
+
   function syncStep1() {
     if (step !== 1) return;
     const senderName = String((form.elements.senderName && form.elements.senderName.value) || "").trim();
@@ -206,23 +239,17 @@
     if (status) {
       status.textContent = senderOk
         ? isEn
-          ? "Tap Continue to choose the gift and recipient."
-          : "اضغطي متابعة لاختيار الهدية وبيانات المستلم."
+          ? "Tap Continue for recipient details and payment."
+          : "اضغطي متابعة لبيانات المستلم والدفع."
         : idle;
     }
   }
 
   function syncSelection() {
     if (step !== 2) return;
-    const chosen = form.querySelector('input[name="giftProgram"]:checked');
+    paintPickSummary();
     syncDetails();
     if (!status) return;
-    if (!chosen) {
-      status.textContent = isEn ? "Choose a gift experience to continue." : "اختاري تجربة الهدية للمتابعة.";
-      if (next) next.disabled = true;
-      return;
-    }
-    status.textContent = selectedCopy;
   }
 
   function phoneField(role) {
@@ -274,15 +301,28 @@
   function syncDetails() {
     if (step !== 2) return;
     syncChannelFields();
-    const channel = selectedChannel();
-    const chosen = form.querySelector('input[name="giftProgram"]:checked');
     const recipientName = String((form.elements.recipientName && form.elements.recipientName.value) || "").trim();
     const message = String((form.elements.giftMessage && form.elements.giftMessage.value) || "");
     const channelOk = emailLooksValid(form.elements.recipientEmail && form.elements.recipientEmail.value);
     if (next) {
-      next.disabled = !(chosen && recipientName && channelOk && message.length <= 500);
+      next.disabled = !(recipientName && channelOk && message.length <= 500);
     }
     if (status) status.textContent = detailsCopy;
+  }
+
+  function validateGiftPick() {
+    syncPick();
+    const chosen = chosenProgram();
+    if (chosen) return true;
+    const focusTarget = form.querySelector('input[name="giftProgram"]');
+    if (focusTarget && typeof focusTarget.focus === "function") {
+      try {
+        focusTarget.focus({ preventScroll: false });
+      } catch (err) {
+        focusTarget.focus();
+      }
+    }
+    return false;
   }
 
   function validateGiftStep1() {
@@ -311,16 +351,32 @@
   function setStep(nextStep) {
     step = nextStep;
     form.dataset.slgStep = String(step);
+    if (panelPick) panelPick.hidden = step !== "pick";
     if (panel1) panel1.hidden = step !== 1;
     if (panel2) panel2.hidden = step !== 2;
     if (back) {
-      back.hidden = step !== 2;
+      back.hidden = step === "pick";
       back.textContent = backLabel || back.textContent;
     }
-    if (title) title.textContent = step === 1 ? step1Title : step2Title;
-    if (desc) desc.textContent = step === 1 ? step1Desc : step2Desc;
-    setNextLabel(step === 1 ? nextLabel : finishLabel);
-    if (step === 1) {
+    if (title) {
+      title.textContent =
+        step === "pick" ? step0Title : step === 1 ? step1Title : step2Title;
+    }
+    if (desc) {
+      desc.textContent = step === "pick" ? step0Desc : step === 1 ? step1Desc : step2Desc;
+    }
+    setNextLabel(step === 2 ? finishLabel : nextLabel);
+    if (step === "pick") {
+      syncPick();
+      const focusTarget = chosenProgram() || form.querySelector('input[name="giftProgram"]');
+      if (focusTarget && typeof focusTarget.focus === "function") {
+        try {
+          focusTarget.focus({ preventScroll: true });
+        } catch (err) {
+          focusTarget.focus();
+        }
+      }
+    } else if (step === 1) {
       syncStep1();
       const name = form.elements.senderName;
       if (name) {
@@ -331,11 +387,9 @@
         }
       }
     } else {
+      paintPickSummary();
       syncSelection();
-      const chosen = form.querySelector('input[name="giftProgram"]:checked');
-      const focusTarget = chosen
-        ? form.elements.recipientName
-        : form.querySelector('input[name="giftProgram"]');
+      const focusTarget = form.elements.recipientName;
       if (focusTarget && typeof focusTarget.focus === "function") {
         try {
           focusTarget.focus({ preventScroll: true });
@@ -379,7 +433,7 @@
       else dialog.setAttribute("open", "");
     }
     dialog.scrollTop = 0;
-    setStep(1);
+    setStep("pick");
     resetGiftPromoPricing();
     if (promoInput) promoInput.value = "";
     focusClose();
@@ -455,7 +509,8 @@
   if (closeBtn) closeBtn.addEventListener("click", function () { dialog.close(); });
   if (back) {
     back.addEventListener("click", function () {
-      setStep(1);
+      if (step === 2) setStep(1);
+      else if (step === 1) setStep("pick");
     });
   }
 
@@ -483,7 +538,7 @@
   dialog.addEventListener("close", function () {
     if (suppressClose) return;
     unlockScroll();
-    setStep(1);
+    setStep("pick");
     if (!opener || typeof opener.focus !== "function") return;
     try {
       opener.focus({ preventScroll: true });
@@ -505,12 +560,22 @@
     }, 280);
   });
 
-  form.addEventListener("change", function () {
+  form.addEventListener("change", function (event) {
+    if (event.target && event.target.name === "giftProgram") {
+      resetGiftPromoPricing();
+      if (promoInput && String(promoInput.value || "").trim() && step === 2) {
+        applyGiftPromo();
+      } else {
+        paintPickSummary();
+      }
+    }
+    syncPick();
     syncStep1();
     syncSelection();
     syncDetails();
   });
   form.addEventListener("input", function () {
+    syncPick();
     syncStep1();
     syncDetails();
   });
@@ -565,15 +630,22 @@
   form.addEventListener("submit", function (event) {
     event.preventDefault();
 
-    if (step === 1) {
-      if (!validateGiftStep1()) return;
-      setStep(2);
+    if (step === "pick") {
+      if (!validateGiftPick()) return;
+      setStep(1);
       return;
     }
 
-    const chosen = form.querySelector('input[name="giftProgram"]:checked');
+    if (step === 1) {
+      if (!validateGiftStep1()) return;
+      setStep(2);
+      if (promoInput && String(promoInput.value || "").trim()) applyGiftPromo();
+      return;
+    }
+
+    const chosen = chosenProgram();
     if (!chosen) {
-      syncSelection();
+      setStep("pick");
       return;
     }
 
@@ -720,6 +792,6 @@
 
   if (window.SehamPhoneInput) window.SehamPhoneInput.mountAll(form);
   if (document.querySelector('meta[name="seham-api-base"]')) loadGiftCatalog();
-  setStep(1);
+  setStep("pick");
   if (new URLSearchParams(location.search).get("gift") === "open") openFrom(null);
 })();
