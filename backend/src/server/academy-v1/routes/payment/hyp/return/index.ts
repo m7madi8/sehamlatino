@@ -1,30 +1,20 @@
-import {
-  checkoutPagePath,
-  readCheckoutReturnLocaleFromCookie,
-} from '@/lib/checkout-return-locale'
+import { readCheckoutReturnLocaleFromCookie } from '@/lib/checkout-return-locale'
 import { getEnv } from '@/lib/env'
+import { buildHypReturnFrontendUrl } from '@/lib/hyp-return-routing'
 import { confirmHypPaymentReturn } from '@/services/hyp-return-confirmation'
 import { extractRedirectQueryFromUrl, logHypPaymentEvent, readRedirectOrderRef } from '@/services/hyp'
 import { getPayloadInstance } from '@/lib/payload-proxy'
 
 export const dynamic = 'force-dynamic'
 
-function buildFrontendReturnUrl(
+async function buildFrontendReturnUrl(
   result: Awaited<ReturnType<typeof confirmHypPaymentReturn>>,
   request: Request,
-): string {
+  payload: Awaited<ReturnType<typeof getPayloadInstance>>,
+): Promise<string> {
   const frontend = getEnv().FRONTEND_URL.replace(/\/+$/, '')
-  const locale = readCheckoutReturnLocaleFromCookie(request.headers.get('cookie'))
-  const qs = new URLSearchParams()
-  if (result.orderReference) qs.set('order', result.orderReference)
-  if (result.paid) qs.set('payment', 'success')
-  else if (result.pending) qs.set('payment', 'pending')
-  else if (result.declined) qs.set('payment', 'failed')
-  else if (result.code === 'ORDER_EXPIRED_PAYMENT_RECEIVED' || result.code === 'SETTLEMENT_INCONSISTENT') {
-    qs.set('payment', 'pending')
-  } else if (result.invalid) qs.set('payment', 'invalid')
-  else qs.set('payment', 'error')
-  return `${frontend}${checkoutPagePath(locale)}?${qs.toString()}`
+  const cookieLocale = readCheckoutReturnLocaleFromCookie(request.headers.get('cookie'))
+  return buildHypReturnFrontendUrl(payload, frontend, result, cookieLocale)
 }
 
 /**
@@ -41,20 +31,25 @@ export async function GET(request: Request) {
     hasHypTransactionId: ref.hasHypTransactionId,
   })
 
-  if (!rawQuery) {
-    return Response.redirect(new URL(buildFrontendReturnUrl({
-      ok: false,
-      paid: false,
-      pending: false,
-      declined: false,
-      invalid: true,
-      code: 'MISSING_QUERY',
-      orderReference: null,
-      hypTransactionId: null,
-    }, request)), 302)
-  }
-
   const payload = await getPayloadInstance()
+
+  if (!rawQuery) {
+    const location = await buildFrontendReturnUrl(
+      {
+        ok: false,
+        paid: false,
+        pending: false,
+        declined: false,
+        invalid: true,
+        code: 'MISSING_QUERY',
+        orderReference: null,
+        hypTransactionId: null,
+      },
+      request,
+      payload,
+    )
+    return Response.redirect(new URL(location), 302)
+  }
   let result
   try {
     result = await confirmHypPaymentReturn(payload, rawQuery)
@@ -63,21 +58,21 @@ export async function GET(request: Request) {
       orderReference: ref.orderReference,
       message: err instanceof Error ? err.message : 'handler_failed',
     })
-    return Response.redirect(
-      new URL(
-        buildFrontendReturnUrl({
-          ok: false,
-          paid: false,
-          pending: false,
-          declined: false,
-          invalid: true,
-          code: 'HANDLER_ERROR',
-          orderReference: ref.orderReference,
-          hypTransactionId: null,
-        }, request),
-      ),
-      302,
+    const location = await buildFrontendReturnUrl(
+      {
+        ok: false,
+        paid: false,
+        pending: false,
+        declined: false,
+        invalid: true,
+        code: 'HANDLER_ERROR',
+        orderReference: ref.orderReference,
+        hypTransactionId: null,
+      },
+      request,
+      payload,
     )
+    return Response.redirect(new URL(location), 302)
   }
 
   logHypPaymentEvent('return_processed', {
@@ -89,8 +84,9 @@ export async function GET(request: Request) {
     code: result.code,
   })
 
+  const location = await buildFrontendReturnUrl(result, request, payload)
   const headers = new Headers({
-    Location: buildFrontendReturnUrl(result, request),
+    Location: location,
     'Cache-Control': 'no-store',
   })
   return new Response(null, { status: 302, headers })

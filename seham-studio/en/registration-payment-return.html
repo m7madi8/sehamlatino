@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html dir="ltr" lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width,initial-scale=1" name="viewport"/>
+<meta name="robots" content="noindex, nofollow"/>
+<title>Payment confirmation — registration request | Seham Latino</title>
+<meta content="#f6eee6" name="theme-color"/>
+<link href="../img/brand/favicon.png" rel="icon"/>
+<link href="../css/studio.css?v=payment-return-1" rel="stylesheet"/>
+<link href="../css/payment-return.css?v=payment-return-1" rel="stylesheet"/>
+<link href="../css/typography-en.css?v=typography-en-3" rel="stylesheet"/>
+<meta name="seham-api-base" content="/api/academy/v1"/>
+<script defer src="../js/payment-return-page.js?v=payment-return-1"></script>
+</head>
+<body class="page-payment-return">
+<a class="skip" href="#main-content">Skip to content</a>
+<header class="site-header">
+  <a aria-label="Seham Latino home" class="brand" href="index.html"><img alt="Seham Latino" src="../img/brand/seham-logo-ink.png"/></a>
+  <div class="head-actions">
+    <a class="language" href="../registration-payment-return.html" id="payment-return-locale" lang="ar">AR</a>
+  </div>
+</header>
+<main class="payment-return-main" id="main-content">
+  <article class="payment-return-card">
+    <h1>Registration payment</h1>
+    <div class="payment-return-loading" data-payment-return-root aria-live="polite">
+      Loading payment status…
+    </div>
+  </article>
+</main>
+<script>
+(function () {
+  var link = document.getElementById("payment-return-locale");
+  if (link) link.href = "../registration-payment-return.html" + (window.location.search || "");
+})();
+</script>
+</body>
+</html>

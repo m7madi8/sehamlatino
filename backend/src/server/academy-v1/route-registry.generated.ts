@@ -151,6 +151,10 @@ export const academyV1RouteRegistry: ReadonlyArray<{
     load: () => import('./routes/payment/hyp/return'),
   },
   {
+    pattern: ["payment","hyp","return-view"],
+    load: () => import('./routes/payment/hyp/return-view'),
+  },
+  {
     pattern: ["private-lesson-offerings"],
     load: () => import('./routes/private-lesson-offerings'),
   },

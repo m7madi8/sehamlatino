@@ -1,0 +1,91 @@
+.page-payment-return {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.payment-return-main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(2rem, 6vw, 4rem) 1.25rem 3rem;
+}
+
+.payment-return-card {
+  width: min(40rem, 100%);
+  padding: clamp(1.75rem, 4vw, 2.5rem);
+  border-radius: 1.25rem;
+  background: rgba(255, 252, 248, 0.92);
+  border: 1px solid rgba(46, 34, 28, 0.08);
+  box-shadow: 0 24px 60px rgba(46, 34, 28, 0.08);
+}
+
+.payment-return-card h1 {
+  font-size: clamp(1.5rem, 4vw, 2rem);
+  line-height: 1.25;
+  margin: 0 0 0.75rem;
+}
+
+.payment-return-lead {
+  margin: 0 0 1.25rem;
+  color: rgba(46, 34, 28, 0.78);
+  line-height: 1.6;
+}
+
+.payment-return-meta {
+  font-size: 0.9rem;
+  color: rgba(46, 34, 28, 0.62);
+  margin-bottom: 1rem;
+}
+
+.payment-return-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-weight: 600;
+  margin-bottom: 1rem;
+}
+
+.payment-return-status[data-tone="success"] {
+  color: #1d6b45;
+}
+
+.payment-return-status[data-tone="pending"] {
+  color: #8a5a12;
+}
+
+.payment-return-status[data-tone="failed"],
+.payment-return-status[data-tone="invalid"],
+.payment-return-status[data-tone="error"] {
+  color: #9a2b2b;
+}
+
+.payment-return-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+.payment-return-actions a {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.65rem 1.15rem;
+  border-radius: 999px;
+  text-decoration: none;
+  font-weight: 600;
+  border: 1px solid rgba(46, 34, 28, 0.12);
+  color: inherit;
+}
+
+.payment-return-actions a.is-primary {
+  background: #2e221c;
+  color: #fff6ee;
+  border-color: transparent;
+}
+
+.payment-return-loading {
+  opacity: 0.7;
+}
