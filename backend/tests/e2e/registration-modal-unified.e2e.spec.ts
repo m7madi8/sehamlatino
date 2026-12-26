@@ -79,21 +79,22 @@ test.describe('Unified registration modal', () => {
     await expectAuthGateOpen(page)
     await page.locator('#seham-auth-gate').evaluate((el) => (el as HTMLDialogElement).close())
 
-    const heroCheckout = page.locator('a.academy-btn[data-seham-registration-open]').first()
-    await expect(heroCheckout).toHaveAttribute('data-service-kind', 'online_course')
-    const heroUrlBefore = page.url()
+    const heroCheckout = page.locator('a.academy-btn--solid[href*="checkout"]').first()
+    await expect(heroCheckout).not.toHaveAttribute('data-seham-registration-open', '')
     await heroCheckout.click()
-    await expectModalOpen(page)
-    expect(page.url()).toBe(heroUrlBefore)
+    await expectAuthGateOpen(page)
+    await page.locator('#seham-auth-gate').evaluate((el) => (el as HTMLDialogElement).close())
 
-    // Online course page CTA
+    // Online course page → direct purchase (auth gate), not service registration
     await page.goto('/online-course.html')
     await waitForRegistrationBundle(page)
-    const courseCta = page.locator('a.course-cta[data-seham-registration-open]').first()
-    await expect(courseCta).toHaveAttribute('data-service-slug', 'bachata-lady-style')
+    await waitForAcademyIntegration(page)
+    await stubSignedOut(page)
+    const courseCta = page.locator('a.course-cta[href*="checkout"]').first()
+    await expect(courseCta).not.toHaveAttribute('data-seham-registration-open', '')
     await courseCta.click()
-    await expectModalOpen(page)
-    await page.keyboard.press('Escape')
+    await expectAuthGateOpen(page)
+    await page.locator('#seham-auth-gate').evaluate((el) => (el as HTMLDialogElement).close())
 
     // Coaching pack
     await page.goto('/coaching.html')
@@ -128,20 +129,19 @@ test.describe('Unified registration modal', () => {
     await page.locator('button.registration-modal-cta').click()
     await expectModalOpen(page)
 
-    // Sidebar CTA (mobile menu may need open — sl-menu__cta exists in DOM)
+    // Mobile menu CTA → Hyp checkout journey (not service registration)
     await page.goto('/classes.html')
     await waitForRegistrationBundle(page)
-    await expectServiceContext(page, 'a.sl-menu__cta', 'online_course', 'bachata-lady-style')
+    await waitForAcademyIntegration(page)
+    await stubSignedOut(page)
     const menuBtn = page.locator('button.sl-menu__open, .sl-menu-toggle, [aria-controls*="menu"]').first()
     if ((await menuBtn.count()) > 0) {
       await menuBtn.click()
     }
-    const sidebarCta = page.locator('a.sl-menu__cta').first()
-    const classesUrl = page.url()
+    const sidebarCta = page.locator('a.sl-menu__cta[href*="checkout"]').first()
+    await expect(sidebarCta).not.toHaveAttribute('data-seham-registration-open', '')
     await sidebarCta.click({ force: true })
-    await expectModalOpen(page)
-    expect(page.url()).not.toContain('checkout.html')
-    expect(page.url()).toBe(classesUrl)
+    await expectAuthGateOpen(page)
 
     expect(errors, `uncaught errors: ${errors.join('; ')}`).toEqual([])
   })
@@ -191,8 +191,10 @@ test.describe('Unified registration modal', () => {
 
     await page.goto('/en/online-course.html')
     await waitForRegistrationBundle(page)
-    await page.locator('a.course-cta[data-seham-registration-open]').first().click()
-    await expectModalOpen(page)
+    await waitForAcademyIntegration(page)
+    await stubSignedOut(page)
+    await page.locator('a.course-cta[href*="checkout"]').first().click()
+    await expectAuthGateOpen(page)
 
     await page.goto('/en/coaching.html')
     await waitForRegistrationBundle(page)

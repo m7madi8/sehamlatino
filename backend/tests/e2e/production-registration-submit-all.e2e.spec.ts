@@ -81,15 +81,6 @@ async function hookPostAbort(page: Page) {
 
 const SERVICE_CASES: ServiceCase[] = [
   {
-    name: 'AR online course',
-    path: '/online-course.html',
-    open: async (page) => {
-      await page.locator('a.course-cta[data-seham-registration-open]').first().click()
-    },
-    expectKind: 'online_course',
-    expectSlug: 'bachata-lady-style',
-  },
-  {
     name: 'AR in-person register',
     path: '/register.html',
     open: async (page) => {
@@ -108,17 +99,6 @@ const SERVICE_CASES: ServiceCase[] = [
     expectSlug: 'self-development',
   },
   {
-    name: 'AR classes (menu)',
-    path: '/classes.html',
-    open: async (page) => {
-      const menuBtn = page.locator('button.sl-menu__open, .sl-menu-toggle, [aria-controls*="menu"]').first()
-      if ((await menuBtn.count()) > 0) await menuBtn.click()
-      await page.locator('a.sl-menu__cta[data-seham-registration-open]').first().click({ force: true })
-    },
-    expectKind: 'online_course',
-    expectSlug: 'bachata-lady-style',
-  },
-  {
     name: 'AR coaching packages',
     path: '/coaching.html',
     open: async (page) => {
@@ -126,15 +106,6 @@ const SERVICE_CASES: ServiceCase[] = [
     },
     expectKind: 'private_lesson_offering',
     pickPackage: 'lady-style-pack-5',
-  },
-  {
-    name: 'EN online course',
-    path: '/en/online-course.html',
-    open: async (page) => {
-      await page.locator('a.course-cta[data-seham-registration-open]').first().click()
-    },
-    expectKind: 'online_course',
-    expectSlug: 'bachata-lady-style',
   },
   {
     name: 'EN coaching modal CTA',
@@ -181,10 +152,10 @@ for (const svc of SERVICE_CASES) {
   })
 }
 
-test('Production submit: validation message when empty (AR online)', async ({ page }) => {
-  await page.goto('/online-course.html')
+test('Production submit: validation message when empty (AR in-person)', async ({ page }) => {
+  await page.goto('/register.html')
   await waitForRegistrationBundle(page)
-  await page.locator('a.course-cta[data-seham-registration-open]').first().click()
+  await page.locator('button.registration-modal-cta').first().click()
   await page.locator('#srm-submit-btn').click()
   const status = page.locator('#srm-status')
   await expect(status).toBeVisible()
@@ -195,9 +166,9 @@ test('Production submit: validation message when empty (AR online)', async ({ pa
 test('Production submit: double-click sends one POST (mobile)', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   const hook = await hookPostAbort(page)
-  await page.goto('/online-course.html')
+  await page.goto('/register.html')
   await waitForRegistrationBundle(page)
-  await page.locator('a.course-cta[data-seham-registration-open]').first().click()
+  await page.locator('button.registration-modal-cta').first().click()
   await fillValidModal(page)
   const submit = page.locator('#srm-submit-btn')
   await submit.click({ clickCount: 2, delay: 80 })

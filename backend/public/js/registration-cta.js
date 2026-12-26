@@ -134,6 +134,34 @@
     }
   }
 
+  /** Academy catalog course → Hyp checkout (not unified registration form). */
+  function isDirectCoursePurchaseLink(link) {
+    if (!link || shouldSkipLink(link)) return false;
+    var href = link.getAttribute("href") || "";
+    var path = pathnameOf(href);
+    if (!/\/checkout\.html$/i.test(path)) return false;
+    if (link.classList.contains("btn--library")) return false;
+    if (link.closest("[data-mlib-owned]")) return false;
+    return true;
+  }
+
+  function clearDirectCoursePurchaseCta(el) {
+    if (!el) return;
+    el.removeAttribute("data-seham-registration-open");
+    el.removeAttribute("data-registration-package-picker");
+    el.removeAttribute("data-service-kind");
+    el.removeAttribute("data-service-slug");
+    el.removeAttribute("data-service-title");
+    el.removeAttribute("aria-haspopup");
+    el.removeAttribute("aria-controls");
+    if (el.getAttribute("role") === "button" && el.tagName === "A") {
+      el.removeAttribute("role");
+    }
+    el.setAttribute("data-seham-course-purchase", "");
+    var slug = onlineCourseSlug(el);
+    if (slug) el.setAttribute("data-seham-course-slug", slug);
+  }
+
   function markOpenTrigger(el, ctx) {
     if (!el || shouldSkipLink(el)) return;
     if (isHeaderAuthCta(el)) return;
@@ -176,16 +204,11 @@
 
     document.querySelectorAll("a[href]").forEach(function (link) {
       if (shouldSkipLink(link)) return;
-      var path = pathnameOf(link.getAttribute("href") || "");
-      if (/\/checkout\.html$/i.test(path)) {
-        markOpenTrigger(link, {
-          kind: "online_course",
-          slug: onlineCourseSlug(link),
-          title: online.title,
-        });
+      if (isDirectCoursePurchaseLink(link)) {
+        clearDirectCoursePurchaseCta(link);
         return;
       }
-      if (/\/register\.html$/i.test(path)) {
+      if (/\/register\.html$/i.test(pathnameOf(link.getAttribute("href") || ""))) {
         var ip = CATALOG.inPersonLadyStyle;
         markOpenTrigger(link, { kind: ip.kind, slug: ip.slug, title: pickTitle(ip) });
         return;
@@ -196,7 +219,10 @@
 
     document.querySelectorAll(".sl-menu__cta").forEach(function (el) {
       if (shouldSkipLink(el)) return;
-      markOpenTrigger(el, online);
+      if (isDirectCoursePurchaseLink(el)) {
+        clearDirectCoursePurchaseCta(el);
+        return;
+      }
     });
 
     document.querySelectorAll('a[href="#form"], a.btn[href="#form"]').forEach(function (el) {

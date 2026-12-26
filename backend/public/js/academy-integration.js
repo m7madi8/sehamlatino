@@ -227,7 +227,7 @@
     }
     if (libraryLink) {
       libraryLink.hidden = state !== "success";
-      if (state === "success") libraryLink.href = libraryHref();
+      if (state === "success") libraryLink.href = courseLessonHref(courseSlug());
     }
     if (submitBtn) {
       submitBtn.hidden = showRetry;
@@ -416,6 +416,13 @@
       }
     }
 
+    if (settled) {
+      window.setTimeout(() => {
+        void redirectToCourseLearning(courseSlug());
+      }, 700);
+      return;
+    }
+
     if (submit && !settled) {
       const retryBtn = document.querySelector("[data-academy-payment-retry]");
       if (!retryBtn || retryBtn.hidden) {
@@ -513,6 +520,36 @@
 
   function libraryHref() {
     return isEnLocale() ? "library.html" : "library.html";
+  }
+
+  function courseLessonHref(slug) {
+    const s = slug || courseSlug();
+    return `lesson.html?course=${encodeURIComponent(s)}`;
+  }
+
+  async function redirectToCourseLearning(slug) {
+    const s = slug || courseSlug();
+    try {
+      const data = await api.getMyCourse(s);
+      const progress = data && data.progress;
+      const cw = progress && progress.continueWatching;
+      if (cw && cw.lessonId != null) {
+        window.location.assign(
+          `${courseLessonHref(s)}&lesson=${encodeURIComponent(String(cw.lessonId))}`,
+        );
+        return;
+      }
+    } catch {
+      /* fall through */
+    }
+    window.location.assign(courseLessonHref(s));
+  }
+
+  function purchaseSlugFromLink(link) {
+    if (!link) return courseSlug();
+    const fromLink = link.getAttribute("data-seham-course-slug");
+    if (fromLink) return fromLink;
+    return courseSlug();
   }
 
   function checkoutHref() {
@@ -894,10 +931,11 @@
   }
 
   async function continueAuthenticatedPurchase(nextPath, slug) {
-    const owns = await studentOwnsCourse(slug || courseSlug());
+    const course = slug || courseSlug();
+    const owns = await studentOwnsCourse(course);
     if (owns) {
       clearIntent();
-      window.location.assign(libraryHref());
+      await redirectToCourseLearning(course);
       return;
     }
     clearIntent();
@@ -973,7 +1011,7 @@
 
         if (!isCheckoutHref(link.getAttribute("href"))) return;
         event.preventDefault();
-        beginPurchaseJourney(link.href, courseSlug());
+        beginPurchaseJourney(link.href, purchaseSlugFromLink(link));
       },
       true,
     );
@@ -1040,7 +1078,7 @@
     const owns = await studentOwnsCourse(courseSlug());
     if (owns) {
       clearIntent();
-      window.location.replace(libraryHref());
+      await redirectToCourseLearning(courseSlug());
       return;
     }
 
@@ -2903,7 +2941,7 @@
         }
         const owns = await studentOwnsCourse(slug);
         if (owns) {
-          window.location.assign(libraryHref());
+          await redirectToCourseLearning(slug);
           return;
         }
         const picked = document.querySelector('input[name="currency"]:checked');
@@ -2922,7 +2960,7 @@
           );
           if (session && session.paymentSettled) {
             setStatus(status, t("promoRedeemed"), false);
-            window.location.assign(libraryHref());
+            await redirectToCourseLearning(slug);
             return;
           }
           if (!session || session.checkoutAvailable === false) {
@@ -2984,7 +3022,7 @@
         }
         const owns = await studentOwnsCourse(slug);
         if (owns) {
-          window.location.assign(libraryHref());
+          await redirectToCourseLearning(slug);
           return;
         }
         const picked = document.querySelector('input[name="currency"]:checked');
@@ -3006,7 +3044,7 @@
           if (session && session.paymentSettled) {
             redirectingToHyp = true;
             setStatus(status, t("promoRedeemed"), false);
-            window.location.assign(libraryHref());
+            await redirectToCourseLearning(slug);
             return;
           }
           const checkoutUrl = session && session.checkoutUrl;
@@ -3029,7 +3067,9 @@
             recoverableCheckoutError = true;
           } else if (err.code === "already_enrolled") {
             setStatus(status, t("alreadyEnrolled"), false);
-            window.setTimeout(() => window.location.assign(libraryHref()), 900);
+            window.setTimeout(() => {
+              void redirectToCourseLearning(slug);
+            }, 900);
           } else if (err.code === "pending_order_exists") {
             setStatus(status, t("paymentReturnPending"), false);
           } else if (err.code === "commerce_not_ready" || err.code === "commerce_disabled") {
@@ -3351,24 +3391,7 @@
     if (body.classList.contains("page-checkout")) hydrateCatalogCourse();
     if (body.classList.contains("page-checkout")) {
       await guardCheckoutPage();
-      if (body.classList.contains("is-auth-ready") && !isCheckoutLayoutPreview()) {
-        const slug = courseSlug();
-        const trigger = {
-          getAttribute: function (name) {
-            if (name === "data-service-kind") return "online_course";
-            if (name === "data-service-slug") return slug;
-            return null;
-          },
-        };
-        const tryOpen = function () {
-          if (window.SehamRegistration && typeof window.SehamRegistration.open === "function") {
-            window.SehamRegistration.open(trigger);
-            return true;
-          }
-          return false;
-        };
-        if (!tryOpen()) window.setTimeout(tryOpen, 400);
-      } else if (body.classList.contains("is-auth-ready")) {
+      if (body.classList.contains("is-auth-ready")) {
         hydrateCheckout();
       }
     }

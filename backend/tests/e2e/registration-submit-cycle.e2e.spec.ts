@@ -12,10 +12,10 @@ async function waitForModalReady(page: Page) {
   )
 }
 
-async function openOnlineModal(page: Page) {
-  await page.goto('/online-course.html')
+async function openServiceRegistrationModal(page: Page) {
+  await page.goto('/register.html')
   await waitForModalReady(page)
-  await page.locator('a.course-cta[data-seham-registration-open]').first().click()
+  await page.locator('button.registration-modal-cta').click()
   await expect(page.locator('#seham-registration-modal')).toBeVisible()
 }
 
@@ -33,7 +33,7 @@ async function fillValid(page: Page) {
 
 test.describe('Registration submit cycle', () => {
   test('empty submit shows validation and keeps the modal open', async ({ page }) => {
-    await openOnlineModal(page)
+    await openServiceRegistrationModal(page)
     await page.locator('#srm-submit-btn').click()
     await expect(page.locator('#srm-status')).toBeVisible()
     await expect(page.locator('#srm-status')).toHaveText(
@@ -63,7 +63,7 @@ test.describe('Registration submit cycle', () => {
       })
     })
 
-    await openOnlineModal(page)
+    await openServiceRegistrationModal(page)
     await fillValid(page)
     const submit = page.locator('#srm-submit-btn')
     await submit.click()
@@ -88,7 +88,7 @@ test.describe('Registration submit cycle', () => {
       })
     })
 
-    await openOnlineModal(page)
+    await openServiceRegistrationModal(page)
     await fillValid(page)
     await page.locator('#srm-submit-btn').click()
     await expect(page.locator('#srm-status')).toBeVisible()
@@ -120,7 +120,7 @@ test.describe('Registration submit cycle', () => {
       })
     })
 
-    await openOnlineModal(page)
+    await openServiceRegistrationModal(page)
     await fillValid(page)
     const submit = page.locator('#srm-submit-btn')
     await submit.click({ clickCount: 2, delay: 40 })
@@ -151,7 +151,7 @@ test.describe('Registration submit cycle', () => {
         body: JSON.stringify({ requestReference: 'REG-MOCK-MOBILE', status: 'new' }),
       })
     })
-    await openOnlineModal(page)
+    await openServiceRegistrationModal(page)
     await fillValid(page)
     await page.locator('#srm-submit-btn').click()
     await expect(page.locator('#srm-thanks')).toBeVisible()
@@ -172,7 +172,7 @@ test.describe('Registration submit cycle', () => {
         body: JSON.stringify({ requestReference: 'REG-SHOULD-NOT', status: 'new' }),
       })
     })
-    await openOnlineModal(page)
+    await openServiceRegistrationModal(page)
     await fillValid(page)
     await page.locator('#srm-hp').fill('bot-company', { force: true })
     await page.locator('#srm-submit-btn').click()
@@ -187,7 +187,6 @@ test.describe('Registration submit cycle', () => {
   const SERVICE_PAGES = [
     { name: 'register', path: '/register.html', open: 'button.registration-modal-cta' },
     { name: 'self-training', path: '/self-training.html', open: 'button.registration-modal-cta' },
-    { name: 'classes', path: '/classes.html', open: 'a.sl-menu__cta[data-seham-registration-open]' },
     { name: 'coaching', path: '/coaching.html', open: '.coach-packages-register' },
   ]
 
@@ -206,12 +205,8 @@ test.describe('Registration submit cycle', () => {
       })
       await page.goto(svc.path)
       await waitForModalReady(page)
-      if (svc.name === 'classes') {
-        const menuBtn = page.locator('button.sl-menu__open, .sl-menu-toggle, [aria-controls*="menu"]').first()
-        if ((await menuBtn.count()) > 0) await menuBtn.click()
-      }
       await page.waitForSelector(svc.open)
-      await page.locator(svc.open).first().click({ force: svc.name === 'classes' })
+      await page.locator(svc.open).first().click()
       await expect(page.locator('#seham-registration-modal')).toBeVisible()
       if (svc.name === 'coaching') {
         await page.locator('#srm-packages-list .srm-package').first().click()

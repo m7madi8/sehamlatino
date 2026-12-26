@@ -16,11 +16,12 @@ async function waitForRegistrationBundle(page: Page) {
 }
 
 async function openLadyStyleModal(page: Page) {
-  await page.goto('/online-course.html')
+  await page.goto('/coaching.html')
   await waitForRegistrationBundle(page)
-  const cta = page.locator('a.course-cta[data-seham-registration-open]').first()
-  await expect(cta).toHaveAttribute('data-service-slug', 'bachata-lady-style')
+  const cta = page.locator('.coach-packages-register').first()
   await cta.click()
+  const pkg = page.locator('#srm-packages-list .srm-package[data-slug="lady-style-single"]')
+  if ((await pkg.count()) > 0) await pkg.click()
   const dialog = page.locator('#seham-registration-modal')
   await expect(dialog).toBeVisible()
   await expect
@@ -127,7 +128,7 @@ test.describe('Production registration readiness (no persist)', () => {
     await expect.poll(() => capturedBody, { timeout: 20_000 }).not.toBeNull()
 
     expect(capturedBody!.serviceKind).toBe('online_course')
-    expect(capturedBody!.serviceSlug).toBe('bachata-lady-style')
+    expect(capturedBody!.serviceKind).toBe('private_lesson_offering')
     expect(capturedBody!.fullName).toBe('فحص إنتاج')
     expect(capturedBody!.email).toBe('production-readiness@example.invalid')
     expect(capturedBody!.whatsappCountryCode).toMatch(/\+972/)
@@ -148,11 +149,10 @@ test.describe('Production registration readiness (no persist)', () => {
       .toBe(true)
   })
 
-  test('EN online course: LTR modal opens and closes', async ({ page }) => {
-    await page.goto('/en/online-course.html')
+  test('EN coaching: LTR modal opens and closes', async ({ page }) => {
+    await page.goto('/en/coaching.html')
     await waitForRegistrationBundle(page)
-    const cta = page.locator('a.course-cta[data-seham-registration-open]').first()
-    await cta.click()
+    await page.locator('button.registration-modal-cta').first().click()
     const dialog = page.locator('#seham-registration-modal')
     await expect(dialog).toBeVisible()
     const dir = await dialog.evaluate((el) => getComputedStyle(el).direction)
