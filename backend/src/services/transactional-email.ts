@@ -69,6 +69,7 @@ export async function enqueueNotification(
   })
   if (existing.docs[0]) return
 
+  const status = emailProviderConfigured() ? 'queued' : 'not_configured'
   try {
     await payload.create({
       collection: NOTIFICATION_OUTBOX_COLLECTION,
@@ -77,12 +78,16 @@ export async function enqueueNotification(
         notificationType: input.notificationType,
         recipient,
         locale: input.locale,
-        status: emailProviderConfigured() ? 'queued' : 'not_configured',
+        status,
         attemptCount: 0,
         payloadSummary: input.payloadSummary ?? {},
       },
       overrideAccess: true,
     })
+    if (status === 'queued') {
+      const { scheduleNotificationWorkerKick } = await import('@/lib/notification-worker-kick')
+      scheduleNotificationWorkerKick(payload)
+    }
   } catch (err) {
     if (isPgUniqueViolation(err, 'event_reference')) return
     const dup =

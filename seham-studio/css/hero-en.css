@@ -1,5 +1,5 @@
 /**
- * English homepage hero — use natural photo orientation (no horizontal mirror).
+ * English homepage hero — native EN artwork (no CSS mirror).
  * Loaded only from en/index.html. Arabic / shared hero-cinema.css unchanged.
  */
 
@@ -7,27 +7,28 @@
   html[lang="en"] body.page-index .home-hero .hero-stage .hero-picture .hero-still,
   html[lang="en"] body.page-index .home-hero .hero-stage img.hero-still {
     transform: none !important;
-    object-position: 68% 40%;
+    /* Match prior EN desktop framing: subject right, copy field on the left */
+    object-position: 48% 40%;
   }
 
   @media (min-width: 761px) and (max-width: 1366px) and (orientation: landscape) {
     html[lang="en"] body.page-index .hero-stage .hero-picture .hero-still,
     html[lang="en"] body.page-index .hero-stage img.hero-still {
-      object-position: 62% 42%;
+      object-position: 50% 42%;
     }
   }
 
   @media (min-width: 761px) and (max-width: 1366px) and (orientation: portrait) {
     html[lang="en"] body.page-index .hero-stage .hero-picture .hero-still,
     html[lang="en"] body.page-index .hero-stage img.hero-still {
-      object-position: 58% 22%;
+      object-position: 50% 22%;
     }
   }
 
   @media (min-width: 1100px) {
     html[lang="en"] body.page-index .hero-stage .hero-picture .hero-still,
     html[lang="en"] body.page-index .hero-stage img.hero-still {
-      object-position: 56% 38%;
+      object-position: 48% 40%;
     }
   }
 }

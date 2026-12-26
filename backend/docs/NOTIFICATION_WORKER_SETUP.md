@@ -26,6 +26,10 @@ NOTIFICATION_MAX_ATTEMPTS=8
 
 ## Running
 
+### Prompt delivery
+
+New `queued` outbox rows schedule a **post-response worker kick** (`scheduleNotificationWorkerKick` via Next.js `after()`). That drains the batch within seconds of enqueue on Vercel. The **15-minute cron** in `vercel.json` remains a fallback if a kick does not run (non-request context, kick failure, or rows left after a partial batch).
+
 ### Process / cron (recommended)
 
 ```bash
