@@ -12,12 +12,33 @@ async function waitForRegistrationBundle(page: Page) {
   await page.waitForFunction(() => Boolean((window as unknown as { SehamRegistrationCta?: { decorateAll?: () => void } }).SehamRegistrationCta))
 }
 
+async function waitForAcademyIntegration(page: Page) {
+  await page.waitForFunction(() =>
+    Boolean((window as unknown as { SehamAcademyIntegration?: unknown }).SehamAcademyIntegration),
+  )
+  await page.waitForFunction(() => Boolean(document.getElementById('seham-auth-gate')))
+}
+
 async function expectModalOpen(page: Page) {
   const dialog = page.locator('#seham-registration-modal')
   await expect(dialog).toBeVisible()
   await expect
     .poll(async () => dialog.evaluate((el) => (el as HTMLDialogElement).open))
     .toBe(true)
+}
+
+async function expectAuthGateOpen(page: Page) {
+  const dialog = page.locator('#seham-auth-gate')
+  await expect(dialog).toBeVisible()
+  await expect
+    .poll(async () => dialog.evaluate((el) => (el as HTMLDialogElement).open))
+    .toBe(true)
+}
+
+async function stubSignedOut(page: Page) {
+  await page.route('**/api/academy/v1/auth/me**', (route) =>
+    route.fulfill({ status: 401, contentType: 'application/json', body: '{}' }),
+  )
 }
 
 async function expectServiceContext(
@@ -47,16 +68,16 @@ test.describe('Unified registration modal', () => {
       }),
     )
 
-    // Header + homepage hero (online course)
+    // Header → account sign-in (not service registration form)
     await page.goto('/index.html')
     await waitForRegistrationBundle(page)
-    await expectServiceContext(page, 'header .head-cta', 'online_course', 'bachata-lady-style')
-    await page.locator('header .head-cta').click()
-    await expectModalOpen(page)
-    await page.locator('#seham-registration-modal [data-srm-close]').click()
-    await expect
-      .poll(async () => page.locator('#seham-registration-modal').evaluate((el) => !(el as HTMLDialogElement).open))
-      .toBe(true)
+    await stubSignedOut(page)
+    await waitForAcademyIntegration(page)
+    const headerCta = page.locator('header .head-cta').first()
+    await expect(headerCta).not.toHaveAttribute('data-seham-registration-open', '')
+    await headerCta.click()
+    await expectAuthGateOpen(page)
+    await page.locator('#seham-auth-gate').evaluate((el) => (el as HTMLDialogElement).close())
 
     const heroCheckout = page.locator('a.academy-btn[data-seham-registration-open]').first()
     await expect(heroCheckout).toHaveAttribute('data-service-kind', 'online_course')
@@ -162,8 +183,11 @@ test.describe('Unified registration modal', () => {
   test('EN: representative CTAs open modal with correct context', async ({ page }) => {
     await page.goto('/en/index.html', { waitUntil: 'domcontentloaded' })
     await waitForRegistrationBundle(page)
+    await stubSignedOut(page)
+    await waitForAcademyIntegration(page)
     await page.locator('header .head-cta').click()
-    await expectModalOpen(page)
+    await expectAuthGateOpen(page)
+    await page.locator('#seham-auth-gate').evaluate((el) => (el as HTMLDialogElement).close())
 
     await page.goto('/en/online-course.html')
     await waitForRegistrationBundle(page)

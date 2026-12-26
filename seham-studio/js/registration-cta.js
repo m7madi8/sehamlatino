@@ -96,6 +96,7 @@
 
   function markPackagePickerTrigger(el) {
     if (!el || shouldSkipLink(el)) return;
+    if (isHeaderAuthCta(el)) return;
     var picker = el.getAttribute("data-registration-package-picker") || "lady-style";
     el.setAttribute("data-seham-registration-open", "");
     el.setAttribute("data-registration-package-picker", picker);
@@ -115,8 +116,27 @@
     }
   }
 
+  function isHeaderAuthCta(el) {
+    return Boolean(el && el.classList && el.classList.contains("head-cta"));
+  }
+
+  function clearHeaderAuthCta(el) {
+    if (!isHeaderAuthCta(el)) return;
+    el.removeAttribute("data-seham-registration-open");
+    el.removeAttribute("data-registration-package-picker");
+    el.removeAttribute("data-service-kind");
+    el.removeAttribute("data-service-slug");
+    el.removeAttribute("data-service-title");
+    el.removeAttribute("aria-haspopup");
+    el.removeAttribute("aria-controls");
+    if (el.getAttribute("role") === "button" && el.tagName === "A") {
+      el.removeAttribute("role");
+    }
+  }
+
   function markOpenTrigger(el, ctx) {
     if (!el || shouldSkipLink(el)) return;
+    if (isHeaderAuthCta(el)) return;
     if (el.hasAttribute("data-registration-package-picker")) {
       markPackagePickerTrigger(el);
       return;
@@ -170,18 +190,13 @@
         markOpenTrigger(link, { kind: ip.kind, slug: ip.slug, title: pickTitle(ip) });
         return;
       }
-      if (/\/online-course\.html$/i.test(path) && link.classList.contains("head-cta")) {
-        markOpenTrigger(link, online);
-      }
     });
 
-    document.querySelectorAll(".head-cta, .sl-menu__cta").forEach(function (el) {
+    document.querySelectorAll(".head-cta").forEach(clearHeaderAuthCta);
+
+    document.querySelectorAll(".sl-menu__cta").forEach(function (el) {
       if (shouldSkipLink(el)) return;
-      if (el.classList.contains("sl-menu__cta")) {
-        markOpenTrigger(el, online);
-      } else {
-        markOpenTrigger(el, ctx);
-      }
+      markOpenTrigger(el, online);
     });
 
     document.querySelectorAll('a[href="#form"], a.btn[href="#form"]').forEach(function (el) {
@@ -194,7 +209,7 @@
 
     var pathNow = (location.pathname || "").toLowerCase();
     if (pathNow.indexOf("coaching") !== -1) {
-      document.querySelectorAll(".head-cta, .registration-modal-cta, a[href='#form'], a.btn[href='#form']").forEach(function (el) {
+      document.querySelectorAll(".registration-modal-cta, a[href='#form'], a.btn[href='#form']").forEach(function (el) {
         if (shouldSkipLink(el)) return;
         markPackagePickerTrigger(el);
       });

@@ -924,14 +924,13 @@
     }
   }
 
-  /** Header "سجلي الآن" only: auth gate, then Lady Style course page. */
+  /** Header "التسجيل" / Register Now — sign-in gate, then Lady Style course or library. */
   async function beginHeaderRegisterJourney() {
     const path = ladyStylePath();
     const course = "bachata-lady-style";
     try {
       await api.getMe();
-      clearIntent();
-      window.location.assign(toRelativeHref(path));
+      await continueAuthenticatedPurchase(path, course);
     } catch {
       openAuthGate({ nextPath: path, courseSlug: course });
     }
@@ -3334,7 +3333,22 @@
     if (body.classList.contains("page-lesson")) {
       hydrateLessonStudio({ courseBoot: lessonCourseBoot });
     }
-    if (body.classList.contains("page-online-course") || body.classList.contains("page-checkout")) hydrateCatalogCourse();
+    if (body.classList.contains("page-online-course")) {
+      hydrateCatalogCourse();
+      if (!navStudent) {
+        const authError = consumeAuthErrorParam();
+        if (authError) {
+          const intent = readIntent();
+          openAuthGate({
+            nextPath: (intent && intent.next) || ladyStylePath(),
+            courseSlug: (intent && intent.courseSlug) || courseSlug(),
+            statusMessage: mapAuthErrorCode(authError),
+            statusError: true,
+          });
+        }
+      }
+    }
+    if (body.classList.contains("page-checkout")) hydrateCatalogCourse();
     if (body.classList.contains("page-checkout")) {
       await guardCheckoutPage();
       if (body.classList.contains("is-auth-ready") && !isCheckoutLayoutPreview()) {

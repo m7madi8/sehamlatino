@@ -187,7 +187,7 @@ test.describe('Registration submit cycle', () => {
   const SERVICE_PAGES = [
     { name: 'register', path: '/register.html', open: 'button.registration-modal-cta' },
     { name: 'self-training', path: '/self-training.html', open: 'button.registration-modal-cta' },
-    { name: 'classes', path: '/classes.html', open: 'header .head-cta[data-seham-registration-open]' },
+    { name: 'classes', path: '/classes.html', open: 'a.sl-menu__cta[data-seham-registration-open]' },
     { name: 'coaching', path: '/coaching.html', open: '.coach-packages-register' },
   ]
 
@@ -206,8 +206,12 @@ test.describe('Registration submit cycle', () => {
       })
       await page.goto(svc.path)
       await waitForModalReady(page)
+      if (svc.name === 'classes') {
+        const menuBtn = page.locator('button.sl-menu__open, .sl-menu-toggle, [aria-controls*="menu"]').first()
+        if ((await menuBtn.count()) > 0) await menuBtn.click()
+      }
       await page.waitForSelector(svc.open)
-      await page.locator(svc.open).first().click()
+      await page.locator(svc.open).first().click({ force: svc.name === 'classes' })
       await expect(page.locator('#seham-registration-modal')).toBeVisible()
       if (svc.name === 'coaching') {
         await page.locator('#srm-packages-list .srm-package').first().click()

@@ -108,13 +108,15 @@ const SERVICE_CASES: ServiceCase[] = [
     expectSlug: 'self-development',
   },
   {
-    name: 'AR classes (head)',
+    name: 'AR classes (menu)',
     path: '/classes.html',
     open: async (page) => {
-      await page.locator('header .head-cta[data-seham-registration-open]').first().click()
+      const menuBtn = page.locator('button.sl-menu__open, .sl-menu-toggle, [aria-controls*="menu"]').first()
+      if ((await menuBtn.count()) > 0) await menuBtn.click()
+      await page.locator('a.sl-menu__cta[data-seham-registration-open]').first().click({ force: true })
     },
-    expectKind: 'studio_offering',
-    expectSlug: 'bachata-lady-style-in-person',
+    expectKind: 'online_course',
+    expectSlug: 'bachata-lady-style',
   },
   {
     name: 'AR coaching packages',
