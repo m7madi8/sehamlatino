@@ -1,0 +1,89 @@
+/* English gift modal only — step 2 scrollable body, fixed heading + footer.
+   Arabic pages do not load this stylesheet. */
+
+.seham-gift-modal[lang="en"]:has(.slg-form[data-slg-step="2"]) .slg-layout {
+  min-height: 0;
+  max-height: calc(100dvh - 48px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+}
+
+.seham-gift-modal[lang="en"] .slg-form[data-slg-step="2"] {
+  flex: 1 1 auto;
+  min-height: 0;
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-start;
+  overflow: hidden;
+}
+
+.seham-gift-modal[lang="en"] .slg-form[data-slg-step="2"] .slg-heading {
+  flex: 0 0 auto;
+}
+
+.seham-gift-modal[lang="en"] .slg-form[data-slg-step="2"] .slg-panel[data-slg-panel="2"] {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  padding-inline-end: 2px;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(59 12 24 / 28%) transparent;
+}
+
+.seham-gift-modal[lang="en"] .slg-form[data-slg-step="2"] .slg-panel[data-slg-panel="2"]::-webkit-scrollbar {
+  width: 6px;
+}
+
+.seham-gift-modal[lang="en"] .slg-form[data-slg-step="2"] .slg-panel[data-slg-panel="2"]::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgb(59 12 24 / 22%);
+}
+
+.seham-gift-modal[lang="en"] .slg-form[data-slg-step="2"] .slg-bottom {
+  flex: 0 0 auto;
+  margin-top: 10px;
+}
+
+@media (max-width: 900px) {
+  .seham-gift-modal[lang="en"]:has(.slg-form[data-slg-step="2"]) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .seham-gift-modal[lang="en"]:has(.slg-form[data-slg-step="2"]) .slg-layout {
+    flex: 1 1 auto;
+    min-height: 0;
+    height: 100%;
+    max-height: none;
+  }
+
+  .seham-gift-modal[lang="en"]:has(.slg-form[data-slg-step="2"]) .slg-story {
+    flex: 0 0 auto;
+    flex-basis: clamp(72px, 14dvh, 120px);
+    max-height: 120px;
+  }
+
+  .seham-gift-modal[lang="en"] .slg-form[data-slg-step="2"] {
+    flex: 1 1 0;
+    min-height: 0;
+    padding-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  }
+
+  .seham-gift-modal[lang="en"] .slg-form[data-slg-step="2"] .slg-panel[data-slg-panel="2"] {
+    padding-bottom: 6px;
+  }
+}
+
+@media (min-width: 901px) {
+  .seham-gift-modal[lang="en"]:has(.slg-form[data-slg-step="2"]) .slg-layout {
+    align-items: stretch;
+  }
+
+  .seham-gift-modal[lang="en"]:has(.slg-form[data-slg-step="2"]) .slg-form {
+    max-height: calc(100dvh - 48px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  }
+}

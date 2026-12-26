@@ -141,7 +141,9 @@
     if (!src) return;
     const root = siteRootFromScript(src);
     window.__sehamSiteRoot = root;
-    const regVer = "reg-steps-2";
+    const regVer = "reg-steps-3";
+    const pageLang = (document.documentElement.lang || "ar").toLowerCase();
+    const pageIsEn = pageLang.startsWith("en");
 
     if (!document.getElementById("seham-academy-api-js")) {
       const api = document.createElement("script");
@@ -156,6 +158,13 @@
       css.rel = "stylesheet";
       css.href = root + "css/registration-modal.css?v=" + regVer;
       document.head.appendChild(css);
+    }
+    if (pageIsEn && !document.getElementById("seham-registration-css-en")) {
+      const cssEn = document.createElement("link");
+      cssEn.id = "seham-registration-css-en";
+      cssEn.rel = "stylesheet";
+      cssEn.href = root + "css/registration-modal-en.css?v=" + regVer;
+      document.head.appendChild(cssEn);
     }
     if (!document.getElementById("seham-registration-package-picker-js")) {
       const pkg = document.createElement("script");

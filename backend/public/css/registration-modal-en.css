@@ -1,0 +1,43 @@
+/* English registration modal only — step 2 scrollable body, fixed chrome + footer. */
+
+.seham-registration-modal[lang="en"] .srm-inner[data-srm-step="2"] {
+  min-height: 0;
+}
+
+.seham-registration-modal[lang="en"] .srm-inner[data-srm-step="2"] .srm-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(42 18 24 / 22%) transparent;
+  padding-inline-end: 2px;
+  margin-inline-end: -2px;
+}
+
+.seham-registration-modal[lang="en"] .srm-inner[data-srm-step="2"] .srm-body::-webkit-scrollbar {
+  width: 6px;
+}
+
+.seham-registration-modal[lang="en"] .srm-inner[data-srm-step="2"] .srm-body::-webkit-scrollbar-thumb {
+  border-radius: 999px;
+  background: rgb(42 18 24 / 20%);
+}
+
+.seham-registration-modal[lang="en"] .srm-inner[data-srm-step="2"] .srm-foot {
+  flex-shrink: 0;
+  padding-top: 0.5rem;
+  padding-bottom: max(0.35rem, env(safe-area-inset-bottom, 0px));
+}
+
+.seham-registration-modal[lang="en"] .srm-inner[data-srm-step="2"] .srm-close,
+.seham-registration-modal[lang="en"] .srm-inner[data-srm-step="2"] .srm-kicker,
+.seham-registration-modal[lang="en"] .srm-inner[data-srm-step="2"] .srm-title,
+.seham-registration-modal[lang="en"] .srm-inner[data-srm-step="2"] .srm-step-label,
+.seham-registration-modal[lang="en"] .srm-inner[data-srm-step="2"] .srm-service {
+  flex-shrink: 0;
+}
