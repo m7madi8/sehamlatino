@@ -48,9 +48,17 @@ html[lang="en"][dir="ltr"] .freedom[data-freedom-portrait] .freedom-quote p {
   }
 
   html[lang="en"][dir="ltr"] .editorial-story .freedom[data-freedom-portrait] .freedom-quote p {
-    font-size: clamp(1.15rem, 1.72vw, 1.78rem);
+    font-size: clamp(1.25rem, 1.95vw, 1.9rem);
     line-height: 1.55;
-    max-width: 34ch;
+    max-width: none;
+  }
+
+  html[lang="en"][dir="ltr"] .editorial-story .freedom[data-freedom-portrait] .freedom-quote {
+    gap: 0.65rem;
+  }
+
+  html[lang="en"][dir="ltr"] .editorial-story .freedom[data-freedom-portrait] .freedom-voices {
+    margin-top: clamp(25px, 3vw, 55px);
   }
 
   /*
@@ -77,7 +85,7 @@ html[lang="en"][dir="ltr"] .freedom[data-freedom-portrait] .freedom-quote p {
 
   html[lang="en"][dir="ltr"] .editorial-story .freedom[data-freedom-portrait] .freedom-inner {
     margin-top: 0;
-    padding-top: 0;
+    padding-top: clamp(10px, 1.4vw, 22px);
   }
 
   /* Pull About up so nothing peeks under the photographic bridge (EN only) */
