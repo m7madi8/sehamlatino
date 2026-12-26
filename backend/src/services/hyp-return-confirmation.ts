@@ -17,6 +17,7 @@ import {
   HypError,
   hypAmountMatchesMinor,
   parseRedirectParamsPreservingOrder,
+  resolveHypRedirectOrderReference,
   verifyHypRedirect,
   type HypFetchFn,
   type HypVerifyResult,
@@ -28,6 +29,7 @@ import { assertRegistrationOrderPaymentIntegrity } from '@/lib/registration-orde
 import { loadOrderByReference, orderDisplayCurrency } from '@/services/commerce-order'
 import { RegistrationPaymentError } from '@/services/registration-payment'
 import { isSettlementComplete, orderExpired } from '@/services/commerce-payment-state'
+import { isPublicOrderReference } from '@/lib/hyp-return-routing'
 import type { Payment } from '@/payload-types'
 
 export type HypReturnConfirmationCode =
@@ -218,17 +220,33 @@ export async function confirmHypPaymentReturn(
   }
 
   const { map: redirectParams, raw } = parseRedirectParamsPreservingOrder(trimmed)
-  const orderParam = String(redirectParams.Order || '').trim()
-  const fild1 = String(redirectParams.Fild1 || '').trim()
-  if (orderParam && fild1 && orderParam !== fild1) {
-    return mismatch('ORDER_REFERENCE_MISMATCH', orderParam)
-  }
-  const orderReference = orderParam || fild1
   const hypTransactionId = String(redirectParams.Id || '').trim() || null
-
-  if (!orderReference) {
-    return mismatch('MISSING_ORDER', null)
+  const resolvedRef = resolveHypRedirectOrderReference(redirectParams)
+  if (!resolvedRef.ok) {
+    if (resolvedRef.code === 'ORDER_REFERENCE_MISMATCH' && hypTransactionId) {
+      const orderParam = String(redirectParams.Order || '').trim()
+      const fild1 = String(redirectParams.Fild1 || '').trim()
+      const candidate = isPublicOrderReference(fild1)
+        ? fild1
+        : isPublicOrderReference(orderParam)
+          ? orderParam
+          : null
+      if (candidate) {
+        const stuckOrder = await loadOrderByReference(payload, candidate)
+        if (stuckOrder) {
+          const stuckPayment = await findBoundPaymentAttempt(payload, stuckOrder.id, candidate)
+          if (stuckPayment) {
+            await applyProcessingSettlementPair({
+              orderReference: candidate,
+              paymentId: stuckPayment.id,
+            })
+          }
+        }
+      }
+    }
+    return mismatch(resolvedRef.code, null)
   }
+  const orderReference = resolvedRef.orderReference
 
   const earlyCompletion = await evaluateCompletionState(orderReference)
   if (earlyCompletion) {

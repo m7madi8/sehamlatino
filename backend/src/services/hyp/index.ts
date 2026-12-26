@@ -53,7 +53,9 @@ export {
   extractRedirectQueryFromUrl,
   parseRedirectParamsPreservingOrder,
   readRedirectOrderRef,
+  resolveHypRedirectOrderReference,
   type ParsedRedirectQuery,
+  type ResolveHypOrderRefResult,
 } from '@/services/hyp/redirect'
 export {
   isHypSuccessCode,

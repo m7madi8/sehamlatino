@@ -175,6 +175,9 @@
       return { text: t("paymentReturnFailed"), isError: true, state: "declined" };
     }
     if (urlHint === "invalid") {
+      if (!order.paymentSettled && order.paymentStatus === "processing") {
+        return { text: t("paymentReturnPending"), isError: false, state: "processing" };
+      }
       return { text: t("paymentReturnInvalid"), isError: true, state: "error" };
     }
     if (urlHint === "success" && !order.paymentSettled) {
@@ -377,7 +380,10 @@
 
     let settled = false;
     try {
-      const pollable = returnParams.payment === "success" || returnParams.payment === "pending";
+      const pollable =
+        returnParams.payment === "success" ||
+        returnParams.payment === "pending" ||
+        returnParams.payment === "invalid";
       const pollDelays = [500, 750, 1000, 1250, 1500];
       for (let attempt = 0; attempt <= pollDelays.length; attempt += 1) {
         const data = await api.getOrder(returnParams.order);
@@ -425,7 +431,9 @@
 
     const unresolvedHypReturn =
       Boolean(returnParams.order) &&
-      (returnParams.payment === "success" || returnParams.payment === "pending");
+      (returnParams.payment === "success" ||
+        returnParams.payment === "pending" ||
+        returnParams.payment === "invalid");
 
     if (submit && !settled) {
       if (unresolvedHypReturn) {

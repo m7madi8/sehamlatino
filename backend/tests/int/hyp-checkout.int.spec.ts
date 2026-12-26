@@ -426,7 +426,7 @@ describe('Hyp checkout + return (Phase 2A)', { timeout: 120_000 }, () => {
     expect(result.code).toBe('INVALID_AMOUNT')
   })
 
-  it('rejects conflicting Order and Fild1 (L1)', async () => {
+  it('rejects conflicting Order and Fild1 when both are Seham public refs (L1)', async () => {
     enableHypTestEnv()
     const course = await createCommerceReadyCourse()
     const { student } = await createActiveStudent('fild1')
@@ -439,7 +439,8 @@ describe('Hyp checkout + return (Phase 2A)', { timeout: 120_000 }, () => {
       hypFetch: mockHypSignFetch(),
     })
 
-    const raw = `Id=hyp-f1-${Date.now()}&Amount=110&Coin=2&Order=${checkout.orderReference}&Fild1=SEA-WRONG-REF`
+    const otherSeamRef = 'SEA-20261226-AABBCCDDEE'
+    const raw = `Id=hyp-f1-${Date.now()}&Amount=110&Coin=2&Order=${checkout.orderReference}&Fild1=${otherSeamRef}`
     const result = await confirmHypPaymentReturn(payload, raw, {
       verifyHypRedirect: vi.fn().mockResolvedValue({
         verified: true,
@@ -450,6 +451,89 @@ describe('Hyp checkout + return (Phase 2A)', { timeout: 120_000 }, () => {
     })
     expect(result.invalid).toBe(true)
     expect(result.code).toBe('ORDER_REFERENCE_MISMATCH')
+  })
+
+  it('settles when Hyp Order is internal id and Fild1 is the Seham reference (VERIFY required)', async () => {
+    enableHypTestEnv()
+    const course = await createCommerceReadyCourse()
+    const { student } = await createActiveStudent('hyp-order-id')
+    const checkout = await createCheckoutOrder(payload, student, {
+      courseSlug: course.slug,
+      currency: 'USD',
+      idempotencyKey: `hyp-order-id-${Date.now()}`,
+    })
+    await attachHostedCheckoutToOrder(payload, student, checkout, {
+      hypFetch: mockHypSignFetch(),
+    })
+
+    const hypInternalOrder = '80729142'
+    const txn = `hyp-int-order-${Date.now()}`
+    const raw = `Id=${txn}&CCode=0&Amount=110&Coin=2&Order=${hypInternalOrder}&Fild1=${checkout.orderReference}&Sign=fakesign`
+    const verifyOk = vi.fn().mockResolvedValue({
+      verified: true,
+      outcome: 'paid' as const,
+      ccode: '0',
+      raw: 'CCode=0',
+    })
+    const result = await confirmHypPaymentReturn(payload, raw, { verifyHypRedirect: verifyOk })
+    expect(verifyOk).toHaveBeenCalledWith(raw, undefined)
+    expect(result.paid).toBe(true)
+    expect(result.code).toBe('PAID_CONFIRMED')
+    expect(result.orderReference).toBe(checkout.orderReference)
+  })
+
+  it('rejects tampered amount on Hyp Order + Fild1 return shape after VERIFY paid', async () => {
+    enableHypTestEnv()
+    const course = await createCommerceReadyCourse()
+    const { student } = await createActiveStudent('tamper-fild1')
+    const checkout = await createCheckoutOrder(payload, student, {
+      courseSlug: course.slug,
+      currency: 'USD',
+      idempotencyKey: `tamper-fild1-${Date.now()}`,
+    })
+    await attachHostedCheckoutToOrder(payload, student, checkout, {
+      hypFetch: mockHypSignFetch(),
+    })
+
+    const raw = `Id=hyp-tamper-${Date.now()}&CCode=0&Amount=1&Coin=2&Order=99123456&Fild1=${checkout.orderReference}&Sign=fakesign`
+    const result = await confirmHypPaymentReturn(payload, raw, {
+      verifyHypRedirect: vi.fn().mockResolvedValue({
+        verified: true,
+        outcome: 'paid',
+        ccode: '0',
+        raw: 'CCode=0',
+      }),
+    })
+    expect(result.paid).toBe(false)
+    expect(result.invalid).toBe(true)
+    expect(result.code).toBe('AMOUNT_MISMATCH')
+  })
+
+  it('does not settle Hyp Order + Fild1 return when VERIFY fails (forged redirect)', async () => {
+    enableHypTestEnv()
+    const course = await createCommerceReadyCourse()
+    const { student } = await createActiveStudent('forge-verify')
+    const checkout = await createCheckoutOrder(payload, student, {
+      courseSlug: course.slug,
+      currency: 'USD',
+      idempotencyKey: `forge-verify-${Date.now()}`,
+    })
+    await attachHostedCheckoutToOrder(payload, student, checkout, {
+      hypFetch: mockHypSignFetch(),
+    })
+
+    const raw = `Id=hyp-forge-${Date.now()}&CCode=0&Amount=110&Coin=2&Order=99123456&Fild1=${checkout.orderReference}&Sign=bad`
+    const result = await confirmHypPaymentReturn(payload, raw, {
+      verifyHypRedirect: vi.fn().mockResolvedValue({
+        verified: false,
+        outcome: 'declined',
+        ccode: '1',
+        raw: 'CCode=1',
+      }),
+    })
+    expect(result.paid).toBe(false)
+    expect(result.declined).toBe(true)
+    expect(result.code).toBe('HYP_DECLINED')
   })
 
   it('rejects amount mismatch after VERIFY paid', async () => {

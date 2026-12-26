@@ -18,6 +18,7 @@ import {
   minorToHypAmountString,
   parseHypQueryResponse,
   parseRedirectParamsPreservingOrder,
+  resolveHypRedirectOrderReference,
   requestPaymentPageSign,
   resetHypConfigCacheForTests,
   validateHypTerminalForDeployment,
@@ -145,6 +146,24 @@ describe('Hyp response parsing and VERIFY classification', () => {
     const parsed = parseRedirectParamsPreservingOrder(raw)
     expect(parsed.raw).toBe(raw)
     expect(parsed.map.Order).toBe('SEA-1')
+  })
+
+  it('resolves merchant ref from Fild1 when Order is Hyp internal', () => {
+    const sehamRef = 'SEA-20261226-26D03363FD'
+    const resolved = resolveHypRedirectOrderReference({
+      Order: '80729142',
+      Fild1: sehamRef,
+      Id: '537052100',
+    })
+    expect(resolved).toEqual({ ok: true, orderReference: sehamRef })
+  })
+
+  it('rejects two different Seham public refs on Order and Fild1', () => {
+    const resolved = resolveHypRedirectOrderReference({
+      Order: 'SEA-20261226-26D03363FD',
+      Fild1: 'SEA-20261226-AABBCCDDEE',
+    })
+    expect(resolved).toEqual({ ok: false, code: 'ORDER_REFERENCE_MISMATCH' })
   })
 })
 
