@@ -432,11 +432,6 @@ html[dir="ltr"] .page-checkout .checkout-board__back-ico {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .page-checkout .checkout-board:not(.is-motion-ready) .checkout-panel > * {
-    opacity: 0;
-    transform: translateY(10px);
-  }
-
   .page-checkout .checkout-bg img {
     animation: checkout-hero-in 1.05s cubic-bezier(0.22, 0.8, 0.24, 1) both;
   }

@@ -7,10 +7,6 @@
     board.classList.add("is-motion-ready");
   }
 
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-    return;
-  }
-
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", function () {
       window.requestAnimationFrame(ready);

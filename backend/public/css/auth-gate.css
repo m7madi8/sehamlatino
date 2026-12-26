@@ -802,12 +802,12 @@
   }
 }
 
-/* Prevent checkout flash before session verification */
-body.page-checkout.is-auth-pending #main-content,
+/* Hide checkout only when the auth gate modal is shown (blocked). Keep visible while session verifies. */
 body.page-checkout.is-auth-blocked #main-content {
   visibility: hidden;
 }
 
+body.page-checkout.is-auth-pending #main-content,
 body.page-checkout.is-auth-ready #main-content {
   visibility: visible;
 }
