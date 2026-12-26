@@ -141,7 +141,7 @@
     if (!src) return;
     const root = siteRootFromScript(src);
     window.__sehamSiteRoot = root;
-    const regVer = "reg-steps-5";
+    const regVer = "reg-steps-6";
     const pageLang = (document.documentElement.lang || "ar").toLowerCase();
     const pageIsEn = pageLang.startsWith("en");
 

@@ -97,6 +97,7 @@
   function markPackagePickerTrigger(el) {
     if (!el || shouldSkipLink(el)) return;
     if (isHeaderAuthCta(el)) return;
+    if (isDirectCoursePurchaseLink(el) || el.hasAttribute("data-seham-course-purchase")) return;
     var picker = el.getAttribute("data-registration-package-picker") || "lady-style";
     el.setAttribute("data-seham-registration-open", "");
     el.setAttribute("data-registration-package-picker", picker);
@@ -165,6 +166,7 @@
   function markOpenTrigger(el, ctx) {
     if (!el || shouldSkipLink(el)) return;
     if (isHeaderAuthCta(el)) return;
+    if (isDirectCoursePurchaseLink(el) || el.hasAttribute("data-seham-course-purchase")) return;
     if (el.hasAttribute("data-registration-package-picker")) {
       markPackagePickerTrigger(el);
       return;
@@ -250,6 +252,10 @@
     document.querySelectorAll(".registration-modal-cta").forEach(function (el) {
       markOpenTrigger(el, ctx);
     });
+
+    document
+      .querySelectorAll('a.academy-btn--solid[href*="checkout"], a.course-cta[href*="checkout"]')
+      .forEach(clearDirectCoursePurchaseCta);
   }
 
   function boot() {
