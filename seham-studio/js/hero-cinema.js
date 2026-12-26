@@ -36,6 +36,7 @@
   function campaignStillFlipX() {
     if (mobileMq.matches) return 1;
     if (html.getAttribute("dir") === "rtl") return 1;
+    if (html.getAttribute("lang") === "en") return 1;
     return -1;
   }
 
