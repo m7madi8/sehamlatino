@@ -9,10 +9,25 @@
       "permanent": true
     }
   ],
+  "functions": {
+    "src/app/api/academy/v1/**/*.ts": {
+      "memory": 1024,
+      "maxDuration": 60
+    },
+    "src/app/api/ops/**/*.ts": {
+      "memory": 1024,
+      "maxDuration": 300
+    }
+  },
   "schedules": {
     "notification-worker": {
       "schedule": "*/15 * * * *",
       "path": "/api/internal/workers/notifications",
+      "requestMethod": "POST"
+    },
+    "payment-recovery-worker": {
+      "schedule": "*/15 * * * *",
+      "path": "/api/internal/workers/payment-recovery",
       "requestMethod": "POST"
     }
   },

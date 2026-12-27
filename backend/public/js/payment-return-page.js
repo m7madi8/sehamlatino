@@ -141,22 +141,26 @@
       "</p>";
   }
 
-  function boot() {
-    var orderRef = qs("order");
-    var paymentHint = qs("payment");
-    if (!orderRef) {
-      renderGeneric(paymentHint);
-      return;
-    }
+  function fetchReturnView(orderRef) {
     var url = API_BASE.replace(/\/$/, "") + "/payment/hyp/return-view?order=" + encodeURIComponent(orderRef);
-    fetch(url, { credentials: "omit", headers: { Accept: "application/json" } })
-      .then(function (res) {
-        return res.json().then(function (body) {
-          return { ok: res.ok, body: body };
-        });
-      })
+    return fetch(url, { credentials: "omit", headers: { Accept: "application/json" } }).then(function (res) {
+      return res.json().then(function (body) {
+        return { ok: res.ok, body: body };
+      });
+    });
+  }
+
+  function pollReturnView(orderRef, paymentHint, attempt) {
+    var delays = [1000, 2000, 4000, 8000, 12000, 18000];
+    fetchReturnView(orderRef)
       .then(function (pack) {
         if (!pack.ok || !pack.body || !pack.body.data || !pack.body.data.view) {
+          if (attempt < delays.length) {
+            window.setTimeout(function () {
+              pollReturnView(orderRef, paymentHint, attempt + 1);
+            }, delays[attempt]);
+            return;
+          }
           renderGeneric(paymentHint);
           return;
         }
@@ -167,11 +171,48 @@
           window.location.replace(next);
           return;
         }
+        var tone = toneFromView(view, paymentHint);
         render(view, paymentHint);
+        var stillPending =
+          !view.paymentSettled &&
+          (paymentHint === "pending" ||
+            paymentHint === "success" ||
+            paymentHint === "invalid" ||
+            view.paymentVerificationStatus === "unverified");
+        if (stillPending && attempt < delays.length) {
+          window.setTimeout(function () {
+            pollReturnView(orderRef, paymentHint, attempt + 1);
+          }, delays[attempt]);
+        }
+        if (stillPending && tone === "pending") {
+          var lead = document.querySelector(".payment-return-lead");
+          if (lead) {
+            lead.textContent = t(
+              "نؤكّد الدفع مع Hyp. إذا تم الخصم، لا تدفعي مجدداً — انتظري قليلاً بينما نكمل التحقق.",
+              "We are confirming your payment with Hyp. If you were charged, do not pay again — please wait while verification finishes.",
+            );
+          }
+        }
       })
       .catch(function () {
+        if (attempt < delays.length) {
+          window.setTimeout(function () {
+            pollReturnView(orderRef, paymentHint, attempt + 1);
+          }, delays[attempt]);
+          return;
+        }
         renderGeneric(paymentHint);
       });
+  }
+
+  function boot() {
+    var orderRef = qs("order");
+    var paymentHint = qs("payment");
+    if (!orderRef) {
+      renderGeneric(paymentHint);
+      return;
+    }
+    pollReturnView(orderRef, paymentHint, 0);
   }
 
   if (document.readyState === "loading") {

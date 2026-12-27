@@ -12,7 +12,12 @@ const appEnv = process.env.APP_ENV ?? 'development'
 const dockerStandalone = process.env.NEXT_OUTPUT_STANDALONE === 'true'
 
 const nextConfig: NextConfig = {
-  serverExternalPackages: ['react-dom', '@sparticuz/chromium', 'playwright-core'],
+  serverExternalPackages: [
+    'react-dom',
+    '@sparticuz/chromium',
+    'playwright-core',
+    'puppeteer-core',
+  ],
   experimental: {
     staleTimes: {
       dynamic: 30,

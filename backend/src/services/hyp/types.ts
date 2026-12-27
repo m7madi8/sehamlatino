@@ -1,7 +1,7 @@
 import type { DisplayCurrency } from '@/lib/catalog-currency'
 
 /** Result of classifying an APISign VERIFY HTTP response body. */
-export type HypVerifyOutcome = 'paid' | 'declined' | 'unavailable'
+export type HypVerifyOutcome = 'paid' | 'retryable' | 'configuration_error' | 'needs_review'
 
 export type HypVerifyResult = {
   verified: boolean

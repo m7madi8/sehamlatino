@@ -1,11 +1,12 @@
 import type { Payload } from 'payload'
 
-import { COMMERCE_INVOICES_COLLECTION, ORDERS_COLLECTION } from '@/lib/constants'
+import { COMMERCE_INVOICES_COLLECTION, NOTIFICATION_OUTBOX_COLLECTION, ORDERS_COLLECTION } from '@/lib/constants'
 import { getEnv } from '@/lib/env'
 import type { DisplayCurrency } from '@/lib/catalog-currency'
 import { isDisplayCurrency } from '@/lib/catalog-currency'
 import { resolveStudentOrderPaymentState } from '@/lib/student-order-payment-state'
 import { buildCommerceInvoicePublicUrl } from '@/services/commerce-invoice'
+import { normalizeSafePublicUrl } from '@/lib/safe-public-url'
 import { enqueueNotification } from '@/services/transactional-email'
 
 type CustomerSnapshot = {
@@ -167,23 +168,66 @@ export async function enqueueInvoiceEmail(
   const paymentState = await resolveStudentOrderPaymentState(payload, order)
   if (!paymentState.paymentSettled) return
 
+  const eventReference = `invoice_email:${input.orderReference}`
+  const payloadSummary = {
+    customerName: input.customerName,
+    orderReference: input.orderReference,
+    invoiceUrl: url,
+    invoiceNumber: input.invoiceNumber,
+    amountMinor: input.amountMinor,
+    currency: input.currency,
+    issuedAt: input.issuedAt,
+    isRegistrationOrder: input.isRegistrationOrder === true,
+    registrationRequestReference: input.registrationRequestReference,
+    productTitle: input.productTitle,
+    packageLabel: input.packageLabel,
+  }
+
+  const existing = await payload.find({
+    collection: NOTIFICATION_OUTBOX_COLLECTION,
+    where: { eventReference: { equals: eventReference } },
+    limit: 1,
+    overrideAccess: true,
+  })
+  const row = existing.docs[0]
+  if (row) {
+    if (row.status === 'sent') return
+    const summary = row.payloadSummary as { invoiceUrl?: string } | null
+    const env = getEnv()
+    const allowedOrigins = [env.FRONTEND_URL, env.SERVER_URL]
+    const storedUrl = summary?.invoiceUrl?.trim()
+    const storedUrlAllowed = storedUrl ? normalizeSafePublicUrl(storedUrl, allowedOrigins) : null
+    const needsPayloadRepair =
+      row.status === 'failed' ||
+      row.status === 'not_configured' ||
+      !storedUrlAllowed
+    if (needsPayloadRepair) {
+      await payload.update({
+        collection: NOTIFICATION_OUTBOX_COLLECTION,
+        id: row.id,
+        data: {
+          status: 'queued',
+          recipient: input.recipient,
+          locale: input.locale,
+          payloadSummary,
+          attemptCount: 0,
+          failureReason: null,
+          nextAttemptAt: null,
+          providerReference: null,
+        },
+        overrideAccess: true,
+      })
+      const { scheduleNotificationWorkerKick } = await import('@/lib/notification-worker-kick')
+      scheduleNotificationWorkerKick(payload)
+    }
+    return
+  }
+
   await enqueueNotification(payload, {
-    eventReference: `invoice_email:${input.orderReference}`,
+    eventReference,
     notificationType: 'invoice_email',
     recipient: input.recipient,
     locale: input.locale,
-    payloadSummary: {
-      customerName: input.customerName,
-      orderReference: input.orderReference,
-      invoiceUrl: url,
-      invoiceNumber: input.invoiceNumber,
-      amountMinor: input.amountMinor,
-      currency: input.currency,
-      issuedAt: input.issuedAt,
-      isRegistrationOrder: input.isRegistrationOrder === true,
-      registrationRequestReference: input.registrationRequestReference,
-      productTitle: input.productTitle,
-      packageLabel: input.packageLabel,
-    },
+    payloadSummary,
   })
 }

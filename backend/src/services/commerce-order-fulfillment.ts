@@ -499,7 +499,10 @@ export async function fulfillCommerceOrderAfterSettlement(
       const accessGranted =
         tx.outcome === 'fulfilled' || (tx.outcome === 'already_fulfilled' && tx.enrollmentId != null)
       await notifySettledCoursePurchase(payload, orderReference, accessGranted)
-    } else if (tx.outcome === 'skipped' && tx.reason === 'already_enrolled_other_source') {
+    } else if (
+      tx.outcome === 'skipped' &&
+      (tx.reason === 'already_enrolled_other_source' || tx.reason === 'unsupported_product')
+    ) {
       await notifySettledCoursePurchase(payload, orderReference, false)
     }
 
@@ -590,4 +593,37 @@ export async function retryCommerceOrderFulfillment(
   orderReference: string,
 ): Promise<CommerceFulfillmentResult> {
   return fulfillCommerceOrderAfterSettlement(payload, orderReference)
+}
+
+/**
+ * Idempotent invoice + registration confirmation email for settled registration orders.
+ * Does not change payment state or re-charge.
+ */
+export async function ensureRegistrationOrderPostPaymentArtifacts(
+  payload: Payload,
+  orderReference: string,
+): Promise<{ repaired: boolean; reason?: string }> {
+  const linked = await orderLinkedToRegistration(payload, orderReference)
+  if (!linked) return { repaired: false, reason: 'not_registration_order' }
+  const rows = await payload.find({
+    collection: ORDERS_COLLECTION,
+    where: { orderReference: { equals: orderReference } },
+    limit: 1,
+    depth: 0,
+    overrideAccess: true,
+  })
+  const order = rows.docs[0]
+  if (!order) return { repaired: false, reason: 'order_not_found' }
+  if (order.paymentStatus !== 'paid') return { repaired: false, reason: 'order_not_paid' }
+  try {
+    await notifySettledCoursePurchase(payload, orderReference, false)
+    return { repaired: true }
+  } catch (err) {
+    payload.logger?.error?.({
+      msg: 'registration_post_payment_artifacts_failed',
+      orderReference,
+      error: err instanceof Error ? err.message : 'unknown',
+    })
+    return { repaired: false, reason: 'notify_failed' }
+  }
 }

@@ -211,7 +211,7 @@
         : {
             preparing: t("checkoutCreating"),
             loading: t("paymentRedirecting"),
-            processing: t("paymentProcessing"),
+            processing: t("paymentPendingNoDoublePay"),
             success: t("paymentReturnConfirmed"),
             declined: t("paymentReturnFailed"),
             cancelled: t("paymentReturnCancelled"),
@@ -240,10 +240,13 @@
       if (state === "success") libraryLink.href = courseLessonHref(courseSlug());
     }
     if (submitBtn) {
+      const blockPay = showRetry || state === "processing";
       submitBtn.hidden = showRetry;
-      if (showRetry) {
-        submitBtn.disabled = true;
+      submitBtn.disabled = blockPay;
+      if (blockPay) {
         submitBtn.setAttribute("aria-disabled", "true");
+      } else {
+        submitBtn.removeAttribute("aria-disabled");
       }
     }
     if (showRetry && text) {
@@ -391,7 +394,7 @@
         returnParams.payment === "success" ||
         returnParams.payment === "pending" ||
         returnParams.payment === "invalid";
-      const pollDelays = [500, 750, 1000, 1250, 1500];
+      const pollDelays = [800, 1200, 2000, 3000, 5000, 8000, 12000];
       for (let attempt = 0; attempt <= pollDelays.length; attempt += 1) {
         const data = await api.getOrder(returnParams.order);
         const order = data.order || {};
@@ -3097,8 +3100,9 @@
             window.setTimeout(() => {
               void redirectToCourseLearning(slug);
             }, 900);
-          } else if (err.code === "pending_order_exists") {
-            setStatus(status, t("paymentReturnPending"), false);
+          } else if (err.code === "pending_order_exists" || err.code === "payment_pending_confirmation") {
+            setStatus(status, t("paymentPendingNoDoublePay"), false);
+            setPaymentExperience("processing");
           } else if (err.code === "commerce_not_ready" || err.code === "commerce_disabled") {
             setStatus(status, t("commerceNotReady"), false);
           } else if (err.status === 401) {

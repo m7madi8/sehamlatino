@@ -1,6 +1,10 @@
 import { dispatchAcademyV1 } from '@/server/academy-v1/dispatch-academy-v1'
 
 export const dynamic = 'force-dynamic'
+/** Sparticuz/Chromium requires Node (not Edge). */
+export const runtime = 'nodejs'
+/** Invoice PDF (Playwright + Sparticuz) needs headroom on cold start. */
+export const maxDuration = 60
 
 type Params = { params: Promise<{ segments?: string[] }> }
 

@@ -12,6 +12,7 @@ import { markNotificationFailed, markNotificationFailedForClaim } from '@/lib/no
 import {
   reconcileCommercePurchaseNotifications,
   reconcilePrivateLessonReceivedNotifications,
+  reconcileRegistrationSettlementInvoices,
 } from '@/services/notification-reconciliation'
 import { processDueGiftWhatsAppRetries } from '@/services/gift-notifications'
 import { processDueRegistrationWhatsAppRetries } from '@/services/whatsapp-registration-payment'
@@ -86,6 +87,7 @@ export async function runNotificationWorker(
 
   await reconcilePrivateLessonReceivedNotifications(payload)
   await reconcileCommercePurchaseNotifications(payload)
+  await reconcileRegistrationSettlementInvoices(payload)
 
   const claimed = await claimNotificationBatch(workerId, limit)
   summary.claimed = claimed.length

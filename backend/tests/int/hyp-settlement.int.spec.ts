@@ -330,16 +330,16 @@ describe('Hyp payment settlement (PostgreSQL)', { timeout: 120_000 }, () => {
     expect(payment.status).not.toBe('failed')
   })
 
-  it('returns pending when VERIFY paid but redirect has no currency fields (M2)', async () => {
+  it('settles when VERIFY paid and redirect omits currency fields (uses order currency from SIGN)', async () => {
     const { checkout } = await seedCheckout()
     const result = await confirmHypPaymentReturn(
       payload,
       `Id=txn-nocur-${Date.now()}&Amount=110&Order=${checkout.orderReference}`,
       { verifyHypRedirect: mockVerifyPaid() },
     )
-    expect(result.code).toBe('CURRENCY_MISMATCH')
-    expect(result.paid).toBe(false)
-    expect(result.pending).toBe(true)
+    expect(result.code).toBe('PAID_CONFIRMED')
+    expect(result.paid).toBe(true)
+    expect(result.pending).toBe(false)
     expect(result.invalid).toBe(false)
   })
 
