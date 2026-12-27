@@ -22,10 +22,10 @@ import {
 import type { RegistrationRequest, Student } from '@/payload-types'
 import {
   checkAudienceEligibility,
-  isCouplesInPersonRegistration,
   type ApplicantGender,
 } from '@/lib/audience-eligibility'
 import { assertPrivateLessonApprovedPriceMinor } from '@/lib/private-lesson-price'
+import { isCouplesInPersonPackageSelection } from '@/lib/registration-package-catalog'
 import { attachHostedCheckoutToOrder } from '@/services/checkout-hosted-payment'
 import type { HypFetchFn } from '@/services/hyp'
 import { presentCheckout, type CheckoutResult } from '@/services/checkout'
@@ -54,6 +54,8 @@ type ServiceSnapshot = {
   kind?: RegistrationServiceKind
   pricingMode?: ServicePricingMode
   courseId?: number
+  selectedPackageSlug?: string
+  packageSelectionKey?: string
 }
 
 export class RegistrationPaymentError extends Error {
@@ -365,7 +367,11 @@ export async function issueRegistrationPayment(
   const service = await resolveRegistrationService(payload, kind, slug, input.locale)
 
   const gender = doc.gender as ApplicantGender
-  if (gender !== 'prefer_not_say' && !isCouplesInPersonRegistration(doc.customerNotes)) {
+  const couplesPackage = isCouplesInPersonPackageSelection({
+    packageSelectionKey: snap?.packageSelectionKey,
+    catalogSlug: snap?.selectedPackageSlug,
+  })
+  if (gender !== 'prefer_not_say' && !couplesPackage) {
     const eligible = checkAudienceEligibility(service.audienceEligibility, gender)
     if (!eligible.ok) {
       throw new RegistrationPaymentError('Applicant is not eligible for this service.', 'eligibility_blocked', 403)

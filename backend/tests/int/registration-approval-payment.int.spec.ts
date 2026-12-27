@@ -28,6 +28,7 @@ import * as checkoutHosted from '@/services/checkout-hosted-payment'
 import { renderNotificationEmail } from '@/email/templates/registry'
 import * as whatsappModule from '@/services/whatsapp-registration-payment'
 import { hypAmountMatchesMinor } from '@/services/hyp/currency'
+import { BACHATA_LADY_STYLE_IN_PERSON_SERVICE_SLUG } from '@/lib/registration-package-catalog'
 import { vi, beforeAll, describe, expect, it } from 'vitest'
 
 let payload: Payload
@@ -558,7 +559,7 @@ describe('registration approval → Hyp → WhatsApp (mocked)', () => {
     const email = normalizeEmail(`latino5vip-appr-${Date.now()}@example.test`)
     const submitted = await submitRegistrationRequest(payload, {
       serviceKind: 'studio_offering',
-      serviceSlug: inPersonOfferingSlug,
+      serviceSlug: BACHATA_LADY_STYLE_IN_PERSON_SERVICE_SLUG,
       packageSlug: 'in-person-private-single',
       fullName: 'LATINO5VIP Approve',
       email,
@@ -634,7 +635,7 @@ describe('registration approval → Hyp → WhatsApp (mocked)', () => {
     const email = normalizeEmail(`promo-resume-${Date.now()}@example.test`)
     const submitted = await submitRegistrationRequest(payload, {
       serviceKind: 'studio_offering',
-      serviceSlug: inPersonOfferingSlug,
+      serviceSlug: BACHATA_LADY_STYLE_IN_PERSON_SERVICE_SLUG,
       packageSlug: 'in-person-private-single',
       fullName: 'Promo Resume',
       email,

@@ -8,7 +8,10 @@ import {
 import { formatMinorAmount } from '@/academy-os/lib/format'
 import { normalizeEmail } from '@/lib/normalize-email'
 import { assertRegistrationOrderPaymentIntegrity } from '@/lib/registration-order-pricing'
-import { resolveRegistrationPackageSlug } from '@/lib/registration-package-catalog'
+import {
+  BACHATA_LADY_STYLE_IN_PERSON_SERVICE_SLUG,
+  resolveRegistrationPackageSlug,
+} from '@/lib/registration-package-catalog'
 import { formatMinorForEmail } from '@/email/format-money'
 import {
   approveRegistrationRequest,
@@ -100,7 +103,7 @@ describe('Phase 2 registration pricing', () => {
     const email = normalizeEmail(`p2-inperson-${Date.now()}@example.test`)
     const submitted = await submitRegistrationRequest(payload, {
       serviceKind: 'studio_offering',
-      serviceSlug: inPersonSlug,
+      serviceSlug: BACHATA_LADY_STYLE_IN_PERSON_SERVICE_SLUG,
       packageSlug: 'in-person-private-single',
       fullName: 'In person single',
       email,
@@ -141,7 +144,7 @@ describe('Phase 2 registration pricing', () => {
     const email = normalizeEmail(`p2-resume-${Date.now()}@example.test`)
     const submitted = await submitRegistrationRequest(payload, {
       serviceKind: 'studio_offering',
-      serviceSlug: inPersonSlug,
+      serviceSlug: BACHATA_LADY_STYLE_IN_PERSON_SERVICE_SLUG,
       packageSlug: 'in-person-private-single',
       fullName: 'Resume',
       email,

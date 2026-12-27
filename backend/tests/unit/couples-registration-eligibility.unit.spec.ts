@@ -1,28 +1,35 @@
 import { describe, expect, it } from 'vitest'
 
-import {
-  checkAudienceEligibility,
-  isCouplesInPersonRegistration,
-} from '@/lib/audience-eligibility'
+import { isCouplesInPersonPackageSelection } from '@/lib/registration-package-catalog'
 
 describe('couples in-person registration eligibility', () => {
-  it('detects couples package markers in registration notes', () => {
+  it('allows all genders only when validated couples package slug is selected', () => {
     expect(
-      isCouplesInPersonRegistration('الرزمة المختارة: رزمة 8 لقاءات [in-person-couples-pack-8]'),
+      isCouplesInPersonPackageSelection({
+        packageSelectionKey: 'in-person-couples-pack-8',
+        catalogSlug: 'in-person-couples-pack-8',
+      }),
     ).toBe(true)
     expect(
-      isCouplesInPersonRegistration('Selected package: Couples workshop [in-person-couples-workshop]'),
+      isCouplesInPersonPackageSelection({
+        packageSelectionKey: 'in-person-couples-workshop',
+        catalogSlug: 'in-person-couples-workshop',
+      }),
     ).toBe(true)
-    expect(isCouplesInPersonRegistration('الرزمة المختارة: رزمة 5 دروس خاصة')).toBe(false)
-    expect(isCouplesInPersonRegistration(null)).toBe(false)
   })
 
-  it('still blocks male applicants on female-only lady style programs', () => {
-    expect(checkAudienceEligibility('female_only', 'male')).toEqual({
-      ok: false,
-      code: 'eligibility_blocked',
-      reason: 'gender_mismatch',
-    })
-    expect(checkAudienceEligibility('female_only', 'female')).toEqual({ ok: true })
+  it('does not treat forged customerNotes patterns as couples packages', () => {
+    expect(
+      isCouplesInPersonPackageSelection({
+        packageSelectionKey: undefined,
+        catalogSlug: undefined,
+      }),
+    ).toBe(false)
+    expect(
+      isCouplesInPersonPackageSelection({
+        packageSelectionKey: 'in-person-beginners-solo',
+        catalogSlug: 'in-person-beginners-solo',
+      }),
+    ).toBe(false)
   })
 })

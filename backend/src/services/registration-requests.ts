@@ -1,6 +1,6 @@
 import type { Payload } from 'payload'
 
-import { isCouplesInPersonRegistration, type ApplicantGender } from '@/lib/audience-eligibility'
+import type { ApplicantGender } from '@/lib/audience-eligibility'
 import type { CatalogLocale } from '@/lib/catalog-dto'
 import { isDisplayCurrency, type DisplayCurrency } from '@/lib/catalog-currency'
 import { normalizeEmail, isValidEmail } from '@/lib/normalize-email'
@@ -9,7 +9,11 @@ import { withPgAdvisoryXactLock, withPgTransaction } from '@/lib/pg-pool'
 import { ORDERS_COLLECTION, PAYMENTS_COLLECTION, REGISTRATION_REQUESTS_COLLECTION, STUDENTS_COLLECTION } from '@/lib/constants'
 import { normalizePromoCode } from '@/lib/promo-code'
 import { promoCodesGloballyDisabled, rejectPromoCodeInputIfDisabled } from '@/lib/promo-system-guard'
-import { normalizePackageSelectionToCatalogSlug } from '@/lib/registration-package-catalog'
+import {
+  assertPackageSelectionMatchesService,
+  isCouplesInPersonPackageSelection,
+  normalizePackageSelectionToCatalogSlug,
+} from '@/lib/registration-package-catalog'
 import { formatMinorDisplay } from '@/lib/money-minor'
 import {
   parseStaffIlsMajorToMinor,
@@ -286,11 +290,40 @@ export async function submitRegistrationRequest(
     throw err
   }
 
-  if (parsedGender.provided && !isCouplesInPersonRegistration(input.customerNotes)) {
+  const locale = input.preferredLocale === 'en' ? 'en' : 'ar'
+  let packageSelectionKey: string | undefined
+  let selectedCatalogPackage: string | undefined
+  const rawPackage = input.packageSlug?.trim()
+  if (rawPackage) {
+    const catalog = normalizePackageSelectionToCatalogSlug(rawPackage)
+    if (!catalog) {
+      throw new RegistrationRequestError('Unknown package selection.', 'validation_error')
+    }
+    const binding = assertPackageSelectionMatchesService({
+      rawPackageKey: rawPackage,
+      catalogSlug: catalog,
+      serviceKind,
+      serviceSlug: service.slug,
+      locale,
+    })
+    if (!binding.ok) {
+      throw new RegistrationRequestError(binding.message, binding.code, 400)
+    }
+    packageSelectionKey = rawPackage
+    selectedCatalogPackage = catalog
+  } else if (serviceKind === 'private_lesson_offering') {
+    selectedCatalogPackage = normalizePackageSelectionToCatalogSlug(service.slug)
+  }
+
+  const couplesPackage = isCouplesInPersonPackageSelection({
+    packageSelectionKey,
+    catalogSlug: selectedCatalogPackage,
+  })
+  if (parsedGender.provided && !couplesPackage) {
     const eligible = assertApplicantEligible(service, gender)
     if (!eligible.ok) {
       throw new RegistrationRequestError(
-        input.preferredLocale === 'en'
+        locale === 'en'
           ? 'This service is not available for the selected profile.'
           : 'هذه الخدمة غير متاحة للملف المختار.',
         'eligibility_blocked',
@@ -333,20 +366,6 @@ export async function submitRegistrationRequest(
 
   const now = new Date()
   const ref = generateRegistrationRequestReference(now)
-
-  let packageSelectionKey: string | undefined
-  let selectedCatalogPackage: string | undefined
-  const rawPackage = input.packageSlug?.trim()
-  if (rawPackage) {
-    const catalog = normalizePackageSelectionToCatalogSlug(rawPackage)
-    if (!catalog) {
-      throw new RegistrationRequestError('Unknown package selection.', 'validation_error')
-    }
-    packageSelectionKey = rawPackage
-    selectedCatalogPackage = catalog
-  } else if (serviceKind === 'private_lesson_offering') {
-    selectedCatalogPackage = normalizePackageSelectionToCatalogSlug(service.slug)
-  }
 
   const serviceSnapshot = {
     slug: service.slug,
