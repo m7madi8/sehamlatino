@@ -3,7 +3,8 @@
 .page-index #home,
 .page-index #classes,
 .page-index #coaching,
-.page-index #about {
+.page-index #about,
+.page-index #gift {
   scroll-margin-top: max(92px, env(safe-area-inset-top) + 76px);
 }
 

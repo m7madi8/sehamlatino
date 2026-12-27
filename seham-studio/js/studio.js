@@ -300,12 +300,56 @@
     return !!linkKey && linkKey === here;
   }
 
+  function hashScrollOffsetEl(target) {
+    if (!target) return -100;
+    const sm = getComputedStyle(target).scrollMarginTop;
+    const n = parseFloat(sm);
+    return Number.isFinite(n) && n > 0 ? -n : -100;
+  }
+
+  function stabilizeHashScroll(hashId) {
+    const target = document.getElementById(hashId);
+    if (!target) return;
+    const recheck = () => scrollToHashSection(hashId, { immediate: true });
+    const slc = document.querySelector("section.slc");
+    const imgs = [];
+    if (slc) imgs.push.apply(imgs, slc.querySelectorAll("img"));
+    target.querySelectorAll("img").forEach((img) => imgs.push(img));
+    imgs.forEach((img) => {
+      if (img.complete) return;
+      img.addEventListener("load", recheck, { once: true });
+      img.addEventListener("error", recheck, { once: true });
+    });
+    if (hashId === "gift") {
+      const html = document.documentElement;
+      if (!html.classList.contains("slc-motion-settled")) {
+        const obs = new MutationObserver(() => {
+          if (html.classList.contains("slc-motion-settled")) {
+            obs.disconnect();
+            requestAnimationFrame(recheck);
+          }
+        });
+        obs.observe(html, { attributes: true, attributeFilter: ["class"] });
+      }
+    }
+    if (typeof ResizeObserver !== "undefined") {
+      let debounce = 0;
+      const ro = new ResizeObserver(() => {
+        clearTimeout(debounce);
+        debounce = window.setTimeout(recheck, 80);
+      });
+      ro.observe(target);
+      if (slc) ro.observe(slc);
+      window.setTimeout(() => ro.disconnect(), 5000);
+    }
+  }
+
   function scrollToHashSection(hashId, opts) {
     const immediate = opts && opts.immediate;
     const target = document.getElementById(hashId);
     if (!target) return false;
     const lenis = window.__sehamLenis;
-    const offset = -100;
+    const offset = hashScrollOffsetEl(target);
     if (lenis && typeof lenis.scrollTo === "function") {
       lenis.scrollTo(target, { offset, immediate: !!immediate });
     } else {
@@ -316,6 +360,7 @@
     } catch (_) {
       location.hash = hashId;
     }
+    stabilizeHashScroll(hashId);
     return true;
   }
 
@@ -329,8 +374,10 @@
       const next = (location.hash || "").replace(/^#/, "");
       if (next) window.setTimeout(() => scrollToHashSection(next), 0);
     });
-    window.setTimeout(run, 120);
-    window.setTimeout(run, 720);
+    if (hash !== "gift") {
+      window.setTimeout(run, 120);
+      window.setTimeout(run, 720);
+    }
   }
 
   bootMarketingHashScroll();
