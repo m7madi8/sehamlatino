@@ -49,6 +49,7 @@ export async function GET(request: Request, context: { params: Params }) {
   if (new URL(request.url).searchParams.get('download') === 'pdf') {
     const pdf = await renderHtmlToPdfBuffer(html)
     if (!pdf.ok) {
+      console.error('[commerce-invoice-pdf] download_failed', { reason: pdf.reason })
       return new Response('Invoice download temporarily unavailable', {
         status: 503,
         headers: { 'Cache-Control': 'private, no-store', 'Retry-After': '30' },

@@ -1,6 +1,8 @@
 import { dispatchAcademyV1 } from '@/server/academy-v1/dispatch-academy-v1'
 
 export const dynamic = 'force-dynamic'
+/** Invoice PDF (Playwright + Sparticuz) needs headroom on cold start. Hobby allows up to 60s. */
+export const maxDuration = 60
 
 type Params = { params: Promise<{ segments?: string[] }> }
 

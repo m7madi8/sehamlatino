@@ -31,10 +31,12 @@ export async function launchPdfBrowser(
 
   if (isServerlessPdfEnvironment(env)) {
     const sparticuz = await import('@sparticuz/chromium')
-    const executablePath = await sparticuz.default.executablePath()
+    const chromiumPack = sparticuz.default
+    chromiumPack.setGraphicsMode = false
+    const executablePath = await chromiumPack.executablePath()
     logBackend('sparticuz-chromium')
     return chromium.launch({
-      args: sparticuz.default.args,
+      args: chromiumPack.args,
       executablePath,
       headless: true,
     })
