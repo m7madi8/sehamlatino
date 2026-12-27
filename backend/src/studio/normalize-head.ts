@@ -51,8 +51,18 @@ export function injectHeadingDisplaySafe(headInnerHtml: string): string {
   return `${headInnerHtml}\n${HEADING_DISPLAY_SAFE}`
 }
 
+function isContactStudioPage(relativeSourceFile?: string): boolean {
+  return Boolean(relativeSourceFile && /(^|\/)contact\.html$/i.test(relativeSourceFile))
+}
+
 /** Section fades on marketing pages served via App Router (see MOTION_ARCHITECTURE.md). */
-export function injectPublicMotionAssets(headInnerHtml: string): string {
+export function injectPublicMotionAssets(
+  headInnerHtml: string,
+  relativeSourceFile?: string,
+): string {
+  if (isContactStudioPage(relativeSourceFile)) {
+    return injectHeadingDisplaySafe(headInnerHtml)
+  }
   let out = headInnerHtml
   if (!out.includes('section-reveal.js')) out = `${out}\n${SECTION_REVEAL_ASSETS}`
   return injectHeadingDisplaySafe(out)

@@ -1,0 +1,11 @@
+{
+  "contactVisibilityFix": {
+    "recordedAt": "2026-12-28T01:41:00+02:00",
+    "purpose": "Rollback target before contact page visibility fix deploy",
+    "gitCommit": "35f3e1f60cab4a29d158aab882cdc326e28177b5",
+    "vercelDeploymentId": "dpl_7bUdDisW1mps4EbBcikxgwf6MxzA",
+    "vercelUrl": "https://sehamlatino-dqg5xoppy-m7madi8s-projects.vercel.app",
+    "productionAliases": ["https://www.sehamlatino.co"],
+    "notes": "Main at 35f3e1f (docs AGENTS) atop 23506c7 support feature. Promote this deployment in Vercel if the visibility fix must be reverted."
+  }
+}

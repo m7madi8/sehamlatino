@@ -5089,6 +5089,10 @@ html.js-motion .final-cta.reveal-line {
   text-align: inherit;
 }
 
+.page-contact .contact-support-form[hidden] {
+  display: none !important;
+}
+
 .page-contact .contact-support-form {
   display: flex;
   flex-direction: column;
@@ -8295,17 +8299,42 @@ html.motion-native .sg-silk {
   from { opacity: 1; }
   to { opacity: 0; }
 }
-body:not(.page-index) {
+body:not(.page-index):not(.page-contact) {
   animation: sl-page-in 0.62s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+/* Contact: never hide the entire page at opacity 0 (support-critical). */
+body.page-contact {
+  animation: sl-page-in-contact 0.62s cubic-bezier(0.22, 1, 0.36, 1) both;
+  opacity: 1;
+}
+@keyframes sl-page-in-contact {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
 }
 html.sl-leaving body {
   animation: sl-page-out 0.36s cubic-bezier(0.4, 0, 1, 1) forwards;
 }
+html.sl-leaving body.page-contact {
+  animation: none;
+  opacity: 1;
+}
 @media (prefers-reduced-motion: reduce) {
   body:not(.page-index),
+  body.page-contact,
   html.sl-leaving body {
     animation: none;
   }
+}
+/* Section-reveal fail-open on contact (production may still load legacy markup). */
+html.js-seham-reveal-pending body.page-contact [data-seham-reveal].is-seham-reveal-armed {
+  opacity: 1 !important;
+  transform: none !important;
 }
 
 /* ============================================================

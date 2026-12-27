@@ -27,6 +27,15 @@ export default function SectionReveal() {
       firstPath.current = false
       return
     }
+    if (/\/contact\.html$/i.test(pathname)) {
+      window.__sehamSectionRevealCleanup?.()
+      document.documentElement.classList.remove(
+        'js-seham-reveal-pending',
+        'js-seham-reveal-ready',
+      )
+      document.documentElement.classList.add('js-seham-reveal-fallback')
+      return
+    }
     window.__sehamSectionRevealCleanup?.()
     delete window.__sehamSectionReveal
     document.documentElement.classList.add('js-seham-reveal-pending')

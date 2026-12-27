@@ -128,6 +128,23 @@ test.describe('Registration submit cycle', () => {
     expect(posts).toBe(1)
   })
 
+  test('contact page remains visible on mobile cold reloads', async ({ page }) => {
+    await page.setViewportSize({ width: 440, height: 870 })
+    for (let i = 0; i < 3; i++) {
+      await page.goto('/contact.html', { waitUntil: 'domcontentloaded' })
+      await expect(page.locator('.contact-title')).toBeVisible({ timeout: 8000 })
+      await expect(page.locator('#contactFormOpen')).toBeVisible()
+      const opacity = await page.evaluate(() => getComputedStyle(document.body).opacity)
+      expect(parseFloat(opacity)).toBeGreaterThan(0.9)
+      await page.evaluate(() => {
+        document.documentElement.classList.add('js-seham-reveal-pending', 'sl-leaving')
+        document.body.style.opacity = '0'
+      })
+      await page.reload({ waitUntil: 'domcontentloaded' })
+    }
+    await expect(page.locator('.contact-title')).toBeVisible({ timeout: 8000 })
+  })
+
   test('contact send button is clickable and asks for a topic', async ({ page }) => {
     await page.goto('/contact.html')
     const btn = page.locator('#contactFormOpen')

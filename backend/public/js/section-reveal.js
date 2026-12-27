@@ -38,7 +38,8 @@
       body.classList.contains("page-register") ||
       body.classList.contains("page-lesson") ||
       body.classList.contains("page-library") ||
-      body.classList.contains("page-account")
+      body.classList.contains("page-account") ||
+      body.classList.contains("page-contact")
     ) {
       return true;
     }
@@ -100,7 +101,7 @@
     if (section.closest("header, footer, form, dialog, .site-header, .sl-footer")) return true;
     if (section.closest("[data-seham-reveal-skip], [data-checkout], .checkout-window")) return true;
     if (section.matches(
-      ".home-hero, .academy, .seham-first-step, .freedom, .about-portrait, .closing-canvas, .final-cta, .ho, .editorial-story"
+      ".home-hero, .academy, .seham-first-step, .freedom, .about-portrait, .closing-canvas, .final-cta, .ho, .editorial-story, .contact-form-section"
     )) return true;
     if (section.closest(".seham-first-step, .freedom, .about-portrait, .closing-canvas, .sip, .sl-course-v2")) {
       return true;

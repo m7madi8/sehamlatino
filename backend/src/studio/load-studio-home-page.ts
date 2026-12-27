@@ -35,6 +35,7 @@ export function loadStudioHomePage(relativeSourceFile: string): StudioHomePageDo
 
   const headInnerHtml = injectPublicMotionAssets(
     html.slice(headOpen.index! + headOpen[0].length, headClose).trim(),
+    relativeSourceFile,
   )
   const bodyHtml = html.slice(bodyOpen.index! + bodyOpen[0].length, bodyClose).trim()
 

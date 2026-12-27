@@ -1,6 +1,27 @@
 (function (global) {
   "use strict";
 
+  function failOpenContactVisibility() {
+    var html = document.documentElement;
+    var body = document.body;
+    if (!body || !body.classList.contains("page-contact")) return;
+    html.classList.remove("sl-leaving", "js-seham-reveal-pending");
+    html.classList.add("js-seham-reveal-fallback");
+    body.style.opacity = "1";
+    body.style.animation = "none";
+    document.querySelectorAll("[data-seham-reveal].is-seham-reveal-armed").forEach(function (el) {
+      el.classList.remove("is-seham-reveal-armed");
+      el.classList.add("is-seham-reveal-done");
+      el.removeAttribute("data-seham-reveal");
+      if (global.gsap) global.gsap.set(el, { opacity: 1, y: 0, clearProps: "opacity,transform" });
+    });
+  }
+
+  failOpenContactVisibility();
+  document.addEventListener("DOMContentLoaded", failOpenContactVisibility, { once: true });
+  window.addEventListener("pageshow", failOpenContactVisibility);
+  window.setTimeout(failOpenContactVisibility, 900);
+
   var TOPICS = {
     online: {
       kind: "online_course",
