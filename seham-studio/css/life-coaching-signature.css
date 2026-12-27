@@ -521,6 +521,28 @@
     filter: none;
   }
 
+  /* Arabic homepage mobile: soften hard vertical clip on lower-left shoe edge only */
+  .page-index .slc[dir="rtl"] .slc-portrait.is-cutout img {
+    -webkit-mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      rgba(0, 0, 0, 0.28) 1.1%,
+      #000 3.25%,
+      #000 100%
+    );
+    mask-image: linear-gradient(
+      to right,
+      transparent 0%,
+      rgba(0, 0, 0, 0.28) 1.1%,
+      #000 3.25%,
+      #000 100%
+    );
+    mask-repeat: no-repeat;
+    -webkit-mask-repeat: no-repeat;
+    mask-size: 100% 100%;
+    -webkit-mask-size: 100% 100%;
+  }
+
   .slc-copy,
   .slc[dir="ltr"] .slc-copy {
     grid-column: auto;
