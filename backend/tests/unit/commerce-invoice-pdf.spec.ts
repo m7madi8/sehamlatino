@@ -35,6 +35,7 @@ describe('commerce-invoice-pdf', () => {
   it('detects serverless pdf runtime', async () => {
     const { isServerlessPdfEnvironment } = await import('@/services/commerce-invoice-pdf')
     expect(isServerlessPdfEnvironment({ VERCEL: '1' })).toBe(true)
+    expect(isServerlessPdfEnvironment({ VERCEL_ENV: 'production' })).toBe(true)
     expect(isServerlessPdfEnvironment({ AWS_LAMBDA_FUNCTION_NAME: 'fn' })).toBe(true)
     expect(isServerlessPdfEnvironment({})).toBe(false)
   })

@@ -6,6 +6,7 @@ import {
 } from '@/server/ops-probes/handlers'
 
 export const dynamic = 'force-dynamic'
+export const runtime = 'nodejs'
 /** Vercel cron notification worker (rewritten from /api/internal/workers/notifications). */
 export const maxDuration = 300
 

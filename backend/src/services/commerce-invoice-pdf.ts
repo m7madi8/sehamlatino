@@ -14,7 +14,11 @@ let loggedPdfBackend: string | null = null
 export function isServerlessPdfEnvironment(
   env: Record<string, string | undefined> = process.env,
 ): boolean {
-  return env.VERCEL === '1' || Boolean(env.AWS_LAMBDA_FUNCTION_NAME || env.AWS_EXECUTION_ENV)
+  return (
+    env.VERCEL === '1' ||
+    Boolean(env.VERCEL_ENV) ||
+    Boolean(env.AWS_LAMBDA_FUNCTION_NAME || env.AWS_EXECUTION_ENV)
+  )
 }
 
 function logBackend(label: string): void {
@@ -36,7 +40,7 @@ export async function launchPdfBrowser(
     const executablePath = await chromiumPack.executablePath()
     logBackend('sparticuz-chromium')
     return chromium.launch({
-      args: chromiumPack.args,
+      args: [...chromiumPack.args, '--disable-dev-shm-usage', '--disable-gpu'],
       executablePath,
       headless: true,
     })
@@ -65,7 +69,7 @@ export async function renderHtmlToPdfBuffer(html: string): Promise<PdfRenderResu
   try {
     browser = await launchPdfBrowser()
     const page = await browser.newPage()
-    await page.setContent(html, { waitUntil: 'load', timeout: PDF_CONTENT_TIMEOUT_MS })
+    await page.setContent(html, { waitUntil: 'domcontentloaded', timeout: PDF_CONTENT_TIMEOUT_MS })
     const pdf = await page.pdf({
       format: 'A4',
       printBackground: true,
