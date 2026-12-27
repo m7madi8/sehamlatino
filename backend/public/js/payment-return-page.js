@@ -141,6 +141,13 @@
       "</p>";
   }
 
+  function parseViewBody(body) {
+    if (!body || typeof body !== "object") return null;
+    if (body.view && typeof body.view === "object") return body.view;
+    if (body.data && body.data.view && typeof body.data.view === "object") return body.data.view;
+    return null;
+  }
+
   function fetchReturnView(orderRef) {
     var url = API_BASE.replace(/\/$/, "") + "/payment/hyp/return-view?order=" + encodeURIComponent(orderRef);
     return fetch(url, { credentials: "omit", headers: { Accept: "application/json" } }).then(function (res) {
@@ -154,7 +161,8 @@
     var delays = [1000, 2000, 4000, 8000, 12000, 18000];
     fetchReturnView(orderRef)
       .then(function (pack) {
-        if (!pack.ok || !pack.body || !pack.body.data || !pack.body.data.view) {
+        var view = parseViewBody(pack.body);
+        if (!pack.ok || !view) {
           if (attempt < delays.length) {
             window.setTimeout(function () {
               pollReturnView(orderRef, paymentHint, attempt + 1);
@@ -164,7 +172,6 @@
           renderGeneric(paymentHint);
           return;
         }
-        var view = pack.body.data.view;
         if (view.journey === "recorded_course") {
           var checkout = isEn() ? "/en/checkout.html" : "/checkout.html";
           var next = checkout + window.location.search;
