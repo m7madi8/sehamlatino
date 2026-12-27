@@ -7,11 +7,22 @@ export const CATALOG_PACKAGE_PRICE_MINOR_ILS: Record<string, number> = {
   'lady-style-single': 290_00,
   'lady-style-pack-5': 1_200_00,
   'lady-style-pack-10': 1_900_00,
+  /** Group course / workshops (classes-groups.html) */
+  'in-person-beginners-solo': 80_000,
+  /** Per registrant when selecting the pair rate (one applicant per submission). */
+  'in-person-beginners-pair': 70_000,
+  /** Per company workshop booking. */
+  'in-person-corporate-workshop': 130_000,
 }
 
 /** In-person DOM / modal keys → catalog package used for server pricing. */
 export const IN_PERSON_PACKAGE_TO_CATALOG_SLUG: Record<string, string> = {
   'in-person-private-single': 'lady-style-single',
+  'in-person-private-pack-5': 'lady-style-pack-5',
+  'in-person-private-pack-10': 'lady-style-pack-10',
+  'in-person-beginners-solo': 'in-person-beginners-solo',
+  'in-person-beginners-pair': 'in-person-beginners-pair',
+  'in-person-corporate-workshop': 'in-person-corporate-workshop',
 }
 
 /** Fallback when notes lack `[slug]` but label is known (legacy submissions). */

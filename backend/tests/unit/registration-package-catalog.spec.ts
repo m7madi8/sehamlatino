@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  catalogPackagePriceMinor,
   IN_PERSON_PACKAGE_TO_CATALOG_SLUG,
   normalizePackageSelectionToCatalogSlug,
   resolveRegistrationPackageSlug,
@@ -11,6 +12,25 @@ describe('registration package catalog', () => {
   it('maps in-person-private-single to lady-style-single', () => {
     expect(IN_PERSON_PACKAGE_TO_CATALOG_SLUG['in-person-private-single']).toBe('lady-style-single')
     expect(normalizePackageSelectionToCatalogSlug('in-person-private-single')).toBe('lady-style-single')
+  })
+
+  it('maps in-person group packages to authoritative catalog slugs and prices', () => {
+    expect(normalizePackageSelectionToCatalogSlug('in-person-beginners-solo')).toBe(
+      'in-person-beginners-solo',
+    )
+    expect(normalizePackageSelectionToCatalogSlug('in-person-beginners-pair')).toBe(
+      'in-person-beginners-pair',
+    )
+    expect(normalizePackageSelectionToCatalogSlug('in-person-corporate-workshop')).toBe(
+      'in-person-corporate-workshop',
+    )
+    expect(catalogPackagePriceMinor('in-person-beginners-solo')).toBe(80_000)
+    expect(catalogPackagePriceMinor('in-person-beginners-pair')).toBe(70_000)
+    expect(catalogPackagePriceMinor('in-person-corporate-workshop')).toBe(130_000)
+  })
+
+  it('rejects unknown in-person package keys', () => {
+    expect(normalizePackageSelectionToCatalogSlug('in-person-not-real')).toBeUndefined()
   })
 
   it('resolves legacy Arabic notes without bracket slug', () => {
