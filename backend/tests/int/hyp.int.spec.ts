@@ -22,6 +22,7 @@ import {
   resolveHypRedirectOrderReference,
   requestPaymentPageSign,
   resetHypConfigCacheForTests,
+  resolveHypSignTash,
   validateHypTerminalForDeployment,
   verifyHypRedirect,
 } from '@/services/hyp'
@@ -122,6 +123,55 @@ describe('Hyp SIGN request construction', () => {
     expect(params.get('Amount')).toBe(hypAmount)
     expect(hypAmount).toBe('250')
     expect(params.get('Tash')).toBe('1')
+    expect(params.get('FixTash')).toBe('False')
+    expect(params.get('tashType')).toBe('1')
+  })
+
+  it('caps ILS installments (Tash) by server-side amount after discounts', () => {
+    process.env.HYP_PAYMENTS_ENABLED = 'false'
+    process.env.HYP_TERMINAL_ID = '0010012345'
+    process.env.HYP_API_KEY = 'key'
+    process.env.HYP_API_PASSP = 'pass'
+    resetHypConfigCacheForTests()
+
+    const customer = { email: 'student@example.test' }
+
+    const cases = [
+      { label: '499.99 ILS', amountMinor: 49_999, expectedTash: '1' },
+      { label: '500 ILS', amountMinor: 50_000, expectedTash: '2' },
+      { label: '1200 ILS', amountMinor: 120_000, expectedTash: '2' },
+      { label: '1200.01 ILS', amountMinor: 120_001, expectedTash: '3' },
+    ] as const
+
+    for (const { amountMinor, expectedTash } of cases) {
+      expect(resolveHypSignTash(amountMinor, 'ILS')).toBe(Number(expectedTash))
+      const { params } = buildHypSignRequestParams({
+        orderReference: 'SEA-TASH',
+        currency: 'ILS',
+        amountMinor,
+        customer,
+      })
+      expect(params.get('Tash'), `amountMinor=${amountMinor}`).toBe(expectedTash)
+      expect(params.get('FixTash'), `amountMinor=${amountMinor}`).toBe('False')
+      expect(params.get('tashType'), `amountMinor=${amountMinor}`).toBe('1')
+    }
+  })
+
+  it('uses Tash=1 for non-ILS Hyp SIGN amounts', () => {
+    process.env.HYP_PAYMENTS_ENABLED = 'false'
+    process.env.HYP_TERMINAL_ID = '0010012345'
+    process.env.HYP_API_KEY = 'key'
+    process.env.HYP_API_PASSP = 'pass'
+    resetHypConfigCacheForTests()
+
+    expect(resolveHypSignTash(200_000, 'USD')).toBe(1)
+    const { params } = buildHypSignRequestParams({
+      orderReference: 'SEA-USD',
+      currency: 'USD',
+      amountMinor: 200_000,
+    })
+    expect(params.get('Tash')).toBe('1')
+    expect(params.get('tashType')).toBe('1')
   })
 })
 

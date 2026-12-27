@@ -85,7 +85,8 @@ export function getHypHostedPaymentMethods(): HypHostedPaymentMethods {
     applePay: true,
     googlePay: true,
     bit: true,
-    installments: cfg.allowInstallments,
+    /** Installment cap is set per SIGN from ILS charge tiers; flag reflects product support. */
+    installments: true,
   }
 }
 
