@@ -180,8 +180,28 @@ describe('registration invoice recovery (private_lesson)', { timeout: 120_000 },
       })
       expect(outbox.docs).toHaveLength(1)
 
-      const repaired = await reconcileRegistrationSettlementInvoices(payload, { limit: 5 })
-      expect(repaired).toBe(0)
+      const invoiceId = invoices.docs[0]!.id
+      const outboxId = outbox.docs[0]!.id
+
+      await reconcileRegistrationSettlementInvoices(payload, { limit: 5 })
+
+      const invoicesAfter = await payload.find({
+        collection: COMMERCE_INVOICES_COLLECTION,
+        where: { order: { equals: order.id } },
+        limit: 5,
+        overrideAccess: true,
+      })
+      expect(invoicesAfter.docs).toHaveLength(1)
+      expect(invoicesAfter.docs[0]!.id).toBe(invoiceId)
+
+      const outboxAfter = await payload.find({
+        collection: NOTIFICATION_OUTBOX_COLLECTION,
+        where: { eventReference: { equals: `invoice_email:${order.orderReference}` } },
+        limit: 5,
+        overrideAccess: true,
+      })
+      expect(outboxAfter.docs).toHaveLength(1)
+      expect(outboxAfter.docs[0]!.id).toBe(outboxId)
     } finally {
       globalThis.fetch = originalFetch
       process.env = previousEnv
