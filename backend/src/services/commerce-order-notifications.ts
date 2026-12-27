@@ -6,7 +6,8 @@ import type { DisplayCurrency } from '@/lib/catalog-currency'
 import { isDisplayCurrency } from '@/lib/catalog-currency'
 import { resolveStudentOrderPaymentState } from '@/lib/student-order-payment-state'
 import { buildCommerceInvoicePublicUrl } from '@/services/commerce-invoice'
-import { emailProviderConfigured, enqueueNotification } from '@/services/transactional-email'
+import { normalizeSafePublicUrl } from '@/lib/safe-public-url'
+import { enqueueNotification } from '@/services/transactional-email'
 
 type CustomerSnapshot = {
   email?: string
@@ -192,16 +193,20 @@ export async function enqueueInvoiceEmail(
   if (row) {
     if (row.status === 'sent') return
     const summary = row.payloadSummary as { invoiceUrl?: string } | null
+    const env = getEnv()
+    const allowedOrigins = [env.FRONTEND_URL, env.SERVER_URL]
+    const storedUrl = summary?.invoiceUrl?.trim()
+    const storedUrlAllowed = storedUrl ? normalizeSafePublicUrl(storedUrl, allowedOrigins) : null
     const needsPayloadRepair =
       row.status === 'failed' ||
       row.status === 'not_configured' ||
-      !summary?.invoiceUrl?.trim()
+      !storedUrlAllowed
     if (needsPayloadRepair) {
       await payload.update({
         collection: NOTIFICATION_OUTBOX_COLLECTION,
         id: row.id,
         data: {
-          status: emailProviderConfigured() ? 'queued' : 'not_configured',
+          status: 'queued',
           recipient: input.recipient,
           locale: input.locale,
           payloadSummary,
@@ -212,10 +217,8 @@ export async function enqueueInvoiceEmail(
         },
         overrideAccess: true,
       })
-      if (emailProviderConfigured()) {
-        const { scheduleNotificationWorkerKick } = await import('@/lib/notification-worker-kick')
-        scheduleNotificationWorkerKick(payload)
-      }
+      const { scheduleNotificationWorkerKick } = await import('@/lib/notification-worker-kick')
+      scheduleNotificationWorkerKick(payload)
     }
     return
   }

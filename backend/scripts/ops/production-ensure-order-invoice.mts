@@ -16,6 +16,11 @@ process.env.DATABASE_URL = dbUrl
 process.env.DATABASE_URI = dbUrl
 process.env.APP_ENV = 'production'
 process.env.SEHAM_DEPLOYMENT_MODE = 'production'
+process.env.SERVER_URL = process.env.SERVER_URL?.trim() || 'https://www.sehamlatino.co'
+process.env.FRONTEND_URL = process.env.FRONTEND_URL?.trim() || 'https://www.sehamlatino.co'
+
+const { resetEnvCacheForTests } = await import('@/lib/env')
+resetEnvCacheForTests()
 
 const { getPayload } = await import('payload')
 const { default: payloadConfig } = await import('@/payload.config')

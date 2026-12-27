@@ -192,7 +192,7 @@ let cached: AcademyEnv | null = null
 
 /** Test-only: reload env after `process.env` mutation (integration tests). */
 export function resetEnvCacheForTests(): void {
-  if (process.env.APP_ENV === 'test') {
+  if (process.env.APP_ENV === 'test' || process.env.SEHAM_OPS_DATABASE_URL) {
     cached = null
   }
 }
