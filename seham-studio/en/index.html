@@ -4,6 +4,7 @@
 <meta charset="utf-8"/>
 <meta content="width=device-width,initial-scale=1" name="viewport"/>
 <link rel="preload" as="image" fetchpriority="high" type="image/webp" media="(max-width: 760px)" imagesrcset="../img/hero/hero-phone-480.webp 480w, ../img/hero/hero-phone-720.webp 720w, ../img/hero/hero-phone-941.webp 941w" imagesizes="100vw"/>
+<link rel="preload" as="image" fetchpriority="high" type="image/webp" href="../img/hero/hero-tablet-ar-flipped.webp" media="(min-width: 761px) and (max-width: 1099px)"/>
 <link rel="preload" as="image" fetchpriority="high" type="image/webp" href="../img/hero/home-hero-en.webp" media="(min-width: 1100px)"/>
 <!-- SEO:BEGIN -->
 <title>Seham Latino | Online Bachata &amp; Latin Dance for Women</title>
@@ -111,7 +112,7 @@
 <link href="../css/studio.css?v=hero-bg-static-1" rel="stylesheet"/>
 <link href="../css/home-viewport.css?v=home-screen-4" rel="stylesheet"/>
 <link href="../css/hero-cinema.css?v=hero-bg-static-1" rel="stylesheet"/>
-<link href="../css/hero-en.css?v=hero-en-native-3" rel="stylesheet"/>
+<link href="../css/hero-en.css?v=hero-en-native-5" rel="stylesheet"/>
 <link href="../css/philosophy-motion.css?v=philosophy-1" rel="stylesheet"/>
 <link href="../css/freedom-motion.css?v=freedom-2" rel="stylesheet"/>
 <link href="../css/slc-motion.css?v=slc-2" rel="stylesheet"/>
@@ -144,7 +145,7 @@
 <link href="../css/first-step.css?v=numerals-soft-1" rel="stylesheet"/>
 <link href="../css/home-viewport.css?v=home-screen-4" rel="stylesheet"/>
 <link href="../css/hero-cinema.css?v=hero-bg-static-1" rel="stylesheet"/>
-<link href="../css/hero-en.css?v=hero-en-native-3" rel="stylesheet"/>
+<link href="../css/hero-en.css?v=hero-en-native-5" rel="stylesheet"/>
 <link href="../css/philosophy-motion.css?v=philosophy-1" rel="stylesheet"/>
 <link href="../css/freedom-motion.css?v=freedom-2" rel="stylesheet"/>
 <link href="../css/slc-motion.css?v=slc-2" rel="stylesheet"/>
@@ -155,7 +156,7 @@
 <script>(function(){var m=new URLSearchParams(location.search).get("motion");if(m==="legacy"||m==="full"||m==="gsap")return;var r=document.documentElement,ins=false;try{ins=sessionStorage.getItem("seham-hero-instant")==="1"}catch(e){}r.classList.add("motion-native");if(ins){r.classList.add("hero-cinema-settled","hero-cinema-fallback","hero-lang-skip")}else{r.classList.add("hero-cinema-pending")}r.classList.add("philosophy-motion-pending","freedom-motion-pending","slc-motion-pending","couple-motion-pending","academy-motion-pending")})();</script>
 <script defer src="../js/seham-perf-diag.js?v=perf-recovery-1"></script>
 <script defer src="../js/preloader.js?v=loader-handoff-2"></script>
-<script defer src="../js/hero-cinema.js?v=hero-en-native-3"></script>
+<script defer src="../js/hero-cinema.js?v=hero-en-native-5"></script>
 <script defer src="../js/studio.js?v=reg-submit-4"></script>
 <script defer src="../js/philosophy-motion.js?v=philosophy-1"></script>
 <script defer src="../js/freedom-motion.js?v=freedom-3"></script>
@@ -258,9 +259,14 @@ window.addEventListener("load", function () {
           media="(max-width: 760px)"
           srcset="../img/hero/hero-phone.png"
         />
+        <source
+          media="(min-width: 761px) and (max-width: 1099px)"
+          type="image/webp"
+          srcset="../img/hero/hero-tablet-ar-flipped.webp"
+        />
         <source media="(min-width: 1100px)" type="image/webp" srcset="../img/hero/home-hero-en.webp" />
         <source media="(min-width: 1100px)" srcset="../img/hero/home-hero-en.png" />
-        <source media="(min-width: 761px) and (max-width: 1099px)" srcset="../img/hero/hero-en.jpeg" />
+        <source media="(min-width: 761px) and (max-width: 1099px)" srcset="../img/hero/hero-tablet-ar-flipped.webp" />
         <img
           class="hero-still"
           src="../img/hero/home-hero-en.png"
@@ -276,9 +282,10 @@ window.addEventListener("load", function () {
         <picture class="hero-picture">
           <source media="(max-width: 760px)" type="image/webp" sizes="100vw" srcset="../img/hero/hero-phone-480.webp 480w, ../img/hero/hero-phone-720.webp 720w, ../img/hero/hero-phone-941.webp 941w" />
           <source media="(max-width: 760px)" srcset="../img/hero/hero-phone.png" />
+          <source media="(min-width: 761px) and (max-width: 1099px)" type="image/webp" srcset="../img/hero/hero-tablet-ar-flipped.webp" />
           <source media="(min-width: 1100px)" type="image/webp" srcset="../img/hero/home-hero-en.webp" />
           <source media="(min-width: 1100px)" srcset="../img/hero/home-hero-en.png" />
-          <source media="(min-width: 761px) and (max-width: 1099px)" srcset="../img/hero/hero-en.jpeg" />
+          <source media="(min-width: 761px) and (max-width: 1099px)" srcset="../img/hero/hero-tablet-ar-flipped.webp" />
           <img
             class="hero-still"
             src="../img/hero/home-hero-en.png"
