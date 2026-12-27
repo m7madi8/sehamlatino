@@ -27,23 +27,61 @@ function logBackend(label: string): void {
   console.info(`[commerce-invoice-pdf] backend=${label}`)
 }
 
-/** Launch Chromium for HTML → PDF. Serverless uses @sparticuz/chromium; local uses Chrome or Playwright cache. */
+function validatePdfBuffer(buffer: Buffer): PdfRenderResult {
+  if (buffer.length < 100) {
+    return { ok: false, reason: 'pdf_too_small' }
+  }
+  const header = buffer.subarray(0, 4).toString('ascii')
+  if (header !== '%PDF') {
+    return { ok: false, reason: 'invalid_pdf_signature' }
+  }
+  return { ok: true, buffer }
+}
+
+/** Sparticuz + puppeteer-core (recommended for Lambda/Vercel). */
+async function renderServerlessPdf(html: string): Promise<PdfRenderResult> {
+  let browser: Awaited<ReturnType<(typeof import('puppeteer-core'))['default']['launch']>> | undefined
+  try {
+    const puppeteer = await import('puppeteer-core')
+    const chromiumPack = (await import('@sparticuz/chromium')).default
+    chromiumPack.setGraphicsMode = false
+    const executablePath = await chromiumPack.executablePath()
+    logBackend('sparticuz-chromium-puppeteer')
+    const launchArgs = await puppeteer.default.defaultArgs({
+      args: chromiumPack.args,
+      headless: 'shell',
+    })
+    browser = await puppeteer.default.launch({
+      args: launchArgs,
+      executablePath,
+      headless: 'shell',
+    })
+    const page = await browser.newPage()
+    await page.setContent(html, { waitUntil: 'domcontentloaded', timeout: PDF_CONTENT_TIMEOUT_MS })
+    const pdf = await page.pdf({ format: 'a4', printBackground: true })
+    return validatePdfBuffer(Buffer.from(pdf))
+  } catch (err) {
+    const reason = err instanceof Error ? err.message : 'pdf_render_failed'
+    return { ok: false, reason }
+  } finally {
+    if (browser) {
+      try {
+        await browser.close()
+      } catch {
+        /* ignore */
+      }
+    }
+  }
+}
+
+/** Launch Chromium for HTML → PDF. Local dev uses Chrome or Playwright cache. */
 export async function launchPdfBrowser(
   env: Record<string, string | undefined> = process.env,
 ): Promise<Browser> {
   const { chromium } = await import('playwright-core')
 
   if (isServerlessPdfEnvironment(env)) {
-    const sparticuz = await import('@sparticuz/chromium')
-    const chromiumPack = sparticuz.default
-    chromiumPack.setGraphicsMode = false
-    const executablePath = await chromiumPack.executablePath()
-    logBackend('sparticuz-chromium')
-    return chromium.launch({
-      args: [...chromiumPack.args, '--disable-dev-shm-usage', '--disable-gpu'],
-      executablePath,
-      headless: true,
-    })
+    throw new Error('launchPdfBrowser_unavailable_on_serverless')
   }
 
   try {
@@ -65,6 +103,10 @@ export async function launchPdfBrowser(
 
 export async function renderHtmlToPdfBuffer(html: string): Promise<PdfRenderResult> {
   if (!html.trim()) return { ok: false, reason: 'empty_html' }
+  if (isServerlessPdfEnvironment()) {
+    return renderServerlessPdf(html)
+  }
+
   let browser: Browser | undefined
   try {
     browser = await launchPdfBrowser()
@@ -74,15 +116,7 @@ export async function renderHtmlToPdfBuffer(html: string): Promise<PdfRenderResu
       format: 'A4',
       printBackground: true,
     })
-    const buffer = Buffer.from(pdf)
-    if (buffer.length < 100) {
-      return { ok: false, reason: 'pdf_too_small' }
-    }
-    const header = buffer.subarray(0, 4).toString('ascii')
-    if (header !== '%PDF') {
-      return { ok: false, reason: 'invalid_pdf_signature' }
-    }
-    return { ok: true, buffer }
+    return validatePdfBuffer(Buffer.from(pdf))
   } catch (err) {
     const reason = err instanceof Error ? err.message : 'pdf_render_failed'
     return { ok: false, reason }

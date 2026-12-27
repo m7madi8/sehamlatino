@@ -1,10 +1,18 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-const launchMock = vi.fn()
+const playwrightLaunchMock = vi.fn()
+const puppeteerLaunchMock = vi.fn()
 
 vi.mock('playwright-core', () => ({
   chromium: {
-    launch: (...args: unknown[]) => launchMock(...args),
+    launch: (...args: unknown[]) => playwrightLaunchMock(...args),
+  },
+}))
+
+vi.mock('puppeteer-core', () => ({
+  default: {
+    defaultArgs: async ({ args }: { args: string[] }) => args,
+    launch: (...args: unknown[]) => puppeteerLaunchMock(...args),
   },
 }))
 
@@ -12,16 +20,27 @@ vi.mock('@sparticuz/chromium', () => ({
   default: {
     args: ['--disable-dev-shm-usage', '--single-process'],
     headless: true,
-    executablePath: async () => '/opt/chromium',
+    executablePath: async () => '/tmp/chromium',
   },
 }))
 
 const SAMPLE_HTML = `<!DOCTYPE html><html><head><meta charset="utf-8"></head><body><h1>Invoice</h1></body></html>`
 
+const fakeBrowser = () => ({
+  newPage: vi.fn(async () => ({
+    setContent: vi.fn(),
+    pdf: vi.fn(async () =>
+      Buffer.concat([Buffer.from('%PDF-1.7\n'), Buffer.alloc(500, 0x20)]),
+    ),
+  })),
+  close: vi.fn(),
+})
+
 describe('commerce-invoice-pdf', () => {
   afterEach(() => {
     vi.unstubAllEnvs()
-    launchMock.mockReset()
+    playwrightLaunchMock.mockReset()
+    puppeteerLaunchMock.mockReset()
   })
 
   it('rejects empty html', async () => {
@@ -40,36 +59,24 @@ describe('commerce-invoice-pdf', () => {
     expect(isServerlessPdfEnvironment({})).toBe(false)
   })
 
-  it('launches sparticuz chromium on Vercel', async () => {
-    launchMock.mockResolvedValue({
-      newPage: vi.fn(async () => ({
-        setContent: vi.fn(),
-        pdf: vi.fn(async () =>
-          Buffer.concat([Buffer.from('%PDF-1.4\n'), Buffer.alloc(200, 0x20)]),
-        ),
-      })),
-      close: vi.fn(),
-    })
-    const { launchPdfBrowser } = await import('@/services/commerce-invoice-pdf')
-    await launchPdfBrowser({ VERCEL: '1' })
-    expect(launchMock).toHaveBeenCalledWith(
+  it('launches sparticuz chromium via puppeteer on Vercel', async () => {
+    puppeteerLaunchMock.mockResolvedValue(fakeBrowser())
+    const { renderHtmlToPdfBuffer } = await import('@/services/commerce-invoice-pdf')
+    vi.stubEnv('VERCEL', '1')
+    const result = await renderHtmlToPdfBuffer(SAMPLE_HTML)
+    expect(result.ok).toBe(true)
+    expect(puppeteerLaunchMock).toHaveBeenCalledWith(
       expect.objectContaining({
-        executablePath: '/opt/chromium',
+        executablePath: '/tmp/chromium',
+        headless: 'shell',
         args: expect.arrayContaining(['--single-process']),
       }),
     )
+    expect(playwrightLaunchMock).not.toHaveBeenCalled()
   })
 
   it('returns pdf buffer with %PDF signature when browser succeeds', async () => {
-    launchMock.mockResolvedValue({
-      newPage: vi.fn(async () => ({
-        setContent: vi.fn(),
-        pdf: vi.fn(async () =>
-          Buffer.concat([Buffer.from('%PDF-1.7\n'), Buffer.alloc(500, 0x20)]),
-        ),
-      })),
-      close: vi.fn(),
-    })
+    puppeteerLaunchMock.mockResolvedValue(fakeBrowser())
     vi.stubEnv('VERCEL', '1')
     const { renderHtmlToPdfBuffer } = await import('@/services/commerce-invoice-pdf')
     const result = await renderHtmlToPdfBuffer(SAMPLE_HTML)
@@ -81,7 +88,7 @@ describe('commerce-invoice-pdf', () => {
   })
 
   it('returns failure reason when chromium launch throws', async () => {
-    launchMock.mockRejectedValue(new Error('browser OOM'))
+    puppeteerLaunchMock.mockRejectedValue(new Error('browser OOM'))
     vi.stubEnv('VERCEL', '1')
     const { renderHtmlToPdfBuffer } = await import('@/services/commerce-invoice-pdf')
     const result = await renderHtmlToPdfBuffer(SAMPLE_HTML)
