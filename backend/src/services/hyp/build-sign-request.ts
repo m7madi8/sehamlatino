@@ -2,6 +2,7 @@ import type { DisplayCurrency } from '@/lib/catalog-currency'
 
 import { getHypPayConfig } from '@/services/hyp/config'
 import { assertHypDisplayCurrency, currencyToHypCoin, minorToHypAmountString } from '@/services/hyp/currency'
+import { resolveHypSignTash } from '@/services/hyp/installments'
 import type { HypBuildSignInput, HypSignCustomer } from '@/services/hyp/types'
 
 function splitName(fullName: string): { first: string; last: string } {
@@ -84,10 +85,10 @@ export function buildHypSignRequestParams(input: HypBuildSignInput): BuiltSignRe
   if (customer?.email) params.set('Fild2', customer.email)
   params.set('Fild3', paymentKind)
 
-  if (!cfg.allowInstallments) {
-    params.set('Tash', '1')
-    params.set('FixTash', 'True')
-  }
+  const tash = resolveHypSignTash(amountMinor, currency)
+  params.set('Tash', String(tash))
+  params.set('FixTash', 'False')
+  params.set('tashType', '1')
 
   params.set('hideBtns', 'False')
 

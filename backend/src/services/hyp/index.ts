@@ -36,6 +36,12 @@ export {
 
 export { buildHypSignRequestParams, type BuiltSignRequest } from '@/services/hyp/build-sign-request'
 export {
+  HYP_INSTALLMENT_MAX_TASH,
+  HYP_INSTALLMENT_TIER_HIGH_ILS_MINOR,
+  HYP_INSTALLMENT_TIER_LOW_ILS_MINOR,
+  resolveHypSignTash,
+} from '@/services/hyp/installments'
+export {
   buildHostedPaymentUrl,
   hypPayGet,
   requestPaymentPageSign,
