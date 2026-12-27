@@ -99,7 +99,7 @@
 <link href="css/sl-menu.css?v=sl-menu-wa-1" rel="stylesheet"/>
 <script defer src="js/studio.js?v=reg-submit-4"></script>
 <meta name="seham-api-base" content="/api/academy/v1"/>
-<script defer src="js/contact-page.js?v=contact-form-2"></script>
+<script defer src="js/contact-page.js?v=contact-form-unified-2"></script>
   <link href="css/heading-display-safe.css?v=h1-safe-1" rel="stylesheet"/>
 </head>
 <body class="page-contact">
@@ -152,7 +152,7 @@
         <span>والتواصل</span>
       </h1>
       <p class="contact-lede">لحجز برنامج، متابعة طلب، أو طرح سؤال عن الكورس والحصص والدروس — عبّئي الاستمارة وسنراجع طلبك ونردّ عليكِ</p>
-      <p class="contact-hint fine">الدعم التقني للحساب والدفع: <a class="text-link" dir="ltr" href="mailto:support@sehamlatino.co">support@sehamlatino.co</a></p>
+      <p class="contact-hint fine">الدعم التقني للحساب والدفع: <button type="button" class="text-link contact-inline-link" id="contactJumpSupport">استخدمي استمارة الدعم التقني في الأسفل</button></p>
     </div>
     <figure class="contact-figure">
       <img alt="سهام عطاالله" width="1369" height="1149" loading="lazy" decoding="async" src="img/brand/seham-smile.png"/>
@@ -161,7 +161,7 @@
 
   <section class="contact-form-section" id="form" aria-labelledby="contact-form-title">
     <h2 id="contact-form-title">استمارة الطلب</h2>
-    <p class="contact-form-intro">اختاري الموضوع، ثم أرسلي بياناتك من النافذة الموحّدة — سهام أو الفريق سيراجع الطلب ويتواصل معكِ</p>
+    <p class="contact-form-intro">اختاري الموضوع، ثم أكملي الاستمارة المناسبة هنا في الموقع — التسجيل للبرامج عبر الاستمارة الموحّدة، والدعم التقني عبر النموذج أدناه</p>
     <div class="form-card contact-form-card">
       <p id="contactFormStatus" class="contact-form-status" role="status" aria-live="polite" hidden></p>
       <div class="form-group">
@@ -176,9 +176,38 @@
           <option value="support">دعم تقني (حساب، دفع، مكتبتي)</option>
         </select>
       </div>
+      <div id="contactServicePanel" class="contact-topic-panel contact-service-panel" hidden>
+        <p class="contact-panel-title" id="contactServiceTitle"></p>
+        <p class="contact-panel-lede" id="contactServiceIntro"></p>
+      </div>
+      <form id="supportRequestForm" class="contact-topic-panel contact-support-panel contact-support-form" hidden novalidate>
+        <div class="form-group">
+          <label for="supportCategory">تصنيف الدعم<span class="req">*</span></label>
+          <select class="form-input" id="supportCategory" name="category" required>
+            <option value="">اختاري…</option>
+            <option value="account">الحساب</option>
+            <option value="payment">الدفع</option>
+            <option value="library">مكتبتي</option>
+            <option value="other">أخرى</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="supportFullName">الاسم الكامل<span class="req">*</span></label>
+          <input class="form-input" id="supportFullName" name="fullName" type="text" autocomplete="name" required/>
+        </div>
+        <div class="form-group">
+          <label for="supportEmail">البريد الإلكتروني<span class="req">*</span></label>
+          <input class="form-input" id="supportEmail" name="email" type="email" autocomplete="email" dir="ltr" required/>
+        </div>
+        <div class="form-group">
+          <label for="supportMessage">الرسالة<span class="req">*</span></label>
+          <textarea class="form-input" id="supportMessage" name="message" rows="5" required></textarea>
+        </div>
+        <input class="contact-support-hp" id="supportWebsite" name="honeypot" type="text" tabindex="-1" autocomplete="off" aria-hidden="true"/>
+      </form>
       <button class="whatsapp-submit-btn" type="button" id="contactFormOpen">إرسال الطلب</button>
     </div>
-    <p class="contact-form-foot fine">لبرامج أخرى أو استفسار عام، اكتبي التفاصيل في خانة الملاحظات داخل الاستمارة</p>
+    <p class="contact-form-foot fine">لطلبات البرامج، أضيفي التفاصيل في خانة الملاحظات داخل استمارة التسجيل الموحّدة</p>
   </section>
 </main>
 

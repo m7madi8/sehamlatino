@@ -101,7 +101,7 @@
 <link href="../css/sl-menu.css?v=sl-menu-wa-1" rel="stylesheet"/>
 <script defer src="../js/studio.js?v=reg-submit-4"></script>
 <meta name="seham-api-base" content="/api/academy/v1"/>
-<script defer src="../js/contact-page.js?v=contact-form-2"></script>
+<script defer src="../js/contact-page.js?v=contact-form-unified-2"></script>
   <link href="../css/heading-display-safe.css?v=h1-safe-1" rel="stylesheet"/>
   <link href="../css/typography-en.css?v=typography-en-3" rel="stylesheet"/>
 </head>
@@ -155,7 +155,7 @@
         <span>&amp; contact</span>
       </h1>
       <p class="contact-lede">To book a program, follow up on a request, or ask about courses, classes, and lessons — fill in the form and we will review your request and get back to you</p>
-      <p class="contact-hint fine">Technical support for account and payment: <a class="text-link" dir="ltr" href="mailto:support@sehamlatino.co">support@sehamlatino.co</a></p>
+      <p class="contact-hint fine">Technical support for account and payment: <button type="button" class="text-link contact-inline-link" id="contactJumpSupport">Use the technical support form below</button></p>
     </div>
     <figure class="contact-figure">
       <img alt="Seham Atallah" width="1369" height="1149" loading="lazy" decoding="async" src="../img/brand/seham-smile.png"/>
@@ -164,7 +164,7 @@
 
   <section class="contact-form-section" id="form" aria-labelledby="contact-form-title">
     <h2 id="contact-form-title">Request form</h2>
-    <p class="contact-form-intro">Choose a topic, then send your details in the unified window — Seham or the team will review your request and contact you</p>
+    <p class="contact-form-intro">Choose a topic, then complete the right form here on the site — programs use the unified request form; technical support uses the form below</p>
     <div class="form-card contact-form-card">
       <p id="contactFormStatus" class="contact-form-status" role="status" aria-live="polite" hidden></p>
       <div class="form-group">
@@ -179,9 +179,38 @@
           <option value="support">Technical support (account, payment, library)</option>
         </select>
       </div>
+      <div id="contactServicePanel" class="contact-topic-panel contact-service-panel" hidden>
+        <p class="contact-panel-title" id="contactServiceTitle"></p>
+        <p class="contact-panel-lede" id="contactServiceIntro"></p>
+      </div>
+      <form id="supportRequestForm" class="contact-topic-panel contact-support-panel contact-support-form" hidden novalidate>
+        <div class="form-group">
+          <label for="supportCategory">Support category<span class="req">*</span></label>
+          <select class="form-input" id="supportCategory" name="category" required>
+            <option value="">Choose…</option>
+            <option value="account">Account</option>
+            <option value="payment">Payment</option>
+            <option value="library">Library</option>
+            <option value="other">Other</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="supportFullName">Full name<span class="req">*</span></label>
+          <input class="form-input" id="supportFullName" name="fullName" type="text" autocomplete="name" required/>
+        </div>
+        <div class="form-group">
+          <label for="supportEmail">Email address<span class="req">*</span></label>
+          <input class="form-input" id="supportEmail" name="email" type="email" autocomplete="email" required/>
+        </div>
+        <div class="form-group">
+          <label for="supportMessage">Message<span class="req">*</span></label>
+          <textarea class="form-input" id="supportMessage" name="message" rows="5" required></textarea>
+        </div>
+        <input class="contact-support-hp" id="supportWebsite" name="honeypot" type="text" tabindex="-1" autocomplete="off" aria-hidden="true"/>
+      </form>
       <button class="whatsapp-submit-btn" type="button" id="contactFormOpen">Send request</button>
     </div>
-    <p class="contact-form-foot fine">For other programs or a general inquiry, add details in the notes field inside the form</p>
+    <p class="contact-form-foot fine">For program requests, use the notes field in the unified registration form</p>
   </section>
 </main>
 

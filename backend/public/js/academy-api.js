@@ -325,6 +325,13 @@
         body: JSON.stringify(payload),
       });
     },
+    submitSupportRequest(body, idempotencyKey) {
+      return request("/support-requests", {
+        method: "POST",
+        headers: idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {},
+        body: JSON.stringify(body || {}),
+      });
+    },
     fetchRegistrationEligibility(serviceKind, serviceSlug) {
       const loc = pageLocale();
       const kind = serviceKind || "";

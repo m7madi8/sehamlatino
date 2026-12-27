@@ -612,6 +612,16 @@
       var closeBtn = thanksPanel.querySelector("[data-srm-thanks-close]");
       if (closeBtn) closeBtn.focus();
     }
+    try {
+      document.dispatchEvent(
+        new CustomEvent("seham-registration-submitted", {
+          bubbles: true,
+          detail: { message: copy.success },
+        }),
+      );
+    } catch (_) {
+      /* custom events unavailable */
+    }
   }
 
   function resetFormAfterSuccess() {

@@ -170,4 +170,8 @@ export const academyV1RouteRegistry: ReadonlyArray<{
     pattern: ["service-offerings"],
     load: () => import('./routes/service-offerings'),
   },
+  {
+    pattern: ["support-requests"],
+    load: () => import('./routes/support-requests'),
+  },
 ]

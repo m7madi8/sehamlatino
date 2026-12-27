@@ -138,6 +138,48 @@ test.describe('Registration submit cycle', () => {
     await expect(page.locator('#seham-registration-modal')).toBeHidden()
   })
 
+  test('contact program topic opens in-site registration form', async ({ page }) => {
+    await page.goto('/contact.html')
+    await waitForModalReady(page)
+    await page.locator('#contactTopic').selectOption('online')
+    await expect(page.locator('#contactServicePanel')).toBeVisible()
+    await expect(page.locator('#supportRequestForm')).toBeHidden()
+    await page.locator('#contactFormOpen').click()
+    await expect(page.locator('#seham-registration-modal')).toBeVisible()
+    await expect(page.locator('#srm-service')).toContainText('كورس ليدي ستايل أونلاين')
+  })
+
+  test('contact technical support stays on site (no mailto)', async ({ page }) => {
+    const supportPost =
+      /\/api\/academy\/v1\/support-requests(?:\?.*)?$/
+    await page.route(supportPost, async (route) => {
+      if (route.request().method() !== 'POST') {
+        await route.continue()
+        return
+      }
+      await route.fulfill({
+        status: 201,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          message: 'شكرًا لك. استلمنا طلب الدعم.',
+          accepted: true,
+          requestReference: 'SUP-MOCK-E2E',
+        }),
+      })
+    })
+    await page.goto('/contact.html')
+    await waitForModalReady(page)
+    await page.locator('#contactTopic').selectOption('support')
+    await expect(page.locator('#supportRequestForm')).toBeVisible()
+    await page.locator('#supportCategory').selectOption('library')
+    await page.locator('#supportFullName').fill('اختبار دعم')
+    await page.locator('#supportEmail').fill('support-e2e@example.invalid')
+    await page.locator('#supportMessage').fill('لا أستطيع الوصول إلى دروسي في المكتبة.')
+    await page.locator('#contactFormOpen').click()
+    await expect(page.locator('#contactFormStatus')).toHaveClass(/is-success/)
+    expect(page.url()).toMatch(/contact\.html/)
+  })
+
   test('mobile success thank-you is visible', async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 })
     await page.route(POST_RE, async (route) => {

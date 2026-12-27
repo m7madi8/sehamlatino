@@ -13,6 +13,12 @@ describe('academy v1 dispatch', () => {
     expect(m?.params).toEqual({})
   })
 
+  it('matches support-requests POST path', () => {
+    const m = matchAcademyV1Route(['support-requests'])
+    expect(m?.entry.pattern).toEqual(['support-requests'])
+    expect(m?.params).toEqual({})
+  })
+
   it('matches gifts/checkout to the literal checkout route', () => {
     const m = matchAcademyV1Route(['gifts', 'checkout'])
     expect(m?.entry.pattern).toEqual(['gifts', 'checkout'])

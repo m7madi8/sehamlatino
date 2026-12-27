@@ -5061,6 +5061,50 @@ html.js-motion .final-cta.reveal-line {
   min-width: min(100%, 14rem);
 }
 
+.page-contact .contact-topic-panel {
+  margin-top: 1.25rem;
+}
+
+.page-contact .contact-panel-title {
+  margin: 0 0 0.5rem;
+  font-weight: 600;
+  color: var(--garnet);
+  font-size: 1.05rem;
+}
+
+.page-contact .contact-panel-lede {
+  margin: 0 0 0.25rem;
+  color: var(--ink-soft, var(--garnet));
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+
+.page-contact .contact-inline-link {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+  text-align: inherit;
+}
+
+.page-contact .contact-support-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+}
+
+.page-contact .contact-support-hp {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+}
+
 .page-contact .contact-form-status {
   margin: 0;
   padding: 0.75rem 1rem;
@@ -5068,6 +5112,16 @@ html.js-motion .final-cta.reveal-line {
   background: var(--blush);
   color: var(--garnet);
   font-size: 0.92rem;
+}
+
+.page-contact .contact-form-status.is-success {
+  background: #e8f4ec;
+  color: #1f5c36;
+}
+
+.page-contact .contact-form-status.is-error {
+  background: var(--blush);
+  color: var(--garnet);
 }
 
 .page-contact .contact-form-foot {
