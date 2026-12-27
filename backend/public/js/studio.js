@@ -285,7 +285,7 @@
     const pathPart = (raw.split("#")[0] || "").trim();
     if (!pathPart || pathPart === "#") return marketingPathKey() || "ar-home";
     const norm = pathPart.replace(/^\.\//, "").replace(/^\//, "");
-    if (norm === "" || norm === "index.html") return "ar-home";
+    if (norm === "" || norm === "index.html") return marketingPathKey() || "ar-home";
     if (norm === "en" || norm === "en/index.html") return "en-home";
     if (norm.startsWith("en/")) return "en-home";
     return null;
@@ -300,6 +300,25 @@
     return !!linkKey && linkKey === here;
   }
 
+  let hashScrollToken = 0;
+  let hashScrollBusy = false;
+  let lastHashScrollId = "";
+  let skipScrollRestoreOnce = false;
+  /** @type {null | { token: number, obs: MutationObserver | null, timerId: number, obsTimerId: number, expectedY: number, graceUntil: number, onScroll: () => void, onWheel: () => void, onTouch: () => void }} */
+  let giftHashSettleState = null;
+
+  function cancelGiftHashSettle() {
+    const s = giftHashSettleState;
+    if (!s) return;
+    giftHashSettleState = null;
+    if (s.obs) s.obs.disconnect();
+    clearTimeout(s.timerId);
+    clearTimeout(s.obsTimerId);
+    removeEventListener("scroll", s.onScroll, { passive: true });
+    removeEventListener("wheel", s.onWheel, { passive: true, capture: true });
+    removeEventListener("touchmove", s.onTouch, { passive: true, capture: true });
+  }
+
   function hashScrollOffsetEl(target) {
     if (!target) return -100;
     const sm = getComputedStyle(target).scrollMarginTop;
@@ -307,45 +326,7 @@
     return Number.isFinite(n) && n > 0 ? -n : -100;
   }
 
-  function stabilizeHashScroll(hashId) {
-    const target = document.getElementById(hashId);
-    if (!target) return;
-    const recheck = () => scrollToHashSection(hashId, { immediate: true });
-    const slc = document.querySelector("section.slc");
-    const imgs = [];
-    if (slc) imgs.push.apply(imgs, slc.querySelectorAll("img"));
-    target.querySelectorAll("img").forEach((img) => imgs.push(img));
-    imgs.forEach((img) => {
-      if (img.complete) return;
-      img.addEventListener("load", recheck, { once: true });
-      img.addEventListener("error", recheck, { once: true });
-    });
-    if (hashId === "gift") {
-      const html = document.documentElement;
-      if (!html.classList.contains("slc-motion-settled")) {
-        const obs = new MutationObserver(() => {
-          if (html.classList.contains("slc-motion-settled")) {
-            obs.disconnect();
-            requestAnimationFrame(recheck);
-          }
-        });
-        obs.observe(html, { attributes: true, attributeFilter: ["class"] });
-      }
-    }
-    if (typeof ResizeObserver !== "undefined") {
-      let debounce = 0;
-      const ro = new ResizeObserver(() => {
-        clearTimeout(debounce);
-        debounce = window.setTimeout(recheck, 80);
-      });
-      ro.observe(target);
-      if (slc) ro.observe(slc);
-      window.setTimeout(() => ro.disconnect(), 5000);
-    }
-  }
-
-  function scrollToHashSection(hashId, opts) {
-    const immediate = opts && opts.immediate;
+  function applyHashScrollPosition(hashId, immediate) {
     const target = document.getElementById(hashId);
     if (!target) return false;
     const lenis = window.__sehamLenis;
@@ -353,30 +334,186 @@
     if (lenis && typeof lenis.scrollTo === "function") {
       lenis.scrollTo(target, { offset, immediate: !!immediate });
     } else {
-      target.scrollIntoView({ behavior: reduceMotion || immediate ? "auto" : "smooth", block: "start" });
+      target.scrollIntoView({
+        behavior: reduceMotion || immediate ? "auto" : "smooth",
+        block: "start",
+      });
     }
+    return true;
+  }
+
+  function writeHashInHistory(hashId) {
+    const current = (location.hash || "").replace(/^#/, "").toLowerCase();
+    const next = String(hashId || "").toLowerCase();
+    if (current === next) return;
     try {
-      history.replaceState(null, "", `#${hashId}`);
+      history.replaceState(
+        null,
+        "",
+        next ? `#${next}` : `${location.pathname}${location.search}`,
+      );
     } catch (_) {
-      location.hash = hashId;
+      location.hash = next;
     }
-    stabilizeHashScroll(hashId);
+  }
+
+  function scheduleGiftHashSettle(token) {
+    cancelGiftHashSettle();
+    const html = document.documentElement;
+    let settled = false;
+    const expectedY = Math.round(window.scrollY || 0);
+    const graceUntil = performance.now() + 160;
+
+    const correct = () => {
+      if (settled || token !== hashScrollToken || !giftHashSettleState) return;
+      settled = true;
+      cancelGiftHashSettle();
+      applyHashScrollPosition("gift", true);
+    };
+
+    const cancelFromUser = () => {
+      if (!giftHashSettleState || giftHashSettleState.token !== token) return;
+      if (token !== hashScrollToken) {
+        cancelGiftHashSettle();
+        return;
+      }
+      if (performance.now() < graceUntil) return;
+      cancelGiftHashSettle();
+      hashScrollToken += 1;
+    };
+
+    const onScroll = () => {
+      if (!giftHashSettleState || giftHashSettleState.token !== token) return;
+      if (token !== hashScrollToken) {
+        cancelGiftHashSettle();
+        return;
+      }
+      if (performance.now() < graceUntil) return;
+      const y = Math.round(window.scrollY || 0);
+      if (Math.abs(y - expectedY) > 48) cancelFromUser();
+    };
+    const onWheel = () => cancelFromUser();
+    const onTouch = () => cancelFromUser();
+
+    const afterMotion = () => {
+      if (html.classList.contains("slc-motion-settled")) {
+        requestAnimationFrame(correct);
+        return true;
+      }
+      return false;
+    };
+
+    let obs = null;
+    let obsTimerId = 0;
+    if (!afterMotion()) {
+      obs = new MutationObserver(() => {
+        if (afterMotion() && obs) obs.disconnect();
+      });
+      obs.observe(html, { attributes: true, attributeFilter: ["class"] });
+      obsTimerId = window.setTimeout(() => {
+        if (obs) obs.disconnect();
+      }, 2500);
+    }
+
+    const timerId = window.setTimeout(correct, 600);
+    giftHashSettleState = {
+      token,
+      obs,
+      timerId,
+      obsTimerId,
+      expectedY,
+      graceUntil,
+      onScroll,
+      onWheel,
+      onTouch,
+    };
+    addEventListener("scroll", onScroll, { passive: true });
+    addEventListener("wheel", onWheel, { passive: true, capture: true });
+    addEventListener("touchmove", onTouch, { passive: true, capture: true });
+  }
+
+  function scrollToHashSection(hashId, opts) {
+    const immediate = !!(opts && opts.immediate);
+    const fromUser = !!(opts && opts.fromUser);
+    const normalized = String(hashId || "")
+      .toLowerCase()
+      .replace(/^#/, "");
+    if (!normalized) return false;
+    const target = document.getElementById(normalized);
+    if (!target) return false;
+
+    if (
+      hashScrollBusy &&
+      !fromUser &&
+      normalized === lastHashScrollId
+    ) {
+      return true;
+    }
+    if (fromUser) hashScrollBusy = false;
+
+    cancelGiftHashSettle();
+    const token = ++hashScrollToken;
+    hashScrollBusy = true;
+    lastHashScrollId = normalized;
+
+    applyHashScrollPosition(normalized, immediate || fromUser);
+    writeHashInHistory(normalized);
+
+    if (normalized === "gift") {
+      scheduleGiftHashSettle(token);
+    }
+
+    window.setTimeout(() => {
+      if (token === hashScrollToken) hashScrollBusy = false;
+    }, immediate || fromUser ? 400 : 900);
+
+    return true;
+  }
+
+  function scrollMarketingHomeTop(opts) {
+    const fromUser = !!(opts && opts.fromUser);
+    cancelGiftHashSettle();
+    const token = ++hashScrollToken;
+    hashScrollBusy = true;
+    lastHashScrollId = "home";
+
+    const lenis = window.__sehamLenis;
+    if (lenis && typeof lenis.scrollTo === "function") {
+      lenis.scrollTo(0, { immediate: !!fromUser || reduceMotion });
+    } else {
+      window.scrollTo({ top: 0, behavior: fromUser || reduceMotion ? "auto" : "smooth" });
+    }
+    writeHashInHistory("home");
+
+    window.setTimeout(() => {
+      if (token === hashScrollToken) hashScrollBusy = false;
+    }, 400);
     return true;
   }
 
   function bootMarketingHashScroll() {
     if (!document.body.classList.contains("page-index")) return;
     const hash = (location.hash || "").replace(/^#/, "");
-    if (!hash) return;
+    if (!hash || hash === "home") return;
+
     const run = () => scrollToHashSection(hash, { immediate: reduceMotion });
     document.addEventListener("seham:preload-done", run, { once: true });
+
+    let hashChangeTimer = 0;
     window.addEventListener("hashchange", () => {
-      const next = (location.hash || "").replace(/^#/, "");
-      if (next) window.setTimeout(() => scrollToHashSection(next), 0);
+      clearTimeout(hashChangeTimer);
+      hashChangeTimer = window.setTimeout(() => {
+        const next = (location.hash || "").replace(/^#/, "").toLowerCase();
+        if (!next || next === lastHashScrollId) return;
+        if (next === "home") scrollMarketingHomeTop();
+        else scrollToHashSection(next, { immediate: true });
+      }, 0);
     });
+
     if (hash !== "gift") {
       window.setTimeout(run, 120);
-      window.setTimeout(run, 720);
+    } else if (reduceMotion) {
+      window.setTimeout(run, 120);
     }
   }
 
@@ -842,10 +979,15 @@
     delete root.dataset.scrollY;
     if (window.__sehamLenis && window.__sehamLenis.isStopped) window.__sehamLenis.start();
 
+    root.style.scrollBehavior = "";
+    if (skipScrollRestoreOnce) {
+      skipScrollRestoreOnce = false;
+      return;
+    }
+
     // Restore exact position without smooth-scroll animation
     window.scrollTo(0, y);
     requestAnimationFrame(() => {
-      root.style.scrollBehavior = "";
       if (Math.abs((window.scrollY || 0) - y) > 1) window.scrollTo(0, y);
     });
   }
@@ -1040,16 +1182,19 @@
     menu.querySelectorAll("a").forEach((link) => {
       link.addEventListener("click", (e) => {
         const raw = link.getAttribute("href") || "";
-        const hash = raw.includes("#") ? raw.split("#")[1] : "";
+        const hash = raw.includes("#") ? raw.split("#")[1].toLowerCase() : "";
         if (hash && isCurrentMarketingHomeHash(raw)) {
-          const target = document.getElementById(hash);
-          if (target) {
+          const target = hash === "home" ? document.getElementById("home") : document.getElementById(hash);
+          if (target || hash === "home") {
             e.preventDefault();
+            skipScrollRestoreOnce = true;
             const runScroll = () => {
-              if (scrollToHashSection(hash)) syncMenuCurrent();
+              if (hash === "home") scrollMarketingHomeTop({ fromUser: true });
+              else scrollToHashSection(hash, { immediate: true, fromUser: true });
+              syncMenuCurrent();
             };
             const afterClose = () => {
-              requestAnimationFrame(() => requestAnimationFrame(runScroll));
+              requestAnimationFrame(runScroll);
             };
             if (menu.open) {
               menu.addEventListener("close", afterClose, { once: true });
