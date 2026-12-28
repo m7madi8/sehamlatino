@@ -1,4 +1,12 @@
 {
+  "contactSupportDropdownFix": {
+    "recordedAt": "2026-12-28T02:02:00+02:00",
+    "purpose": "Rollback target before contact Technical Support dropdown scroll-trap fix",
+    "gitCommit": "3aaa47fbb10db100bfdc2a5c82d39e480ad68672",
+    "vercelDeploymentId": "dpl_EhGJSzYG8tXYCEaVT3yeEWKTG66v",
+    "productionAliases": ["https://www.sehamlatino.co"],
+    "notes": "Main at 3aaa47f (contact visibility fail-open). Promote this deployment if the support-dropdown fix must be reverted."
+  },
   "contactVisibilityFix": {
     "recordedAt": "2026-12-28T01:41:00+02:00",
     "purpose": "Rollback target before contact page visibility fix deploy",

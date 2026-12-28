@@ -9,6 +9,41 @@
     html.classList.add("js-seham-reveal-fallback");
     body.style.opacity = "1";
     body.style.animation = "none";
+  }
+
+  function releaseContactScrollTrap() {
+    var body = document.body;
+    if (!body || !body.classList.contains("page-contact")) return;
+    var dialog = document.getElementById("seham-registration-modal");
+    if (dialog && dialog.open && typeof dialog.close === "function") {
+      try {
+        dialog.close();
+      } catch (_) {
+        /* ignore */
+      }
+    }
+    body.style.position = "";
+    body.style.top = "";
+    body.style.left = "";
+    body.style.right = "";
+    body.style.width = "";
+    document.documentElement.classList.remove("is-scroll-locked");
+    delete document.documentElement.dataset.scrollY;
+  }
+
+  function ensureContactChromeVisible() {
+    failOpenContactVisibility();
+    releaseContactScrollTrap();
+    var main = document.querySelector("main.contact-salon");
+    var header = document.querySelector(".site-header");
+    if (main) {
+      main.style.opacity = "1";
+      main.style.visibility = "visible";
+    }
+    if (header) {
+      header.style.opacity = "1";
+      header.style.visibility = "visible";
+    }
     document.querySelectorAll("[data-seham-reveal].is-seham-reveal-armed").forEach(function (el) {
       el.classList.remove("is-seham-reveal-armed");
       el.classList.add("is-seham-reveal-done");
@@ -17,10 +52,10 @@
     });
   }
 
-  failOpenContactVisibility();
-  document.addEventListener("DOMContentLoaded", failOpenContactVisibility, { once: true });
-  window.addEventListener("pageshow", failOpenContactVisibility);
-  window.setTimeout(failOpenContactVisibility, 900);
+  ensureContactChromeVisible();
+  document.addEventListener("DOMContentLoaded", ensureContactChromeVisible, { once: true });
+  window.addEventListener("pageshow", ensureContactChromeVisible);
+  window.setTimeout(ensureContactChromeVisible, 900);
 
   var TOPICS = {
     online: {
@@ -279,7 +314,8 @@
     }
 
     function applyTopic() {
-      var key = select.value;
+      var key = (select.value || "").trim();
+      releaseContactScrollTrap();
       showStatus("");
       trigger.removeAttribute("data-seham-registration-open");
       trigger.removeAttribute("data-service-kind");
@@ -291,6 +327,7 @@
 
       var isSupport = key === "support";
       var topic = key && TOPICS[key];
+      var showServicePanel = Boolean(topic);
 
       if (supportForm) {
         supportForm.hidden = !isSupport;
@@ -301,12 +338,18 @@
       }
 
       if (servicePanel) {
-        servicePanel.hidden = !topic;
-        if (topic) {
+        servicePanel.hidden = !showServicePanel;
+        if (showServicePanel && topic) {
           var title = isEn() ? topic.titleEn : topic.titleAr;
           if (serviceTitle) serviceTitle.textContent = title;
           if (serviceIntro) serviceIntro.textContent = copy().serviceIntro;
         }
+      }
+
+      if (isSupport) {
+        trigger.setAttribute("data-seham-registration-skip", "");
+      } else {
+        trigger.removeAttribute("data-seham-registration-skip");
       }
 
       if (topic) {
@@ -320,12 +363,18 @@
       }
 
       updateButtonLabel();
+      ensureContactChromeVisible();
     }
 
-    select.addEventListener("change", applyTopic);
+    function onTopicChange() {
+      applyTopic();
+    }
+
+    select.addEventListener("change", onTopicChange);
+    select.addEventListener("input", onTopicChange);
 
     trigger.addEventListener("click", function (e) {
-      var key = select.value;
+      var key = (select.value || "").trim();
       if (!key) {
         e.preventDefault();
         e.stopImmediatePropagation();

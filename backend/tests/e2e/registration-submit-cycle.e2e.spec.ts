@@ -166,6 +166,145 @@ test.describe('Registration submit cycle', () => {
     await expect(page.locator('#srm-service')).toContainText('كورس ليدي ستايل أونلاين')
   })
 
+  test('contact registration modal close restores page scroll', async ({ page }) => {
+    await page.setViewportSize({ width: 440, height: 870 })
+    await page.goto('/contact.html')
+    await waitForModalReady(page)
+    await page.locator('#contactTopic').selectOption('online')
+    await page.locator('#contactFormOpen').click()
+    await expect(page.locator('#seham-registration-modal')).toBeVisible()
+    await page.locator('[data-srm-close]').click()
+    await expect(page.locator('#seham-registration-modal')).toBeHidden()
+    const scrollOk = await page.evaluate(
+      () =>
+        !document.documentElement.classList.contains('is-scroll-locked') &&
+        document.body.style.position !== 'fixed',
+    )
+    expect(scrollOk).toBe(true)
+    await page.locator('#contactTopic').selectOption('support')
+    await expect(page.locator('#supportRequestForm')).toBeVisible()
+    await expect(page.locator('.contact-title')).toBeVisible()
+  })
+
+  test('selecting Technical Support does not submit or open registration modal', async ({ page }) => {
+    const supportPost =
+      /\/api\/academy\/v1\/support-requests(?:\?.*)?$/
+    let posts = 0
+    await page.route(supportPost, async (route) => {
+      if (route.request().method() === 'POST') posts += 1
+      await route.fulfill({
+        status: 201,
+        contentType: 'application/json',
+        body: JSON.stringify({ accepted: true, message: 'ok' }),
+      })
+    })
+    await page.setViewportSize({ width: 440, height: 870 })
+    await page.goto('/contact.html')
+    await waitForModalReady(page)
+    await page.locator('#contactTopic').selectOption('online')
+    await page.locator('#contactTopic').selectOption('support')
+    await expect(page.locator('#supportRequestForm')).toBeVisible()
+    await expect(page.locator('#seham-registration-modal')).toBeHidden()
+    await expect(page.locator('#contactFormStatus')).toBeHidden()
+    expect(posts).toBe(0)
+    const scrollOk = await page.evaluate(
+      () =>
+        !document.documentElement.classList.contains('is-scroll-locked') &&
+        document.body.style.position !== 'fixed',
+    )
+    expect(scrollOk).toBe(true)
+  })
+
+  test('contact mobile support topic keeps page chrome visible', async ({ page }) => {
+    await page.setViewportSize({ width: 440, height: 870 })
+    await page.goto('/contact.html', { waitUntil: 'domcontentloaded' })
+    await expect(page.locator('.contact-title')).toBeVisible({ timeout: 8000 })
+
+    const before = await page.evaluate(() => ({
+      bodyOpacity: getComputedStyle(document.body).opacity,
+      mainVisible: !!document.querySelector('main.contact-salon'),
+      headerDisplay: getComputedStyle(document.querySelector('.site-header')!).display,
+      supportHidden: document.getElementById('supportRequestForm')?.hasAttribute('hidden'),
+      modalOpen: document.getElementById('seham-registration-modal')?.open === true,
+    }))
+    expect(parseFloat(before.bodyOpacity)).toBeGreaterThan(0.9)
+    expect(before.supportHidden).toBe(true)
+
+    await page.locator('#contactTopic').selectOption('support')
+
+    const afterSupport = await page.evaluate(() => {
+      const body = document.body
+      const main = document.querySelector('main.contact-salon')
+      const header = document.querySelector('.site-header')
+      const support = document.getElementById('supportRequestForm')
+      const dialog = document.getElementById('seham-registration-modal')
+      return {
+        bodyOpacity: getComputedStyle(body).opacity,
+        bodyPosition: body.style.position,
+        mainOpacity: main ? getComputedStyle(main).opacity : '',
+        headerOpacity: header ? getComputedStyle(header).opacity : '',
+        supportDisplay: support ? getComputedStyle(support).display : '',
+        supportHidden: support?.hasAttribute('hidden'),
+        modalOpen: dialog?.open === true,
+        scrollLocked: document.documentElement.classList.contains('is-scroll-locked'),
+      }
+    })
+    expect(parseFloat(afterSupport.bodyOpacity)).toBeGreaterThan(0.9)
+    expect(afterSupport.modalOpen).toBe(false)
+    expect(afterSupport.scrollLocked).toBe(false)
+    expect(afterSupport.supportHidden).toBe(false)
+    expect(afterSupport.supportDisplay).not.toBe('none')
+    expect(parseFloat(afterSupport.mainOpacity)).toBeGreaterThan(0.9)
+    expect(parseFloat(afterSupport.headerOpacity)).toBeGreaterThan(0.9)
+
+    await page.locator('#contactTopic').selectOption('online')
+    await expect(page.locator('#contactServicePanel')).toBeVisible()
+    await expect(page.locator('#supportRequestForm')).toBeHidden()
+
+    await page.locator('#contactTopic').selectOption('support')
+    await expect(page.locator('#supportRequestForm')).toBeVisible()
+    await expect(page.locator('.contact-title')).toBeVisible()
+    await expect(page.locator('#seham-registration-modal')).toBeHidden()
+  })
+
+  test('EN contact mobile support topic keeps page chrome visible', async ({ page }) => {
+    await page.setViewportSize({ width: 440, height: 870 })
+    await page.goto('/en/contact.html', { waitUntil: 'domcontentloaded' })
+    await expect(page.locator('.contact-title')).toBeVisible({ timeout: 8000 })
+
+    await page.locator('#contactTopic').selectOption('support')
+
+    const afterSupport = await page.evaluate(() => {
+      const body = document.body
+      const main = document.querySelector('main.contact-salon')
+      const header = document.querySelector('.site-header')
+      const support = document.getElementById('supportRequestForm')
+      const dialog = document.getElementById('seham-registration-modal')
+      return {
+        bodyOpacity: getComputedStyle(body).opacity,
+        supportHidden: support?.hasAttribute('hidden'),
+        supportDisplay: support ? getComputedStyle(support).display : '',
+        modalOpen: dialog?.open === true,
+        scrollLocked: document.documentElement.classList.contains('is-scroll-locked'),
+        mainOpacity: main ? getComputedStyle(main).opacity : '',
+        headerOpacity: header ? getComputedStyle(header).opacity : '',
+      }
+    })
+    expect(parseFloat(afterSupport.bodyOpacity)).toBeGreaterThan(0.9)
+    expect(afterSupport.modalOpen).toBe(false)
+    expect(afterSupport.scrollLocked).toBe(false)
+    expect(afterSupport.supportHidden).toBe(false)
+    expect(parseFloat(afterSupport.mainOpacity)).toBeGreaterThan(0.9)
+    expect(parseFloat(afterSupport.headerOpacity)).toBeGreaterThan(0.9)
+
+    await page.locator('#contactTopic').selectOption('coaching')
+    await expect(page.locator('#contactServicePanel')).toBeVisible()
+    await expect(page.locator('#supportRequestForm')).toBeHidden()
+    await page.locator('#contactTopic').selectOption('support')
+    await expect(page.locator('#supportRequestForm')).toBeVisible()
+    await expect(page.locator('.contact-title')).toBeVisible()
+  })
+
   test('contact technical support stays on site (no mailto)', async ({ page }) => {
     const supportPost =
       /\/api\/academy\/v1\/support-requests(?:\?.*)?$/
@@ -184,10 +323,12 @@ test.describe('Registration submit cycle', () => {
         }),
       })
     })
+    await page.setViewportSize({ width: 440, height: 870 })
     await page.goto('/contact.html')
     await waitForModalReady(page)
     await page.locator('#contactTopic').selectOption('support')
     await expect(page.locator('#supportRequestForm')).toBeVisible()
+    await expect(page.locator('.contact-title')).toBeVisible()
     await page.locator('#supportCategory').selectOption('library')
     await page.locator('#supportFullName').fill('اختبار دعم')
     await page.locator('#supportEmail').fill('support-e2e@example.invalid')
@@ -195,6 +336,38 @@ test.describe('Registration submit cycle', () => {
     await page.locator('#contactFormOpen').click()
     await expect(page.locator('#contactFormStatus')).toHaveClass(/is-success/)
     expect(page.url()).toMatch(/contact\.html/)
+  })
+
+  test('EN contact technical support submits successfully', async ({ page }) => {
+    const supportPost =
+      /\/api\/academy\/v1\/support-requests(?:\?.*)?$/
+    await page.route(supportPost, async (route) => {
+      if (route.request().method() !== 'POST') {
+        await route.continue()
+        return
+      }
+      await route.fulfill({
+        status: 201,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          message: 'Thank you. We received your support request.',
+          accepted: true,
+          requestReference: 'SUP-MOCK-E2E-EN',
+        }),
+      })
+    })
+    await page.setViewportSize({ width: 440, height: 870 })
+    await page.goto('/en/contact.html')
+    await waitForModalReady(page)
+    await page.locator('#contactTopic').selectOption('support')
+    await expect(page.locator('#supportRequestForm')).toBeVisible()
+    await page.locator('#supportCategory').selectOption('library')
+    await page.locator('#supportFullName').fill('Support E2E')
+    await page.locator('#supportEmail').fill('support-e2e-en@example.invalid')
+    await page.locator('#supportMessage').fill('I cannot access my lessons in the library.')
+    await page.locator('#contactFormOpen').click()
+    await expect(page.locator('#contactFormStatus')).toHaveClass(/is-success/)
+    expect(page.url()).toMatch(/\/en\/contact\.html/)
   })
 
   test('mobile success thank-you is visible', async ({ page }) => {

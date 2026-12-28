@@ -8337,6 +8337,19 @@ html.js-seham-reveal-pending body.page-contact [data-seham-reveal].is-seham-reve
   transform: none !important;
 }
 
+/* Support topic: page chrome must stay visible (no scroll-trap / opacity races). */
+body.page-contact .site-header,
+body.page-contact main.contact-salon {
+  opacity: 1;
+  visibility: visible;
+}
+
+body.page-contact #supportRequestForm:not([hidden]) {
+  display: flex !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+}
+
 /* ============================================================
    Checkout — editorial enrollment (overrides earlier card layout)
    ============================================================ */

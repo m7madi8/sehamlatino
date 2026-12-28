@@ -23,8 +23,8 @@ function ensureE2eEnv(): void {
     const body = [
       'APP_ENV=test',
       'E2E_PORT=3199',
-      'SERVER_URL=http://127.0.0.1:3199',
-      'FRONTEND_URL=http://127.0.0.1:3199',
+      'SERVER_URL=http://localhost:3199',
+      'FRONTEND_URL=http://localhost:3199',
       `DATABASE_URL=${db}`,
       `PAYLOAD_SECRET=${secret}`,
       'PAYLOAD_MIGRATING=true',

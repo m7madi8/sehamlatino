@@ -9,9 +9,11 @@ export function shouldSkipLoopbackCanonicalRedirect(pathname: string): boolean {
 }
 
 /** Dev/test only: 127.0.0.1 and localhost do not share cookies — canonicalize to localhost. */
-function loopbackCanonicalRedirect(request: NextRequest): NextResponse | null {
+export function loopbackCanonicalRedirect(request: NextRequest): NextResponse | null {
   const appEnv = process.env.APP_ENV as AppEnv | undefined
   if (appEnv !== 'development' && appEnv !== 'test') return null
+
+  if (process.env.PLAYWRIGHT_TEST === '1') return null
 
   if (shouldSkipLoopbackCanonicalRedirect(request.nextUrl.pathname)) return null
 
