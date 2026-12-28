@@ -1,4 +1,13 @@
 {
+  "contactHorizontalOverflowFix": {
+    "recordedAt": "2026-12-28T02:18:00+02:00",
+    "purpose": "Rollback target before contact support honeypot horizontal overflow fix",
+    "gitCommit": "d2f61dba0b83e0feafe416990a7c163fe055541d",
+    "vercelDeploymentId": "dpl_AeNeYfNRPR41qZhh9j9VkSqUvsdJ",
+    "vercelUrl": "https://vercel.com/m7madi8s-projects/sehamlatino/AeNeYfNRPR41qZhh9j9VkSqUvsdJ",
+    "productionAliases": ["https://www.sehamlatino.co"],
+    "notes": "Main at d2f61db (scroll-trap on support topic). Promote this deployment if honeypot overflow fix must be reverted."
+  },
   "contactSupportDropdownFix": {
     "recordedAt": "2026-12-28T02:02:00+02:00",
     "purpose": "Rollback target before contact Technical Support dropdown scroll-trap fix",

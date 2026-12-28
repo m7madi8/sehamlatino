@@ -175,15 +175,49 @@ test.describe('Registration submit cycle', () => {
     await expect(page.locator('#seham-registration-modal')).toBeVisible()
     await page.locator('[data-srm-close]').click()
     await expect(page.locator('#seham-registration-modal')).toBeHidden()
-    const scrollOk = await page.evaluate(
+    await page.waitForFunction(
       () =>
         !document.documentElement.classList.contains('is-scroll-locked') &&
         document.body.style.position !== 'fixed',
     )
-    expect(scrollOk).toBe(true)
     await page.locator('#contactTopic').selectOption('support')
     await expect(page.locator('#supportRequestForm')).toBeVisible()
     await expect(page.locator('.contact-title')).toBeVisible()
+  })
+
+  test('contact support topic does not expand horizontal scroll width', async ({ page }) => {
+    const widths = [320, 360, 390, 414, 440]
+    for (const width of widths) {
+      await page.setViewportSize({ width, height: 870 })
+      await page.goto('/contact.html', { waitUntil: 'domcontentloaded' })
+      const before = await page.evaluate(() => document.documentElement.scrollWidth)
+      await page.locator('#contactTopic').selectOption('support')
+      const after = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth,
+        scrollX: window.scrollX,
+        hpLeft: document.getElementById('supportWebsite')?.getBoundingClientRect().left ?? null,
+      }))
+      expect(after.scrollWidth).toBeLessThanOrEqual(after.clientWidth + 2)
+      expect(after.scrollX).toBe(0)
+      expect(after.hpLeft).not.toBeLessThan(-4)
+      expect(before).toBeLessThanOrEqual(width + 2)
+    }
+  })
+
+  test('EN contact support topic does not expand horizontal scroll width', async ({ page }) => {
+    for (const width of [320, 440]) {
+      await page.setViewportSize({ width, height: 870 })
+      await page.goto('/en/contact.html', { waitUntil: 'domcontentloaded' })
+      await page.locator('#contactTopic').selectOption('support')
+      await page.locator('#contactTopic').selectOption('online')
+      await page.locator('#contactTopic').selectOption('support')
+      const after = await page.evaluate(() => ({
+        scrollWidth: document.documentElement.scrollWidth,
+        clientWidth: document.documentElement.clientWidth,
+      }))
+      expect(after.scrollWidth).toBeLessThanOrEqual(after.clientWidth + 2)
+    }
   })
 
   test('selecting Technical Support does not submit or open registration modal', async ({ page }) => {

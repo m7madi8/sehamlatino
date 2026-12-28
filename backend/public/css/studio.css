@@ -5054,6 +5054,7 @@ html.js-motion .final-cta.reveal-line {
 .page-contact .contact-form-card {
   display: grid;
   gap: 1.25rem;
+  min-width: 0;
 }
 
 .page-contact .contact-form-card .whatsapp-submit-btn {
@@ -5097,16 +5098,25 @@ html.js-motion .final-cta.reveal-line {
   display: flex;
   flex-direction: column;
   gap: 0;
+  position: relative;
+  min-width: 0;
+  max-width: 100%;
 }
 
+/* Honeypot: stay inside the form — off-screen left:-9999px widens document scrollWidth on mobile. */
 .page-contact .contact-support-hp {
   position: absolute;
-  left: -9999px;
   width: 1px;
   height: 1px;
-  overflow: hidden;
+  margin: 0;
   padding: 0;
   border: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  inset-block-start: 0;
+  inset-inline-start: 0;
 }
 
 .page-contact .contact-form-status {
