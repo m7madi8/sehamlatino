@@ -1,3 +1,5 @@
+import { resolveWhatsAppPhone } from '@/lib/whatsapp-phone'
+
 export const SUPPORT_REQUEST_CATEGORIES = ['account', 'payment', 'library', 'other'] as const
 export type SupportRequestCategory = (typeof SUPPORT_REQUEST_CATEGORIES)[number]
 
@@ -7,11 +9,22 @@ export type SupportRequestBody = {
   fullName: string
   email: string
   message: string
+  whatsappCountryCode: string
+  whatsappNationalNumber: string
+  whatsappE164: string
   /** Anti-spam; must be empty. Not shown to visitors as a form field label. */
   honeypot?: string
 }
 
-const ALLOWED_BODY_KEYS = new Set(['category', 'fullName', 'email', 'message', 'honeypot'])
+const ALLOWED_BODY_KEYS = new Set([
+  'category',
+  'fullName',
+  'email',
+  'message',
+  'whatsappCountryCode',
+  'whatsappNationalNumber',
+  'honeypot',
+])
 
 /** Registration / checkout fields must never be accepted on the support endpoint. */
 const FORBIDDEN_BODY_KEYS = new Set([
@@ -22,8 +35,6 @@ const FORBIDDEN_BODY_KEYS = new Set([
   'serviceSlug',
   'finalPriceMinor',
   'status',
-  'whatsappCountryCode',
-  'whatsappNationalNumber',
   'location',
   'gender',
   'customerNotes',
@@ -76,11 +87,24 @@ export function parseSupportRequestBody(raw: unknown): SupportRequestBody {
     throw new SupportRequestSchemaError('Invalid support category.', 'invalid_body')
   }
 
+  const whatsappCountryCode = readString(record, 'whatsappCountryCode')
+  const whatsappNationalNumber = readString(record, 'whatsappNationalNumber')
+  const phone = resolveWhatsAppPhone(whatsappCountryCode, whatsappNationalNumber)
+  if (!phone.ok) {
+    throw new SupportRequestSchemaError(
+      phone.code === 'required' ? 'Phone number is required.' : 'Invalid phone number.',
+      'invalid_body',
+    )
+  }
+
   return {
     category: categoryRaw as SupportRequestCategory,
     fullName: readString(record, 'fullName'),
     email: readString(record, 'email'),
     message: readString(record, 'message'),
+    whatsappCountryCode: phone.code,
+    whatsappNationalNumber: phone.national,
+    whatsappE164: phone.e164,
     honeypot: readString(record, 'honeypot') || undefined,
   }
 }

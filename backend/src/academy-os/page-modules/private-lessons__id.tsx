@@ -12,7 +12,7 @@ import { plrFlowSteps, plrNextActionKey } from '@/academy-os/lib/plr-next-action
 import { statusLabel } from '@/academy-os/lib/status-labels'
 import { classifyServiceCategory, SERVICE_CATEGORY_LABELS } from '@/academy-os/lib/service-category'
 import { isDisplayCurrency } from '@/lib/catalog-currency'
-import { whatsAppChatUrl } from '@/lib/whatsapp-phone'
+import { WhatsAppContact } from '@/academy-os/components/ui/WhatsAppContact'
 import { PRIVATE_LESSON_REQUESTS_COLLECTION } from '@/lib/constants'
 import type { PrivateLessonRequestStatus } from '@/lib/private-lesson-constants'
 
@@ -29,7 +29,6 @@ export default async function PrivateLessonRequestDetailPage({ params }: { param
     .catch(() => null)
   if (!doc) notFound()
 
-  const waUrl = whatsAppChatUrl(doc.whatsappE164)
   const linked =
     doc.linkedStudent && typeof doc.linkedStudent === 'object' ? doc.linkedStudent : null
   const next = plrNextActionKey(doc.status)
@@ -94,10 +93,7 @@ export default async function PrivateLessonRequestDetailPage({ params }: { param
               <dd className="os-ltr">{doc.email}</dd>
               <dt>{t(locale, 'plrWhatsApp')}</dt>
               <dd>
-                <a href={waUrl} className="os-btn os-btn--secondary os-btn--sm os-ltr" target="_blank" rel="noopener noreferrer">
-                  {t(locale, 'plrOpenWhatsApp')}
-                </a>
-                <span className="os-table__sub os-ltr">{doc.whatsappE164}</span>
+                <WhatsAppContact locale={locale} e164={doc.whatsappE164} layout="detail" />
               </dd>
               <dt>{t(locale, 'plrOffering')}</dt>
               <dd>

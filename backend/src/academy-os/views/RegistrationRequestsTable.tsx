@@ -2,6 +2,7 @@ import type { Payload } from 'payload'
 
 import { PendingRequestRowActions } from '@/academy-os/components/PendingRequestRowActions'
 import { DataTable } from '@/academy-os/components/ui/DataTable'
+import { WhatsAppContact } from '@/academy-os/components/ui/WhatsAppContact'
 import { EmptyState } from '@/academy-os/components/ui/EmptyState'
 import { countActive, FilterBar, SelectFilter } from '@/academy-os/components/ui/FilterBar'
 import { Pagination } from '@/academy-os/components/ui/Pagination'
@@ -192,7 +193,11 @@ export async function RegistrationRequestsTable({ payload, locale, sp }: Props) 
                 render: (row) => <span className="os-table__primary os-mono">{row.requestReference}</span>,
               },
               { key: 'fullName', header: t(locale, 'regColName'), render: (row) => row.fullName },
-              { key: 'phone', header: t(locale, 'regColPhone'), render: (row) => row.whatsappE164 },
+              {
+                key: 'phone',
+                header: t(locale, 'regColPhone'),
+                render: (row) => <WhatsAppContact locale={locale} e164={row.whatsappE164} layout="table" />,
+              },
               { key: 'location', header: t(locale, 'regColLocation'), render: (row) => row.location },
               {
                 key: 'serviceCategory',
@@ -234,6 +239,7 @@ export async function RegistrationRequestsTable({ payload, locale, sp }: Props) 
                     requestId={row.id}
                     detailsHref={`/os/registration-requests/${row.id}`}
                     canDelete={isRegistrationReviewPending(row.status)}
+                    whatsappE164={row.whatsappE164}
                   />
                 ),
               },

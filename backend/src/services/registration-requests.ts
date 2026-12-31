@@ -30,7 +30,7 @@ import {
   registrationRequestFingerprint,
 } from '@/lib/registration-idempotency'
 import { generateRegistrationRequestReference } from '@/lib/registration-reference'
-import { parseWhatsAppPhone } from '@/lib/whatsapp-phone'
+import { resolveWhatsAppPhone } from '@/lib/whatsapp-phone'
 import { recordSecurityAudit } from '@/services/audit-log'
 import {
   assertApplicantEligible,
@@ -275,9 +275,19 @@ export async function submitRegistrationRequest(
     throw new RegistrationRequestError('Invalid contact details.', 'validation_error')
   }
 
-  const phone = parseWhatsAppPhone(input.whatsappCountryCode, input.whatsappNationalNumber)
-  if (!phone.ok || !phone.e164) {
-    throw new RegistrationRequestError('Invalid phone number.', 'validation_error')
+  const localeEarly = input.preferredLocale === 'en' ? 'en' : 'ar'
+  const phone = resolveWhatsAppPhone(input.whatsappCountryCode, input.whatsappNationalNumber)
+  if (!phone.ok) {
+    throw new RegistrationRequestError(
+      phone.code === 'required'
+        ? localeEarly === 'en'
+          ? 'Phone number is required.'
+          : 'رقم الهاتف مطلوب.'
+        : localeEarly === 'en'
+          ? 'Invalid phone number.'
+          : 'رقم الهاتف غير صالح.',
+      'validation_error',
+    )
   }
 
   let service

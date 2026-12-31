@@ -24,6 +24,22 @@
     return "plr-" + Date.now() + "-" + Math.random().toString(36).slice(2);
   }
 
+  function digitsOnly(value) {
+    return String(value || "").replace(/\D/g, "");
+  }
+
+  function validateWhatsAppFields(fd, loc) {
+    var cc = String(fd.get("whatsappCountryCode") || "").trim();
+    var national = digitsOnly(fd.get("whatsappNationalNumber"));
+    if (!cc || !/^\+\d{1,4}$/.test(cc.replace(/\s/g, ""))) {
+      return loc === "en" ? "Country code is required." : "رمز الدولة مطلوب.";
+    }
+    if (!national || !/^\d{6,14}$/.test(national)) {
+      return loc === "en" ? "Please enter a valid phone number." : "يرجى إدخال رقم هاتف صالح.";
+    }
+    return null;
+  }
+
   function showStatus(el, message, isError) {
     if (!el) return;
     el.hidden = false;
@@ -165,6 +181,11 @@
       }
 
       var fd = new FormData(form);
+      var phoneError = validateWhatsAppFields(fd, loc);
+      if (phoneError) {
+        showStatus(statusEl, phoneError, true);
+        return;
+      }
       var offeringSlug = String(fd.get("offeringSlug") || "").trim();
       var body = {
         serviceKind: "private_lesson_offering",

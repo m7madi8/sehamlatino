@@ -10,6 +10,7 @@ import { FeedbackRegion } from '@/academy-os/components/FeedbackBanner'
 import { Button } from '@/academy-os/components/ui/Button'
 import { ConfirmDialog } from '@/academy-os/components/ui/ConfirmDialog'
 import { ViewDetailsLink } from '@/academy-os/components/ui/ViewDetailsLink'
+import { hasWhatsAppPhone, WhatsAppContact } from '@/academy-os/components/ui/WhatsAppContact'
 import { t, type OsLocale } from '@/academy-os/i18n/messages'
 import { isStaffActionFail } from '@/academy-os/lib/staff-action-result'
 
@@ -21,6 +22,7 @@ type Props = {
   requestId: number
   kind: Kind
   canDelete: boolean
+  whatsappE164?: string | null
   children?: ReactNode
 }
 
@@ -30,6 +32,7 @@ export function PendingRequestRowActions({
   requestId,
   kind,
   canDelete,
+  whatsappE164,
   children,
 }: Props) {
   const router = useRouter()
@@ -54,6 +57,9 @@ export function PendingRequestRowActions({
   return (
     <>
       <div className="os-table-row-actions">
+        {hasWhatsAppPhone(whatsappE164) ? (
+          <WhatsAppContact locale={locale} e164={whatsappE164} layout="button" />
+        ) : null}
         <ViewDetailsLink href={detailsHref} locale={locale} />
         {children}
         {canDelete ? (

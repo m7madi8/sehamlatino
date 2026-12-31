@@ -61,6 +61,7 @@ export type OverviewMetrics = {
     id: string | number
     reference: string
     customer: string
+    whatsappE164: string
     status: string
     createdAt: string
   }[]
@@ -307,6 +308,7 @@ export async function loadOverviewMetrics(payload: Payload): Promise<OverviewMet
       id: row.id,
       reference: row.requestReference,
       customer: row.fullName || row.email,
+      whatsappE164: row.whatsappE164,
       status: row.status,
       createdAt: row.createdAt,
     })),

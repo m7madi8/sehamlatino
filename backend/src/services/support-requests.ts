@@ -32,6 +32,7 @@ export type SubmitSupportRequestInput = {
   email: string
   message: string
   category: string
+  whatsappE164: string
   preferredLocale: 'ar' | 'en'
   honeypot?: string
   idempotencyKey?: string
@@ -59,6 +60,7 @@ function renderSupportStaffEmail(input: {
   reference: string
   fullName: string
   email: string
+  whatsappE164: string
   message: string
   category: SupportRequestCategory
   locale: 'ar' | 'en'
@@ -74,6 +76,7 @@ function renderSupportStaffEmail(input: {
     { label: input.locale === 'en' ? 'Category' : 'التصنيف', value: categoryText },
     { label: input.locale === 'en' ? 'Name' : 'الاسم', value: input.fullName },
     { label: input.locale === 'en' ? 'Email' : 'البريد', value: input.email },
+    { label: 'WhatsApp', value: input.whatsappE164 },
     { label: input.locale === 'en' ? 'Message' : 'الرسالة', value: input.message },
     { label: input.locale === 'en' ? 'Locale' : 'اللغة', value: input.locale },
   ]
@@ -141,6 +144,7 @@ export async function submitSupportRequest(
     reference: requestReference,
     fullName,
     email,
+    whatsappE164: input.whatsappE164,
     message,
     category,
     locale,

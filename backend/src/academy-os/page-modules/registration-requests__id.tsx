@@ -6,6 +6,7 @@ import { requireAdminSession } from '@/academy-os/auth/session'
 import { PageHeader } from '@/academy-os/components/ui/PageHeader'
 import { SectionPanel } from '@/academy-os/components/ui/SectionPanel'
 import { EnumBadge, StatusBadge } from '@/academy-os/components/ui/StatusBadge'
+import { WhatsAppContact } from '@/academy-os/components/ui/WhatsAppContact'
 import { t } from '@/academy-os/i18n/messages'
 import { formatDateTime, formatMinorAmount } from '@/academy-os/lib/format'
 import { resolveRegistrationPackageSlug } from '@/lib/registration-package-catalog'
@@ -83,8 +84,10 @@ export default async function RegistrationRequestDetailPage({ params }: { params
           <dl className="os-kv os-kv--stacked">
             <dt>{t(locale, 'regColName')}</dt>
             <dd>{doc.fullName}</dd>
-            <dt>{t(locale, 'regColPhone')}</dt>
-            <dd className="os-ltr">{doc.whatsappE164}</dd>
+            <dt>{t(locale, 'plrWhatsApp')}</dt>
+            <dd>
+              <WhatsAppContact locale={locale} e164={doc.whatsappE164} layout="detail" />
+            </dd>
             <dt>Email</dt>
             <dd className="os-ltr">{doc.email}</dd>
             <dt>{t(locale, 'regColLocation')}</dt>

@@ -39,6 +39,7 @@ export async function POST(request: Request) {
       email: body.email,
       message: body.message,
       category: body.category,
+      whatsappE164: body.whatsappE164,
       preferredLocale: locale,
       honeypot: body.honeypot,
       idempotencyKey,

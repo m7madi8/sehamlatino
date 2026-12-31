@@ -9,10 +9,26 @@ describe('support-request schema', () => {
       fullName: 'Test User',
       email: 'user@example.test',
       message: 'Need help with my last invoice please.',
+      whatsappCountryCode: '+972',
+      whatsappNationalNumber: '501234567',
       honeypot: '',
     })
     expect(body.category).toBe('payment')
     expect(body.fullName).toBe('Test User')
+    expect(body.whatsappE164).toBe('+972501234567')
+  })
+
+  it('rejects missing phone on support', () => {
+    expect(() =>
+      parseSupportRequestBody({
+        category: 'payment',
+        fullName: 'Test User',
+        email: 'user@example.test',
+        message: 'Need help with my last invoice please.',
+        whatsappCountryCode: '',
+        whatsappNationalNumber: '',
+      }),
+    ).toThrow(/required/i)
   })
 
   it('rejects registration promo payload', () => {

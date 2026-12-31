@@ -2,6 +2,7 @@ import Link from 'next/link'
 
 import { DataTable } from '@/academy-os/components/ui/DataTable'
 import { ViewDetailsLink } from '@/academy-os/components/ui/ViewDetailsLink'
+import { hasWhatsAppPhone, WhatsAppContact } from '@/academy-os/components/ui/WhatsAppContact'
 import { MetricStrip } from '@/academy-os/components/ui/MetricStrip'
 import { SectionPanel } from '@/academy-os/components/ui/SectionPanel'
 import { EnumBadge } from '@/academy-os/components/ui/StatusBadge'
@@ -219,6 +220,9 @@ export function DashboardHome({ locale, metrics }: Props) {
                   const next = plrNextActionKey(r.status)
                   return (
                     <div className="os-table-row-actions">
+                      {hasWhatsAppPhone(r.whatsappE164) ? (
+                        <WhatsAppContact locale={locale} e164={r.whatsappE164} layout="button" />
+                      ) : null}
                       <ViewDetailsLink href={`/os/private-lessons/${r.id}`} locale={locale} />
                       {next ? (
                         <Link href={`/os/private-lessons/${r.id}`} className="os-queue__action">

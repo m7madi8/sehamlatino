@@ -18,6 +18,8 @@ function uniqueIp(): string {
   return `sup-${Date.now()}-${Math.random().toString(36).slice(2)}`
 }
 
+const SUPPORT_PHONE = { whatsappCountryCode: '+972', whatsappNationalNumber: '501234567' }
+
 function postSupport(body: Record<string, unknown>, locale: 'ar' | 'en' = 'ar') {
   return supportPOST(
     new Request(`http://localhost/api/academy/v1/support-requests?locale=${locale}`, {
@@ -62,6 +64,7 @@ describe('support-requests', () => {
                 : `مساعدة بخصوص ${category} — أحتاج دعمًا من فضلكم.`,
             category,
             honeypot: '',
+            ...SUPPORT_PHONE,
           },
           locale,
         )
@@ -89,6 +92,7 @@ describe('support-requests', () => {
       email: 'user@example.test',
       message: 'Valid message with enough length.',
       promoCode: 'SHOULD-NOT',
+      ...SUPPORT_PHONE,
     })
     expect(res.status).toBe(400)
     const json = (await res.json()) as { code?: string }
@@ -102,6 +106,7 @@ describe('support-requests', () => {
       message: 'spam message content here',
       category: 'account',
       honeypot: 'http://spam.test',
+      ...SUPPORT_PHONE,
     })
     expect(res.status).toBe(400)
   })
@@ -117,6 +122,7 @@ describe('support-requests', () => {
       email: 'user@example.test',
       message: 'Valid message with enough length.',
       category: 'payment',
+      ...SUPPORT_PHONE,
     })
     expect(res.status).toBe(422)
     const json = (await res.json()) as { code?: string }

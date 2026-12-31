@@ -27,7 +27,7 @@ import {
 import { generatePrivateLessonRequestReference } from '@/lib/private-lesson-reference'
 import { assertPrivateLessonApprovedPriceMinor } from '@/lib/private-lesson-price'
 import { withPgAdvisoryXactLock } from '@/lib/pg-pool'
-import { parseWhatsAppPhone } from '@/lib/whatsapp-phone'
+import { resolveWhatsAppPhone } from '@/lib/whatsapp-phone'
 import { STUDENTS_COLLECTION } from '@/lib/constants'
 import { recordSecurityAudit } from '@/services/audit-log'
 import { ensurePrivateLessonReceivedNotification } from '@/services/private-lesson-notification-recovery'
@@ -171,9 +171,19 @@ export async function submitPrivateLessonRequest(
     throw new PrivateLessonRequestError('Invalid contact details.', 'validation_error')
   }
 
-  const phone = parseWhatsAppPhone(input.whatsappCountryCode, input.whatsappNationalNumber)
-  if (!phone.ok || !phone.e164) {
-    throw new PrivateLessonRequestError('Invalid WhatsApp number.', 'validation_error')
+  const localeEarly = input.preferredLocale === 'en' ? 'en' : 'ar'
+  const phone = resolveWhatsAppPhone(input.whatsappCountryCode, input.whatsappNationalNumber)
+  if (!phone.ok) {
+    throw new PrivateLessonRequestError(
+      phone.code === 'required'
+        ? localeEarly === 'en'
+          ? 'Phone number is required.'
+          : 'رقم الهاتف مطلوب.'
+        : localeEarly === 'en'
+          ? 'Invalid WhatsApp number.'
+          : 'رقم واتساب غير صالح.',
+      'validation_error',
+    )
   }
 
   const offeringSlug = input.offeringSlug.trim()

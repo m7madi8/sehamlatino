@@ -202,6 +202,22 @@
           <label for="supportEmail">Email address<span class="req">*</span></label>
           <input class="form-input" id="supportEmail" name="email" type="email" autocomplete="email" required/>
         </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="supportWhatsappCountryCode">Country code<span class="req">*</span></label>
+            <select class="form-input" id="supportWhatsappCountryCode" name="whatsappCountryCode" required>
+              <option value="+972">+972</option>
+              <option value="+970">+970</option>
+              <option value="+1">+1</option>
+              <option value="+44">+44</option>
+              <option value="+49">+49</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="supportWhatsappNationalNumber">WhatsApp (no leading zero)<span class="req">*</span></label>
+            <input class="form-input" id="supportWhatsappNationalNumber" name="whatsappNationalNumber" required type="tel" inputmode="tel" dir="ltr" placeholder="501234567" autocomplete="tel-national"/>
+          </div>
+        </div>
         <div class="form-group">
           <label for="supportMessage">Message<span class="req">*</span></label>
           <textarea class="form-input" id="supportMessage" name="message" rows="5" required></textarea>

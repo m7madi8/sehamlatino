@@ -8,6 +8,7 @@ import { EmptyState } from '@/academy-os/components/ui/EmptyState'
 import { countActive, FilterBar, SelectFilter } from '@/academy-os/components/ui/FilterBar'
 import { Pagination } from '@/academy-os/components/ui/Pagination'
 import { EnumBadge, StatusBadge } from '@/academy-os/components/ui/StatusBadge'
+import { WhatsAppContact } from '@/academy-os/components/ui/WhatsAppContact'
 import { intlLocale, t, tf, type OsLocale } from '@/academy-os/i18n/messages'
 import { plrNextActionKey } from '@/academy-os/lib/plr-next-action'
 import { formatDateTime } from '@/academy-os/lib/format'
@@ -195,6 +196,11 @@ export async function ServicesRequestsTable({ payload, locale, sp }: Props) {
               ),
             },
             {
+              key: 'whatsapp',
+              header: t(locale, 'plrWhatsApp'),
+              render: (r) => <WhatsAppContact locale={locale} e164={r.whatsappE164} layout="table" />,
+            },
+            {
               key: 'category',
               header: t(locale, 'serviceCategory'),
               render: (r) => <StatusBadge>{t(locale, SERVICE_CATEGORY_LABELS[classify(r)])}</StatusBadge>,
@@ -217,6 +223,7 @@ export async function ServicesRequestsTable({ payload, locale, sp }: Props) {
                     requestId={r.id}
                     detailsHref={`/os/private-lessons/${r.id}`}
                     canDelete={isPrivateLessonReviewPending(r.status as PrivateLessonRequestStatus)}
+                    whatsappE164={r.whatsappE164}
                   >
                     {next ? (
                       <Link href={`/os/private-lessons/${r.id}`} className="os-queue__action">

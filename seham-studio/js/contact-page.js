@@ -235,6 +235,10 @@
       updateButtonLabel();
     }
 
+    function digitsOnly(value) {
+      return String(value || "").replace(/\D/g, "");
+    }
+
     function supportFieldValid() {
       if (!supportCategory || !supportCategory.value) {
         showStatus(copy().pickCategory, false);
@@ -244,8 +248,17 @@
       var name = (supportFullName && supportFullName.value) || "";
       var email = (supportEmail && supportEmail.value) || "";
       var message = (supportMessage && supportMessage.value) || "";
+      var ccEl = document.getElementById("supportWhatsappCountryCode");
+      var phoneEl = document.getElementById("supportWhatsappNationalNumber");
+      var cc = (ccEl && ccEl.value) || "";
+      var phone = digitsOnly(phoneEl && phoneEl.value);
       if (name.trim().length < 2 || !email.trim() || message.trim().length < 10) {
         showStatus(copy().invalidFields, false);
+        return false;
+      }
+      if (!cc.trim() || !phone || !/^\d{6,14}$/.test(phone)) {
+        showStatus(copy().invalidFields, false);
+        if (phoneEl) phoneEl.focus();
         return false;
       }
       return true;
@@ -261,6 +274,8 @@
         category: String(fd.get("category") || "").trim(),
         fullName: String(fd.get("fullName") || "").trim(),
         email: String(fd.get("email") || "").trim(),
+        whatsappCountryCode: String(fd.get("whatsappCountryCode") || "").trim(),
+        whatsappNationalNumber: String(fd.get("whatsappNationalNumber") || "").trim(),
         message: String(fd.get("message") || "").trim(),
         honeypot: String(fd.get("honeypot") || ""),
       };
